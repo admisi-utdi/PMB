@@ -6,13 +6,22 @@ module.exports = {
       colors: {
         navy: '#1E2A44',
         'navy-light': '#253352',
+        teal: '#1E2A44',
         accent: '#F5B041',
         'accent-hover': '#e09a2f',
+        light: '#F4F6FA',
         muted: '#64748b',
         border: '#E8EDF5',
+        dark: '#1E2A44',
       },
       fontFamily: {
         sans: ['var(--font-poppins)', 'Poppins', 'sans-serif'],
+      },
+      zIndex: {
+        sticky: '997',
+        nav: '999',
+        modal: '9999',
+        loading: '99999',
       },
       keyframes: {
         blink: {
