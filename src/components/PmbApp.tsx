@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { postPmbAction, searchSchools } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { useDebounce } from '@/hooks/useDebounce';
 import { usePmbData } from '@/hooks/usePmbData';
 import type {
@@ -630,12 +631,12 @@ export function PmbApp() {
         {labels.map((label, index) => (
           <div key={label} style={{ display: 'contents' }}>
             <div className="wp-step">
-              <div id={`wc${index}`} className={`wp-circle ${index < currentStep ? 'done' : ''} ${index === currentStep ? 'active' : ''}`}>
+              <div id={`wc${index}`} className={cn('wp-circle', index < currentStep && 'done', index === currentStep && 'active')}>
                 {index < currentStep ? '✓' : icons[index]}
               </div>
-              <div id={`wl${index}`} className={`wp-label ${index < currentStep ? 'done' : ''} ${index === currentStep ? 'active' : ''}`}>{label}</div>
+              <div id={`wl${index}`} className={cn('wp-label', index < currentStep && 'done', index === currentStep && 'active')}>{label}</div>
             </div>
-            {index < labels.length - 1 && <div id={`wline${index}`} className={`wp-line ${index < currentStep ? 'done' : ''}`} />}
+            {index < labels.length - 1 && <div id={`wline${index}`} className={cn('wp-line', index < currentStep && 'done')} />}
           </div>
         ))}
       </div>
@@ -646,7 +647,7 @@ export function PmbApp() {
 
   return (
     <div className="page-shell">
-      <div id="pmb-loading" className={loaderVisible ? '' : 'fade-out hidden'}>
+      <div id="pmb-loading" className={cn(!loaderVisible && 'fade-out hidden')}>
         <div className="loading-logo">UTDi</div>
         <div className="loading-spinner" />
         <div className="loading-text">
@@ -704,10 +705,10 @@ export function PmbApp() {
                 const isCurrent = isGelombangAktif(gel);
                 const isPast = todayInt() > parseDateInt(gel.tanggal_selesai);
                 return (
-                  <div key={String(gel.id)} className={`gel-item ${isCurrent ? 'current' : ''} ${isPast ? 'past' : ''}`}>
+                  <div key={String(gel.id)} className={cn('gel-item', isCurrent && 'current', isPast && 'past')}>
                     <div className="gel-item-top">
                       <span className="gel-name">{gel.nama}</span>
-                      <span className={`gel-chip ${isCurrent ? 'chip-active' : isPast ? 'chip-ended' : 'chip-soon'}`}>{isCurrent ? 'SEDANG BERJALAN' : isPast ? 'BERAKHIR' : `POTONGAN ${gel.label_potongan ?? ''}`}</span>
+                      <span className={cn('gel-chip', isCurrent ? 'chip-active' : isPast ? 'chip-ended' : 'chip-soon')}>{isCurrent ? 'SEDANG BERJALAN' : isPast ? 'BERAKHIR' : `POTONGAN ${gel.label_potongan ?? ''}`}</span>
                     </div>
                     <div className="gel-dates">{formatTanggal(gel.tanggal_mulai)} - {formatTanggal(gel.tanggal_selesai)}</div>
                     <div className="gel-cut">Potongan SPA {gel.label_potongan}</div>
@@ -781,7 +782,7 @@ export function PmbApp() {
         </div>
         {renderProgress()}
 
-        <div className={`wizard-panel ${currentStep === 0 ? 'active' : ''}`} id="panel0">
+        <div className={cn('wizard-panel', currentStep === 0 && 'active')} id="panel0">
           <div className="step-title">Langkah 1 dari 6 - Gelombang Pendaftaran</div>
           <p className="step-sub">{txt(data, 'wizard_step0_sub', 'Gelombang ditentukan otomatis berdasarkan tanggal pendaftaran kamu hari ini.')}</p>
           <div className="gel-cards" id="gelCardsAuto">
@@ -789,7 +790,7 @@ export function PmbApp() {
               const isCurrent = isGelombangAktif(gel);
               const isPast = todayInt() > parseDateInt(gel.tanggal_selesai);
               return (
-                <div key={String(gel.id)} className={`gel-card ${isCurrent ? 'current-gel' : ''} ${isPast ? 'past-gel' : ''}`}>
+                <div key={String(gel.id)} className={cn('gel-card', isCurrent && 'current-gel', isPast && 'past-gel')}>
                   <CardIcon emoji="✨" fallback="✨" color={isCurrent ? 'var(--accent)' : 'var(--navy)'} />
                   <h3>{gel.nama}</h3>
                   <p>{formatTanggal(gel.tanggal_mulai)} - {formatTanggal(gel.tanggal_selesai)}</p>
@@ -807,12 +808,12 @@ export function PmbApp() {
           </div>
         </div>
 
-        <div className={`wizard-panel ${currentStep === 1 ? 'active' : ''}`} id="panel1">
+        <div className={cn('wizard-panel', currentStep === 1 && 'active')} id="panel1">
           <div className="step-title">Langkah 2 dari 6 - Pilih Skema Pembelajaran</div>
           <p className="step-sub">{txt(data, 'wizard_step1_sub', 'Pilih metode belajar yang paling sesuai dengan aktivitas dan kebutuhanmu.')}</p>
           <div className="skema-cards" id="skemaCardsWizard">
             {(data?.skema ?? []).map((skema) => (
-              <div key={skema.id} className={`skema-card ${sel.skema?.id === skema.id ? 'selected' : ''}`} data-id={skema.id} data-nama={skema.nama} onClick={() => pilihSkema(skema)}>
+              <div key={skema.id} className={cn('skema-card', sel.skema?.id === skema.id && 'selected')} data-id={skema.id} data-nama={skema.nama} onClick={() => pilihSkema(skema)}>
                 <CardIcon iconUrl={skema.icon_url} emoji={skema.icon_emoji} fallback="🎓" />
                 <h3>{skema.nama}</h3>
                 <p>{skema.deskripsi}</p>
@@ -837,12 +838,12 @@ export function PmbApp() {
           </div>
         </div>
 
-        <div className={`wizard-panel ${currentStep === 2 ? 'active' : ''}`} id="panel2">
+        <div className={cn('wizard-panel', currentStep === 2 && 'active')} id="panel2">
           <div className="step-title">Langkah 3 dari 6 - Pilih Jalur Pendaftaran</div>
           <p className="step-sub">{txt(data, 'wizard_step2_sub', 'Pilih jalur yang sesuai dengan latar belakang dan dokumenmu.')}</p>
           <div className="jalur-grid" id="jalurGrid">
             {availableJalur().map((jalur) => (
-              <div key={jalur.id} className={`jalur-card ${sel.jalur?.id === jalur.id ? 'selected' : ''}`} id={`jalurCard-${jalur.id}`} data-kipk={String(Boolean(jalur.is_kipk))} onClick={() => pilihJalur(jalur)}>
+              <div key={jalur.id} className={cn('jalur-card', sel.jalur?.id === jalur.id && 'selected')} id={`jalurCard-${jalur.id}`} data-kipk={String(Boolean(jalur.is_kipk))} onClick={() => pilihJalur(jalur)}>
                 <CardIcon iconUrl={jalur.icon_url} emoji={jalur.icon_emoji} fallback="📋" color={truthy(jalur.is_kipk) ? 'var(--accent)' : valueToString(jalur.warna_icon, 'var(--navy)')} />
                 <div><h3>{jalur.nama}</h3><p>{jalur.deskripsi}</p></div>
               </div>
@@ -867,12 +868,12 @@ export function PmbApp() {
           </div>
         </div>
 
-        <div className={`wizard-panel ${currentStep === 3 ? 'active' : ''}`} id="panel3">
+        <div className={cn('wizard-panel', currentStep === 3 && 'active')} id="panel3">
           <div className="step-title">Langkah 4 dari 6 - Pilih Program Studi</div>
           <p className="step-sub">{txt(data, 'wizard_step3_sub', 'Pilih program studi yang paling sesuai dengan minat dan rencana karirmu.')}</p>
           <div className="prodi-grid" id="prodiGridWizard">
             {availableProdi().map((prodi) => (
-              <div key={prodi.id} className={`prodi-card ${sel.prodi === prodi.id ? 'selected' : ''}`} onClick={() => pilihProdi(prodi.id)}>
+              <div key={prodi.id} className={cn('prodi-card', sel.prodi === prodi.id && 'selected')} onClick={() => pilihProdi(prodi.id)}>
                 <CardIcon iconUrl={prodi.icon_url} emoji={prodi.icon_emoji} fallback="📘" color={valueToString(prodi.warna, 'var(--navy)')} />
                 <h3>{prodi.nama}</h3>
                 <span className="tag-chip">{prodi.jenjang}</span>
@@ -887,7 +888,7 @@ export function PmbApp() {
           </div>
         </div>
 
-        <div className={`wizard-panel ${currentStep === 4 ? 'active' : ''}`} id="panel4">
+        <div className={cn('wizard-panel', currentStep === 4 && 'active')} id="panel4">
           <div className="step-title">Langkah 5 dari 6 - Estimasi Biaya</div>
           <p className="step-sub">Berdasarkan pilihan kamu, berikut estimasi biaya yang perlu disiapkan.</p>
           <CostSummary data={data} sel={sel} cost={cost} bayarAwal={bayarAwal} currentGel={currentGel} currentProdi={currentProdi} />
@@ -897,7 +898,7 @@ export function PmbApp() {
           </div>
         </div>
 
-        <div className={`wizard-panel ${currentStep === 5 ? 'active' : ''}`} id="panel5">
+        <div className={cn('wizard-panel', currentStep === 5 && 'active')} id="panel5">
           <div className="step-title">Langkah 6 dari 6 - Lengkapi Data Diri</div>
           <p className="step-sub">Isi data dirimu dengan benar dan verifikasi kontak sebelum mengirim pendaftaran.</p>
           <div className="submit-grid">
@@ -1018,7 +1019,7 @@ export function PmbApp() {
         <button className="sticky-bar-btn" type="button" onClick={() => goTo('pendaftaran')}>Mulai Daftar →</button>
       </div>
 
-      <div className={`modal-overlay ${modalOpen ? 'show' : ''}`} id="modalSuccess">
+      <div className={cn('modal-overlay', modalOpen && 'show')} id="modalSuccess">
         <div className="modal-box">
           <div className="modal-icon">🎉</div>
           <h2 id="modalTitle">{modalTitle}</h2>
@@ -1179,6 +1180,57 @@ function BeasiswaSection({ data }: { data: PmbData | null }) {
   );
 }
 
+function SocialIcon({ platform }: { platform: string }) {
+  const name = platform.trim().toLowerCase();
+  const svgProps = {
+    'aria-hidden': true,
+    focusable: false,
+    viewBox: '0 0 24 24',
+  } as const;
+
+  if (name.includes('youtube') || name === 'y') {
+    return (
+      <svg {...svgProps}>
+        <rect x="3" y="6" width="18" height="12" rx="4" fill="none" stroke="currentColor" strokeWidth="2" />
+        <path d="m10 9 5 3-5 3Z" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  if (name.includes('facebook') || name === 'f') {
+    return (
+      <svg {...svgProps}>
+        <path d="M14 21v-8h3l.5-4H14V7.5c0-1.2.4-2 2.1-2H18V2.1C17.3 2 16.3 2 15.2 2 12.4 2 10.5 3.7 10.5 7v2H8v4h2.5v8H14Z" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  if (name.includes('instagram') || name === 'i') {
+    return (
+      <svg {...svgProps}>
+        <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" strokeWidth="2" />
+        <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+        <circle cx="17.5" cy="6.5" r="1.25" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  if (name.includes('linkedin') || name === 'l') {
+    return (
+      <svg {...svgProps}>
+        <circle cx="6" cy="6" r="1.5" fill="currentColor" />
+        <path d="M4.75 10v9M10 19v-9m0 4c.7-2.7 5.8-3.1 5.8 1v4M16 19v-4.4" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.5" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg {...svgProps}>
+      <path d="m9.5 14.5 5-5m-7 8H6a4 4 0 0 1 0-8h3m6 0h3a4 4 0 1 1 0 8h-3" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
+    </svg>
+  );
+}
+
 function Footer({ data }: { data: PmbData | null }) {
   return (
     <footer id="mainFooter">
@@ -1186,7 +1238,24 @@ function Footer({ data }: { data: PmbData | null }) {
         <div className="footer-brand">
           {cfg(data, 'logo_url') ? <img className="footer-logo-img" src={cfg(data, 'logo_url')} alt="Logo UTDI" /> : <div className="footer-logo">{cfg(data, 'logo_footer_teks', 'UTDi')}</div>}
           <p>{cfg(data, 'nama_univ', 'UTDI')}<br />{cfg(data, 'tagline_footer', valueToString(data?.footer?.tagline_footer, 'Kampus teknologi untuk masa depan digital.'))}</p>
-          <div className="socials">{(data?.sosmed ?? []).map((social) => <a className="social-btn" key={valueToString(social.id, valueToString(social.platform))} href={valueToString(social.url, '#')} target="_blank" rel="noreferrer">{valueToString(social.platform, 'S').charAt(0)}</a>)}</div>
+          <div className="socials">
+            {(data?.sosmed ?? []).map((social) => {
+              const platform = valueToString(social.platform, 'Media sosial');
+              return (
+                <a
+                  className="social-btn"
+                  key={valueToString(social.id, platform)}
+                  href={valueToString(social.url, '#')}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Buka ${platform} UTDI`}
+                  title={platform}
+                >
+                  <SocialIcon platform={platform} />
+                </a>
+              );
+            })}
+          </div>
         </div>
         <div className="footer-col"><h4>Pendaftaran</h4><ul><li><a href="#pendaftaran">Mulai Daftar</a></li><li><a href="#cek-biaya">Cek Biaya</a></li><li><a href="#cicilan">Cara Pembayaran</a></li></ul></div>
         <div className="footer-col"><h4>Program Studi</h4><ul>{(data?.prodi ?? []).map((prodi) => <li key={prodi.id}><a>{prodi.nama} ({prodi.jenjang})</a></li>)}</ul></div>
