@@ -3,12 +3,6 @@
 /.pnp
 .pnp.js
 
-# Testing
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
-
 # Next.js build output
 /.next/
 /out/
