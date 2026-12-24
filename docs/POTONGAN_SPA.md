@@ -4,11 +4,11 @@ Potongan mengurangi IPI/SPA sebelum dibagi menjadi angsuran. Biaya pendaftaran d
 
 ## Pengaturan admin
 
-Di **Pengaturan PMB → 4. Potongan SPA**, admin dapat mengatur:
+Di **Pengaturan PMB → 5. Potongan SPA**, admin dapat mengatur:
 
-- Potongan umum per prodi sebagai pilihan dasar.
+- Potongan gelombang sebagai pilihan dasar Reguler S1. Aturan per prodi dapat menggantikan persentase gelombang.
 - Aturan per prodi untuk Rapor, UTBK, TKA, Prestasi, Tes/seleksi, dan Alumni. Setiap aturan memiliki nominal atau persentase, syarat, masa berlaku, dan status aktif.
-- Potongan khusus per calon sebagai pengecualian. Potongan khusus menggantikan aturan maupun potongan umum.
+- Skema pengecualian manual berupa persentase atau nominal rupiah.
 
 Perubahan tarif umum dan aturan dilakukan pada rancangan PMB, kemudian diterbitkan. Rancangan baru menyalin aturan dari versi yang sedang terbit. Potongan khusus dan keputusan admin per calon dicatat sebagai perubahan pada pendaftaran, bukan perubahan tarif publik.
 
@@ -18,6 +18,7 @@ Simulasi calon memilih prodi, dasar seleksi, dan klaim alumni. Sistem membanding
 
 Pendaftaran menyimpan biaya dasar dan estimasi terpisah. Operator memeriksa dokumen seleksi dan identitas alumni, lalu menyimpan hasil serta catatan. Setelah itu, sistem menerapkan rekomendasi terverifikasi. Pendaftar S1 belum dapat dinyatakan diterima sebelum verifikasi tersimpan.
 
-Admin dapat memilih potongan umum atau aturan lain yang telah terverifikasi dengan alasan yang tercatat. Keputusan admin tetap berlaku ketika operator mengulangi verifikasi. Tagihan kuliah pertama yang belum dibayar disesuaikan; tagihan dalam proses atau sudah lunas perlu rekonsiliasi dan tidak diubah otomatis. Tagihan biaya pendaftaran tidak berubah.
+Admin **tidak perlu memutuskan potongan satu per satu**. Setelah operator memverifikasi dasar seleksi atau alumni, sistem menerapkan rekomendasi terbesar secara otomatis. Jika diperlukan, admin memakai satu bagian **Penetapan potongan per calon** untuk memilih potongan bawaan, aturan yang layak, atau pengecualian manual. Pilihan admin wajib disertai alasan dan tercatat dalam riwayat. Keputusan admin tetap berlaku ketika operator mengulangi verifikasi. Tagihan kuliah pertama yang belum dibayar disesuaikan; tagihan dalam proses atau sudah lunas perlu rekonsiliasi dan tidak diubah otomatis. Tagihan biaya pendaftaran tidak berubah.
 
 Pemeriksaan dokumen pada versi ini dilakukan operator berdasarkan dokumen atau data yang tersedia di luar aplikasi. Unggah berkas bukti belum menjadi bagian dari alur ini.
+
