@@ -164,3 +164,42 @@
 @media(max-width:900px){.admin-regular-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-checkbox-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-fee-head{display:none}.admin-fees>div{grid-template-columns:repeat(2,minmax(0,1fr));padding:11px;border:1px solid #DBEAFE;border-radius:9px}.admin-fees>div button{grid-column:auto}}
 @media(max-width:600px){.admin-regular-panel{padding:20px}.admin-regular-grid,.admin-checkbox-grid{grid-template-columns:1fr}.admin-regular-grid label.wide{grid-column:1}.admin-review{align-items:stretch;flex-direction:column;margin:22px -20px -20px;padding:15px 20px}.admin-config .admin-review button.publish-button{width:100%}}
 
+/* Matriks ketersediaan dan tarif S1 Reguler. */
+.regular-matrix-panel{padding:26px 0 0;overflow:hidden}
+.regular-matrix-panel>.admin-panel-title,.regular-matrix-panel>.matrix-note,.regular-matrix-panel>.matrix-hint,.regular-matrix-panel>.pmb-alert,.regular-matrix-panel>.desk-error{margin-left:26px;margin-right:26px}
+.matrix-tabs{display:flex;gap:8px;padding:0 26px 18px;border-bottom:1px solid #DBEAFE}
+.matrix-tabs button{padding:10px 15px;border-radius:8px;font-weight:700;font-size:12px}
+.matrix-tabs button.active{background:#1D4ED8;color:#fff;border-color:#1D4ED8}
+.matrix-note{font-size:12px;color:#475569;line-height:1.6;margin-top:18px;margin-bottom:14px}
+.matrix-hint{font-size:11px;color:#475569;line-height:1.6;margin-top:12px;margin-bottom:22px}
+.matrix-scroll{overflow:auto;max-width:100%;border-top:1px solid #DBEAFE;border-bottom:1px solid #DBEAFE}
+.regular-matrix{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:11px}
+.regular-matrix th,.regular-matrix td{padding:11px 9px;border-right:1px solid #DBEAFE;border-bottom:1px solid #DBEAFE;text-align:center;min-width:86px}
+.regular-matrix thead th{background:#EAF1FF;color:#0F172A;font-weight:800;white-space:normal}
+.regular-matrix thead tr:first-child th{background:#DBEAFE}
+.regular-matrix .matrix-program{position:sticky;left:0;z-index:1;min-width:185px;text-align:left;background:#fff;box-shadow:4px 0 8px #0F172A0A}
+.regular-matrix thead .matrix-program{z-index:2;background:#DBEAFE}
+.regular-matrix tbody tr:hover td,.regular-matrix tbody tr:hover .matrix-program{background:#F8FAFF}
+.regular-matrix .matrix-program small{display:block;color:#64748B;font-size:10px;font-weight:400;margin-top:3px}
+.matrix-check{display:flex;align-items:center;justify-content:center;min-height:23px;cursor:pointer}
+.matrix-check input{width:18px;height:18px;margin:0;accent-color:#1D4ED8;cursor:pointer}
+.matrix-check input:disabled{cursor:default}
+.matrix-tariff-list{display:grid;gap:13px;padding:0 26px 20px}
+.matrix-tariff-card{border:1px solid #DBEAFE;border-radius:10px;padding:18px;background:#fff}
+.matrix-tariff-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.matrix-tariff-head h3{font-size:16px;margin:0 0 4px;color:#0F172A}
+.matrix-tariff-head span{font-size:11px;color:#475569}
+.matrix-tariff-head button{font-size:11px;white-space:nowrap}
+.matrix-reference{margin:13px 0;color:#475569;font-size:11px;line-height:1.5;background:#F8FAFF;border-radius:7px;padding:10px}
+.matrix-tariff-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.matrix-tariff-grid label{min-width:0;font-size:11px;font-weight:700;color:#334155}
+.matrix-tariff-grid input{display:block;width:100%;min-width:0;margin-top:6px}
+.matrix-tariff-grid .matrix-wide{grid-column:span 2}
+.matrix-actions{display:flex;justify-content:flex-end;gap:10px;padding:15px 26px;border-top:1px solid #DBEAFE;background:#F8FAFF}
+.matrix-actions button{font-size:12px}
+.matrix-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 26px;background:#EAF1FF;color:#0F172A;font-size:11px}
+.matrix-status strong{font-weight:800}.matrix-status span{color:#475569}
+.admin-advanced{margin:16px 0 30px}.admin-advanced>summary{cursor:pointer;color:#1D4ED8;font-size:12px;font-weight:700;padding:12px 0}.admin-advanced .admin-panel{margin-top:4px}
+@media(max-width:900px){.matrix-tariff-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.regular-matrix-panel>.admin-panel-title,.regular-matrix-panel>.matrix-note,.regular-matrix-panel>.matrix-hint{margin-left:17px;margin-right:17px}.matrix-tabs,.matrix-tariff-list,.matrix-actions{padding-left:17px;padding-right:17px}.matrix-tariff-grid{grid-template-columns:1fr}.matrix-tariff-grid .matrix-wide{grid-column:1}.matrix-actions{flex-direction:column}.matrix-status{padding:13px 17px}}
+

@@ -20,6 +20,7 @@ try {
   await db.exec(file('supabase/migrations/202612240002_admin_config.sql'));
   await db.exec(file('supabase/migrations/202612240003_reference_catalog.sql'));
   await db.exec(file('supabase/migrations/202612240004_admin_bulk_regular.sql'));
+  await db.exec(file('supabase/migrations/202612240005_regular_matrix.sql'));
 
   const catalog = await db.query('select count(*)::int as count from public.programs');
   assert.equal(catalog.rows[0].count, 6);
@@ -51,6 +52,34 @@ try {
         '2027-01-01', '2027-12-31', '', components]),
     /jalur yang tidak sesuai/,
   );
+  const matrixVersion = await db.query('select public.admin_create_config_version($1) as id', ['Matriks Reguler uji']);
+  const matrixId = matrixVersion.rows[0].id;
+  for (const [dimension, key] of [['pathway','raport'],['pathway','utbk'],['learning_mode','offline'],['payment_mode','semester']]) {
+    await db.query('select public.admin_set_regular_matrix_option($1,$2,$3,$4,true)', [matrixId,'IF',dimension,key]);
+  }
+  await assert.rejects(db.query('select public.admin_generate_regular_matrix_offers($1)', [matrixId]), /Tarif atau kebijakan tagihan belum lengkap/);
+  const matrixRow = [{ program_id:'IF', learning_mode:'offline', payment_mode:'semester',
+    ipi_total_idr:15000000, spp_fixed_idr:2000000, spp_variable_per_sks_idr:200000,
+    assumed_sks:18, registration_fee_idr:250000, first_installment_idr:3750000,
+    first_semester_total_idr:9350000, starts_on:'2020-01-01', ends_on:'2099-12-31', terms:'Uji matriks' }];
+  await db.query('select public.admin_save_regular_matrix_tariffs($1,$2)', [matrixId,matrixRow]);
+  const generated = await db.query('select public.admin_generate_regular_matrix_offers($1) as count', [matrixId]);
+  assert.equal(generated.rows[0].count, 2);
+  const generatedOffers = await db.query("select count(*)::int as count from public.offers where config_version_id=$1 and source='regular_matrix'", [matrixId]);
+  assert.equal(generatedOffers.rows[0].count, 2);
+  await db.query('select public.admin_set_regular_matrix_option($1,$2,$3,$4,false)', [matrixId,'IF','pathway','utbk']);
+  await assert.rejects(db.query('select public.admin_publish_config_version($1)', [matrixId]), /Matriks Reguler berubah/);
+  const regenerated = await db.query('select public.admin_generate_regular_matrix_offers($1) as count', [matrixId]);
+  assert.equal(regenerated.rows[0].count, 1);
+  const matrixOffer = await db.query("select id from public.offers where config_version_id=$1 and source='regular_matrix'", [matrixId]);
+  assert.equal((await db.query('select public.quote_pmb_offer($1) as quote', [matrixOffer.rows[0].id])).rows[0].quote, null);
+  await db.query('select public.admin_publish_config_version($1)', [matrixId]);
+  assert.equal((await db.query('select public.quote_pmb_offer($1) as quote', [matrixOffer.rows[0].id])).rows[0].quote.first_semester_idr, 9350000);
+  const clonedMatrix = await db.query('select public.admin_clone_published_version($1) as id', ['Salinan matriks uji']);
+  const cloneId = clonedMatrix.rows[0].id;
+  assert.equal((await db.query('select count(*)::int as count from public.regular_matrix_options where config_version_id=$1', [cloneId])).rows[0].count, 4);
+  assert.equal((await db.query('select count(*)::int as count from public.offers where config_version_id=$1', [cloneId])).rows[0].count, 0);
+  await assert.rejects(db.query('select public.admin_publish_config_version($1)', [cloneId]), /Versi belum memiliki skema aktif/);
   const offer = await db.query(
     'select public.admin_create_offer($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) as id',
     [versionId, 'IF', 'raport', 'Skema Uji', 'offline', 'regular', 'none', 'self',
@@ -107,7 +136,7 @@ try {
   await db.exec('reset test.uid');
   await assert.rejects(db.query('select public.admin_create_config_version($1)', ['Tanpa akses']), /Tidak berwenang/);
 
-  console.log('Skema, peran admin, versi draft/terbit, aturan KIPK, kutipan, idempotensi, perubahan tarif, dan jatuh tempo: lulus.');
+  console.log('Skema, matriks Reguler, revisi draft, peran admin, kutipan, idempotensi, dan jatuh tempo: lulus.');
 } finally {
   await db.close();
 }

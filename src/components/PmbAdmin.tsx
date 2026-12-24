@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPmbClient, supabaseConfigured } from '@/lib/supabase';
+import { PmbRegularMatrix } from '@/components/PmbRegularMatrix';
 
 type Version = { id: string; label: string; status: string; published_at: string | null; created_at: string };
 type Program = { id: string; name: string; degree: string };
@@ -139,18 +140,19 @@ export function PmbAdmin() {
     <main className="admin-config">
       <header className="desk-header"><a href="/admisi">← Ruang admisi</a><strong>Konfigurasi PMB</strong><span>Admin</span></header>
       <div className="admin-main">
-        <div className="desk-title"><div><span>ATURAN DAN TARIF</span><h1>Kelola penawaran PMB</h1><p>Pilih prodi, centang jalur yang bertarif sama, lalu simpan bersama ke satu draft.</p></div></div>
+        <div className="desk-title"><div><span>ATURAN DAN TARIF</span><h1>Kelola penawaran PMB</h1><p>Atur ketersediaan dan tarif S1 Reguler lewat matriks per prodi.</p></div></div>
         {loading ? <div className="desk-empty">Memuat konfigurasi…</div> : !db ? <div className="desk-empty">Konfigurasi Supabase belum tersedia.</div> : role !== 'admin' ? <div className="desk-empty">Hanya admin PMB yang dapat membuka halaman ini. Masuk lewat <a href="/masuk">halaman akun</a>.</div> : <>
           <section className="admin-panel">
             <h2>Versi konfigurasi</h2>
             <div className="admin-row"><select aria-label="Pilih versi" value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">Pilih versi</option>{versions.map(v => <option key={v.id} value={v.id}>{v.label} · {v.status}</option>)}</select><span className={`admin-state ${selectedVersion?.status ?? ''}`}>{selectedVersion?.status ?? 'Belum ada versi'}</span></div>
             <div className="admin-row"><input aria-label="Nama versi baru" placeholder="Contoh: PMB 2027/2028 Reguler" value={newVersionName} onChange={e => setNewVersionName(e.target.value)} /><button disabled={busy || newVersionName.trim().length < 3} onClick={() => void createVersion(false)}>Buat draft kosong</button><button disabled={busy || newVersionName.trim().length < 3} onClick={() => void createVersion(true)}>Salin versi terbit</button></div>
           </section>
+          {selectedVersion && <PmbRegularMatrix versionId={versionId} versionLabel={selectedVersion.label} draft={draft} programs={programs} pathways={pathways} onGenerated={load} />}
           {selectedVersion && <section className="admin-panel">
             <div className="admin-panel-title"><div><h2>Skema dalam {selectedVersion.label}</h2><p>Setiap jalur tersimpan sebagai penawaran tersendiri, dengan biaya yang dapat ditelusuri.</p></div>{draft && <button className="publish-button" disabled={busy || !versionOffers.length} onClick={() => void publish()}>Terbitkan versi ↗</button>}</div>
             <div className="admin-offers">{versionOffers.map(o => <article key={o.id}><div><strong>{o.name}</strong><small>{programs.find(p => p.id === o.program_id)?.name} · {pathways.find(j => j.id === o.pathway_id)?.name} · {o.payment_mode}</small><small>{o.class_type} · {o.rpl_variant} · {o.funding_type} · {o.starts_on} s.d. {o.ends_on}</small></div>{draft && <button disabled={busy} onClick={() => void deleteOffer(o)}>Hapus draft</button>}</article>)}{!versionOffers.length && <p>Belum ada skema. Isi formulir Reguler di bawah.</p>}</div>
           </section>}
-          {draft && <section className="admin-panel admin-regular-panel">
+          {draft && <details className="admin-advanced"><summary>Pengaturan khusus: buat penawaran per kelompok jalur</summary><section className="admin-panel admin-regular-panel">
             <div className="admin-panel-title"><div><h2>Tambah skema S1 Reguler</h2><p>Satu isian dapat membuat beberapa jalur masuk dengan tarif, cara bayar, dan tanggal yang sama.</p></div><span className="admin-state draft">Hanya draft</span></div>
             <div className="admin-stage-note">KIP Kuliah adalah jenis pembiayaan, bukan jalur seleksi. Pilih pembiayaan KIP pada kelompok tersendiri agar biayanya tidak tersalin dari kelompok Mandiri.</div>
             <form onSubmit={saveOffer}>
@@ -184,7 +186,7 @@ export function PmbAdmin() {
               </div>
               <div className="admin-review"><div><strong>{selectedPathwayIds.length} jalur akan dibuat</strong>{previewNames.length ? <ul>{previewNames.map(value => <li key={value}>{value}</li>)}</ul> : <p>Centang jalur untuk melihat daftar penawaran.</p>}</div><button className="publish-button" disabled={busy || !programId || !selectedPathwayIds.length} type="submit">{busy ? 'Menyimpan…' : `Simpan ${selectedPathwayIds.length || ''} jalur ke draft`}</button></div>
             </form>
-          </section>}
+          </section></details>}
         </>}
         {message && <div className="pmb-alert" role="status">{message}</div>}{error && <div className="desk-error" role="alert">{error}</div>}
       </div>
