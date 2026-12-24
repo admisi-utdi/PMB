@@ -5,9 +5,9 @@ Cabang ini memulai perombakan PMB dari Sheet/Apps Script ke Supabase. Tampilan b
 ## Status saat ini
 
 - Kode antarmuka dan migrasi SQL sudah dibuat. `npm run typecheck` dan `npm run build` lulus.
-- Migrasi SQL **belum dijalankan** pada proyek Supabase. Karena itu, pratinjau lokal menampilkan pesan bahwa tabel belum ada.
+- Tiga migrasi telah dijalankan pada proyek Supabase `rxmbmnpcqvulyivkqtgi` pada 24 Desember 2026: skema PMB, operasi admin, serta katalog enam prodi dan tujuh jalur. Tidak ada penawaran atau tarif aktif.
 - `supabase/seed.sql` hanya memuat enam prodi dan tujuh jalur nonpribadi dari Sheet `TES_PMB`. Tarif 2026 tidak dipublikasikan karena gelombangnya sudah berakhir dan aturan cicilan lama berbeda dari keputusan terbaru.
-- Form pendaftaran, status, dan tagihan bergantung pada penawaran yang **sudah diterbitkan** dengan komponen biaya lengkap. Belum ada penawaran aktif sehingga pengiriman tidak dibuka.
+- Form pendaftaran, status, dan tagihan bergantung pada penawaran yang **sudah diterbitkan** dengan komponen biaya lengkap. Belum ada penawaran aktif sehingga pengiriman tidak dibuka. Halaman `/masuk` tetap tersedia untuk akun staf/admin agar konfigurasi awal dapat dikerjakan tanpa tarif aktif.
 - Area staf awal tersedia di `/admisi` untuk melihat antrean dan mengubah status. Editor `/admin` dapat membuat draft, menambah skema serta komponen biaya, menyalin versi terbit, dan menerbitkan versi baru. Integrasi API pembayaran kampus/BNI, perubahan katalog prodi/jalur lewat UI, serta perbaikan biodata setelah dikirim masih harus dibangun sebelum dipakai publik.
 - Halaman lama `PmbApp.tsx` dan klien Apps Script tetap ada sebagai referensi migrasi, tetapi halaman utama tidak lagi memanggilnya.
 

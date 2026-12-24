@@ -18,7 +18,7 @@ try {
   // PGlite tidak menyediakan ekstensi pgcrypto; gen_random_uuid tersedia di inti PostgreSQL.
   await db.exec(file('supabase/migrations/202612240001_init_pmb.sql').replace('create extension if not exists pgcrypto;', ''));
   await db.exec(file('supabase/migrations/202612240002_admin_config.sql'));
-  await db.exec(file('supabase/seed.sql'));
+  await db.exec(file('supabase/migrations/202612240003_reference_catalog.sql'));
 
   const catalog = await db.query('select count(*)::int as count from public.programs');
   assert.equal(catalog.rows[0].count, 6);
