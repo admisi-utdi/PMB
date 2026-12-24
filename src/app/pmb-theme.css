@@ -203,3 +203,33 @@
 @media(max-width:900px){.matrix-tariff-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.regular-matrix-panel>.admin-panel-title,.regular-matrix-panel>.matrix-note,.regular-matrix-panel>.matrix-hint{margin-left:17px;margin-right:17px}.matrix-tabs,.matrix-tariff-list,.matrix-actions{padding-left:17px;padding-right:17px}.matrix-tariff-grid{grid-template-columns:1fr}.matrix-tariff-grid .matrix-wide{grid-column:1}.matrix-actions{flex-direction:column}.matrix-status{padding:13px 17px}}
 
+/* Perbandingan padat seperti matriks referensi, tetap memakai palet Nordic Blue Luxury. */
+.matrix-comparison .admin-panel-title{margin-bottom:18px}
+.matrix-comparison .regular-matrix{font-size:11px}
+.matrix-comparison .regular-matrix thead tr:first-child th{background:#15284b;color:#eaf1ff;border-color:#385179;text-transform:uppercase;letter-spacing:.035em;font-size:10px}
+.matrix-comparison .regular-matrix thead tr:nth-child(2) th{background:#e7effd;color:#1c355d}
+.matrix-comparison .regular-matrix thead .matrix-program{background:#15284b;color:#fff}
+.matrix-comparison .regular-matrix tbody tr:nth-child(even) td,.matrix-comparison .regular-matrix tbody tr:nth-child(even) .matrix-program{background:#f5f8ff}
+.matrix-comparison .regular-matrix tbody .matrix-program{font-weight:700;color:#0f172a}
+.matrix-comparison .regular-matrix tbody .matrix-program small{font-weight:400}
+.matrix-comparison .regular-matrix td{height:51px}
+.matrix-comparison .matrix-check input{accent-color:#2956c9}
+.matrix-na{color:#a0aec0;font-size:15px}
+.matrix-section-heading{padding:22px 26px 13px;border-top:1px solid #dbeafe}
+.matrix-section-heading h3{margin:0 0 5px;color:#102347;font-size:15px}
+.matrix-section-heading p{margin:0;color:#50617f;font-size:11px;line-height:1.6}
+.matrix-price-table th,.matrix-price-table td{min-width:145px}
+.matrix-price-table .matrix-program{min-width:210px}
+.matrix-price-table td:last-child{min-width:190px}
+.matrix-money-input{width:132px;max-width:100%;padding:8px 9px;border:1px solid #c7d7f0;border-radius:6px;background:#f7f9fe;color:#0f172a;text-align:right;font:inherit;font-variant-numeric:tabular-nums}
+.matrix-money-input:focus{outline:2px solid #75a1ec;outline-offset:1px}
+.matrix-money-input:disabled{opacity:.8}
+.matrix-row-details{position:relative;text-align:left}
+.matrix-row-details summary{cursor:pointer;color:#1d4ed8;font-weight:700;white-space:nowrap}
+.matrix-row-details label{display:block;margin-top:8px;color:#475569;font-size:10px}
+.matrix-row-details input,.matrix-row-details textarea{display:block;width:100%;min-width:165px;margin-top:4px;padding:7px;font-size:11px}
+.matrix-row-details textarea{min-height:55px;resize:vertical}
+.matrix-comparison .matrix-actions{padding-top:11px;padding-bottom:11px}
+.matrix-comparison .matrix-actions button{min-height:36px}
+@media(max-width:600px){.matrix-section-heading{padding-left:17px;padding-right:17px}.matrix-comparison .regular-matrix .matrix-program{min-width:165px}.matrix-price-table .matrix-program{min-width:180px}}
+
