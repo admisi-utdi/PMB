@@ -19,6 +19,7 @@ try {
   await db.exec(file('supabase/migrations/202612240001_init_pmb.sql').replace('create extension if not exists pgcrypto;', ''));
   await db.exec(file('supabase/migrations/202612240002_admin_config.sql'));
   await db.exec(file('supabase/migrations/202612240003_reference_catalog.sql'));
+  await db.exec(file('supabase/migrations/202612240004_admin_bulk_regular.sql'));
 
   const catalog = await db.query('select count(*)::int as count from public.programs');
   assert.equal(catalog.rows[0].count, 6);
@@ -34,6 +35,22 @@ try {
     { code: 'first', label: 'Angsuran pertama', amount_idr: 1000000, charge_at: 'first_installment', semester_multiplier: 1, sort_order: 2 },
     { code: 'monthly', label: 'Biaya bulanan berikutnya', amount_idr: 500000, charge_at: 'later', semester_multiplier: 5, sort_order: 3 },
   ];
+  const bulkVersion = await db.query('select public.admin_create_config_version($1) as id', ['Reguler massal uji']);
+  const bulkId = bulkVersion.rows[0].id;
+  const bulk = await db.query(
+    'select public.admin_create_regular_offers_bulk($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) as count',
+    [bulkId, 'IF', ['raport', 'utbk'], '', 'offline', 'self', 'semester',
+      '2027-01-01', '2027-12-31', 'Uji jalur bersama', components],
+  );
+  assert.equal(bulk.rows[0].count, 2);
+  const savedBulk = await db.query('select count(*)::int as count from public.offers where config_version_id = $1', [bulkId]);
+  assert.equal(savedBulk.rows[0].count, 2);
+  await assert.rejects(
+    db.query('select public.admin_create_regular_offers_bulk($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
+      [bulkId, 'IF', ['raport', 'kipk'], '', 'offline', 'self', 'semester',
+        '2027-01-01', '2027-12-31', '', components]),
+    /jalur yang tidak sesuai/,
+  );
   const offer = await db.query(
     'select public.admin_create_offer($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) as id',
     [versionId, 'IF', 'raport', 'Skema Uji', 'offline', 'regular', 'none', 'self',
@@ -94,3 +111,4 @@ try {
 } finally {
   await db.close();
 }
+
