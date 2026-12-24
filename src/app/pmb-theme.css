@@ -218,6 +218,14 @@
 .matrix-section-heading{padding:22px 26px 13px;border-top:1px solid #dbeafe}
 .matrix-section-heading h3{margin:0 0 5px;color:#102347;font-size:15px}
 .matrix-section-heading p{margin:0;color:#50617f;font-size:11px;line-height:1.6}
+.matrix-policy{display:flex;align-items:end;flex-wrap:wrap;gap:12px;padding:16px 26px;background:#f5f8ff;border-top:1px solid #dbeafe}
+.matrix-policy>div{flex:1 1 310px}
+.matrix-policy strong{font-size:13px;color:#102347}
+.matrix-policy p{margin:4px 0 0;color:#50617f;font-size:11px;line-height:1.5}
+.matrix-policy label{display:flex;flex-direction:column;gap:5px;min-width:170px;color:#334765;font-size:11px;font-weight:700}
+.matrix-policy label input{max-width:150px;padding:8px 10px;border:1px solid #b7cbef;border-radius:6px;background:white;font:inherit}
+.matrix-policy button{min-height:35px}
+.matrix-calculated{display:block;min-width:120px;padding:8px 9px;border:1px solid #dbeafe;border-radius:6px;background:#eaf2ff;color:#102347;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .matrix-price-table th,.matrix-price-table td{min-width:145px}
 .matrix-price-table .matrix-program{min-width:210px}
 .matrix-price-table td:last-child{min-width:190px}
@@ -231,5 +239,4 @@
 .matrix-row-details textarea{min-height:55px;resize:vertical}
 .matrix-comparison .matrix-actions{padding-top:11px;padding-bottom:11px}
 .matrix-comparison .matrix-actions button{min-height:36px}
-@media(max-width:600px){.matrix-section-heading{padding-left:17px;padding-right:17px}.matrix-comparison .regular-matrix .matrix-program{min-width:165px}.matrix-price-table .matrix-program{min-width:180px}}
-
+@media(max-width:600px){.matrix-section-heading,.matrix-policy{padding-left:17px;padding-right:17px}.matrix-comparison .regular-matrix .matrix-program{min-width:165px}.matrix-price-table .matrix-program{min-width:180px}}

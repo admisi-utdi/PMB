@@ -23,6 +23,7 @@ try {
   await db.exec(file('supabase/migrations/202612240005_regular_matrix.sql'));
   await db.exec(file('supabase/migrations/202612240006_pmb_matrix_comparison.sql'));
   await db.exec(file('supabase/migrations/202612240007_admission_taxonomy.sql'));
+  await db.exec(file('supabase/migrations/202612240008_regular_installment_formula.sql'));
 
   const catalog = await db.query('select count(*)::int as count from public.programs');
   assert.equal(catalog.rows[0].count, 6);
@@ -86,9 +87,12 @@ try {
   await assert.rejects(db.query('select public.admin_generate_regular_matrix_offers($1)', [matrixId]), /Tarif atau kebijakan tagihan belum lengkap/);
   const matrixRow = [{ program_id:'IF', learning_mode:'offline', payment_mode:'semester',
     ipi_total_idr:15000000, spp_fixed_idr:2000000, spp_variable_per_sks_idr:200000,
-    assumed_sks:18, registration_fee_idr:250000, first_installment_idr:3750000,
-    first_semester_total_idr:9350000, starts_on:'2020-01-01', ends_on:'2099-12-31', terms:'Uji matriks' }];
+    assumed_sks:18, registration_fee_idr:250000,
+    starts_on:'2020-01-01', ends_on:'2099-12-31', terms:'Uji matriks' }];
   await db.query('select public.admin_save_regular_matrix_tariffs($1,$2)', [matrixId,matrixRow]);
+  const calculated = await db.query('select first_installment_idr,first_semester_total_idr from public.regular_matrix_tariffs where config_version_id=$1', [matrixId]);
+  assert.equal(Number(calculated.rows[0].first_installment_idr), 5750000);
+  assert.equal(Number(calculated.rows[0].first_semester_total_idr), 13100000);
   const generated = await db.query('select public.admin_generate_regular_matrix_offers($1) as count', [matrixId]);
   assert.equal(generated.rows[0].count, 2);
   const generatedOffers = await db.query("select count(*)::int as count from public.offers where config_version_id=$1 and source='regular_matrix'", [matrixId]);
@@ -100,13 +104,18 @@ try {
   const matrixOffer = await db.query("select id from public.offers where config_version_id=$1 and source='regular_matrix'", [matrixId]);
   assert.equal((await db.query('select public.quote_pmb_offer($1) as quote', [matrixOffer.rows[0].id])).rows[0].quote, null);
   await db.query('select public.admin_publish_config_version($1)', [matrixId]);
-  assert.equal((await db.query('select public.quote_pmb_offer($1) as quote', [matrixOffer.rows[0].id])).rows[0].quote.first_semester_idr, 9350000);
+  assert.equal((await db.query('select public.quote_pmb_offer($1) as quote', [matrixOffer.rows[0].id])).rows[0].quote.first_semester_idr, 13100000);
   const clonedMatrix = await db.query('select public.admin_clone_published_version($1) as id', ['Salinan matriks uji']);
   const cloneId = clonedMatrix.rows[0].id;
   assert.equal((await db.query('select count(*)::int as count from public.regular_matrix_options where config_version_id=$1', [cloneId])).rows[0].count, 4);
   assert.equal((await db.query('select count(*)::int as count from public.pmb_matrix_extra_options where config_version_id=$1', [cloneId])).rows[0].count, 4);
   assert.equal((await db.query('select count(*)::int as count from public.pmb_rpl_tariffs where config_version_id=$1', [cloneId])).rows[0].count, 1);
   assert.equal((await db.query('select count(*)::int as count from public.pmb_flat_tariffs where config_version_id=$1', [cloneId])).rows[0].count, 1);
+  await db.query('select public.admin_set_regular_installment_policy($1,$2,$3)', [cloneId,50,1]);
+  const future = await db.query('select first_installment_idr,first_semester_total_idr from public.regular_matrix_tariffs where config_version_id=$1', [cloneId]);
+  assert.equal(Number(future.rows[0].first_installment_idr), 9500000);
+  assert.equal(Number(future.rows[0].first_semester_total_idr), 13100000);
+  await assert.rejects(db.query('select public.admin_set_regular_installment_policy($1,$2,$3)', [cloneId,50,3]), /Persentase SPA tidak valid/);
   assert.equal((await db.query('select count(*)::int as count from public.offers where config_version_id=$1', [cloneId])).rows[0].count, 0);
   await assert.rejects(db.query('select public.admin_publish_config_version($1)', [cloneId]), /Versi belum memiliki skema aktif/);
   const offer = await db.query(

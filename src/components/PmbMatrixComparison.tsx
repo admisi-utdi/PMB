@@ -9,7 +9,7 @@ type MatrixOption = { program_id: string; dimension: string; option_key: string;
 type RegularReference = { program_id: string; source_label: string; ipi_total_idr: number; spp_fixed_idr: number; spp_variable_per_sks_idr: number; assumed_sks: number };
 type RplReference = { program_id: string; source_label: string; registration_fee_idr: number; student_fee_idr: number; spp_monthly_idr: number; anvulen_internal_per_sks_idr: number; anvulen_external_per_sks_idr: number };
 type FlatReference = { program_id: string; category: string; source_label: string; monthly_idr: number; assumed_months: number; estimated_total_idr: number };
-type RegularTariff = { program_id: string; learning_mode: string; payment_mode: string; ipi_total_idr: string; spp_fixed_idr: string; spp_variable_per_sks_idr: string; assumed_sks: string; registration_fee_idr: string; first_installment_idr: string; first_semester_total_idr: string; starts_on: string; ends_on: string; terms: string };
+type RegularTariff = { program_id: string; learning_mode: string; payment_mode: string; ipi_total_idr: string; spp_fixed_idr: string; spp_variable_per_sks_idr: string; assumed_sks: string; registration_fee_idr: string; starts_on: string; ends_on: string; terms: string };
 type RplTariff = { program_id: string; registration_fee_idr: string; student_fee_idr: string; spp_monthly_idr: string; anvulen_internal_per_sks_idr: string; anvulen_external_per_sks_idr: string; starts_on: string; ends_on: string; requirements: string };
 type FlatTariff = { program_id: string; category: string; monthly_idr: string; assumed_months: string; estimated_total_idr: string; starts_on: string; ends_on: string; terms: string };
 type Field = keyof RegularTariff & keyof RplTariff & keyof FlatTariff;
@@ -19,13 +19,24 @@ const digits = (value: string) => value.replace(/\D/g, '');
 const displayNumber = (value: string) => value ? new Intl.NumberFormat('id-ID').format(Number(value)) : '';
 const regularKey = (p: string,m: string,b: string) => `${p}|${m}|${b}`;
 const flatKey = (p: string,c: string) => `${p}|${c}`;
-const regularBlank = (program_id: string, learning_mode: string, payment_mode: string): RegularTariff => ({ program_id,learning_mode,payment_mode,ipi_total_idr:'',spp_fixed_idr:'',spp_variable_per_sks_idr:'',assumed_sks:'',registration_fee_idr:'',first_installment_idr:'',first_semester_total_idr:'',starts_on:'',ends_on:'',terms:'' });
+const regularBlank = (program_id: string, learning_mode: string, payment_mode: string): RegularTariff => ({ program_id,learning_mode,payment_mode,ipi_total_idr:'',spp_fixed_idr:'',spp_variable_per_sks_idr:'',assumed_sks:'',registration_fee_idr:'',starts_on:'',ends_on:'',terms:'' });
 const rplBlank = (program_id: string): RplTariff => ({ program_id,registration_fee_idr:'',student_fee_idr:'',spp_monthly_idr:'',anvulen_internal_per_sks_idr:'',anvulen_external_per_sks_idr:'',starts_on:'',ends_on:'',requirements:'' });
 const flatBlank = (program_id: string, category: string): FlatTariff => ({ program_id,category,monthly_idr:'',assumed_months:'',estimated_total_idr:'',starts_on:'',ends_on:'',terms:'' });
-const regularNumeric = ['ipi_total_idr','spp_fixed_idr','spp_variable_per_sks_idr','assumed_sks','registration_fee_idr','first_installment_idr','first_semester_total_idr'] as const;
+const regularNumeric = ['ipi_total_idr','spp_fixed_idr','spp_variable_per_sks_idr','assumed_sks','registration_fee_idr'] as const;
 const rplNumeric = ['registration_fee_idr','student_fee_idr','spp_monthly_idr','anvulen_internal_per_sks_idr','anvulen_external_per_sks_idr'] as const;
 const flatNumeric = ['monthly_idr','assumed_months','estimated_total_idr'] as const;
 const asNumber = (value: string) => value === '' ? null : Number(value);
+const regularAmounts = (row: RegularTariff, percent: number, count: number) => {
+  if (!row.ipi_total_idr || !row.spp_fixed_idr || !Number.isFinite(percent) || !Number.isInteger(count)) return null;
+  const spaPerInstallment = Math.round(Number(row.ipi_total_idr) * percent / 100);
+  return {
+    first: spaPerInstallment + Number(row.spp_fixed_idr),
+    semester: row.spp_variable_per_sks_idr && row.assumed_sks
+      ? spaPerInstallment * count + Number(row.spp_fixed_idr)
+        + Number(row.spp_variable_per_sks_idr) * Number(row.assumed_sks)
+      : null,
+  };
+};
 
 function MoneyCell({ label, value, disabled, onChange, integer = false }: { label: string; value: string; disabled: boolean; onChange: (value: string) => void; integer?: boolean }) {
   return <input aria-label={label} className="matrix-money-input" type="text" inputMode="numeric" placeholder="—" disabled={disabled} value={integer ? value : displayNumber(value)} onChange={event => onChange(digits(event.target.value))} />;
@@ -46,6 +57,10 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
   const [flatRefs, setFlatRefs] = useState<FlatReference[]>([]);
   const [revision, setRevision] = useState(0);
   const [generatedRevision, setGeneratedRevision] = useState(-1);
+  const [firstPercent, setFirstPercent] = useState('25');
+  const [semesterCount, setSemesterCount] = useState('2');
+  const [savedFirstPercent, setSavedFirstPercent] = useState('25');
+  const [savedSemesterCount, setSavedSemesterCount] = useState('2');
   const [tab, setTab] = useState<'availability'|'tariffs'>('availability');
   const [busy, setBusy] = useState(false);
   const [regularDirty, setRegularDirty] = useState(false);
@@ -65,7 +80,7 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
       db.from('regular_tariff_references').select('*').eq('academic_year',year),
       db.from('pmb_rpl_tariff_references').select('*').eq('academic_year',year),
       db.from('pmb_flat_tariff_references').select('*').eq('academic_year',year),
-      db.from('config_versions').select('regular_matrix_revision,regular_generated_revision').eq('id',versionId).single(),
+      db.from('config_versions').select('regular_matrix_revision,regular_generated_revision,first_installment_spa_percent,first_semester_spa_installments').eq('id',versionId).single(),
     ]);
     const failure = q.find(result => result.error);
     if (failure?.error) { setError(failure.error.message); return; }
@@ -100,6 +115,10 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
     setFlatRefs((q[7].data ?? []) as FlatReference[]);
     setRevision(q[8].data?.regular_matrix_revision ?? 0);
     setGeneratedRevision(q[8].data?.regular_generated_revision ?? -1);
+    const nextFirst = String(q[8].data?.first_installment_spa_percent ?? 25);
+    const nextCount = String(q[8].data?.first_semester_spa_installments ?? 2);
+    setFirstPercent(nextFirst); setSemesterCount(nextCount);
+    setSavedFirstPercent(nextFirst); setSavedSemesterCount(nextCount);
     setRegularDirty(false); setError('');
   },[db,versionId,year]);
   useEffect(() => { if (versionId) void load(); },[load,versionId]);
@@ -194,12 +213,31 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
     ends_on:'ends_on' in row ? row.ends_on || null : null,
   });
 
+  async function saveInstallmentPolicy() {
+    const percent=Number(firstPercent), count=Number(semesterCount);
+    if (firstPercent==='' || semesterCount==='' || !Number.isFinite(percent)
+      || percent<0 || percent>100 || !Number.isInteger(count) || count<1 || count>8
+      || percent*count>100) {
+      setError('Persentase SPA dan jumlah angsuran semester pertama tidak valid. Total SPA semester pertama tidak boleh melebihi 100%.');
+      return;
+    }
+    setBusy(true); setError(''); setMessage('');
+    const { error:failure }=await db.rpc('admin_set_regular_installment_policy',{
+      p_version_id:versionId,p_first_percent:percent,p_semester_count:count,
+    });
+    setBusy(false);
+    if (failure) { setError(failure.message); return; }
+    setSavedFirstPercent(firstPercent); setSavedSemesterCount(semesterCount);
+    setRevision(current=>current+1);
+    setMessage('Rumus angsuran tersimpan pada versi draft. Penawaran perlu disusun ulang sebelum terbit.');
+  }
+
   async function saveRegular() {
     const rows=activeRegular.map(({program,mode,pay}) => regularRow(program,mode.key,pay.key));
-    if (!validDates(rows)) { setError('Rentang tanggal Reguler tidak valid.'); return; }
-    if (rows.some(row => row.first_installment_idr && row.first_semester_total_idr && Number(row.first_installment_idr)>Number(row.first_semester_total_idr))) {
-      setError('Angsuran pertama melebihi total semester pertama.'); return;
+    if (firstPercent!==savedFirstPercent || semesterCount!==savedSemesterCount) {
+      setError('Simpan kebijakan persentase dan jumlah angsuran terlebih dahulu.'); return;
     }
+    if (!validDates(rows)) { setError('Rentang tanggal Reguler tidak valid.'); return; }
     setBusy(true); setError(''); setMessage('');
     const { error:failure }=await db.rpc('admin_save_regular_matrix_tariffs',{
       p_version_id:versionId,p_rows:rows.map(row => serialise(row,regularNumeric)),
@@ -236,6 +274,26 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
   }
   async function generateRegular() {
     if (regularDirty) { setError('Simpan tarif Reguler yang baru diubah dahulu.'); return; }
+    if (firstPercent!==savedFirstPercent || semesterCount!==savedSemesterCount) {
+      setError('Simpan kebijakan angsuran yang baru diubah dahulu.'); return;
+    }
+    const required: { field: keyof RegularTariff; label: string }[] = [
+      {field:'ipi_total_idr',label:'IPI/SPA total'},
+      {field:'spp_fixed_idr',label:'SPP tetap'},
+      {field:'spp_variable_per_sks_idr',label:'SPP variabel per SKS'},
+      {field:'assumed_sks',label:'asumsi SKS'},
+      {field:'registration_fee_idr',label:'biaya pendaftaran'},
+      {field:'starts_on',label:'tanggal mulai'},
+      {field:'ends_on',label:'tanggal akhir'},
+    ];
+    for (const {program,mode,pay} of activeRegular) {
+      const row=regularRow(program,mode.key,pay.key);
+      const missing=required.filter(item => row[item.field]==='').map(item => item.label);
+      if (missing.length) {
+        setError(`Lengkapi ${program.name} · ${mode.label} · ${pay.label}: ${missing.join(', ')}. Draft tarif boleh disimpan meskipun belum lengkap.`);
+        return;
+      }
+    }
     setBusy(true); setError(''); setMessage('');
     const { data,error:failure }=await db.rpc('admin_generate_regular_matrix_offers',{p_version_id:versionId});
     setBusy(false);
@@ -254,11 +312,13 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
       })}</tr>)}</tbody></table></div>
       <p className="matrix-hint">Rapor, UTBK, TKA, prestasi, dan tes adalah dasar seleksi. Kemitraan adalah kanal; Alumni adalah kriteria. Penawaran otomatis saat ini hanya untuk Non-RPL dengan biaya sendiri. Tarif KIP, subsidi, mitra, dan asesmen RPL memerlukan kebijakan biaya tersendiri sebelum diterbitkan.</p>
     </> : <>
-      <div className="matrix-section-heading"><h3>S1 Reguler — IPI dan SPP</h3><p>Angka SK 358 ditampilkan sebagai acuan awal untuk skema semesteran. Biaya daftar dan angsuran belum ditetapkan dalam SK.</p></div>
+      <div className="matrix-section-heading"><h3>S1 Reguler — IPI/SPA dan SPP</h3><p>Angka SK 358 menjadi acuan awal skema semesteran. Biaya daftar diisi sesuai keputusan PMB. Angsuran dan total semester pertama dihitung otomatis.</p></div>
+      <div className="matrix-policy"><div><strong>Rumus biaya versi {versionLabel}</strong><p>Angsuran 1 = persentase × IPI/SPA total + SPP tetap. Total semester 1 = angsuran IPI/SPA yang jatuh tempo pada semester pertama + SPP tetap + (tarif variabel × asumsi SKS).</p></div><label>Persentase IPI/SPA per angsuran<input type="number" min="0" max="100" step="0.01" disabled={!draft || busy} value={firstPercent} onChange={event => setFirstPercent(event.target.value)} />%</label><label>Jumlah angsuran IPI/SPA semester 1<input type="number" min="1" max="8" step="1" disabled={!draft || busy} value={semesterCount} onChange={event => setSemesterCount(event.target.value)} /> kali</label>{draft && <button type="button" disabled={busy || firstPercent===savedFirstPercent && semesterCount===savedSemesterCount} onClick={() => void saveInstallmentPolicy()}>Simpan rumus</button>}</div>
       <div className="matrix-scroll"><table className="regular-matrix matrix-price-table"><thead><tr><th className="matrix-program" rowSpan={2}>Program / skema</th><th colSpan={4}>Komponen sesuai SK</th><th colSpan={3}>Kebijakan tagihan</th><th rowSpan={2}>Periode &amp; syarat</th></tr><tr>{['IPI total','SPP tetap / sem.','SPP variabel / SKS','Asumsi SKS','Biaya daftar','Angsuran 1','Total semester 1'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{activeRegular.map(({program,mode,pay}) => {
         const id=regularKey(program.id,mode.key,pay.key), row=regularRow(program,mode.key,pay.key);
         const saved=Boolean(regularRows[id]);
-        return <tr key={id}><th className="matrix-program" scope="row">{program.name}<small>{mode.label} · {pay.label}{!saved && pay.key==='semester' ? ' · acuan SK' : ''}</small></th>{regularNumeric.map(field => <td key={field}><MoneyCell label={`${program.name} ${mode.label} ${pay.label} ${field}`} value={row[field]} disabled={!draft || busy} integer={field==='assumed_sks'} onChange={value => editRegular(id,row,field,value)} /></td>)}<td><details className="matrix-row-details"><summary>Atur</summary><label>Mulai berlaku<input type="date" disabled={!draft || busy} value={row.starts_on} onChange={e => editRegular(id,row,'starts_on',e.target.value)} /></label><label>Akhir berlaku<input type="date" disabled={!draft || busy} min={row.starts_on || undefined} value={row.ends_on} onChange={e => editRegular(id,row,'ends_on',e.target.value)} /></label><label>Syarat / deskripsi<textarea disabled={!draft || busy} value={row.terms} onChange={e => editRegular(id,row,'terms',e.target.value)} /></label></details></td></tr>;
+        const amounts=regularAmounts(row,Number(firstPercent),Number(semesterCount));
+        return <tr key={id}><th className="matrix-program" scope="row">{program.name}<small>{mode.label} · {pay.label}{!saved && pay.key==='semester' ? ' · acuan SK' : ''}</small></th>{regularNumeric.map(field => <td key={field}><MoneyCell label={`${program.name} ${mode.label} ${pay.label} ${field}`} value={row[field]} disabled={!draft || busy} integer={field==='assumed_sks'} onChange={value => editRegular(id,row,field,value)} /></td>)}<td><output className="matrix-calculated" aria-label={`${program.name} angsuran pertama`}>{amounts ? displayNumber(String(amounts.first)) : '—'}</output></td><td><output className="matrix-calculated" aria-label={`${program.name} total semester pertama`}>{amounts?.semester != null ? displayNumber(String(amounts.semester)) : '—'}</output></td><td><details className="matrix-row-details"><summary>Atur</summary><label>Mulai berlaku<input type="date" disabled={!draft || busy} value={row.starts_on} onChange={e => editRegular(id,row,'starts_on',e.target.value)} /></label><label>Akhir berlaku<input type="date" disabled={!draft || busy} min={row.starts_on || undefined} value={row.ends_on} onChange={e => editRegular(id,row,'ends_on',e.target.value)} /></label><label>Syarat / deskripsi<textarea disabled={!draft || busy} value={row.terms} onChange={e => editRegular(id,row,'terms',e.target.value)} /></label></details></td></tr>;
       })}{!activeRegular.length && <tr><td colSpan={9}>Centang Non-RPL, kelas Reguler, dasar seleksi, cara kuliah, dan cara bayar pada tab Ketersediaan.</td></tr>}</tbody></table></div>
       {draft && activeRegular.length>0 && <div className="matrix-actions"><button disabled={busy} onClick={() => void saveRegular()}>Simpan tarif Reguler</button><button className="publish-button" disabled={busy || regularDirty} onClick={() => void generateRegular()}>Susun penawaran ke draft ↗</button></div>}
 
