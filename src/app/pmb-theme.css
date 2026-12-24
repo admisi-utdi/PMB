@@ -218,27 +218,32 @@
 .matrix-section-heading{padding:22px 26px 13px;border-top:1px solid #dbeafe}
 .matrix-section-heading h3{margin:0 0 5px;color:#102347;font-size:15px}
 .matrix-section-heading p{margin:0;color:#50617f;font-size:11px;line-height:1.6}
-.matrix-policy{display:flex;align-items:end;flex-wrap:wrap;gap:12px;padding:16px 26px;background:#f5f8ff;border-top:1px solid #dbeafe}
-.matrix-policy>div{flex:1 1 310px}
-.matrix-policy strong{font-size:13px;color:#102347}
-.matrix-policy p{margin:4px 0 0;color:#50617f;font-size:11px;line-height:1.5}
-.matrix-policy label{display:flex;flex-direction:column;gap:5px;min-width:170px;color:#334765;font-size:11px;font-weight:700}
-.matrix-policy label input{max-width:150px;padding:8px 10px;border:1px solid #b7cbef;border-radius:6px;background:white;font:inherit}
-.matrix-policy button{min-height:35px}
-.matrix-policy-intro{flex:1 1 280px}
-.matrix-installments{flex:2 1 470px;min-width:0;display:grid;gap:8px}
-.matrix-installment-head,.matrix-installment-row,.matrix-installment-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.matrix-installment-head{justify-content:space-between}
-.matrix-installment-head span{font-size:12px;font-weight:700}
-.matrix-installment-head .complete{color:#167344}
-.matrix-installment-head .incomplete{color:#b44328}
-.matrix-installment-row{padding:8px 10px;border:1px solid #dbe6f7;border-radius:8px;background:#fff}
-.matrix-installment-row>span{min-width:90px;font-size:12px;font-weight:700;color:#102347}
-.matrix-policy .matrix-installment-row label{min-width:0;flex-direction:row;align-items:center}
-.matrix-policy .matrix-installment-row input{width:90px}
-.matrix-policy .matrix-installment-row select{padding:8px 10px;border:1px solid #b7cbef;border-radius:6px;background:white;color:#102347}
-.matrix-installment-actions{justify-content:flex-end}
-.matrix-policy .matrix-remove-installment{margin-left:auto;padding:6px 10px;background:transparent;color:#a9352a;border:0}
+.matrix-policy{padding:20px 26px;background:#f7faff;border-top:1px solid #dbeafe}
+.matrix-policy-heading{display:flex;align-items:start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.matrix-policy-heading strong{font-size:15px;color:#102347}
+.matrix-policy-heading p,.matrix-policy-note{margin:5px 0 0;color:#50617f;font-size:12px;line-height:1.5}
+.matrix-policy-heading>span{white-space:nowrap;padding:6px 10px;border-radius:20px;background:#e5efff;color:#254b96;font-size:11px;font-weight:700}
+.matrix-installments{max-width:660px;border:1px solid #d4e1f6;border-radius:10px;overflow:hidden;background:#fff}
+.matrix-installment-labels,.matrix-installment-row{display:grid;grid-template-columns:1fr 1.4fr 1fr 72px;align-items:center;gap:12px;padding:9px 14px}
+.matrix-installment-labels{background:#eaf1fc;color:#334765;font-size:11px;font-weight:700}
+.matrix-installment-row{min-height:52px;border-top:1px solid #e7edf7;color:#102347}
+.matrix-installment-row>strong{font-size:12px}
+.matrix-installment-row>strong::before{content:'Angsuran '}
+.matrix-installment-row label{display:flex;align-items:center;gap:6px;font-size:12px}
+.matrix-installment-row input,.matrix-installment-row select{width:90px;padding:7px 9px;border:1px solid #b7cbef;border-radius:6px;background:#fff;color:#102347;font:inherit}
+.matrix-installment-row select{width:75px}
+.matrix-installment-row .matrix-remove-installment{min-height:32px;padding:4px;border:0;background:transparent;color:#ac382c;font-size:11px;font-weight:700;cursor:pointer}
+.matrix-installment-row .matrix-remove-installment:disabled{opacity:.45;cursor:default}
+.matrix-mobile-label{display:none}
+.matrix-installment-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid #d4e1f6;background:#fbfcff}
+.matrix-installment-footer>span{font-size:12px;font-weight:700}
+.matrix-installment-footer .complete{color:#167344}
+.matrix-installment-footer .incomplete{color:#b44328}
+.matrix-installment-footer>div{display:flex;gap:8px;flex-wrap:wrap}
+.matrix-installment-footer button{min-height:34px}
+.matrix-installment-footer .matrix-add-installment{background:#fff}
+.matrix-policy-note{max-width:760px;margin-top:13px}
+@media(max-width:600px){.matrix-installment-labels{display:none}.matrix-installment-row{grid-template-columns:1fr 1fr;gap:8px}.matrix-installment-row>strong{grid-column:1/-1}.matrix-installment-row label{flex-wrap:wrap}.matrix-installment-row .matrix-remove-installment{grid-column:1/-1;justify-self:start}.matrix-mobile-label{display:block;width:100%;font-size:10px;color:#50617f}.matrix-installment-footer>div{width:100%}}
 .matrix-calculated{display:block;min-width:120px;padding:8px 9px;border:1px solid #dbeafe;border-radius:6px;background:#eaf2ff;color:#102347;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .matrix-price-table th,.matrix-price-table td{min-width:145px}
 .matrix-price-table .matrix-program{min-width:210px}
