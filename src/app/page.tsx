@@ -1,5 +1,5 @@
-import { PmbApp } from '@/components/PmbApp';
+import { PmbExperience } from '@/components/PmbExperience';
 
 export default function Home() {
-  return <PmbApp />;
+  return <PmbExperience />;
 }
