@@ -9,7 +9,7 @@ const AkunContext=createContext<Akun|null>(null);
 export function useAkunPortal(){return useContext(AkunContext)}
 export const tujuanPortal=(peran:string)=>peran==='admin'?'/admin':peran==='operator'?'/operator':'/calon';
 const menu:Record<PeranPortal,[string,string][]>= {
- admin:[['/admin','Pengaturan PMB'],['/admin/pengguna','Pengguna & Hak Akses'],['/admin/akun','Akun']],
+ admin:[['/admin','Pengaturan PMB'],['/admin/keputusan-potongan','Keputusan potongan'],['/admin/pengguna','Pengguna & Hak Akses'],['/admin/akun','Akun']],
  operator:[['/operator','Pendaftaran masuk'],['/operator/pemeriksaan','Pemeriksaan'],['/operator/status','Status pendaftaran'],['/operator/tagihan','Tagihan Keuangan'],['/operator/akun','Akun']],
  calon:[['/calon','Pendaftaran saya'],['/calon/biaya','Rincian biaya'],['/calon/tagihan','Tagihan'],['/calon/status','Status'],['/calon/akun','Akun']],
 };

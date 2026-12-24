@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useMemo,useState} from 'react';
+import Link from 'next/link';
 import {createPmbClient} from '@/lib/supabase';
 import {InputRupiah,formatNominal} from './InputRupiah';
 
@@ -11,19 +12,19 @@ type Harga={
  nama_potongan_umum?:string;nama_potongan_khusus?:string;jenis_potongan_terpilih?:string;
 };
 type Calon={
- id:string;nomor:string;nama:string;kode_prodi:string;status:string;dikirim_pada:string;
+ id:string;nomor:string;nama:string;konfigurasi_id:string;kode_prodi:string;status:string;dikirim_pada:string;
  dasar_seleksi:string;alumni_utdi:boolean;seleksi_terverifikasi:boolean|null;
  alumni_terverifikasi:boolean|null;rincian_biaya:Harga;
 };
 type Aturan={
- id:string;kode_prodi:string;nama:string;dasar:'seleksi'|'alumni';kode_seleksi:string|null;
+ id:string;konfigurasi_id:string;kode_prodi:string;nama:string;dasar:'seleksi'|'alumni';kode_seleksi:string|null;
  jenis:'persen'|'nominal';nilai:number;mulai:string|null;selesai:string|null;aktif:boolean;
 };
 type Riwayat={id:string;pendaftaran_id:string;alasan:string;waktu:string;sebelum:Harga;sesudah:Harga};
 const kosong:Skema={id:'',nama:'',jenis:'persen',nilai:10,keterangan:'',aktif:true};
 const rp=(n:number|undefined)=>'Rp'+formatNominal(n??0);
 
-export function PotonganIpi({konfigurasiId}:{konfigurasiId:string}){
+export function PotonganIpi({konfigurasiId,mode='pengaturan'}:{konfigurasiId?:string;mode?:'pengaturan'|'keputusan'}){
  const db=useMemo(()=>createPmbClient(),[]);
  const [skema,setSkema]=useState<Skema[]>([]);
  const [aturan,setAturan]=useState<Aturan[]>([]);
@@ -39,10 +40,12 @@ export function PotonganIpi({konfigurasiId}:{konfigurasiId:string}){
  const [galat,setGalat]=useState('');
  const [pesan,setPesan]=useState('');
  const p=calon.find(x=>x.id===pilihCalon);
+ const calonSiap=calon.filter(x=>(x.rincian_biaya?.jadwal_ipi?.length??0)>0&&x.seleksi_terverifikasi!==null);
+ const calonMenunggu=calon.filter(x=>(x.rincian_biaya?.jadwal_ipi?.length??0)>0&&x.seleksi_terverifikasi===null).length;
  const riwayatVersi=riwayat.filter(x=>calon.some(c=>c.id===x.pendaftaran_id));
  const tanggal=p?new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(p.dikirim_pada)):undefined;
  const aturanLayak=p?aturan.filter(a=>
-  a.kode_prodi===p.kode_prodi&&a.aktif&&
+  a.konfigurasi_id===p.konfigurasi_id&&a.kode_prodi===p.kode_prodi&&a.aktif&&
   (!a.mulai||!!tanggal&&tanggal>=a.mulai)&&(!a.selesai||!!tanggal&&tanggal<=a.selesai)&&
   ((a.dasar==='seleksi'&&a.kode_seleksi===p.dasar_seleksi&&p.seleksi_terverifikasi===true)||
    (a.dasar==='alumni'&&p.alumni_utdi&&p.alumni_terverifikasi===true))
@@ -50,11 +53,13 @@ export function PotonganIpi({konfigurasiId}:{konfigurasiId:string}){
  const sudahDiverifikasi=p?.seleksi_terverifikasi!==null&&p?.seleksi_terverifikasi!==undefined;
 
  async function muat(){
+  let aturanQuery=db.from('aturan_potongan_spa').select('*');
+  let calonQuery=db.from('pendaftaran').select('id,nomor,nama,konfigurasi_id,kode_prodi,status,dikirim_pada,dasar_seleksi,alumni_utdi,seleksi_terverifikasi,alumni_terverifikasi,rincian_biaya').neq('status','ditolak').order('dikirim_pada',{ascending:false});
+  if(konfigurasiId){aturanQuery=aturanQuery.eq('konfigurasi_id',konfigurasiId);calonQuery=calonQuery.eq('konfigurasi_id',konfigurasiId)}
   const [s,a,c,r]=await Promise.all([
    db.from('skema_potongan_ipi').select('*').order('dibuat_pada',{ascending:false}),
-   db.from('aturan_potongan_spa').select('*').eq('konfigurasi_id',konfigurasiId),
-   db.from('pendaftaran').select('id,nomor,nama,kode_prodi,status,dikirim_pada,dasar_seleksi,alumni_utdi,seleksi_terverifikasi,alumni_terverifikasi,rincian_biaya')
-    .eq('konfigurasi_id',konfigurasiId).neq('status','ditolak').order('dikirim_pada',{ascending:false}),
+   aturanQuery,
+   calonQuery,
    db.from('riwayat_potongan_ipi').select('id,pendaftaran_id,alasan,waktu,sebelum,sesudah').order('waktu',{ascending:false}).limit(20)
   ]);
   if(s.error||a.error||c.error||r.error)throw Error(s.error?.message??a.error?.message??c.error?.message??r.error?.message);
@@ -92,18 +97,21 @@ export function PotonganIpi({konfigurasiId}:{konfigurasiId:string}){
  }
 
  return <div className="v2-potongan-khusus">
-  <h2>Penetapan potongan per calon</h2>
-  <p>Bagian ini opsional. Potongan gelombang dan rekomendasi hasil verifikasi operator berlaku otomatis. Gunakan keputusan admin hanya untuk memilih aturan lain yang layak atau memberi pengecualian manual. Satu calon memakai satu potongan IPI.</p>
   {galat&&<div className="v2-error" role="alert">{galat}</div>}
   {pesan&&<div className="v2-success" role="status">{pesan}</div>}
 
-  <section className="v2-panel v2-penetapan-calon">
-   <h3>Pilih calon dan satu potongan</h3>
+  {mode==='keputusan'&&<>
+  <h1>Keputusan potongan</h1>
+  <p>Gunakan halaman ini hanya jika perlu mengubah potongan yang sudah dihitung sistem untuk seorang pendaftar. Pendaftar lain tidak perlu diproses admin satu per satu.</p>
+  <div className="v2-potongan-langkah"><span>1. Operator memverifikasi</span><span>2. Sistem memilih potongan</span><span>3. Admin mengubah bila perlu</span></div>
+  {calonMenunggu>0&&<p className="v2-note">{calonMenunggu} pendaftar Reguler masih menunggu verifikasi operator.</p>}
+  {!calonSiap.length?<section className="v2-panel v2-potongan-kosong"><h2>Belum ada keputusan yang perlu dibuat</h2><p>Setelah ada pendaftar Reguler S1 dan operator memverifikasi dasar seleksi, calon tersebut dapat dipilih di sini jika admin perlu memberi pengecualian. Potongan bawaan tetap berjalan otomatis.</p><Link href="/admin">Kembali ke Pengaturan PMB</Link></section>:<section className="v2-panel v2-penetapan-calon">
+   <h2>Ubah potongan seorang pendaftar</h2>
    <div className="v2-form">
     <label>Pendaftar
      <select value={pilihCalon} onChange={e=>{setPilihCalon(e.target.value);setPilihan('bawaan')}}>
       <option value="">Pilih pendaftar</option>
-      {calon.filter(x=>(x.rincian_biaya?.jadwal_ipi?.length??0)>0).map(x=>
+      {calonSiap.map(x=>
        <option key={x.id} value={x.id}>{x.nomor} · {x.nama} · {x.kode_prodi}</option>)}
      </select>
     </label>
@@ -128,10 +136,19 @@ export function PotonganIpi({konfigurasiId}:{konfigurasiId:string}){
     <p className="v2-note">Biaya daftar tetap {rp(pratinjau.biaya_daftar)}. Tagihan yang sudah dikirim ke Keuangan memerlukan penyesuaian resmi.</p>
     <button className="v2-primary" disabled={sibuk||alasan.trim().length<5} onClick={()=>void aksi(tetapkan)}>Tetapkan pilihan</button>
    </div>}
-  </section>
+  </section>}
+  <details className="v2-panel"><summary>Riwayat keputusan potongan</summary>
+   {!riwayatVersi.length?<p>Belum ada keputusan admin.</p>:<div className="v2-scroll"><table><thead><tr><th>Waktu</th><th>Pendaftar</th><th>Potongan sebelumnya</th><th>Potongan baru</th><th>Alasan</th></tr></thead><tbody>
+    {riwayatVersi.map(x=><tr key={x.id}><td>{new Date(x.waktu).toLocaleString('id-ID')}</td><td>{calon.find(c=>c.id===x.pendaftaran_id)?.nama}</td><td>{rp(x.sebelum.potongan_ipi)}</td><td>{rp(x.sesudah.potongan_ipi)}</td><td>{x.alasan}</td></tr>)}
+   </tbody></table></div>}
+  </details>
+  </>}
 
-  <details className="v2-panel v2-skema-manual">
-   <summary>Kelola skema pengecualian manual</summary>
+  {mode==='pengaturan'&&<>
+  <h2>Skema pengecualian manual</h2>
+  <p>Siapkan pilihan potongan khusus di sini. Skema baru berlaku pada seorang calon hanya jika admin menetapkannya melalui menu <Link href="/admin/keputusan-potongan">Keputusan potongan</Link>.</p>
+  <section className="v2-panel v2-skema-manual">
+   <h3>Kelola skema</h3>
    <p>Buat skema persen atau rupiah yang bisa dipilih pada penetapan per calon. Menyimpan skema belum mengubah biaya pendaftar.</p>
    <div className="v2-toolbar">
     <label>Skema tersimpan<select value={form.id} onChange={e=>pilihSkema(e.target.value)}><option value="">Skema baru</option>{skema.map(s=><option key={s.id} value={s.id}>{s.nama}{s.aktif?'':' · nonaktif'}</option>)}</select></label>
@@ -151,13 +168,8 @@ export function PotonganIpi({konfigurasiId}:{konfigurasiId:string}){
     setForm({...form,id:data});setEdit(false);await muat();
     setPesan('Skema tersimpan. Belum berlaku untuk pendaftar mana pun.');
    })}>Simpan skema</button></div>
-  </details>
-
-  <details className="v2-panel"><summary>Riwayat keputusan potongan</summary>
-   {!riwayatVersi.length?<p>Belum ada keputusan admin.</p>:<div className="v2-scroll"><table><thead><tr><th>Waktu</th><th>Pendaftar</th><th>Potongan sebelumnya</th><th>Potongan baru</th><th>Alasan</th></tr></thead><tbody>
-    {riwayatVersi.map(x=><tr key={x.id}><td>{new Date(x.waktu).toLocaleString('id-ID')}</td><td>{calon.find(c=>c.id===x.pendaftaran_id)?.nama}</td><td>{rp(x.sebelum.potongan_ipi)}</td><td>{rp(x.sesudah.potongan_ipi)}</td><td>{x.alasan}</td></tr>)}
-   </tbody></table></div>}
-  </details>
+  </section>
+  </>}
  </div>
 }
 
