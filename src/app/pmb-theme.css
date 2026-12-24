@@ -55,3 +55,31 @@
 .pmb-sticky-bar>a:hover{background:#d9fa77}.pmb-sticky-bar a:focus-visible,.pmb-header a:focus-visible{outline:3px solid #8fbc30;outline-offset:3px}
 @media(max-width:900px){.pmb-hero{grid-template-columns:1fr}.pmb-hero-art{height:300px}.pmb-disc{width:245px;height:245px}}
 @media(max-width:640px){.pmb-header{z-index:50}.pmb-new section[id]{scroll-margin-top:122px}.pmb-hero{padding-top:40px}.pmb-hero h1{font-size:clamp(41px,10vw,58px)}.pmb-hero-art{height:225px}.pmb-disc{width:190px;height:190px}.pmb-steps>div{padding:0 4px;border:0}.pmb-sticky-bar{min-height:68px;padding:10px 5% max(10px,env(safe-area-inset-bottom))}.pmb-sticky-bar>div span{display:none}.pmb-sticky-bar>a{padding:11px 13px}.pmb-new{padding-bottom:70px}}
+
+/* Permukaan flat dan gerak yang memberi arah pada interaksi. */
+.pmb-header{box-shadow:none}
+.pmb-hero{background:#fff;border-bottom:1px solid #e6ebf2}
+.pmb-hero-art:before,.pmb-hero-art:after{border-color:#dce4ef}
+.pmb-disc{background:#102441;border-radius:28px;box-shadow:none;transform:rotate(-5deg)}
+.pmb-disc strong{color:#c8f04f}
+.pmb-art-label{box-shadow:none;border-color:#dce4ef;border-radius:8px}
+.pmb-art-label.one{background:#eaf4c5}.pmb-art-label.two{background:#f1f5fb}
+.pmb-steps{background:#102441}.pmb-section{border-bottom:1px solid #e6ebf2}
+.pmb-program,.pmb-empty,.pmb-number-pair article,.pmb-fee-list,.pmb-apply form,.pmb-application,.desk-panel,.admin-panel{box-shadow:none;border-radius:12px}
+.pmb-cost,.pmb-status{background:#f7f9fc}
+.pmb-offers button{border-radius:12px;box-shadow:none;animation:pmb-card-in .42s both}
+.pmb-offers button:hover,.pmb-offers button.selected{box-shadow:none;transform:translateY(-2px)}
+.pmb-offers button.selected{background:#f4f8eb;border-color:#a6ce4c}
+.pmb-cost-layout aside{border-radius:12px;view-transition-name:pmb-offer-detail}
+.pmb-primary,.pmb-nav-cta,.pmb-sticky-bar>a{transition:background-color .2s ease,border-radius .3s cubic-bezier(.2,.8,.2,1),transform .3s cubic-bezier(.2,.8,.2,1)}
+.pmb-primary:hover,.pmb-nav-cta:hover,.pmb-sticky-bar>a:hover{border-radius:22px;transform:translateY(-2px)}
+.pmb-primary:active,.pmb-nav-cta:active,.pmb-sticky-bar>a:active{transform:scale(.98)}
+.pmb-primary:disabled{border-radius:22px;transform:none}
+.pmb-hero>div:first-child{animation:pmb-enter .55s cubic-bezier(.2,.8,.2,1) both}
+.pmb-hero-art{animation:pmb-enter .65s .08s cubic-bezier(.2,.8,.2,1) both}
+.pmb-steps>div{animation:pmb-card-in .4s both}.pmb-steps>div:nth-child(2){animation-delay:60ms}.pmb-steps>div:nth-child(3){animation-delay:120ms}.pmb-steps>div:nth-child(4){animation-delay:180ms}
+.desk tbody tr{animation:pmb-card-in .32s both}.desk tbody tr:nth-child(2){animation-delay:35ms}.desk tbody tr:nth-child(3){animation-delay:70ms}.desk tbody tr:nth-child(4){animation-delay:105ms}.desk tbody tr:nth-child(5){animation-delay:140ms}.desk tbody tr:nth-child(n+6){animation-delay:175ms}
+::view-transition-old(pmb-offer-detail),::view-transition-new(pmb-offer-detail){animation-duration:.38s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+@keyframes pmb-enter{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pmb-card-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.pmb-new *, .desk *{animation:none!important;transition:none!important;scroll-behavior:auto!important}.pmb-primary:hover,.pmb-nav-cta:hover,.pmb-sticky-bar>a:hover,.pmb-offers button:hover{transform:none}::view-transition-old(pmb-offer-detail),::view-transition-new(pmb-offer-detail){animation-duration:0s}}
