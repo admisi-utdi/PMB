@@ -4,6 +4,7 @@ import './globals.css';
 import './new-pmb.css';
 import './login.css';
 import './pmb-theme.css';
+import './pmb-v2.css';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],

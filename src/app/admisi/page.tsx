@@ -1,5 +1,2 @@
-import { AdmissionDesk } from '@/components/AdmissionDesk';
-
-export default function AdmissionPage() {
-  return <AdmissionDesk />;
-}
+import { PmbV2 } from '@/components/PmbV2';
+export default function Page(){return <PmbV2 halaman='operator'/>;}
