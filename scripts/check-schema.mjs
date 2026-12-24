@@ -35,8 +35,9 @@ try {
     { code: 'monthly', label: 'Biaya bulanan berikutnya', amount_idr: 500000, charge_at: 'later', semester_multiplier: 5, sort_order: 3 },
   ];
   const offer = await db.query(
-    'select public.admin_create_offer($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) as id',
-    [versionId, 'IF', 'raport', 'Skema Uji', 'offline', 'monthly', '2020-01-01', '2099-12-31', 'Hanya pengujian', components],
+    'select public.admin_create_offer($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) as id',
+    [versionId, 'IF', 'raport', 'Skema Uji', 'offline', 'regular', 'none', 'self',
+      'monthly', '2020-01-01', '2099-12-31', 'Hanya pengujian', components],
   );
   const offerId = offer.rows[0].id;
   const before = await db.query('select public.quote_pmb_offer($1) as quote', [offerId]);
@@ -77,10 +78,19 @@ try {
   assert.equal(first.rows[0].amount_idr, 1000000);
   assert.equal(first.rows[0].due_exact, true);
 
+  const invalid = await db.query('select public.admin_create_config_version($1) as id', ['KIPK S2 uji']);
+  await db.query('select public.admin_create_offer($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
+    [invalid.rows[0].id, 'MTI', 'raport', 'KIPK S2 uji', 'offline', 'regular', 'none', 'kipk',
+      'monthly', '2020-01-01', '2099-12-31', '', components]);
+  await assert.rejects(
+    db.query('select public.admin_publish_config_version($1)', [invalid.rows[0].id]),
+    /KIPK hanya untuk S1/,
+  );
+
   await db.exec('reset test.uid');
   await assert.rejects(db.query('select public.admin_create_config_version($1)', ['Tanpa akses']), /Tidak berwenang/);
 
-  console.log('Skema, peran admin, versi draft/terbit, kutipan, idempotensi, perubahan tarif, dan jatuh tempo: lulus.');
+  console.log('Skema, peran admin, versi draft/terbit, aturan KIPK, kutipan, idempotensi, perubahan tarif, dan jatuh tempo: lulus.');
 } finally {
   await db.close();
 }

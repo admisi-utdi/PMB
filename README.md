@@ -25,7 +25,7 @@ Migrasi tersimpan di `supabase/migrations/202612240001_init_pmb.sql`; referensi 
 
 ## Aturan harga
 
-Satu baris `offers` adalah satu kombinasi prodi, jalur, cara kuliah, cara bayar, versi konfigurasi, dan rentang berlaku. Rincian harga berada di `offer_fee_components`:
+Satu baris `offers` adalah satu kombinasi prodi, jalur utama, cara kuliah, kelas Reguler/Karyawan, varian RPL, pembiayaan, cara bayar, versi konfigurasi, dan rentang berlaku. Rincian harga berada di `offer_fee_components`:
 
 - `registration`: biaya yang ditagih saat formulir dikirim; jatuh tempo H+7.
 - `first_installment`: angsuran pertama yang ditagih saat diterima; jatuh tempo H+30.

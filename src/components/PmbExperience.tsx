@@ -7,7 +7,7 @@ import { createPmbClient, supabaseConfigured } from '@/lib/supabase';
 type Program = { id: string; name: string; degree: string; description: string; visible: boolean };
 type Pathway = { id: string; name: string; kind: string };
 type Wave = { id: string; name: string; starts_on: string; ends_on: string; visible: boolean };
-type Offer = { id: string; name: string; program_id: string; pathway_id: string; wave_id: string | null; learning_mode: string; payment_mode: string; starts_on: string; ends_on: string; visible: boolean; terms: string };
+type Offer = { id: string; name: string; program_id: string; pathway_id: string; wave_id: string | null; learning_mode: string; class_type: string; rpl_variant: string; funding_type: string; payment_mode: string; starts_on: string; ends_on: string; visible: boolean; terms: string };
 type Component = { code: string; label: string; amount_idr: number; charge_at: string; semester_multiplier: number };
 type Quote = { offer_id: string; config_version_id: string; registration_fee_idr: number; first_installment_idr: number; first_semester_idr: number; components: Component[] };
 type Application = { id: string; application_number: string; status: string; submitted_at: string; offer_id: string };
@@ -81,7 +81,7 @@ export function PmbExperience() {
         supabase.from('programs').select('id,name,degree,description,visible').order('name'),
         supabase.from('pathways').select('id,name,kind'),
         supabase.from('waves').select('id,name,starts_on,ends_on,visible'),
-        supabase.from('offers').select('id,name,program_id,pathway_id,wave_id,learning_mode,payment_mode,starts_on,ends_on,visible,terms'),
+        supabase.from('offers').select('id,name,program_id,pathway_id,wave_id,learning_mode,class_type,rpl_variant,funding_type,payment_mode,starts_on,ends_on,visible,terms'),
         supabase.auth.getUser(),
       ]);
       if (disposed) return;
@@ -172,7 +172,7 @@ export function PmbExperience() {
         {!programs.length && <div className="pmb-empty">Katalog prodi belum diimpor ke Supabase.</div>}
         {program && <div className="pmb-program"><span>{program.degree}</span><div><h3>{program.name}</h3><p>{program.description}</p></div></div>}
         {programId && !shownOffers.length && <div className="pmb-empty">Belum ada skema aktif untuk prodi ini. Periode atau tarifnya belum diterbitkan.</div>}
-        <div className="pmb-offers">{shownOffers.map(o => <button type="button" key={o.id} className={o.id === offerId ? 'selected' : ''} onClick={() => setOfferId(o.id)} disabled={!quotes[o.id]}><span className="offer-caption"><em>{caraBayar[o.payment_mode] ?? o.payment_mode}</em>↗</span><strong>{o.name}</strong><small>{pathways.find(j => j.id === o.pathway_id)?.name} · {caraKuliah[o.learning_mode] ?? o.learning_mode}</small><span className="offer-fee">Biaya pendaftaran<b>{quotes[o.id] ? rupiah(quotes[o.id].registration_fee_idr) : 'Tarif belum lengkap'}</b></span></button>)}</div>
+        <div className="pmb-offers">{shownOffers.map(o => <button type="button" key={o.id} className={o.id === offerId ? 'selected' : ''} onClick={() => setOfferId(o.id)} disabled={!quotes[o.id]}><span className="offer-caption"><em>{caraBayar[o.payment_mode] ?? o.payment_mode}</em>↗</span><strong>{o.name}</strong><small>{pathways.find(j => j.id === o.pathway_id)?.name} · {caraKuliah[o.learning_mode] ?? o.learning_mode}</small><small>{o.class_type === 'employee' ? 'Kelas Karyawan' : 'Reguler'} · {o.rpl_variant === 'none' ? 'Non-RPL' : `RPL ${o.rpl_variant}`} · {o.funding_type === 'self' ? 'Mandiri' : o.funding_type.toUpperCase()}</small><span className="offer-fee">Biaya pendaftaran<b>{quotes[o.id] ? rupiah(quotes[o.id].registration_fee_idr) : 'Tarif belum lengkap'}</b></span></button>)}</div>
       </>}
     </section>
     <section className="pmb-section pmb-cost" id="biaya"><div className="pmb-heading"><span>02 / TRANSPARANSI BIAYA</span><h2>Tahu biayanya dari awal.</h2><p>Dua angka utama berdampingan, lengkap dengan rincian biaya dan waktunya.</p></div>

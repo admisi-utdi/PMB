@@ -64,13 +64,17 @@ create table public.offers (
   wave_id uuid references public.waves(id),
   name text not null,
   learning_mode text not null check (learning_mode in ('offline', 'smart_learning', 'hybrid')),
+  class_type text not null default 'regular' check (class_type in ('regular', 'employee')),
+  rpl_variant text not null default 'none' check (rpl_variant in ('none', 'external', 'alumni')),
+  funding_type text not null default 'self' check (funding_type in ('self', 'kipk', 'subsidy', 'partnership')),
   payment_mode text not null check (payment_mode in ('monthly', 'semester', 'full')),
   starts_on date not null,
   ends_on date not null,
   visible boolean not null default true,
   terms text not null default '',
   check (starts_on <= ends_on),
-  unique nulls not distinct (config_version_id, program_id, pathway_id, wave_id, learning_mode, payment_mode)
+  unique nulls not distinct (config_version_id, program_id, pathway_id, wave_id,
+    learning_mode, class_type, rpl_variant, funding_type, payment_mode)
 );
 
 create table public.offer_fee_components (

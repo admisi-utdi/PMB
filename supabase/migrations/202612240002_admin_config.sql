@@ -12,8 +12,8 @@ $$;
 
 create function public.admin_create_offer(
   p_version_id uuid, p_program_id text, p_pathway_id text, p_name text,
-  p_learning_mode text, p_payment_mode text, p_starts_on date, p_ends_on date,
-  p_terms text, p_components jsonb
+  p_learning_mode text, p_class_type text, p_rpl_variant text, p_funding_type text,
+  p_payment_mode text, p_starts_on date, p_ends_on date, p_terms text, p_components jsonb
 )
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_offer_id uuid;
@@ -30,9 +30,10 @@ begin
     raise exception 'Biaya daftar dan angsuran pertama wajib ada';
   end if;
   insert into public.offers(config_version_id, program_id, pathway_id, name, learning_mode,
-    payment_mode, starts_on, ends_on, terms)
+    class_type, rpl_variant, funding_type, payment_mode, starts_on, ends_on, terms)
   values (p_version_id, p_program_id, p_pathway_id, trim(p_name), p_learning_mode,
-    p_payment_mode, p_starts_on, p_ends_on, coalesce(p_terms, '')) returning id into v_offer_id;
+    p_class_type, p_rpl_variant, p_funding_type, p_payment_mode,
+    p_starts_on, p_ends_on, coalesce(p_terms, '')) returning id into v_offer_id;
   insert into public.offer_fee_components(offer_id, code, label, amount_idr, charge_at,
     semester_multiplier, sort_order)
   select v_offer_id, c.code, c.label, c.amount_idr, c.charge_at,
@@ -67,10 +68,12 @@ begin
   end loop;
   for v_offer in select * from public.offers where config_version_id = v_source loop
     insert into public.offers(config_version_id, program_id, pathway_id, wave_id,
-      name, learning_mode, payment_mode, starts_on, ends_on, visible, terms)
+      name, learning_mode, class_type, rpl_variant, funding_type,
+      payment_mode, starts_on, ends_on, visible, terms)
     values (v_target, v_offer.program_id, v_offer.pathway_id,
       case when v_offer.wave_id is null then null else (v_wave_map->>v_offer.wave_id::text)::uuid end,
-      v_offer.name, v_offer.learning_mode, v_offer.payment_mode,
+      v_offer.name, v_offer.learning_mode, v_offer.class_type, v_offer.rpl_variant,
+      v_offer.funding_type, v_offer.payment_mode,
       v_offer.starts_on, v_offer.ends_on, v_offer.visible, v_offer.terms)
     returning id into v_new_offer_id;
     insert into public.offer_fee_components(offer_id, code, label, amount_idr,
@@ -109,9 +112,24 @@ begin
         or not exists (select 1 from public.offer_fee_components c where c.offer_id = o.id and c.charge_at = 'first_installment'))
   ) then raise exception 'Ada skema tanpa biaya wajib'; end if;
   if exists (
+    select 1 from public.offers o join public.pathways j on j.id = o.pathway_id
+    where o.config_version_id = p_version_id and o.visible
+      and (j.kind in ('scholarship', 'employee')
+        or (j.kind = 'rpl' and o.rpl_variant = 'none')
+        or (j.kind <> 'rpl' and o.rpl_variant <> 'none'))
+  ) then raise exception 'Pisahkan jalur, kelas, RPL, dan pembiayaan pada skema'; end if;
+  if exists (
+    select 1 from public.offers o join public.programs p on p.id = o.program_id
+    where o.config_version_id = p_version_id and o.visible and o.funding_type = 'kipk'
+      and (p.degree <> 'S1' or o.learning_mode <> 'offline'
+        or o.class_type <> 'regular' or o.rpl_variant <> 'none')
+  ) then raise exception 'KIPK hanya untuk S1, tatap muka, kelas reguler, non-RPL'; end if;
+  if exists (
     select 1 from public.offers a join public.offers b on a.id < b.id
       and a.config_version_id = b.config_version_id and a.program_id = b.program_id
       and a.pathway_id = b.pathway_id and a.learning_mode = b.learning_mode
+      and a.class_type = b.class_type and a.rpl_variant = b.rpl_variant
+      and a.funding_type = b.funding_type
       and a.payment_mode = b.payment_mode and a.starts_on <= b.ends_on and b.starts_on <= a.ends_on
       where a.config_version_id = p_version_id and a.visible and b.visible
   ) then raise exception 'Skema yang sama memiliki masa berlaku tumpang tindih'; end if;
@@ -127,7 +145,7 @@ revoke all on function public.admin_clone_published_version(text) from public, a
 grant execute on function public.admin_clone_published_version(text) to authenticated;
 revoke all on function public.admin_delete_draft_offer(uuid) from public, anon;
 grant execute on function public.admin_delete_draft_offer(uuid) to authenticated;
-revoke all on function public.admin_create_offer(uuid, text, text, text, text, text, date, date, text, jsonb) from public, anon;
-grant execute on function public.admin_create_offer(uuid, text, text, text, text, text, date, date, text, jsonb) to authenticated;
+revoke all on function public.admin_create_offer(uuid, text, text, text, text, text, text, text, text, date, date, text, jsonb) from public, anon;
+grant execute on function public.admin_create_offer(uuid, text, text, text, text, text, text, text, text, date, date, text, jsonb) to authenticated;
 revoke all on function public.admin_publish_config_version(uuid) from public, anon;
 grant execute on function public.admin_publish_config_version(uuid) to authenticated;
