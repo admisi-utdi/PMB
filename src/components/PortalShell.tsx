@@ -10,7 +10,7 @@ export function useAkunPortal(){return useContext(AkunContext)}
 export const tujuanPortal=(peran:string)=>peran==='admin'?'/admin':peran==='operator'?'/operator':'/calon';
 const menu:Record<PeranPortal,[string,string][]>= {
  admin:[['/admin','Pengaturan PMB'],['/admin/pengguna','Pengguna & Hak Akses'],['/admin/akun','Akun']],
- operator:[['/operator','Pendaftaran masuk'],['/operator/pemeriksaan','Pemeriksaan'],['/operator/status','Status pendaftaran'],['/operator/akun','Akun']],
+ operator:[['/operator','Pendaftaran masuk'],['/operator/pemeriksaan','Pemeriksaan'],['/operator/status','Status pendaftaran'],['/operator/tagihan','Tagihan Keuangan'],['/operator/akun','Akun']],
  calon:[['/calon','Pendaftaran saya'],['/calon/biaya','Rincian biaya'],['/calon/tagihan','Tagihan'],['/calon/status','Status'],['/calon/akun','Akun']],
 };
 export function PortalShell({area,children}:{area:PeranPortal;children:ReactNode}){
@@ -24,3 +24,4 @@ export function PortalShell({area,children}:{area:PeranPortal;children:ReactNode
  <footer className="v2-footer">PMB UTDI · {area==='admin'?'Administrasi sistem':area==='operator'?'Layanan admisi':'Ruang calon mahasiswa'}</footer></div>
 }
 export function AkunPortal(){const akun=useAkunPortal();return <main className="v2-main"><h1>Akun saya</h1><section className="v2-panel"><dl className="portal-account"><dt>Nama</dt><dd>{akun?.nama||'Belum diisi'}</dd><dt>Email</dt><dd>{akun?.email}</dd><dt>Peran</dt><dd>{akun?.peran}</dd><dt>Akses</dt><dd>{akun?.aktif?'Aktif':'Nonaktif'}</dd></dl><p>Peran dan akses akun dikelola oleh admin PMB.</p></section></main>}
+
