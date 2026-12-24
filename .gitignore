@@ -25,6 +25,10 @@ lerna-debug.log*
 # Vercel
 .vercel
 
+# Local CLI caches and project link state
+.npm-cache/
+supabase/.temp/
+
 # System files
 .DS_Store
 Thumbs.db
