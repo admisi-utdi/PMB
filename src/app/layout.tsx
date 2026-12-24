@@ -3,6 +3,7 @@ import { Poppins } from 'next/font/google';
 import './globals.css';
 import './new-pmb.css';
 import './login.css';
+import './pmb-theme.css';
 
 const poppins = Poppins({
   subsets: ['latin'],

@@ -1,0 +1,41 @@
+.pmb-new{--ink:#102441;--muted:#61718a;--mint:#c8f04f;--line:#dce4ef;background:#fff;color:var(--ink)}
+.pmb-header{background:#fff;border-color:var(--line)}
+.pmb-brand>span{background:#102441;color:var(--mint)}
+.pmb-header nav a{color:#344969}.pmb-header nav a:hover{color:#102441}
+.pmb-nav-cta{background:var(--mint);color:#102441}
+.pmb-hero{background:radial-gradient(circle at 82% 30%,#f1f7df 0,#fff 46%,#fff 100%)}
+.pmb-kicker,.pmb-heading>span{color:#365b93}
+.pmb-hero h1,.pmb-heading h2{color:#102441}.pmb-hero h1 em{color:#456fa8}
+.pmb-hero p,.pmb-hero small{color:#60718a}.pmb-hero-actions>a:last-child{color:#25436b}
+.pmb-primary{background:#102441;color:#fff!important}.pmb-primary:hover{background:#284b7c}
+.pmb-hero-art:before{border-color:#bdd0e8}.pmb-hero-art:after{border-color:#e6edf5}
+.pmb-disc{background:linear-gradient(145deg,#365d91,#102441 78%);box-shadow:25px 32px 0 #e3eafa,0 35px 70px #132d5940}
+.pmb-art-label{border-color:#e0e7f1;box-shadow:0 15px 40px #10244117;color:#18375e}
+.pmb-steps,.pmb-footer{background:#102441}.pmb-steps p,.pmb-footer p,.pmb-footer>span{color:#b8c9df}
+.pmb-select-label select,.pmb-apply input{background:#fff;border-color:#cdd9e8;color:#102441}
+.pmb-program,.pmb-empty{background:#f7f9fd;border-color:#dce4ef}
+.pmb-program>span,.offer-caption em,.pmb-application>em{background:#eaf4c5;color:#253e28}
+.pmb-offers button:hover,.pmb-offers button.selected{border-color:#4874ab;box-shadow:0 12px 30px #1237661c}
+.offer-caption,.pmb-application>div>small{color:#38659a}.offer-fee b{color:#102441}
+.pmb-empty{color:#526782}.pmb-empty strong{color:#102441}
+.pmb-cost,.pmb-status{background:#f5f7fb}
+.pmb-number-pair article,.pmb-fee-list{border-color:#dce4ef}
+.pmb-number-pair article:nth-child(2){background:#eaf4c5;border-color:#d7e7a8}
+.pmb-number-pair article>small{color:#385d83}.pmb-number-pair article>strong{color:#102441}
+.pmb-number-pair p{color:#526782}.pmb-fee-list small{color:#71819a}
+.pmb-cost-layout aside{background:#102441}.pmb-cost-layout aside p{color:#c0cfe2}
+.pmb-cost-layout aside .pmb-primary{background:var(--mint);color:#102441!important}
+.pmb-apply-info{background:#edf3df}.pmb-apply-info>span,.pmb-apply-info>button{color:#24456d}
+.pmb-apply-info p{color:#526782}.pmb-apply form{box-shadow:0 12px 40px #1024410e}
+.pmb-apply form>label{color:#344969}.pmb-tabs{background:#edf1f8}.pmb-tabs button{color:#5c6f89}.pmb-tabs button.active{color:#102441}
+.pmb-footer strong span{color:var(--mint)}
+.login-page{background:#f5f7fb;color:#102441}.login-back{color:#365d91}.login-layout{box-shadow:0 30px 70px #10244118}
+.login-story{background:radial-gradient(circle at 80% 20%,#315987,#102441 70%)}.login-story>span{color:#c8f04f}.login-story p{color:#c0cfe2}
+.login-kicker{color:#365d91}.login-layout form>p{color:#65758d}.login-layout label{color:#344969}
+.login-layout input{border-color:#d4deeb;background:#fff;color:#102441}
+.desk,.admin-config{background:#f5f7fb;color:#102441}.desk-header{background:#102441}.desk-header a{color:#d7ef98}
+.desk-title>div>span,.desk-detail>small{color:#456fa8}.desk-stats>div,.desk-panel,.admin-panel{border-color:#dce4ef}.desk-stats strong{color:#102441}
+.desk th{background:#f5f7fb;color:#60718a}.desk td button{color:#315f9b}.desk-pill,.admin-state.published{background:#eaf4c5;color:#344d2d}
+.desk-detail{box-shadow:-15px 0 50px #10244129}.desk-overlay{background:#102441a8}.desk-actions button,.admin-config button.publish-button{background:#102441;border-color:#102441}
+.admin-config input,.admin-config select{background:#fff;border-color:#d4deeb;color:#102441}.admin-config button{background:#f0f5e4;border-color:#dce8c1;color:#29476a}
+@media(max-width:640px){.pmb-header{height:auto;min-height:66px;display:grid;grid-template-columns:1fr auto;gap:0;padding:12px 5% 0;position:sticky;top:0}.pmb-header nav{display:flex;grid-column:1/-1;grid-row:2;gap:20px;overflow-x:auto;white-space:nowrap;width:100%;padding:14px 0}.pmb-header nav a{font-size:12px}.pmb-nav-cta{align-self:center}.pmb-new section[id]{scroll-margin-top:120px}.pmb-hero{padding-top:45px}.pmb-hero-art{height:225px}.pmb-disc{width:190px;height:190px}.pmb-disc span{font-size:45px}}
