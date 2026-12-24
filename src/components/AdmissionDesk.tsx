@@ -51,7 +51,7 @@ export function AdmissionDesk() {
     setRows((data ?? []) as Row[]); setSelected(null); setNote('');
   }
 
-  return <main className="desk"><header className="desk-header"><a href="/">← PMB UTDI</a><strong>Ruang Admisi</strong><span>{role === 'admin' ? 'Admin' : role === 'admission' ? 'Staf admisi' : 'Akses staf'}</span></header>
+  return <main className="desk"><header className="desk-header"><a href="/">← PMB UTDI</a><strong>Ruang Admisi</strong>{role === 'admin' ? <a href="/admin">Konfigurasi PMB ↗</a> : <span>{role === 'admission' ? 'Staf admisi' : 'Akses staf'}</span>}</header>
     <div className="desk-main"><div className="desk-title"><div><span>OPERASIONAL PMB</span><h1>Antrean pendaftaran</h1><p>Tinjau biodata, status, dan biaya yang tersimpan saat pendaftaran dikirim.</p></div></div>
       {loading ? <div className="desk-empty">Memuat antrean…</div> : !db ? <div className="desk-empty">Konfigurasi Supabase belum tersedia.</div> : !role ? <div className="desk-empty">Masuk melalui halaman utama dengan akun staf admisi atau admin.</div> : role !== 'admin' && role !== 'admission' ? <div className="desk-empty">Akun ini tidak memiliki akses ke ruang admisi.</div> : <>
         <div className="desk-stats"><div><small>Total pendaftaran</small><strong>{counts.all}</strong></div><div><small>Baru dikirim</small><strong>{counts.submitted}</strong></div><div><small>Ditinjau</small><strong>{counts.reviewing}</strong></div><div><small>Diterima</small><strong>{counts.accepted}</strong></div></div>
