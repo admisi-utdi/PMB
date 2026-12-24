@@ -4,9 +4,10 @@ import { useState } from 'react';
 
 type Program = { id: string; name: string; degree: string };
 type Pathway = { id: string; name: string; kind: string };
-type Offer = { id: string; program_id: string; pathway_id: string; learning_mode: string; class_type: string; rpl_variant: string; funding_type: string; payment_mode: string };
+type Offer = { id: string; program_id: string; pathway_id: string; learning_mode: string; class_type: string; rpl_variant: string; funding_type: string; payment_mode: string; starts_on: string; ends_on: string };
 type Quote = { registration_fee_idr: number; first_semester_idr: number };
 const rupiah = (value: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
+const dateLabel = (value: string) => new Intl.DateTimeFormat('id-ID', { dateStyle:'long', timeZone:'Asia/Jakarta' }).format(new Date(`${value}T12:00:00+07:00`));
 
 export function PmbGuide({ programs, pathways, programId, onProgramChange, offers, quotes }: { programs: Program[]; pathways: Pathway[]; programId: string; onProgramChange: (id: string) => void; offers: Offer[]; quotes: Record<string, Quote> }) {
   const [learning, setLearning] = useState('offline');
@@ -19,6 +20,8 @@ export function PmbGuide({ programs, pathways, programId, onProgramChange, offer
   const [channel, setChannel] = useState('general');
   const program = programs.find(item => item.id === programId);
   const programOffers = offers.filter(offer => offer.program_id === programId);
+  const firstStart = offers.length ? offers.map(offer=>offer.starts_on).sort()[0] : '';
+  const lastEnd = offers.length ? offers.map(offer=>offer.ends_on).sort().at(-1) ?? '' : '';
   const reasons: string[] = [];
   if (classType === 'employee' && working === 'no') reasons.push('Kelas Karyawan mensyaratkan calon mahasiswa sudah bekerja.');
   if (funding === 'kipk') reasons.push('KIP Kuliah memerlukan verifikasi kelayakan setelah calon lolos seleksi masuk.');
@@ -33,7 +36,7 @@ export function PmbGuide({ programs, pathways, programId, onProgramChange, offer
   return <>
     <section className="pmb-section pmb-guide" id="informasi"><div className="pmb-heading"><span>KENALI PMB UTDI</span><h2>Informasi penting sebelum memilih.</h2><p>Mulai dari jadwal, jalur, syarat, dan biaya. Informasi yang belum ditetapkan ditandai agar calon tidak salah memahami simulasi.</p></div>
       <div className="pmb-info-grid">
-        <article><span>01 / JADWAL</span><h3>Kapan pendaftaran dibuka?</h3><p>Jadwal dan gelombang PMB 2027 belum diterbitkan. Tanggal resmi akan tampil di sini setelah ditetapkan admisi.</p><a href="#simulasi">Coba pilihan jalur ↗</a></article>
+        <article><span>01 / JADWAL</span><h3>Kapan pendaftaran dibuka?</h3><p>{offers.length ? `Penawaran aktif berlaku dari ${dateLabel(firstStart)} sampai paling lambat ${dateLabel(lastEnd)}. Tanggal akhir dapat berbeda menurut prodi dan jalur.` : 'Belum ada jalur pendaftaran yang aktif. Jadwal akan tampil setelah admisi menerbitkan penawaran.'}</p><a href="#simulasi">Coba pilihan jalur ↗</a></article>
         <article><span>02 / BIAYA</span><h3>Berapa yang perlu disiapkan?</h3><p>Biaya pendaftaran dan estimasi semester pertama tampil berdampingan saat tarif skema diterbitkan. {offers.length ? 'Coba kombinasinya untuk melihat nominal yang tersedia.' : 'Tarif 2027 belum diterbitkan.'}</p><a href="#biaya">Lihat format rincian ↗</a></article>
         <article><span>03 / SYARAT</span><h3>Apa syarat awalnya?</h3><p>Kelas Karyawan mensyaratkan calon sudah bekerja. RPL memerlukan dokumen riwayat pendidikan. Syarat akhir tiap jalur mengikuti ketentuan admisi.</p><a href="#simulasi">Periksa kecocokan ↗</a></article>
         <article><span>04 / PILIHAN MASUK</span><h3>Pilihannya apa saja?</h3><p>Non-RPL dan RPL adalah skema masuk. Rapor, UTBK, TKA, prestasi, dan tes adalah dasar seleksi. KIP Kuliah merupakan pembiayaan. Pilihan aktif mengikuti konfigurasi yang diterbitkan.</p><a href="#simulasi">Jelajahi kombinasi ↗</a></article>
