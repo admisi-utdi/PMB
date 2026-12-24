@@ -1,2 +1,2 @@
-import {PotonganIpi} from '@/components/PotonganIpi';
-export default function Page(){return <PotonganIpi/>}
+import {redirect} from 'next/navigation';
+export default function Page(){redirect('/admin')}
