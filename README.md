@@ -21,7 +21,7 @@ Cabang ini memulai perombakan PMB dari Sheet/Apps Script ke Supabase. Tampilan b
 
 Migrasi tersimpan di `supabase/migrations/202612240001_init_pmb.sql`; referensi awal di `supabase/seed.sql`. Jalankan dan uji dahulu di proyek Supabase **pengembangan**. Proyek yang ditunjukkan saat pemeriksaan bertanda `main PRODUCTION` dan skema `public` masih kosong. Setelah CLI Supabase login, tautkan proyek yang dipilih dan jalankan migrasi dengan pemeriksaan perubahan sebelum `db push`. Jalankan seed secara terpisah setelah skema berhasil.
 
-`TES_PMB` belum dipastikan sebagai sumber resmi atau salinan uji dari `WEB_PMB`. Data `pendaftar` dan `otp_log` tidak diekspor atau dimigrasikan pada tahap ini. Tentukan sumber dan kebijakan retensi terlebih dahulu. OTP mentah tidak perlu dipindah.
+`TES_PMB` belum dipastikan sebagai sumber resmi atau salinan uji dari `WEB_PMB`. Arsip gelombang, matriks SPA, dan cicilan lama disiapkan terpisah di `supabase/staging_tes_pmb_2026.sql`; jangan jalankan sebelum sumbernya dikonfirmasi. Data `pendaftar` dan `otp_log` tidak diekspor atau dimigrasikan pada tahap ini. Tentukan sumber dan kebijakan retensi terlebih dahulu. OTP mentah tidak perlu dipindah.
 
 ## Aturan harga
 
