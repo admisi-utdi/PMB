@@ -24,6 +24,7 @@ try {
   await db.exec(file('supabase/migrations/202612240006_pmb_matrix_comparison.sql'));
   await db.exec(file('supabase/migrations/202612240007_admission_taxonomy.sql'));
   await db.exec(file('supabase/migrations/202612240008_regular_installment_formula.sql'));
+  await db.exec(file('supabase/migrations/202612240009_ipi_installment_schedule.sql'));
 
   const catalog = await db.query('select count(*)::int as count from public.programs');
   assert.equal(catalog.rows[0].count, 6);
@@ -111,11 +112,13 @@ try {
   assert.equal((await db.query('select count(*)::int as count from public.pmb_matrix_extra_options where config_version_id=$1', [cloneId])).rows[0].count, 4);
   assert.equal((await db.query('select count(*)::int as count from public.pmb_rpl_tariffs where config_version_id=$1', [cloneId])).rows[0].count, 1);
   assert.equal((await db.query('select count(*)::int as count from public.pmb_flat_tariffs where config_version_id=$1', [cloneId])).rows[0].count, 1);
-  await db.query('select public.admin_set_regular_installment_policy($1,$2,$3)', [cloneId,50,1]);
+  const unequalSchedule = [{percent:30,semester:1},{percent:20,semester:1},{percent:10,semester:2},{percent:40,semester:2}];
+  await db.query('select public.admin_set_ipi_installment_schedule($1,$2)', [cloneId,unequalSchedule]);
   const future = await db.query('select first_installment_idr,first_semester_total_idr from public.regular_matrix_tariffs where config_version_id=$1', [cloneId]);
-  assert.equal(Number(future.rows[0].first_installment_idr), 9500000);
+  assert.equal(Number(future.rows[0].first_installment_idr), 6500000);
   assert.equal(Number(future.rows[0].first_semester_total_idr), 13100000);
-  await assert.rejects(db.query('select public.admin_set_regular_installment_policy($1,$2,$3)', [cloneId,50,3]), /Persentase SPA tidak valid/);
+  assert.deepEqual((await db.query('select ipi_installments from public.config_versions where id=$1', [cloneId])).rows[0].ipi_installments,unequalSchedule);
+  await assert.rejects(db.query('select public.admin_set_ipi_installment_schedule($1,$2)', [cloneId,[{percent:30,semester:1},{percent:60,semester:2}]]), /total persentase harus 100/);
   assert.equal((await db.query('select count(*)::int as count from public.offers where config_version_id=$1', [cloneId])).rows[0].count, 0);
   await assert.rejects(db.query('select public.admin_publish_config_version($1)', [cloneId]), /Versi belum memiliki skema aktif/);
   const offer = await db.query(
