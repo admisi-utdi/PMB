@@ -1,2 +1,2 @@
-import { PmbV2 } from '@/components/PmbV2';
-export default function Page(){return <PmbV2 halaman='operator'/>;}
+import {redirect} from 'next/navigation';
+export default function Page(){redirect('/operator');}

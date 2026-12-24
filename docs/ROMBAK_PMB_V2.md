@@ -74,3 +74,19 @@ Jalankan `supabase/rebuild/003_penyempurnaan_biaya.sql` satu kali, sebelum menay
 - Isi halaman publik yang sudah tersimpan tetap dipakai; form pengelolaannya ditunda sesuai arahan. Tab Periode hanya menampilkan nama, tanggal buka, dan tanggal tutup.
 
 Pengujian tambahan: `node scripts/check-v2-refinement.mjs`.
+
+## Pemisahan portal dan pengelolaan akses
+
+Pembaruan berikutnya: jalankan `supabase/rebuild/004_pengguna_hak_akses.sql` satu kali sebelum deploy kode portal. Data tarif dan pendaftaran tetap dipertahankan. Seluruh akun yang ada mendapat `aktif = true` sehingga akses sebelumnya tidak terputus.
+
+- `/`: informasi publik dan simulasi; tidak menampilkan formulir pribadi atau daftar pendaftaran.
+- `/admin`: Pengaturan PMB, `/admin/pengguna` untuk Pengguna & Hak Akses, `/admin/akun`, Keluar. Tidak ada menu Informasi atau Operator.
+- `/operator`: Pendaftaran masuk, `/operator/pemeriksaan` (dikirim/diperiksa), `/operator/status` (diterima/ditolak), `/operator/akun`, Keluar.
+- `/calon`: Pendaftaran saya, `/calon/biaya`, `/calon/tagihan`, `/calon/status`, `/calon/akun`, Keluar.
+- Layout portal memeriksa akun, peran yang sesuai, dan status aktif. Login mengarahkan akun ke ruangnya. URL `/admisi` dialihkan ke `/operator`.
+- Hak akses data tetap ditegakkan RLS dan fungsi database. Halaman yang tidak sesuai peran menampilkan penolakan serta tautan kembali ke portal akun tersebut. Admin tetap memiliki kewenangan database untuk kebutuhan administrasi, tetapi ruang kerja operator di UI khusus akun operator.
+- Admin mencari akun yang telah terdaftar melalui nama/email, memilih peran serta aktif/nonaktif, mengisi alasan, meninjau perubahan, lalu mengonfirmasi. Email petugas harus sudah terkonfirmasi. Tidak ada pembuatan sandi oleh admin atau pengiriman undangan otomatis.
+- Peran/status akun admin sendiri dikunci. Perubahan dicatat dalam `riwayat_akses_pengguna`; perubahan bersamaan diperiksa agar tidak menimpa data yang sudah berubah.
+- Status nonaktif adalah pembatasan akses aplikasi PMB, bukan penghapusan akun Supabase Auth. Token login yang masih berlaku tidak dapat melewati pemeriksaan database untuk data privat dan operasi PMB. Informasi publik tetap dapat dibaca semua pengunjung.
+
+Pengujian: `node scripts/check-access-v2.mjs` dan `npm run build` lulus. Perlu pemeriksaan halaman produksi setelah SQL diterapkan dan kode ditayangkan.
