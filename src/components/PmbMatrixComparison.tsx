@@ -1,0 +1,283 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPmbClient } from '@/lib/supabase';
+
+type Program = { id: string; name: string; degree: string };
+type Pathway = { id: string; name: string; kind: string; visible: boolean };
+type MatrixOption = { program_id: string; dimension: string; option_key: string; enabled: boolean };
+type RegularReference = { program_id: string; source_label: string; ipi_total_idr: number; spp_fixed_idr: number; spp_variable_per_sks_idr: number; assumed_sks: number };
+type RplReference = { program_id: string; source_label: string; registration_fee_idr: number; student_fee_idr: number; spp_monthly_idr: number; anvulen_internal_per_sks_idr: number; anvulen_external_per_sks_idr: number };
+type FlatReference = { program_id: string; category: string; source_label: string; monthly_idr: number; assumed_months: number; estimated_total_idr: number };
+type RegularTariff = { program_id: string; learning_mode: string; payment_mode: string; ipi_total_idr: string; spp_fixed_idr: string; spp_variable_per_sks_idr: string; assumed_sks: string; registration_fee_idr: string; first_installment_idr: string; first_semester_total_idr: string; starts_on: string; ends_on: string; terms: string };
+type RplTariff = { program_id: string; registration_fee_idr: string; student_fee_idr: string; spp_monthly_idr: string; anvulen_internal_per_sks_idr: string; anvulen_external_per_sks_idr: string; starts_on: string; ends_on: string; requirements: string };
+type FlatTariff = { program_id: string; category: string; monthly_idr: string; assumed_months: string; estimated_total_idr: string; starts_on: string; ends_on: string; terms: string };
+type Field = keyof RegularTariff & keyof RplTariff & keyof FlatTariff;
+const modes = [{ key:'offline', label:'Tatap muka' }, { key:'smart_learning', label:'Smart Learning' }, { key:'hybrid', label:'Hybrid' }];
+const payments = [{ key:'monthly', label:'Bulanan' }, { key:'semester', label:'Semesteran' }, { key:'full', label:'Lunas' }];
+const digits = (value: string) => value.replace(/\D/g, '');
+const displayNumber = (value: string) => value ? new Intl.NumberFormat('id-ID').format(Number(value)) : '';
+const regularKey = (p: string,m: string,b: string) => `${p}|${m}|${b}`;
+const flatKey = (p: string,c: string) => `${p}|${c}`;
+const regularBlank = (program_id: string, learning_mode: string, payment_mode: string): RegularTariff => ({ program_id,learning_mode,payment_mode,ipi_total_idr:'',spp_fixed_idr:'',spp_variable_per_sks_idr:'',assumed_sks:'',registration_fee_idr:'',first_installment_idr:'',first_semester_total_idr:'',starts_on:'',ends_on:'',terms:'' });
+const rplBlank = (program_id: string): RplTariff => ({ program_id,registration_fee_idr:'',student_fee_idr:'',spp_monthly_idr:'',anvulen_internal_per_sks_idr:'',anvulen_external_per_sks_idr:'',starts_on:'',ends_on:'',requirements:'' });
+const flatBlank = (program_id: string, category: string): FlatTariff => ({ program_id,category,monthly_idr:'',assumed_months:'',estimated_total_idr:'',starts_on:'',ends_on:'',terms:'' });
+const regularNumeric = ['ipi_total_idr','spp_fixed_idr','spp_variable_per_sks_idr','assumed_sks','registration_fee_idr','first_installment_idr','first_semester_total_idr'] as const;
+const rplNumeric = ['registration_fee_idr','student_fee_idr','spp_monthly_idr','anvulen_internal_per_sks_idr','anvulen_external_per_sks_idr'] as const;
+const flatNumeric = ['monthly_idr','assumed_months','estimated_total_idr'] as const;
+const asNumber = (value: string) => value === '' ? null : Number(value);
+
+function MoneyCell({ label, value, disabled, onChange, integer = false }: { label: string; value: string; disabled: boolean; onChange: (value: string) => void; integer?: boolean }) {
+  return <input aria-label={label} className="matrix-money-input" type="text" inputMode="numeric" placeholder="—" disabled={disabled} value={integer ? value : displayNumber(value)} onChange={event => onChange(digits(event.target.value))} />;
+}
+
+export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, pathways, onGenerated }: {
+  versionId: string; versionLabel: string; draft: boolean; programs: Program[]; pathways: Pathway[]; onGenerated: () => Promise<void>;
+}) {
+  const db = useMemo(() => createPmbClient(), []);
+  const year = versionLabel.match(/\b\d{4}\/\d{4}\b/)?.[0] ?? '';
+  const [regularOptions, setRegularOptions] = useState<MatrixOption[]>([]);
+  const [extraOptions, setExtraOptions] = useState<MatrixOption[]>([]);
+  const [regularRows, setRegularRows] = useState<Record<string,RegularTariff>>({});
+  const [rplRows, setRplRows] = useState<Record<string,RplTariff>>({});
+  const [flatRows, setFlatRows] = useState<Record<string,FlatTariff>>({});
+  const [regularRefs, setRegularRefs] = useState<RegularReference[]>([]);
+  const [rplRefs, setRplRefs] = useState<RplReference[]>([]);
+  const [flatRefs, setFlatRefs] = useState<FlatReference[]>([]);
+  const [revision, setRevision] = useState(0);
+  const [generatedRevision, setGeneratedRevision] = useState(-1);
+  const [tab, setTab] = useState<'availability'|'tariffs'>('availability');
+  const [busy, setBusy] = useState(false);
+  const [regularDirty, setRegularDirty] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const s1 = programs.filter(program => program.degree === 'S1');
+  const s2 = programs.filter(program => program.degree === 'S2');
+  const routes = pathways.filter(path => path.visible && ['selection','other','partnership'].includes(path.kind));
+  const partner = routes.filter(path => path.kind === 'partnership');
+  const selection = routes.filter(path => path.kind !== 'partnership');
+
+  const load = useCallback(async () => {
+    const q = await Promise.all([
+      db.from('regular_matrix_options').select('program_id,dimension,option_key,enabled').eq('config_version_id',versionId),
+      db.from('pmb_matrix_extra_options').select('program_id,dimension,option_key,enabled').eq('config_version_id',versionId),
+      db.from('regular_matrix_tariffs').select('*').eq('config_version_id',versionId),
+      db.from('pmb_rpl_tariffs').select('*').eq('config_version_id',versionId),
+      db.from('pmb_flat_tariffs').select('*').eq('config_version_id',versionId),
+      db.from('regular_tariff_references').select('*').eq('academic_year',year),
+      db.from('pmb_rpl_tariff_references').select('*').eq('academic_year',year),
+      db.from('pmb_flat_tariff_references').select('*').eq('academic_year',year),
+      db.from('config_versions').select('regular_matrix_revision,regular_generated_revision').eq('id',versionId).single(),
+    ]);
+    const failure = q.find(result => result.error);
+    if (failure?.error) { setError(failure.error.message); return; }
+    setRegularOptions((q[0].data ?? []) as MatrixOption[]);
+    setExtraOptions((q[1].data ?? []) as MatrixOption[]);
+    const nextRegular: Record<string,RegularTariff> = {};
+    for (const item of q[2].data ?? []) {
+      const row = regularBlank(item.program_id,item.learning_mode,item.payment_mode);
+      for (const field of regularNumeric) row[field] = item[field] == null ? '' : String(item[field]);
+      row.starts_on=item.starts_on ?? ''; row.ends_on=item.ends_on ?? ''; row.terms=item.terms ?? '';
+      nextRegular[regularKey(row.program_id,row.learning_mode,row.payment_mode)] = row;
+    }
+    setRegularRows(nextRegular);
+    const nextRpl: Record<string,RplTariff> = {};
+    for (const item of q[3].data ?? []) {
+      const row = rplBlank(item.program_id);
+      for (const field of rplNumeric) row[field] = item[field] == null ? '' : String(item[field]);
+      row.starts_on=item.starts_on ?? ''; row.ends_on=item.ends_on ?? ''; row.requirements=item.requirements ?? '';
+      nextRpl[row.program_id] = row;
+    }
+    setRplRows(nextRpl);
+    const nextFlat: Record<string,FlatTariff> = {};
+    for (const item of q[4].data ?? []) {
+      const row = flatBlank(item.program_id,item.category);
+      for (const field of flatNumeric) row[field] = item[field] == null ? '' : String(item[field]);
+      row.starts_on=item.starts_on ?? ''; row.ends_on=item.ends_on ?? ''; row.terms=item.terms ?? '';
+      nextFlat[flatKey(row.program_id,row.category)] = row;
+    }
+    setFlatRows(nextFlat);
+    setRegularRefs((q[5].data ?? []) as RegularReference[]);
+    setRplRefs((q[6].data ?? []) as RplReference[]);
+    setFlatRefs((q[7].data ?? []) as FlatReference[]);
+    setRevision(q[8].data?.regular_matrix_revision ?? 0);
+    setGeneratedRevision(q[8].data?.regular_generated_revision ?? -1);
+    setRegularDirty(false); setError('');
+  },[db,versionId,year]);
+  useEffect(() => { if (versionId) void load(); },[load,versionId]);
+
+  const usesRegular = (program: Program, dimension: string) => program.degree === 'S1' && ['pathway','learning_mode','payment_mode'].includes(dimension);
+  const enabled = (program: Program, dimension: string, key: string) =>
+    (usesRegular(program,dimension) ? regularOptions : extraOptions)
+      .some(row => row.program_id===program.id && row.dimension===dimension && row.option_key===key && row.enabled);
+
+  async function toggle(program: Program, dimension: string, key: string, checked: boolean) {
+    if (!draft) return;
+    const regular = usesRegular(program,dimension);
+    setBusy(true); setError(''); setMessage('');
+    const { error: failure } = await db.rpc(regular ? 'admin_set_regular_matrix_option' : 'admin_set_pmb_matrix_extra_option', {
+      p_version_id:versionId,p_program_id:program.id,p_dimension:dimension,p_option_key:key,p_enabled:checked,
+    });
+    setBusy(false);
+    if (failure) { setError(failure.message); return; }
+    const update = (current: MatrixOption[]) => [...current.filter(row => !(row.program_id===program.id && row.dimension===dimension && row.option_key===key)),
+      { program_id:program.id, dimension, option_key:key, enabled:checked }];
+    if (regular) setRegularOptions(update); else setExtraOptions(update);
+    if (regular || dimension==='class_type' && key==='regular' && program.degree==='S1') setRevision(current => current+1);
+  }
+
+  const columns = [
+    ...modes.map(mode => ({ group:'Cara kuliah',dimension:'learning_mode',key:mode.key,label:mode.label })),
+    { group:'Kelas',dimension:'class_type',key:'regular',label:'Reguler' },
+    { group:'Kelas',dimension:'class_type',key:'employee',label:'Karyawan' },
+    ...partner.map(path => ({ group:'Jalur daftar',dimension:'pathway',key:path.id,label:path.name })),
+    { group:'RPL',dimension:'rpl_variant',key:'internal',label:'Internal' },
+    { group:'RPL',dimension:'rpl_variant',key:'external',label:'Eksternal' },
+    ...selection.map(path => ({ group:'Jalur seleksi',dimension:'pathway',key:path.id,label:path.name })),
+    { group:'Pembiayaan',dimension:'funding',key:'kipk',label:'KIP' },
+    { group:'Pembiayaan',dimension:'funding',key:'subsidy',label:'Subsidi' },
+    ...payments.map(pay => ({ group:'Cara bayar',dimension:'payment_mode',key:pay.key,label:pay.label })),
+  ];
+  const groups = [...new Set(columns.map(column => column.group))];
+  const activeRegular = s1.flatMap(program => {
+    if (!enabled(program,'class_type','regular') || !routes.some(path => enabled(program,'pathway',path.id))) return [];
+    return modes.filter(mode => enabled(program,'learning_mode',mode.key)).flatMap(mode =>
+      payments.filter(pay => enabled(program,'payment_mode',pay.key)).map(pay => ({program,mode,pay})));
+  });
+  const regularRow = (program: Program, mode: string, pay: string) => {
+    const saved = regularRows[regularKey(program.id,mode,pay)];
+    if (saved) return saved;
+    const ref = pay==='semester' ? regularRefs.find(item => item.program_id===program.id) : undefined;
+    return { ...regularBlank(program.id,mode,pay),
+      ipi_total_idr:ref ? String(ref.ipi_total_idr) : '',
+      spp_fixed_idr:ref ? String(ref.spp_fixed_idr) : '',
+      spp_variable_per_sks_idr:ref ? String(ref.spp_variable_per_sks_idr) : '',
+      assumed_sks:ref ? String(ref.assumed_sks) : '' };
+  };
+  const rplRow = (program: Program) => {
+    if (rplRows[program.id]) return rplRows[program.id];
+    const ref = rplRefs.find(item => item.program_id===program.id);
+    return ref ? { ...rplBlank(program.id), registration_fee_idr:String(ref.registration_fee_idr),
+      student_fee_idr:String(ref.student_fee_idr),spp_monthly_idr:String(ref.spp_monthly_idr),
+      anvulen_internal_per_sks_idr:String(ref.anvulen_internal_per_sks_idr),
+      anvulen_external_per_sks_idr:String(ref.anvulen_external_per_sks_idr) } : rplBlank(program.id);
+  };
+  const flatConfigs = [
+    ...s2.map(program => ({program,category:'s2',label:'S2'})),
+    ...s1.filter(program => enabled(program,'class_type','employee') || flatRefs.some(ref => ref.program_id===program.id && ref.category==='employee'))
+      .map(program => ({program,category:'employee',label:'Karyawan'})),
+  ];
+  const flatRow = (program: Program, category: string) => {
+    const saved = flatRows[flatKey(program.id,category)];
+    if (saved) return saved;
+    const ref = flatRefs.find(item => item.program_id===program.id && item.category===category);
+    return ref ? { ...flatBlank(program.id,category),monthly_idr:String(ref.monthly_idr),
+      assumed_months:String(ref.assumed_months),estimated_total_idr:String(ref.estimated_total_idr) } : flatBlank(program.id,category);
+  };
+
+  function editRegular(id: string, row: RegularTariff, field: keyof RegularTariff, value: string) {
+    setRegularRows(current => ({ ...current,[id]:{ ...(current[id] ?? row),[field]:value } }));
+    setRegularDirty(true); setMessage('');
+  }
+  function editRpl(id: string, row: RplTariff, field: keyof RplTariff, value: string) {
+    setRplRows(current => ({ ...current,[id]:{ ...(current[id] ?? row),[field]:value } })); setMessage('');
+  }
+  function editFlat(id: string, row: FlatTariff, field: keyof FlatTariff, value: string) {
+    setFlatRows(current => ({ ...current,[id]:{ ...(current[id] ?? row),[field]:value } })); setMessage('');
+  }
+  const validDates = (rows: { starts_on:string; ends_on:string }[]) => rows.every(row => !row.starts_on || !row.ends_on || row.starts_on<=row.ends_on);
+  const serialise = <T extends object>(row: T, fields: readonly (keyof T)[]) => ({ ...row,
+    ...Object.fromEntries(fields.map(field => [field,asNumber(String(row[field] ?? ''))])),
+    starts_on:'starts_on' in row ? row.starts_on || null : null,
+    ends_on:'ends_on' in row ? row.ends_on || null : null,
+  });
+
+  async function saveRegular() {
+    const rows=activeRegular.map(({program,mode,pay}) => regularRow(program,mode.key,pay.key));
+    if (!validDates(rows)) { setError('Rentang tanggal Reguler tidak valid.'); return; }
+    if (rows.some(row => row.first_installment_idr && row.first_semester_total_idr && Number(row.first_installment_idr)>Number(row.first_semester_total_idr))) {
+      setError('Angsuran pertama melebihi total semester pertama.'); return;
+    }
+    setBusy(true); setError(''); setMessage('');
+    const { error:failure }=await db.rpc('admin_save_regular_matrix_tariffs',{
+      p_version_id:versionId,p_rows:rows.map(row => serialise(row,regularNumeric)),
+    });
+    setBusy(false);
+    if (failure) { setError(failure.message); return; }
+    setRegularRows(current => Object.fromEntries([...Object.entries(current),...rows.map(row => [regularKey(row.program_id,row.learning_mode,row.payment_mode),row])]));
+    setRegularDirty(false); setRevision(current => current+1);
+    setMessage(`${rows.length} baris tarif Reguler tersimpan di draft.`);
+  }
+  async function saveRpl() {
+    const rows=s1.map(rplRow).filter(row => rplNumeric.some(field => row[field] !== '') || row.starts_on || row.ends_on || row.requirements);
+    if (!validDates(rows)) { setError('Rentang tanggal RPL tidak valid.'); return; }
+    setBusy(true); setError(''); setMessage('');
+    const { error:failure }=await db.rpc('admin_save_pmb_rpl_tariffs',{
+      p_version_id:versionId,p_rows:rows.map(row => serialise(row,rplNumeric)),
+    });
+    setBusy(false);
+    if (failure) { setError(failure.message); return; }
+    setRplRows(current => ({...current,...Object.fromEntries(rows.map(row => [row.program_id,row]))}));
+    setMessage(`${rows.length} baris tarif RPL tersimpan di draft.`);
+  }
+  async function saveFlat() {
+    const rows=flatConfigs.map(({program,category}) => flatRow(program,category)).filter(row => flatNumeric.some(field => row[field] !== '') || row.starts_on || row.ends_on || row.terms);
+    if (!validDates(rows)) { setError('Rentang tanggal tarif flat tidak valid.'); return; }
+    setBusy(true); setError(''); setMessage('');
+    const { error:failure }=await db.rpc('admin_save_pmb_flat_tariffs',{
+      p_version_id:versionId,p_rows:rows.map(row => serialise(row,flatNumeric)),
+    });
+    setBusy(false);
+    if (failure) { setError(failure.message); return; }
+    setFlatRows(current => ({...current,...Object.fromEntries(rows.map(row => [flatKey(row.program_id,row.category),row]))}));
+    setMessage(`${rows.length} baris tarif S2/Karyawan tersimpan di draft.`);
+  }
+  async function generateRegular() {
+    if (regularDirty) { setError('Simpan tarif Reguler yang baru diubah dahulu.'); return; }
+    setBusy(true); setError(''); setMessage('');
+    const { data,error:failure }=await db.rpc('admin_generate_regular_matrix_offers',{p_version_id:versionId});
+    setBusy(false);
+    if (failure) { setError(failure.message); return; }
+    setGeneratedRevision(revision); await onGenerated();
+    setMessage(`${data ?? 0} penawaran Reguler disusun pada draft. Tarif RPL dan S2 masih dicatat terpisah.`);
+  }
+
+  return <section className="admin-panel regular-matrix-panel matrix-comparison">
+    <div className="admin-panel-title"><div><h2>Matriks pengaturan PMB</h2><p>Lihat perbedaan antarprodi, buka opsi dengan centang, lalu atur tarif dalam tabel.</p></div><span className={`admin-state ${draft?'draft':'published'}`}>{draft?'Draft':'Baca saja'}</span></div>
+    <div className="matrix-tabs"><button type="button" className={tab==='availability'?'active':''} onClick={() => setTab('availability')}>1 · Ketersediaan</button><button type="button" className={tab==='tariffs'?'active':''} onClick={() => setTab('tariffs')}>2 · Biaya</button></div>
+    {tab==='availability' ? <>
+      <p className="matrix-note">Satu baris untuk setiap prodi. Centang menyimpan ketersediaan pada draft, belum membuka pendaftaran publik. RPL Internal/Eksternal dan KIP dipisahkan dari jalur seleksi.</p>
+      <div className="matrix-scroll"><table className="regular-matrix"><thead><tr><th className="matrix-program" rowSpan={2}>Program studi</th>{groups.map(group => <th key={group} colSpan={columns.filter(column => column.group===group).length}>{group}</th>)}</tr><tr>{columns.map(column => <th key={`${column.dimension}-${column.key}`}>{column.label}</th>)}</tr></thead><tbody>{programs.map(program => <tr key={program.id}><th className="matrix-program" scope="row">{program.name}<small>{program.degree}</small></th>{columns.map(column => {
+        const invalid=program.degree==='S2' && (column.dimension==='rpl_variant' || column.dimension==='funding');
+        return <td key={`${program.id}-${column.dimension}-${column.key}`}>{invalid ? <span className="matrix-na" title="Belum tercantum dalam kebijakan yang digunakan">—</span> : <label className="matrix-check"><input type="checkbox" aria-label={`${program.name} · ${column.label}`} disabled={!draft || busy} checked={enabled(program,column.dimension,column.key)} onChange={event => void toggle(program,column.dimension,column.key,event.target.checked)} /></label>}</td>;
+      })}</tr>)}</tbody></table></div>
+      <p className="matrix-hint">Jalur seleksi mengikuti katalog dan dapat ditambah tanpa mengubah susunan kode. KIP adalah pembiayaan; keputusan biaya dan masa bukanya perlu pengaturan tersendiri.</p>
+    </> : <>
+      <div className="matrix-section-heading"><h3>S1 Reguler — IPI dan SPP</h3><p>Angka SK 358 ditampilkan sebagai acuan awal untuk skema semesteran. Biaya daftar dan angsuran belum ditetapkan dalam SK.</p></div>
+      <div className="matrix-scroll"><table className="regular-matrix matrix-price-table"><thead><tr><th className="matrix-program" rowSpan={2}>Program / skema</th><th colSpan={4}>Komponen sesuai SK</th><th colSpan={3}>Kebijakan tagihan</th><th rowSpan={2}>Periode &amp; syarat</th></tr><tr>{['IPI total','SPP tetap / sem.','SPP variabel / SKS','Asumsi SKS','Biaya daftar','Angsuran 1','Total semester 1'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{activeRegular.map(({program,mode,pay}) => {
+        const id=regularKey(program.id,mode.key,pay.key), row=regularRow(program,mode.key,pay.key);
+        const saved=Boolean(regularRows[id]);
+        return <tr key={id}><th className="matrix-program" scope="row">{program.name}<small>{mode.label} · {pay.label}{!saved && pay.key==='semester' ? ' · acuan SK' : ''}</small></th>{regularNumeric.map(field => <td key={field}><MoneyCell label={`${program.name} ${mode.label} ${pay.label} ${field}`} value={row[field]} disabled={!draft || busy} integer={field==='assumed_sks'} onChange={value => editRegular(id,row,field,value)} /></td>)}<td><details className="matrix-row-details"><summary>Atur</summary><label>Mulai berlaku<input type="date" disabled={!draft || busy} value={row.starts_on} onChange={e => editRegular(id,row,'starts_on',e.target.value)} /></label><label>Akhir berlaku<input type="date" disabled={!draft || busy} min={row.starts_on || undefined} value={row.ends_on} onChange={e => editRegular(id,row,'ends_on',e.target.value)} /></label><label>Syarat / deskripsi<textarea disabled={!draft || busy} value={row.terms} onChange={e => editRegular(id,row,'terms',e.target.value)} /></label></details></td></tr>;
+      })}{!activeRegular.length && <tr><td colSpan={9}>Centang kelas Reguler, jalur, cara kuliah, dan cara bayar pada tab Ketersediaan.</td></tr>}</tbody></table></div>
+      {draft && activeRegular.length>0 && <div className="matrix-actions"><button disabled={busy} onClick={() => void saveRegular()}>Simpan tarif Reguler</button><button className="publish-button" disabled={busy || regularDirty} onClick={() => void generateRegular()}>Susun penawaran ke draft ↗</button></div>}
+
+      <div className="matrix-section-heading"><h3>S2 dan kelas Karyawan — tarif bulanan</h3><p>SK 358 memberi tarif flat. Masa studi 48 bulan untuk kelas Karyawan adalah asumsi pada lampiran.</p></div>
+      <div className="matrix-scroll"><table className="regular-matrix matrix-price-table"><thead><tr><th className="matrix-program">Program / kelas</th><th>Per bulan</th><th>Asumsi bulan</th><th>Proyeksi sampai lulus</th><th>Periode &amp; syarat</th></tr></thead><tbody>{flatConfigs.map(({program,category,label}) => {
+        const id=flatKey(program.id,category),row=flatRow(program,category),saved=Boolean(flatRows[id]);
+        return <tr key={id}><th className="matrix-program" scope="row">{program.name}<small>{label}{!saved && flatRefs.some(ref => ref.program_id===program.id && ref.category===category) ? ' · acuan SK' : ''}</small></th>{flatNumeric.map(field => <td key={field}><MoneyCell label={`${program.name} ${label} ${field}`} value={row[field]} disabled={!draft || busy} integer={field==='assumed_months'} onChange={value => editFlat(id,row,field,value)} /></td>)}<td><details className="matrix-row-details"><summary>Atur</summary><label>Mulai berlaku<input type="date" disabled={!draft || busy} value={row.starts_on} onChange={e => editFlat(id,row,'starts_on',e.target.value)} /></label><label>Akhir berlaku<input type="date" disabled={!draft || busy} min={row.starts_on || undefined} value={row.ends_on} onChange={e => editFlat(id,row,'ends_on',e.target.value)} /></label><label>Syarat<input disabled={!draft || busy} value={row.terms} onChange={e => editFlat(id,row,'terms',e.target.value)} /></label></details></td></tr>;
+      })}</tbody></table></div>
+      {draft && <div className="matrix-actions"><button disabled={busy} onClick={() => void saveFlat()}>Simpan tarif S2/Karyawan</button></div>}
+
+      <div className="matrix-section-heading"><h3>RPL — Internal dan Eksternal</h3><p>Biaya daftar, kemahasiswaan, dan SPP bulanan sama; tarif Anvulen per SKS berbeda. Total Anvulen baru pasti setelah asesmen jumlah SKS.</p></div>
+      <div className="matrix-scroll"><table className="regular-matrix matrix-price-table"><thead><tr><th className="matrix-program" rowSpan={2}>Program studi</th><th colSpan={3}>Biaya bersama</th><th colSpan={2}>Anvulen per SKS</th><th rowSpan={2}>Periode &amp; syarat</th></tr><tr>{['Biaya daftar','Kemahasiswaan','SPP / bulan','Internal','Eksternal'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{s1.map(program => {
+        const row=rplRow(program),saved=Boolean(rplRows[program.id]),hasRef=rplRefs.some(ref => ref.program_id===program.id);
+        return <tr key={program.id}><th className="matrix-program" scope="row">{program.name}<small>{saved?'Tarif draft':hasRef?'Acuan SK':'Belum tercantum pada SK'}</small></th>{rplNumeric.map(field => <td key={field}><MoneyCell label={`${program.name} RPL ${field}`} value={row[field]} disabled={!draft || busy} onChange={value => editRpl(program.id,row,field,value)} /></td>)}<td><details className="matrix-row-details"><summary>Atur</summary><label>Mulai berlaku<input type="date" disabled={!draft || busy} value={row.starts_on} onChange={e => editRpl(program.id,row,'starts_on',e.target.value)} /></label><label>Akhir berlaku<input type="date" disabled={!draft || busy} min={row.starts_on || undefined} value={row.ends_on} onChange={e => editRpl(program.id,row,'ends_on',e.target.value)} /></label><label>Syarat dokumen<textarea disabled={!draft || busy} value={row.requirements} onChange={e => editRpl(program.id,row,'requirements',e.target.value)} /></label></details></td></tr>;
+      })}</tbody></table></div>
+      {draft && <div className="matrix-actions"><button disabled={busy} onClick={() => void saveRpl()}>Simpan tarif RPL</button></div>}
+      <p className="matrix-hint">Tarif S2, Karyawan, dan RPL tersimpan sebagai rancangan admin. Penawaran dan simulasi publik untuk kategori tersebut menunggu alur asesmen serta penagihan yang disahkan.</p>
+    </>}
+    {draft && <div className="matrix-status"><strong>{revision===0?'Belum ada pilihan Reguler':generatedRevision===revision?'Penawaran Reguler selaras':'Penawaran Reguler perlu disusun ulang'}</strong><span>Centang dan tarif draft tidak langsung tampil ke calon.</span></div>}
+    {message && <div className="pmb-alert" role="status">{message}</div>}{error && <div className="desk-error" role="alert">{error}</div>}
+  </section>;
+}
+
