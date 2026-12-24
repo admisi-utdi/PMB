@@ -75,7 +75,7 @@ export function PmbAdmin() {
   const versionOffers = offers.filter(o => o.config_version_id === versionId);
   const draft = selectedVersion?.status === 'draft';
   const selectedProgram = programs.find(p => p.id === programId);
-  const regularPathways = pathways.filter(p => p.visible && ['selection', 'other', 'partnership'].includes(p.kind));
+  const regularPathways = pathways.filter(p => p.visible && p.kind === 'selection');
   const previewNames = regularPathways.filter(p => selectedPathwayIds.includes(p.id)).map(p => `${namePrefix.trim() || `${selectedProgram?.name ?? 'Prodi'} Reguler`} - ${p.name}`);
 
   function togglePathway(id: string) {
@@ -99,7 +99,7 @@ export function PmbAdmin() {
   async function saveOffer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!db || !draft) return;
     if (!selectedProgram || selectedProgram.degree !== 'S1' || selectedPathwayIds.length === 0) {
-      setError('Pilih prodi S1 dan sedikitnya satu jalur masuk.'); return;
+      setError('Pilih prodi S1 dan sedikitnya satu dasar seleksi.'); return;
     }
     if (fees.some(f => !f.code.trim() || !f.label.trim() || f.amount_idr === '' || Number(f.amount_idr) < 0 || !Number.isInteger(Number(f.amount_idr)))) {
       setError('Setiap komponen harus memiliki kode, nama, dan nominal rupiah yang valid.'); return;
@@ -115,7 +115,7 @@ export function PmbAdmin() {
     setBusy(false);
     if (failure) { setError(failure.message); return; }
     await load(); setSelectedPathwayIds([]);
-    setMessage(`${created ?? selectedPathwayIds.length} jalur Reguler dan rincian biayanya tersimpan pada draft. Tarif belum tampil ke calon sebelum versi diterbitkan.`);
+    setMessage(`${created ?? selectedPathwayIds.length} dasar seleksi Non-RPL dan rincian biayanya tersimpan pada draft. Tarif belum tampil ke calon sebelum versi diterbitkan.`);
   }
 
   async function deleteOffer(offer: Offer) {
@@ -149,7 +149,7 @@ export function PmbAdmin() {
           </section>
           {selectedVersion && <PmbMatrixComparison versionId={versionId} versionLabel={selectedVersion.label} draft={draft} programs={programs} pathways={pathways} onGenerated={load} />}
           {selectedVersion && <section className="admin-panel">
-            <div className="admin-panel-title"><div><h2>Skema dalam {selectedVersion.label}</h2><p>Setiap jalur tersimpan sebagai penawaran tersendiri, dengan biaya yang dapat ditelusuri.</p></div>{draft && <button className="publish-button" disabled={busy || !versionOffers.length} onClick={() => void publish()}>Terbitkan versi ↗</button>}</div>
+            <div className="admin-panel-title"><div><h2>Skema dalam {selectedVersion.label}</h2><p>Setiap dasar seleksi tersimpan sebagai penawaran tersendiri, dengan biaya yang dapat ditelusuri.</p></div>{draft && <button className="publish-button" disabled={busy || !versionOffers.length} onClick={() => void publish()}>Terbitkan versi ↗</button>}</div>
             <div className="admin-offers">{versionOffers.map(o => <article key={o.id}><div><strong>{o.name}</strong><small>{programs.find(p => p.id === o.program_id)?.name} · {pathways.find(j => j.id === o.pathway_id)?.name} · {o.payment_mode}</small><small>{o.class_type} · {o.rpl_variant} · {o.funding_type} · {o.starts_on} s.d. {o.ends_on}</small></div>{draft && <button disabled={busy} onClick={() => void deleteOffer(o)}>Hapus draft</button>}</article>)}{!versionOffers.length && <p>Belum ada penawaran. Centang opsi dan isi tarif pada matriks, lalu pilih “Susun penawaran ke draft”.</p>}</div>
           </section>}
           {draft && <details className="admin-advanced"><summary>Pengaturan khusus: buat penawaran per kelompok jalur</summary><section className="admin-panel admin-regular-panel">
@@ -161,17 +161,17 @@ export function PmbAdmin() {
                 <div className="admin-grid admin-regular-grid">
                   <label>Program studi<select required value={programId} onChange={e => { setProgramId(e.target.value); setSelectedPathwayIds([]); }}><option value="">Pilih prodi S1</option>{programs.filter(p => p.degree === 'S1').map(p => <option key={p.id} value={p.id}>{p.degree} {p.name}</option>)}</select></label>
                   <label>Cara kuliah<select value={learningMode} onChange={e => setLearningMode(e.target.value)}><option value="offline">Tatap muka</option><option value="smart_learning">Smart Learning</option><option value="hybrid">Hybrid</option></select></label>
-                  <label>Pembiayaan<select value={fundingType} onChange={e => setFundingType(e.target.value)}><option value="self">Mandiri</option><option value="kipk">KIP Kuliah</option><option value="subsidy">Subsidi</option><option value="partnership">Kerjasama</option></select></label>
+                  <label>Pembiayaan<select value={fundingType} onChange={e => setFundingType(e.target.value)}><option value="self">Biaya sendiri</option><option value="kipk">KIP Kuliah</option><option value="subsidy">Subsidi</option><option value="partnership">Dibiayai mitra</option></select></label>
                   <label>Cara bayar<select value={paymentMode} onChange={e => setPaymentMode(e.target.value)}><option value="semester">Semesteran</option><option value="monthly">Bulanan</option><option value="full">Lunas</option></select></label>
                   <label className="wide">Nama dasar skema, opsional<input value={namePrefix} onChange={e => setNamePrefix(e.target.value)} placeholder={selectedProgram ? `${selectedProgram.name} Reguler` : 'Nama prodi Reguler'} /><small>Nama jalur ditambahkan otomatis pada setiap penawaran.</small></label>
                 </div>
                 <div className="admin-fixed-badges"><span>S1 Reguler</span><span>Non-RPL</span><span>{fundingType === 'kipk' ? 'Tarif KIP terpisah' : 'Satu tarif untuk jalur terpilih'}</span></div>
               </div>
               <fieldset className="admin-form-section admin-pathways">
-                <legend><span>02</span><strong>Centang jalur masuk</strong></legend>
-                <p>Centang hanya jalur dengan komponen dan nominal biaya yang sama. Jalur berbeda tetap tersimpan sebagai penawaran masing-masing.</p>
-                <div className="admin-checkbox-grid">{regularPathways.map(pathway => <label key={pathway.id} className={selectedPathwayIds.includes(pathway.id) ? 'checked' : ''}><input type="checkbox" checked={selectedPathwayIds.includes(pathway.id)} onChange={() => togglePathway(pathway.id)} /><span><strong>{pathway.name}</strong><small>{pathway.kind === 'partnership' ? 'Kemitraan' : 'Jalur Reguler'}</small></span></label>)}</div>
-                {!regularPathways.length && <p>Belum ada jalur Reguler yang tersedia pada katalog.</p>}
+                <legend><span>02</span><strong>Centang dasar seleksi</strong></legend>
+                <p>Centang hanya dasar seleksi dengan komponen dan nominal biaya yang sama. Setiap pilihan menjadi penawaran tersendiri.</p>
+                <div className="admin-checkbox-grid">{regularPathways.map(pathway => <label key={pathway.id} className={selectedPathwayIds.includes(pathway.id) ? 'checked' : ''}><input type="checkbox" checked={selectedPathwayIds.includes(pathway.id)} onChange={() => togglePathway(pathway.id)} /><span><strong>{pathway.name}</strong><small>Seleksi Non-RPL</small></span></label>)}</div>
+                {!regularPathways.length && <p>Belum ada dasar seleksi Non-RPL pada katalog.</p>}
               </fieldset>
               <div className="admin-form-section">
                 <div className="admin-step-title"><span>03</span><div><h3>Tanggal dan syarat</h3><p>Rentang tanggal ini berlaku untuk seluruh jalur yang dicentang.</p></div></div>
@@ -193,4 +193,3 @@ export function PmbAdmin() {
     </main>
   );
 }
-

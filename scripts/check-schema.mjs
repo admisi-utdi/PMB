@@ -22,6 +22,7 @@ try {
   await db.exec(file('supabase/migrations/202612240004_admin_bulk_regular.sql'));
   await db.exec(file('supabase/migrations/202612240005_regular_matrix.sql'));
   await db.exec(file('supabase/migrations/202612240006_pmb_matrix_comparison.sql'));
+  await db.exec(file('supabase/migrations/202612240007_admission_taxonomy.sql'));
 
   const catalog = await db.query('select count(*)::int as count from public.programs');
   assert.equal(catalog.rows[0].count, 6);
@@ -32,6 +33,16 @@ try {
 
   const created = await db.query('select public.admin_create_config_version($1) as id', ['Versi Uji']);
   const versionId = created.rows[0].id;
+  const taxonomyVersion = await db.query('select public.admin_create_config_version($1) as id', ['Taksonomi uji']);
+  const taxonomyId = taxonomyVersion.rows[0].id;
+  await db.query('select public.admin_set_regular_matrix_option($1,$2,$3,$4,true)', [taxonomyId,'IF','pathway','tka']);
+  await assert.rejects(
+    db.query('select public.admin_set_regular_matrix_option($1,$2,$3,$4,true)', [taxonomyId,'IF','pathway','kemitraan']),
+    /Opsi matriks Reguler tidak valid/,
+  );
+  await db.query('select public.admin_set_pmb_matrix_extra_option($1,$2,$3,$4,true)', [taxonomyId,'IF','admission_channel','partnership']);
+  await db.query('select public.admin_set_pmb_matrix_extra_option($1,$2,$3,$4,true)', [taxonomyId,'IF','funding','kipk']);
+  assert.equal((await db.query("select count(*)::int as count from public.pmb_matrix_extra_options where config_version_id=$1 and enabled and dimension in ('admission_channel','funding')", [taxonomyId])).rows[0].count, 2);
   const components = [
     { code: 'registration', label: 'Biaya daftar', amount_idr: 250000, charge_at: 'registration', semester_multiplier: 0, sort_order: 1 },
     { code: 'first', label: 'Angsuran pertama', amount_idr: 1000000, charge_at: 'first_installment', semester_multiplier: 1, sort_order: 2 },
@@ -58,6 +69,9 @@ try {
   for (const [dimension, key] of [['pathway','raport'],['pathway','utbk'],['learning_mode','offline'],['payment_mode','semester']]) {
     await db.query('select public.admin_set_regular_matrix_option($1,$2,$3,$4,true)', [matrixId,'IF',dimension,key]);
   }
+  await assert.rejects(db.query('select public.admin_generate_regular_matrix_offers($1)', [matrixId]), /Aktifkan skema Non-RPL/);
+  await db.query('select public.admin_set_pmb_matrix_extra_option($1,$2,$3,$4,true)', [matrixId,'IF','admission_scheme','non_rpl']);
+  await db.query('select public.admin_set_pmb_matrix_extra_option($1,$2,$3,$4,true)', [matrixId,'IF','funding','self']);
   await assert.rejects(db.query('select public.admin_generate_regular_matrix_offers($1)', [matrixId]), /Aktifkan kelas Reguler/);
   await db.query('select public.admin_set_pmb_matrix_extra_option($1,$2,$3,$4,true)', [matrixId,'IF','class_type','regular']);
   await db.query('select public.admin_set_pmb_matrix_extra_option($1,$2,$3,$4,true)', [matrixId,'IF','rpl_variant','internal']);
@@ -90,7 +104,7 @@ try {
   const clonedMatrix = await db.query('select public.admin_clone_published_version($1) as id', ['Salinan matriks uji']);
   const cloneId = clonedMatrix.rows[0].id;
   assert.equal((await db.query('select count(*)::int as count from public.regular_matrix_options where config_version_id=$1', [cloneId])).rows[0].count, 4);
-  assert.equal((await db.query('select count(*)::int as count from public.pmb_matrix_extra_options where config_version_id=$1', [cloneId])).rows[0].count, 2);
+  assert.equal((await db.query('select count(*)::int as count from public.pmb_matrix_extra_options where config_version_id=$1', [cloneId])).rows[0].count, 4);
   assert.equal((await db.query('select count(*)::int as count from public.pmb_rpl_tariffs where config_version_id=$1', [cloneId])).rows[0].count, 1);
   assert.equal((await db.query('select count(*)::int as count from public.pmb_flat_tariffs where config_version_id=$1', [cloneId])).rows[0].count, 1);
   assert.equal((await db.query('select count(*)::int as count from public.offers where config_version_id=$1', [cloneId])).rows[0].count, 0);
@@ -155,4 +169,3 @@ try {
 } finally {
   await db.close();
 }
-

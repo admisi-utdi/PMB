@@ -53,9 +53,7 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
   const [message, setMessage] = useState('');
   const s1 = programs.filter(program => program.degree === 'S1');
   const s2 = programs.filter(program => program.degree === 'S2');
-  const routes = pathways.filter(path => path.visible && ['selection','other','partnership'].includes(path.kind));
-  const partner = routes.filter(path => path.kind === 'partnership');
-  const selection = routes.filter(path => path.kind !== 'partnership');
+  const selection = pathways.filter(path => path.visible && path.kind === 'selection');
 
   const load = useCallback(async () => {
     const q = await Promise.all([
@@ -123,24 +121,28 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
     const update = (current: MatrixOption[]) => [...current.filter(row => !(row.program_id===program.id && row.dimension===dimension && row.option_key===key)),
       { program_id:program.id, dimension, option_key:key, enabled:checked }];
     if (regular) setRegularOptions(update); else setExtraOptions(update);
-    if (regular || dimension==='class_type' && key==='regular' && program.degree==='S1') setRevision(current => current+1);
+    if (regular || program.degree==='S1' && (dimension==='class_type' && key==='regular' || dimension==='admission_scheme')) setRevision(current => current+1);
   }
 
   const columns = [
-    ...modes.map(mode => ({ group:'Cara kuliah',dimension:'learning_mode',key:mode.key,label:mode.label })),
+    { group:'Skema masuk',dimension:'admission_scheme',key:'non_rpl',label:'Non-RPL' },
+    { group:'Skema masuk',dimension:'rpl_variant',key:'internal',label:'RPL Internal' },
+    { group:'Skema masuk',dimension:'rpl_variant',key:'external',label:'RPL Eksternal' },
+    ...selection.map(path => ({ group:'Dasar seleksi',dimension:'pathway',key:path.id,label:path.name })),
+    { group:'Kanal daftar',dimension:'admission_channel',key:'partnership',label:'Kemitraan' },
+    { group:'Kriteria',dimension:'applicant_criterion',key:'alumni',label:'Alumni' },
+    { group:'Pembiayaan',dimension:'funding',key:'self',label:'Biaya sendiri' },
+    { group:'Pembiayaan',dimension:'funding',key:'kipk',label:'KIP Kuliah' },
+    { group:'Pembiayaan',dimension:'funding',key:'subsidy',label:'Subsidi' },
+    { group:'Pembiayaan',dimension:'funding',key:'partnership',label:'Dibiayai mitra' },
     { group:'Kelas',dimension:'class_type',key:'regular',label:'Reguler' },
     { group:'Kelas',dimension:'class_type',key:'employee',label:'Karyawan' },
-    ...partner.map(path => ({ group:'Jalur daftar',dimension:'pathway',key:path.id,label:path.name })),
-    { group:'RPL',dimension:'rpl_variant',key:'internal',label:'Internal' },
-    { group:'RPL',dimension:'rpl_variant',key:'external',label:'Eksternal' },
-    ...selection.map(path => ({ group:'Jalur seleksi',dimension:'pathway',key:path.id,label:path.name })),
-    { group:'Pembiayaan',dimension:'funding',key:'kipk',label:'KIP' },
-    { group:'Pembiayaan',dimension:'funding',key:'subsidy',label:'Subsidi' },
+    ...modes.map(mode => ({ group:'Cara kuliah',dimension:'learning_mode',key:mode.key,label:mode.label })),
     ...payments.map(pay => ({ group:'Cara bayar',dimension:'payment_mode',key:pay.key,label:pay.label })),
   ];
   const groups = [...new Set(columns.map(column => column.group))];
   const activeRegular = s1.flatMap(program => {
-    if (!enabled(program,'class_type','regular') || !routes.some(path => enabled(program,'pathway',path.id))) return [];
+    if (!enabled(program,'admission_scheme','non_rpl') || !enabled(program,'class_type','regular') || !selection.some(path => enabled(program,'pathway',path.id))) return [];
     return modes.filter(mode => enabled(program,'learning_mode',mode.key)).flatMap(mode =>
       payments.filter(pay => enabled(program,'payment_mode',pay.key)).map(pay => ({program,mode,pay})));
   });
@@ -246,19 +248,18 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
     <div className="admin-panel-title"><div><h2>Matriks pengaturan PMB</h2><p>Lihat perbedaan antarprodi, buka opsi dengan centang, lalu atur tarif dalam tabel.</p></div><span className={`admin-state ${draft?'draft':'published'}`}>{draft?'Draft':'Baca saja'}</span></div>
     <div className="matrix-tabs"><button type="button" className={tab==='availability'?'active':''} onClick={() => setTab('availability')}>1 · Ketersediaan</button><button type="button" className={tab==='tariffs'?'active':''} onClick={() => setTab('tariffs')}>2 · Biaya</button></div>
     {tab==='availability' ? <>
-      <p className="matrix-note">Satu baris untuk setiap prodi. Centang menyimpan ketersediaan pada draft, belum membuka pendaftaran publik. RPL Internal/Eksternal dan KIP dipisahkan dari jalur seleksi.</p>
+      <p className="matrix-note">Satu baris per prodi. Skema masuk, dasar seleksi, kanal, kriteria, pembiayaan, dan cara kuliah diatur terpisah. Centang menyimpan ketersediaan pada draft, belum membuka pendaftaran publik.</p>
       <div className="matrix-scroll"><table className="regular-matrix"><thead><tr><th className="matrix-program" rowSpan={2}>Program studi</th>{groups.map(group => <th key={group} colSpan={columns.filter(column => column.group===group).length}>{group}</th>)}</tr><tr>{columns.map(column => <th key={`${column.dimension}-${column.key}`}>{column.label}</th>)}</tr></thead><tbody>{programs.map(program => <tr key={program.id}><th className="matrix-program" scope="row">{program.name}<small>{program.degree}</small></th>{columns.map(column => {
-        const invalid=program.degree==='S2' && (column.dimension==='rpl_variant' || column.dimension==='funding');
-        return <td key={`${program.id}-${column.dimension}-${column.key}`}>{invalid ? <span className="matrix-na" title="Belum tercantum dalam kebijakan yang digunakan">—</span> : <label className="matrix-check"><input type="checkbox" aria-label={`${program.name} · ${column.label}`} disabled={!draft || busy} checked={enabled(program,column.dimension,column.key)} onChange={event => void toggle(program,column.dimension,column.key,event.target.checked)} /></label>}</td>;
+        return <td key={`${program.id}-${column.dimension}-${column.key}`}><label className="matrix-check"><input type="checkbox" aria-label={`${program.name} · ${column.group} · ${column.label}`} disabled={!draft || busy} checked={enabled(program,column.dimension,column.key)} onChange={event => void toggle(program,column.dimension,column.key,event.target.checked)} /></label></td>;
       })}</tr>)}</tbody></table></div>
-      <p className="matrix-hint">Jalur seleksi mengikuti katalog dan dapat ditambah tanpa mengubah susunan kode. KIP adalah pembiayaan; keputusan biaya dan masa bukanya perlu pengaturan tersendiri.</p>
+      <p className="matrix-hint">Rapor, UTBK, TKA, prestasi, dan tes adalah dasar seleksi. Kemitraan adalah kanal; Alumni adalah kriteria. Penawaran otomatis saat ini hanya untuk Non-RPL dengan biaya sendiri. Tarif KIP, subsidi, mitra, dan asesmen RPL memerlukan kebijakan biaya tersendiri sebelum diterbitkan.</p>
     </> : <>
       <div className="matrix-section-heading"><h3>S1 Reguler — IPI dan SPP</h3><p>Angka SK 358 ditampilkan sebagai acuan awal untuk skema semesteran. Biaya daftar dan angsuran belum ditetapkan dalam SK.</p></div>
       <div className="matrix-scroll"><table className="regular-matrix matrix-price-table"><thead><tr><th className="matrix-program" rowSpan={2}>Program / skema</th><th colSpan={4}>Komponen sesuai SK</th><th colSpan={3}>Kebijakan tagihan</th><th rowSpan={2}>Periode &amp; syarat</th></tr><tr>{['IPI total','SPP tetap / sem.','SPP variabel / SKS','Asumsi SKS','Biaya daftar','Angsuran 1','Total semester 1'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{activeRegular.map(({program,mode,pay}) => {
         const id=regularKey(program.id,mode.key,pay.key), row=regularRow(program,mode.key,pay.key);
         const saved=Boolean(regularRows[id]);
         return <tr key={id}><th className="matrix-program" scope="row">{program.name}<small>{mode.label} · {pay.label}{!saved && pay.key==='semester' ? ' · acuan SK' : ''}</small></th>{regularNumeric.map(field => <td key={field}><MoneyCell label={`${program.name} ${mode.label} ${pay.label} ${field}`} value={row[field]} disabled={!draft || busy} integer={field==='assumed_sks'} onChange={value => editRegular(id,row,field,value)} /></td>)}<td><details className="matrix-row-details"><summary>Atur</summary><label>Mulai berlaku<input type="date" disabled={!draft || busy} value={row.starts_on} onChange={e => editRegular(id,row,'starts_on',e.target.value)} /></label><label>Akhir berlaku<input type="date" disabled={!draft || busy} min={row.starts_on || undefined} value={row.ends_on} onChange={e => editRegular(id,row,'ends_on',e.target.value)} /></label><label>Syarat / deskripsi<textarea disabled={!draft || busy} value={row.terms} onChange={e => editRegular(id,row,'terms',e.target.value)} /></label></details></td></tr>;
-      })}{!activeRegular.length && <tr><td colSpan={9}>Centang kelas Reguler, jalur, cara kuliah, dan cara bayar pada tab Ketersediaan.</td></tr>}</tbody></table></div>
+      })}{!activeRegular.length && <tr><td colSpan={9}>Centang Non-RPL, kelas Reguler, dasar seleksi, cara kuliah, dan cara bayar pada tab Ketersediaan.</td></tr>}</tbody></table></div>
       {draft && activeRegular.length>0 && <div className="matrix-actions"><button disabled={busy} onClick={() => void saveRegular()}>Simpan tarif Reguler</button><button className="publish-button" disabled={busy || regularDirty} onClick={() => void generateRegular()}>Susun penawaran ke draft ↗</button></div>}
 
       <div className="matrix-section-heading"><h3>S2 dan kelas Karyawan — tarif bulanan</h3><p>SK 358 memberi tarif flat. Masa studi 48 bulan untuk kelas Karyawan adalah asumsi pada lampiran.</p></div>
@@ -280,4 +281,3 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
     {message && <div className="pmb-alert" role="status">{message}</div>}{error && <div className="desk-error" role="alert">{error}</div>}
   </section>;
 }
-
