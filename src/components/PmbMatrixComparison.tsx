@@ -315,7 +315,7 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
       <div className="matrix-section-heading"><h3>S1 Reguler — IPI/SPA dan SPP</h3><p>Angka SK 358 menjadi acuan awal skema semesteran. Biaya daftar diisi sesuai keputusan PMB. Angsuran dan total semester pertama dihitung otomatis.</p></div>
       <div className="matrix-policy">
         <div className="matrix-policy-heading"><div><strong>Jadwal pembayaran IPI/SPA</strong><p>Berlaku untuk tarif S1 Reguler dalam versi {versionLabel}. Isi persentase setiap angsuran; totalnya harus 100%.</p></div><span>{ipiSchedule.length} angsuran</span></div>
-        <div className="matrix-installments">
+        <div className="matrix-policy-body"><div className="matrix-installments">
           <div className="matrix-installment-labels"><span>Angsuran</span><span>Bagian dari IPI</span><span>Semester</span><span></span></div>
           {ipiSchedule.map((item,index) => <div className="matrix-installment-row" key={index}>
             <strong>{index+1}</strong>
@@ -325,7 +325,7 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
           </div>)}
           <div className="matrix-installment-footer"><span className={Math.round(ipiSchedule.reduce((sum,item)=>sum+Number(item.percent||0),0)*100)===10000?'complete':'incomplete'}>Total IPI: {new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(ipiSchedule.reduce((sum,item)=>sum+Number(item.percent||0),0))}% dari 100%</span><div>{draft && <button type="button" className="matrix-add-installment" disabled={busy || ipiSchedule.length>=12} onClick={()=>setIpiSchedule(current=>[...current,{percent:'',semester:current.at(-1)?.semester??'1'}])}>+ Tambah angsuran</button>}{draft && <button type="button" disabled={busy || JSON.stringify(ipiSchedule)===JSON.stringify(savedIpiSchedule)} onClick={() => void saveInstallmentPolicy()}>Simpan jadwal</button>}</div></div>
         </div>
-        <p className="matrix-policy-note">Angsuran pertama = bagian IPI pertama + SPP tetap. Total semester 1 = bagian IPI pada semester 1 + SPP tetap + SPP variabel. Semester di sini dipakai untuk proyeksi; tanggal tagihan lanjutan diatur terpisah.</p>
+        <aside className="matrix-policy-note"><strong>Cara menghitung</strong><p><b>Angsuran pertama</b><br />Bagian IPI pertama + SPP tetap.</p><p><b>Total semester 1</b><br />Seluruh bagian IPI semester 1 + SPP tetap + SPP variabel.</p><small>Semester pada jadwal ini dipakai untuk proyeksi. Tanggal tagihan berikutnya diatur terpisah.</small></aside></div>
       </div>
       <div className="matrix-scroll"><table className="regular-matrix matrix-price-table"><thead><tr><th className="matrix-program" rowSpan={2}>Program / skema</th><th colSpan={4}>Komponen sesuai SK</th><th colSpan={3}>Kebijakan tagihan</th><th rowSpan={2}>Periode &amp; syarat</th></tr><tr>{['IPI total','SPP tetap / sem.','SPP variabel / SKS','Asumsi SKS','Biaya daftar','Angsuran 1','Total semester 1'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{activeRegular.map(({program,mode,pay}) => {
         const id=regularKey(program.id,mode.key,pay.key), row=regularRow(program,mode.key,pay.key);

@@ -223,7 +223,8 @@
 .matrix-policy-heading strong{font-size:15px;color:#102347}
 .matrix-policy-heading p,.matrix-policy-note{margin:5px 0 0;color:#50617f;font-size:12px;line-height:1.5}
 .matrix-policy-heading>span{white-space:nowrap;padding:6px 10px;border-radius:20px;background:#e5efff;color:#254b96;font-size:11px;font-weight:700}
-.matrix-installments{max-width:660px;border:1px solid #d4e1f6;border-radius:10px;overflow:hidden;background:#fff}
+.matrix-policy-body{display:grid;grid-template-columns:minmax(0,660px) minmax(220px,1fr);align-items:start;gap:18px}
+.matrix-installments{border:1px solid #d4e1f6;border-radius:10px;overflow:hidden;background:#fff}
 .matrix-installment-labels,.matrix-installment-row{display:grid;grid-template-columns:1fr 1.4fr 1fr 72px;align-items:center;gap:12px;padding:9px 14px}
 .matrix-installment-labels{background:#eaf1fc;color:#334765;font-size:11px;font-weight:700}
 .matrix-installment-row{min-height:52px;border-top:1px solid #e7edf7;color:#102347}
@@ -242,7 +243,11 @@
 .matrix-installment-footer>div{display:flex;gap:8px;flex-wrap:wrap}
 .matrix-installment-footer button{min-height:34px}
 .matrix-installment-footer .matrix-add-installment{background:#fff}
-.matrix-policy-note{max-width:760px;margin-top:13px}
+.matrix-policy-note{padding:16px;border:1px solid #d4e1f6;border-radius:10px;background:#fff;color:#50617f;font-size:12px;line-height:1.5}
+.matrix-policy-note>strong{color:#102347;font-size:13px}
+.matrix-policy-note p{margin:12px 0;color:#334765}
+.matrix-policy-note small{display:block;padding-top:10px;border-top:1px solid #e7edf7;color:#50617f;font-size:11px}
+@media(max-width:900px){.matrix-policy-body{grid-template-columns:1fr}.matrix-policy-note{max-width:660px}}
 @media(max-width:600px){.matrix-installment-labels{display:none}.matrix-installment-row{grid-template-columns:1fr 1fr;gap:8px}.matrix-installment-row>strong{grid-column:1/-1}.matrix-installment-row label{flex-wrap:wrap}.matrix-installment-row .matrix-remove-installment{grid-column:1/-1;justify-self:start}.matrix-mobile-label{display:block;width:100%;font-size:10px;color:#50617f}.matrix-installment-footer>div{width:100%}}
 .matrix-calculated{display:block;min-width:120px;padding:8px 9px;border:1px solid #dbeafe;border-radius:6px;background:#eaf2ff;color:#102347;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .matrix-price-table th,.matrix-price-table td{min-width:145px}
