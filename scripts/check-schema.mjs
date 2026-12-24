@@ -21,6 +21,7 @@ try {
   await db.exec(file('supabase/migrations/202612240003_reference_catalog.sql'));
   await db.exec(file('supabase/migrations/202612240004_admin_bulk_regular.sql'));
   await db.exec(file('supabase/migrations/202612240005_regular_matrix.sql'));
+  await db.exec(file('supabase/migrations/202612240006_pmb_matrix_comparison.sql'));
 
   const catalog = await db.query('select count(*)::int as count from public.programs');
   assert.equal(catalog.rows[0].count, 6);
@@ -57,6 +58,17 @@ try {
   for (const [dimension, key] of [['pathway','raport'],['pathway','utbk'],['learning_mode','offline'],['payment_mode','semester']]) {
     await db.query('select public.admin_set_regular_matrix_option($1,$2,$3,$4,true)', [matrixId,'IF',dimension,key]);
   }
+  await assert.rejects(db.query('select public.admin_generate_regular_matrix_offers($1)', [matrixId]), /Aktifkan kelas Reguler/);
+  await db.query('select public.admin_set_pmb_matrix_extra_option($1,$2,$3,$4,true)', [matrixId,'IF','class_type','regular']);
+  await db.query('select public.admin_set_pmb_matrix_extra_option($1,$2,$3,$4,true)', [matrixId,'IF','rpl_variant','internal']);
+  const rplRate = [{ program_id:'IF', registration_fee_idr:350000, student_fee_idr:1000000,
+    spp_monthly_idr:1200000, anvulen_internal_per_sks_idr:25000,
+    anvulen_external_per_sks_idr:50000, starts_on:null, ends_on:null, requirements:'Uji RPL' }];
+  await db.query('select public.admin_save_pmb_rpl_tariffs($1,$2)', [matrixId,rplRate]);
+  const flatRate = [{ program_id:'MTI', category:'s2', monthly_idr:2000000,
+    assumed_months:18, estimated_total_idr:36000000, starts_on:null, ends_on:null, terms:'Uji S2' }];
+  await db.query('select public.admin_save_pmb_flat_tariffs($1,$2)', [matrixId,flatRate]);
+  assert.equal((await db.query('select count(*)::int as count from public.pmb_rpl_tariffs where config_version_id=$1', [matrixId])).rows[0].count, 1);
   await assert.rejects(db.query('select public.admin_generate_regular_matrix_offers($1)', [matrixId]), /Tarif atau kebijakan tagihan belum lengkap/);
   const matrixRow = [{ program_id:'IF', learning_mode:'offline', payment_mode:'semester',
     ipi_total_idr:15000000, spp_fixed_idr:2000000, spp_variable_per_sks_idr:200000,
@@ -78,6 +90,9 @@ try {
   const clonedMatrix = await db.query('select public.admin_clone_published_version($1) as id', ['Salinan matriks uji']);
   const cloneId = clonedMatrix.rows[0].id;
   assert.equal((await db.query('select count(*)::int as count from public.regular_matrix_options where config_version_id=$1', [cloneId])).rows[0].count, 4);
+  assert.equal((await db.query('select count(*)::int as count from public.pmb_matrix_extra_options where config_version_id=$1', [cloneId])).rows[0].count, 2);
+  assert.equal((await db.query('select count(*)::int as count from public.pmb_rpl_tariffs where config_version_id=$1', [cloneId])).rows[0].count, 1);
+  assert.equal((await db.query('select count(*)::int as count from public.pmb_flat_tariffs where config_version_id=$1', [cloneId])).rows[0].count, 1);
   assert.equal((await db.query('select count(*)::int as count from public.offers where config_version_id=$1', [cloneId])).rows[0].count, 0);
   await assert.rejects(db.query('select public.admin_publish_config_version($1)', [cloneId]), /Versi belum memiliki skema aktif/);
   const offer = await db.query(
