@@ -29,7 +29,7 @@ try{
  await q('select simpan_tarif_gelombang_reguler($1,$2,$3)',[gel,'IF',{biaya_daftar:100000,ipi:12000000,spp_tetap:null,tarif_sks:null,spp_bulanan:null}]);
  const rpl=await simpanPaket(paket(config,'RPL Internal','rpl','IF',{program:'RPL',biaya_daftar:350000,kemahasiswaan:1000000,anvullen_per_sks:25000,biaya_berkala:1200000}));
  const karyawan=await simpanPaket(paket(config,'IF Karyawan','karyawan','IF',{program:'Karyawan',biaya_daftar:100000,kemahasiswaan:1000000,biaya_berkala:1200000}));
- const awal=await simpanPaket(paket(config,'KIP Menunggu','kip','SI',{program:'KIP',hasil:'menunggu',tunggu_hasil:true,ipi:1000000,biaya_berkala:500000}));
+ const awal=await simpanPaket(paket(config,'KIP Menunggu','kip','SI',{program:'KIP',hasil:'menunggu',tunggu_hasil:true}));
  const gagal=await simpanPaket(paket(config,'KIP Tidak Lolos','kip','SI',{program:'KIP',hasil:'tidak_lolos',ipi:1000000,biaya_berkala:500000}));
  const lolos=await simpanPaket(paket(config,'KIP Lolos','kip','SI',{program:'KIP',hasil:'lolos',sumber_pembiayaan:'kip',pembayar:'program'}));
  await q('select terbitkan_pmb($1)',[config]);
@@ -49,6 +49,7 @@ try{
  assert.deepEqual(await tagihan(ak,'pendaftaran'),[100000]);
  assert.deepEqual(await tagihan(ak,'kuliah_pertama'),[2200000]);
  const ag=await daftar(users[3],awal);
+ assert.deepEqual(await tagihan(ag,'pendaftaran'),[]);
  await uid(users[0]);await q("select proses_pendaftaran($1,'diterima','KIP menunggu')",[ag]);
  assert.deepEqual(await tagihan(ag,'kuliah_pertama'),[]);
  await q("select tetapkan_hasil_paket($1,'tidak_lolos',$2,'Hasil KIP resmi')",[ag,gagal]);

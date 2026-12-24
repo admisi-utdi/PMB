@@ -6,8 +6,8 @@
 2. Atur gelombang dalam waktu WIB. Hanya satu gelombang aktif pada saat yang sama. Tarif khusus gelombang boleh diisi sebagian; kolom kosong memakai tarif dasar prodi.
 3. Periksa paket awal RPL seluruh enam prodi serta Karyawan IF/SI. Ubah nilai sesuai keputusan resmi sebelum diterbitkan.
 4. Tambahkan paket kerja sama per mitra/prodi. Isi IPI sekali bayar dan tarif berkala per bulan, semester, atau tahun. IPI pada paket ini tidak dicicil.
-5. Untuk KIP, tombol **Siapkan 3 paket** membuat rancangan nonaktif: menunggu hasil, tidak lolos, dan lolos. Periksa biaya dan aktifkan paket yang akan ditawarkan. Paket lolos harus bernilai Rp0 untuk seluruh komponen.
-6. Tinjau keseluruhan versi, lalu terbitkan. Versi terbit tidak diubah langsung; buat rancangan baru untuk koreksi berikutnya. Pendaftar lama tetap memegang rincian tarif saat mendaftar.
+5. Untuk KIP, tombol **Siapkan 3 paket** membuat rancangan nonaktif: menunggu hasil (belum ada tagihan kuliah), tidak lolos (tarif cadangan IPI Rp1.000.000 sekali dan Rp500.000/bulan), dan lolos (semua komponen Rp0). Periksa biaya, aktifkan ketiganya, lalu terbitkan. Hanya paket menunggu hasil yang dapat dipilih saat calon mendaftar; operator menetapkan hasilnya kemudian. Tarif cadangan dapat diubah admin pada rancangan.
+6. Reguler terlihat dalam daftar **Jalur & Paket**, tetapi sumber tarifnya tetap matriks **Biaya prodi**. Tombol **Edit biaya** membuka matriks tersebut. Tinjau keseluruhan versi, lalu terbitkan. Versi terbit tidak diubah langsung; buat rancangan baru untuk koreksi berikutnya. Pendaftar lama tetap memegang rincian tarif saat mendaftar.
 
 ## Alur calon dan operator
 

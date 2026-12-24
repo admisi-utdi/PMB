@@ -43,6 +43,11 @@
 .v2 .paket-admin>.v2-scroll{margin:12px 0 20px}
 .v2 .paket-admin table th,.v2 .paket-admin table td{padding:10px 12px}
 .v2 .paket-admin .paket-empty{text-align:left;padding:20px;color:#617486;background:#f7fafb}
+.v2 .paket-reguler-row th,.v2 .paket-reguler-row td{background:#edf4f7}
+.v2 .paket-reguler-row td:nth-child(6){min-width:240px;text-align:left;white-space:normal}
+.v2 .paket-status-kip{border:1px solid #bfd5df;border-left:4px solid #315b79;border-radius:7px;background:#f1f7fa;padding:14px 18px;margin:14px 0}
+.v2 .paket-status-kip strong{color:#193550}
+.v2 .paket-status-kip p{margin:5px 0 0}
 .v2 .paket-template{border:1px solid #d7e3e9;border-radius:8px;background:#f7fafb;margin:20px 0 2px;padding:14px 18px}
 .v2 .paket-template summary{color:#193550}
 .v2 .paket-template p{margin:9px 0 14px;max-width:760px}
