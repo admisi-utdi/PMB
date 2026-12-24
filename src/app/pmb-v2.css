@@ -22,6 +22,9 @@
 .v2 .v2-potongan-kosong a,.v2 .v2-potongan-khusus a{color:#23557a;text-decoration:underline}
 @media(max-width:900px){.v2 .v2-skema-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v2 .v2-penetapan-calon .v2-form{grid-template-columns:1fr}}
 @media(max-width:600px){.v2 .v2-skema-grid,.v2 .v2-potongan-langkah{grid-template-columns:1fr}}
+.v2-footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.v2-skema-actions{margin:16px 0 8px;padding-bottom:8px}
+@media(max-width:600px){.v2-footer{flex-wrap:wrap;gap:3px;padding-top:7px;padding-bottom:7px}}
 .v2 .v2-verifikasi>label{display:block;max-width:660px;margin:8px 0}
 .v2-potongan-opsi{background:#edf5f8;border:1px solid #cadde7;border-radius:8px;padding:12px 16px;margin:12px 0}
 .v2-potongan-opsi p{margin:4px 0}

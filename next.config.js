@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  env: {
+    NEXT_PUBLIC_PMB_VERSION: require('./package.json').version,
+    NEXT_PUBLIC_PMB_BUILD: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'lokal',
+  },
   async headers() {
     return [
       {
@@ -17,3 +21,4 @@ const nextConfig = {
 };
 
 module.exports = nextConfig;
+

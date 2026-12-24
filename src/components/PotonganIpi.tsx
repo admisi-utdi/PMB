@@ -146,7 +146,7 @@ export function PotonganIpi({konfigurasiId,mode='pengaturan'}:{konfigurasiId?:st
 
   {mode==='pengaturan'&&<>
   <h2>Skema pengecualian manual</h2>
-  <p>Siapkan pilihan potongan khusus di sini. Skema baru berlaku pada seorang calon hanya jika admin menetapkannya melalui menu <Link href="/admin/keputusan-potongan">Keputusan potongan</Link>.</p>
+  <p>Siapkan pilihan potongan khusus di sini. Skema yang disimpan belum mengubah biaya calon; penerapannya dilakukan saat memproses pendaftaran.</p>
   <section className="v2-panel v2-skema-manual">
    <h3>Kelola skema</h3>
    <p>Buat skema persen atau rupiah yang bisa dipilih pada penetapan per calon. Menyimpan skema belum mengubah biaya pendaftar.</p>
