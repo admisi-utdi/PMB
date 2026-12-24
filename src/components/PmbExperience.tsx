@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import type { User } from '@supabase/supabase-js';
 import { createPmbClient, supabaseConfigured } from '@/lib/supabase';
 
@@ -59,6 +60,18 @@ export function PmbExperience() {
   const chosen = activeOffers.find(o => o.id === offerId);
   const quote = quotes[offerId];
   const program = programs.find(p => p.id === programId);
+
+  function selectOffer(id: string, card: HTMLButtonElement) {
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setOfferId(id);
+      return;
+    }
+    if (!quote) card.style.viewTransitionName = 'pmb-offer-detail';
+    document.startViewTransition(() => {
+      flushSync(() => setOfferId(id));
+      card.style.viewTransitionName = '';
+    });
+  }
 
   useEffect(() => {
     if (!supabase) { setLoading(false); return; }
@@ -172,7 +185,7 @@ export function PmbExperience() {
         {!programs.length && <div className="pmb-empty">Katalog prodi belum diimpor ke Supabase.</div>}
         {program && <div className="pmb-program"><span>{program.degree}</span><div><h3>{program.name}</h3><p>{program.description}</p></div></div>}
         {programId && !shownOffers.length && <div className="pmb-empty">Belum ada skema aktif untuk prodi ini. Periode atau tarifnya belum diterbitkan.</div>}
-        <div className="pmb-offers">{shownOffers.map(o => <button type="button" key={o.id} className={o.id === offerId ? 'selected' : ''} onClick={() => setOfferId(o.id)} disabled={!quotes[o.id]}><span className="offer-caption"><em>{caraBayar[o.payment_mode] ?? o.payment_mode}</em>↗</span><strong>{o.name}</strong><small>{pathways.find(j => j.id === o.pathway_id)?.name} · {caraKuliah[o.learning_mode] ?? o.learning_mode}</small><small>{o.class_type === 'employee' ? 'Kelas Karyawan' : 'Reguler'} · {o.rpl_variant === 'none' ? 'Non-RPL' : `RPL ${o.rpl_variant}`} · {o.funding_type === 'self' ? 'Mandiri' : o.funding_type.toUpperCase()}</small><span className="offer-fee">Biaya pendaftaran<b>{quotes[o.id] ? rupiah(quotes[o.id].registration_fee_idr) : 'Tarif belum lengkap'}</b></span></button>)}</div>
+        <div className="pmb-offers">{shownOffers.map((o, index) => <button type="button" key={o.id} className={o.id === offerId ? 'selected' : ''} style={{ animationDelay: `${Math.min(index, 8) * 55}ms` }} onClick={event => selectOffer(o.id, event.currentTarget)} disabled={!quotes[o.id]}><span className="offer-caption"><em>{caraBayar[o.payment_mode] ?? o.payment_mode}</em>↗</span><strong>{o.name}</strong><small>{pathways.find(j => j.id === o.pathway_id)?.name} · {caraKuliah[o.learning_mode] ?? o.learning_mode}</small><small>{o.class_type === 'employee' ? 'Kelas Karyawan' : 'Reguler'} · {o.rpl_variant === 'none' ? 'Non-RPL' : `RPL ${o.rpl_variant}`} · {o.funding_type === 'self' ? 'Mandiri' : o.funding_type.toUpperCase()}</small><span className="offer-fee">Biaya pendaftaran<b>{quotes[o.id] ? rupiah(quotes[o.id].registration_fee_idr) : 'Tarif belum lengkap'}</b></span></button>)}</div>
       </>}
     </section>
     <section className="pmb-section pmb-cost" id="biaya"><div className="pmb-heading"><span>02 / TRANSPARANSI BIAYA</span><h2>Tahu biayanya dari awal.</h2><p>Dua angka utama berdampingan, lengkap dengan rincian biaya dan waktunya.</p></div>
