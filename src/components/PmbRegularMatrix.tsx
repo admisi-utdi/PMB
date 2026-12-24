@@ -165,7 +165,7 @@ export function PmbRegularMatrix({ versionId, versionLabel, draft, programs, pat
       })}{!active.length && <div className="desk-empty">Centang jalur, cara kuliah, dan cara bayar di tab Ketersediaan untuk menampilkan baris tarif.</div>}</div>
       {draft && active.length > 0 && <div className="matrix-actions"><button type="button" disabled={busy} onClick={() => void saveTariffs()}>{busy ? 'Menyimpan…' : `Simpan ${active.length} baris tarif`}</button><button type="button" className="publish-button" disabled={busy || dirty} onClick={() => void generate()}>Susun penawaran ke draft ↗</button></div>}
     </>}
-    {draft && <div className="matrix-status"><strong>{generatedRevision === revision ? 'Penawaran selaras dengan matriks' : 'Penawaran perlu disusun ulang'}</strong><span>Perubahan matriks tidak tampil ke calon sampai penawaran disusun dan versi diterbitkan.</span></div>}
+    {draft && <div className="matrix-status"><strong>{revision === 0 ? 'Belum ada pilihan dalam matriks' : generatedRevision === revision ? 'Penawaran selaras dengan matriks' : 'Penawaran perlu disusun ulang'}</strong><span>Perubahan matriks tidak tampil ke calon sampai penawaran disusun dan versi diterbitkan.</span></div>}
     {message && <div className="pmb-alert" role="status">{message}</div>}{error && <div className="desk-error" role="alert">{error}</div>}
   </section>;
 }
