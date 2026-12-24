@@ -59,3 +59,18 @@ Setelah skema berhasil: tayangkan kode baru, buat rancangan, lengkapi biaya daft
 Pengujian: `node scripts/check-v2.mjs`, `npm run typecheck`, dan `npm run build`.
 
 Batas tahap ini: status tagihan tercatat; pembayaran otomatis BNI belum terhubung. Tagihan angsuran lanjutan belum diterbitkan otomatis; jadwal persentase dan semester sudah dipakai untuk simulasi. Akun operator perlu penetapan peran oleh pengelola database. Biaya daftar sengaja kosong sampai ditetapkan admin. SPP S1 awal Rp2 juta, tarif/SKS Rp200 ribu, paket 18 SKS merupakan nilai awal yang wajib ditinjau admin.
+
+## Penyempurnaan UI dan biaya
+
+Jalankan `supabase/rebuild/003_penyempurnaan_biaya.sql` satu kali, sebelum menayangkan komponen baru. Pembaruan bersifat tambahan; data konfigurasi dan pendaftaran yang ada tetap disimpan.
+
+- Setelah simpan, form terkunci dan berwarna abu-abu. Klik Edit untuk membuka kembali.
+- Koreksi versi terbit membuat salinan revisi untuk ditinjau lalu diterbitkan ulang. Snapshot biaya pendaftar sebelumnya tidak berubah. Kelompok periode tetap sama agar revisi tidak memungkinkan pendaftaran ganda.
+- Nominal input memakai titik ribuan; nilai database tetap numerik.
+- Potongan IPI per prodi dapat berupa persen atau nominal. Potongan berlaku untuk semua pendaftar baru dalam versi/prodi itu dan dihitung sebelum pembagian angsuran. Keterangan potongan wajib diisi. S2 tidak memiliki potongan IPI.
+- Rincian tagihan pertama terlihat langsung, terpisah dari total semester pertama. Semua estimasi angsuran IPI, termasuk semester berikutnya, ikut tersimpan saat pendaftaran. Pembulatan sisa rupiah ditempatkan pada angsuran terakhir agar jumlahnya tepat.
+- Skema khusus hanya dikelola admin dan ditetapkan per pendaftar dengan pratinjau, konfirmasi, dan alasan. Paket bulanan menggantikan IPI/SPP/SKS, mempertahankan biaya daftar. Jumlah bulan wajib ditinjau admin. Perubahan templat tidak mengubah skema pendaftar yang sudah ditetapkan.
+- Tagihan pertama belum bayar dapat disesuaikan ketika skema khusus ditetapkan, dengan jatuh tempo yang sama. Status diproses/lunas memblokir perubahan. Riwayat menyimpan biaya sebelum dan sesudah. Tagihan bulanan lanjutan masih estimasi, belum dibuat otomatis.
+- Isi halaman publik yang sudah tersimpan tetap dipakai; form pengelolaannya ditunda sesuai arahan. Tab Periode hanya menampilkan nama, tanggal buka, dan tanggal tutup.
+
+Pengujian tambahan: `node scripts/check-v2-refinement.mjs`.
