@@ -18,15 +18,26 @@ try{
  grant usage on schema auth to authenticated,anon;create table public.profiles(user_id uuid,role text);`);
  for(let i=0;i<users.length;i++)await q('insert into auth.users values($1,$2,$3,now())',[users[i],{},`test${i}@utdi.ac.id`]);
  await q("insert into profiles values($1,'admin')",[users[0]]);
- for(const f of ['001_pmb_indonesia.sql','003_penyempurnaan_biaya.sql','004_pengguna_hak_akses.sql','005_skema_potongan_ipi.sql','006_aturan_potongan_spa.sql','007_gelombang_paket_tagihan.sql'])await db.exec(readFileSync('supabase/rebuild/'+f,'utf8'));
+ for(const f of ['001_pmb_indonesia.sql','003_penyempurnaan_biaya.sql','004_pengguna_hak_akses.sql','005_skema_potongan_ipi.sql','006_aturan_potongan_spa.sql','007_gelombang_paket_tagihan.sql','008_potongan_ipi_gelombang.sql'])await db.exec(readFileSync('supabase/rebuild/'+f,'utf8'));
  await uid(users[0]);
  const config=(await q("select buat_rancangan_pmb('PMB Uji Paket') id")).rows[0].id;
  const k=(await q('select * from konfigurasi_pmb where id=$1',[config])).rows[0];
  const tarif=(await q('select * from pengaturan_prodi where konfigurasi_id=$1',[config])).rows.map(x=>({...x,biaya_daftar:100000}));
  k.mulai='2020-01-01';k.selesai='2099-01-01';
  await q('select simpan_rancangan_pmb($1,$2,$3)',[config,k,tarif]);
- const gel=(await q("select simpan_gelombang_pmb(null,$1,'Gelombang Uji','2020-01-01T00:00:00Z','2099-01-01T00:00:00Z',true) id",[config])).rows[0].id;
+ const gel=(await q("select simpan_gelombang_pmb(null,$1,'Gelombang Uji','2020-01-01T00:00:00Z','2099-01-01T00:00:00Z',true,40) id",[config])).rows[0].id;
  await q('select simpan_tarif_gelombang_reguler($1,$2,$3)',[gel,'IF',{biaya_daftar:100000,ipi:12000000,spp_tetap:null,tarif_sks:null,spp_bulanan:null}]);
+ for(const persen of [40,30,20,10]){
+  await q("select simpan_gelombang_pmb($1,$2,'Gelombang Uji','2020-01-01T00:00:00Z','2099-01-01T00:00:00Z',true,$3)",[gel,config,persen]);
+  const h=(await q("select hitung_biaya_pmb($1,'IF') h",[config])).rows[0].h;
+  assert.equal(h.potongan_ipi,Math.round(12000000*persen/100));
+  assert.equal(h.ipi_bersih,12000000-h.potongan_ipi);
+ }
+ await q("select simpan_gelombang_pmb($1,$2,'Gelombang Uji','2020-01-01T00:00:00Z','2099-01-01T00:00:00Z',true,40)",[gel,config]);
+ await q('select simpan_rancangan_pmb($1,$2,$3)',[config,k,tarif.map(r=>r.kode_prodi==='IF'?{...r,potongan_jenis:'persen',potongan_nilai:5,potongan_keterangan:'Pengecualian uji'}:r)]);
+ assert.equal((await q("select hitung_biaya_pmb($1,'IF') h",[config])).rows[0].h.potongan_ipi,600000);
+ await q('select simpan_rancangan_pmb($1,$2,$3)',[config,k,tarif]);
+ assert.match((await q("select simulasi_potongan_spa($1,'IF','rapor',false) h",[config])).rows[0].h.opsi[0].nama,/Gelombang Uji/);
  const rpl=await simpanPaket(paket(config,'RPL Internal','rpl','IF',{program:'RPL',biaya_daftar:350000,kemahasiswaan:1000000,anvullen_per_sks:25000,biaya_berkala:1200000}));
  const karyawan=await simpanPaket(paket(config,'IF Karyawan','karyawan','IF',{program:'Karyawan',biaya_daftar:100000,kemahasiswaan:1000000,biaya_berkala:1200000}));
  const awal=await simpanPaket(paket(config,'KIP Menunggu','kip','SI',{program:'KIP',hasil:'menunggu',tunggu_hasil:true}));
@@ -62,8 +73,11 @@ try{
  await uid(users[5]);
  const hargaReg=(await q("select hitung_biaya_pmb($1,'IF') h",[config])).rows[0].h;
  assert.equal(hargaReg.ipi_awal,12000000);
+ assert.equal(hargaReg.potongan_ipi,4800000);
+ assert.equal(hargaReg.gelombang_potongan_persen,40);
  const reg=(await q("select kirim_pendaftaran($1,'IF','rapor','tatap_muka','Calon Reguler','08123456789','SMA Uji',$2) id",[config,hargaReg])).rows[0].id;
  assert.equal((await q('select gelombang_id from pendaftaran where id=$1',[reg])).rows[0].gelombang_id,gel);
- console.log('PASS RPL, Karyawan, KIP gagal/lolos, gelombang, tarif khusus, dan tagihan Keuangan');
+ assert.equal((await q('select rincian_biaya from pendaftaran where id=$1',[reg])).rows[0].rincian_biaya.potongan_ipi,4800000);
+ console.log('PASS RPL, Karyawan, KIP, potongan gelombang 40/30/20/10, dan tagihan Keuangan');
 }finally{await db.close()}
 
