@@ -1,0 +1,45 @@
+import {NextResponse} from 'next/server';
+import {adminDb,session} from '@/lib/server/pmb-auth';
+import {hapusDrive,mulaiUnggahDrive,unggahPotonganDrive} from '@/lib/server/drive';
+
+export const runtime='nodejs';
+const jenisValid=/^[a-z][a-z0-9_]{1,49}$/;
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const extension:Record<string,string>={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
+function cocokIsi(bytes:Uint8Array,mime:string){return mime==='application/pdf'?Buffer.from(bytes.subarray(0,5)).toString()==='%PDF-':mime==='image/jpeg'?bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff:mime==='image/png'?Buffer.from(bytes.subarray(0,8)).equals(Buffer.from([137,80,78,71,13,10,26,10])):false}
+
+export async function POST(request:Request){
+ const s=await session(request);if(!s)return NextResponse.json({pesan:'Silakan masuk kembali.'},{status:401});
+ const {data:pengguna}=await s.db.from('pengguna').select('peran').eq('id',s.user.id).single();
+ if(pengguna?.peran!=='calon')return NextResponse.json({pesan:'Hanya calon mahasiswa yang dapat mengunggah berkas.'},{status:403});
+ const data=await request.json().catch(()=>null);
+ if(!data||typeof data.jenis!=='string'||!jenisValid.test(data.jenis)||!extension[data.mime]||!Number.isInteger(data.ukuran)||data.ukuran<1||data.ukuran>6291456||typeof data.nama!=='string'||data.nama.length<3||data.nama.length>180)
+  return NextResponse.json({pesan:'Metadata berkas tidak valid.'},{status:400});
+ try{
+  const id=crypto.randomUUID();const url=await mulaiUnggahDrive(`${s.user.id}_${data.jenis}_${id}.${extension[data.mime]}`,data.mime,data.ukuran);
+  const {error}=await adminDb().from('sesi_unggah_drive_pmb').insert({id,pengguna_id:s.user.id,jenis:data.jenis,mime:data.mime,nama_asli:data.nama,ukuran:data.ukuran,url_sesi:url});
+  if(error)throw Error('Sesi unggah tidak dapat dicatat.');
+  return NextResponse.json({id,ukuranPotongan:1048576},{headers:{'Cache-Control':'no-store'}});
+ }catch(e){return NextResponse.json({pesan:e instanceof Error?e.message:'Sesi unggah gagal.'},{status:500})}
+}
+
+export async function PUT(request:Request){
+ const s=await session(request);if(!s)return NextResponse.json({pesan:'Silakan masuk kembali.'},{status:401});
+ const id=new URL(request.url).searchParams.get('id'),offset=Number(request.headers.get('x-upload-offset'));
+ if(!id||!uuid.test(id)||!Number.isInteger(offset)||offset<0)return NextResponse.json({pesan:'Sesi atau posisi unggah tidak valid.'},{status:400});
+ const db=adminDb();const {data:row}=await db.from('sesi_unggah_drive_pmb').select('*').eq('id',id).eq('pengguna_id',s.user.id).single();
+ if(!row||Date.now()-new Date(row.dibuat_pada).getTime()>24*3600_000)return NextResponse.json({pesan:'Sesi unggah tidak ditemukan atau kedaluwarsa.'},{status:404});
+ if(row.offset_terkirim!==offset)return NextResponse.json({pesan:'Posisi unggah berbeda. Ulangi unggahan dari awal.'},{status:409});
+ const bytes=new Uint8Array(await request.arrayBuffer());
+ if(!bytes.length||bytes.length>1048576||offset+bytes.length>row.ukuran||offset===0&&!cocokIsi(bytes,row.mime))return NextResponse.json({pesan:'Isi potongan berkas tidak valid.'},{status:400});
+ if(offset+bytes.length<row.ukuran&&bytes.length%262144!==0)return NextResponse.json({pesan:'Ukuran potongan belum sesuai.'},{status:400});
+ try{
+  const result=await unggahPotonganDrive(row.url_sesi,bytes,offset,row.ukuran,row.mime);
+  if(!result.selesai){await db.from('sesi_unggah_drive_pmb').update({offset_terkirim:result.berikutnya}).eq('id',id).eq('offset_terkirim',offset);return NextResponse.json({selesai:false,berikutnya:result.berikutnya})}
+  const lokasi=`${s.user.id}/drive/${result.id}`;
+  const {error}=await db.from('unggahan_drive_pmb').insert({pengguna_id:s.user.id,lokasi_berkas:lokasi,id_drive:result.id,jenis:row.jenis,mime:row.mime,nama_asli:row.nama_asli});
+  if(error){await hapusDrive(result.id).catch(()=>{});throw Error('Berkas terunggah, tetapi catatannya gagal disimpan.')}
+  await db.from('sesi_unggah_drive_pmb').delete().eq('id',id);
+  return NextResponse.json({selesai:true,lokasi,nama:row.nama_asli});
+ }catch(e){return NextResponse.json({pesan:e instanceof Error?e.message:'Potongan berkas gagal diunggah.'},{status:502})}
+}

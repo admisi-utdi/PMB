@@ -15,7 +15,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:schema": "node scripts/check-schema.mjs"
+    "test:schema": "node scripts/check-schema.mjs",
+    "test:landing": "node scripts/check-landing-seo.cjs && node scripts/check-landing-contrast.cjs && node scripts/check-landing-scholarships.cjs && node scripts/check-landing-budget.cjs"
   },
   "repository": {
     "type": "git",
@@ -31,6 +32,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^26.0.1",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "autoprefixer": "^10.5.2",
@@ -39,10 +41,15 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
+    "@radix-ui/react-tabs": "^1.2.6",
+    "@supabase/postgrest-js": "2.121.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "clsx": "^2.1.1",
+    "lucide-react": "^0.468.0",
     "next": "16.4.5",
+    "nodemailer": "^11.2.0",
+    "pdf-lib": "^1.17.1",
     "push-wuzz": "^1.0.3",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",

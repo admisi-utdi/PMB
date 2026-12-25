@@ -1,0 +1,79 @@
+import 'server-only';
+
+const root='https://www.googleapis.com/drive/v3/files';
+
+async function token(){
+ const {GOOGLE_DRIVE_CLIENT_ID:id,GOOGLE_DRIVE_CLIENT_SECRET:secret,GOOGLE_DRIVE_REFRESH_TOKEN:refresh}=process.env;
+ if(!id||!secret||!refresh)throw Error('OAuth Google Drive belum dikonfigurasi.');
+ const res=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:id,client_secret:secret,refresh_token:refresh,grant_type:'refresh_token'}),cache:'no-store'});
+ const data=await res.json();if(!res.ok||!data.access_token)throw Error('Token Google Drive tidak dapat diperbarui.');
+ return data.access_token as string;
+}
+
+export async function unggahDrive(bytes:Uint8Array,nama:string,mime:string,parent?:string){
+ const location=await mulaiUnggahDrive(nama,mime,bytes.byteLength,parent);
+ const res=await fetch(location,{method:'PUT',headers:{'Content-Type':mime,'Content-Length':String(bytes.byteLength)},body:Buffer.from(bytes),cache:'no-store'});
+ const file=await res.json();if(!res.ok||!file.id)throw Error('Berkas gagal disimpan di Google Drive.');
+ return file.id as string;
+}
+
+export async function mulaiUnggahDrive(nama:string,mime:string,ukuran:number,parent?:string){
+ const folder=parent??process.env.GOOGLE_DRIVE_FOLDER_ID;
+ if(!folder)throw Error('Folder Google Drive belum dikonfigurasi.');
+ const access=await token();
+ const init=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,parents',{method:'POST',headers:{Authorization:`Bearer ${access}`,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':mime,'X-Upload-Content-Length':String(ukuran)},body:JSON.stringify({name:nama,mimeType:mime,parents:[folder]}),cache:'no-store'});
+ const location=init.headers.get('location');if(!init.ok||!location)throw Error('Sesi unggah Google Drive gagal dibuat.');
+ const u=new URL(location);if(u.protocol!=='https:'||u.hostname!=='www.googleapis.com')throw Error('Alamat sesi Google Drive tidak valid.');
+ return location;
+}
+
+export function namaDriveAman(nama:string){
+ return nama.normalize('NFKC').replace(/[\\/<>:"|?*\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().slice(0,120);
+}
+
+export async function cariFolderDrive(nama:string,parent:string){
+ const access=await token();const q=`name = '${nama.replaceAll('\\','\\\\').replaceAll("'","\\'")}' and '${parent}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
+ const res=await fetch(`${root}?${new URLSearchParams({q,fields:'files(id,name),nextPageToken',pageSize:'10'})}`,{headers:{Authorization:`Bearer ${access}`},cache:'no-store'});
+ const data=await res.json();if(!res.ok)throw Error('Folder calon belum dapat dicari di Google Drive.');
+ return (data.files?.[0]?.id??null) as string|null;
+}
+
+export async function buatFolderDrive(nama:string,parent:string){
+ const access=await token();const res=await fetch(`${root}?fields=id,name`,{method:'POST',headers:{Authorization:`Bearer ${access}`,'Content-Type':'application/json'},body:JSON.stringify({name:nama,mimeType:'application/vnd.google-apps.folder',parents:[parent]}),cache:'no-store'});
+ const data=await res.json();if(!res.ok||!data.id)throw Error('Folder calon gagal dibuat di Google Drive.');return data.id as string;
+}
+
+export async function pindahDanNamaiDrive(id:string,nama:string,parent:string){
+ if(!/^[\w-]{15,128}$/.test(id)||!nama||!parent)throw Error('Metadata Drive tidak valid.');
+ const access=await token();const meta=await fetch(`${root}/${encodeURIComponent(id)}?fields=id,parents,name`,{headers:{Authorization:`Bearer ${access}`},cache:'no-store'});
+ const file=await meta.json();if(!meta.ok)throw Error('Berkas Drive tidak ditemukan.');
+ const sekarang=(file.parents??[]) as string[];
+ const params=new URLSearchParams({fields:'id,name,parents'});
+ if(!sekarang.includes(parent)){params.set('addParents',parent);if(sekarang.length)params.set('removeParents',sekarang.join(','))}
+ const res=await fetch(`${root}/${encodeURIComponent(id)}?${params}`,{method:'PATCH',headers:{Authorization:`Bearer ${access}`,'Content-Type':'application/json'},body:JSON.stringify({name:nama}),cache:'no-store'});
+ if(!res.ok)throw Error('Berkas gagal dipindah atau dinamai ulang di Google Drive.');
+}
+
+export async function unggahPotonganDrive(location:string,bytes:Uint8Array,offset:number,total:number,mime:string){
+ const u=new URL(location);if(u.protocol!=='https:'||u.hostname!=='www.googleapis.com')throw Error('Alamat sesi Google Drive tidak valid.');
+ const access=await token();
+ const res=await fetch(location,{method:'PUT',headers:{Authorization:`Bearer ${access}`,'Content-Type':mime,'Content-Length':String(bytes.byteLength),'Content-Range':`bytes ${offset}-${offset+bytes.byteLength-1}/${total}`},body:Buffer.from(bytes),cache:'no-store'});
+ if(res.status===308){const range=res.headers.get('range');const next=range?Number(range.split('-').at(-1))+1:offset+bytes.byteLength;return {selesai:false as const,berikutnya:next}}
+ const file=await res.json().catch(()=>null);if(!res.ok||!file?.id)throw Error('Potongan berkas gagal diunggah ke Google Drive.');
+ return {selesai:true as const,id:file.id as string,berikutnya:total};
+}
+
+export async function ambilDrive(id:string){
+ if(!/^[\w-]{15,128}$/.test(id))throw Error('ID berkas tidak valid.');
+ const access=await token();
+ const res=await fetch(`${root}/${encodeURIComponent(id)}?alt=media`,{headers:{Authorization:`Bearer ${access}`},cache:'no-store'});
+ if(!res.ok)throw Error('Berkas Google Drive tidak dapat diambil.');
+ return {bytes:new Uint8Array(await res.arrayBuffer()),mime:res.headers.get('content-type')??'application/octet-stream'};
+}
+
+export async function hapusDrive(id:string){
+ if(!/^[\w-]{15,128}$/.test(id))return;
+ const access=await token();
+ const res=await fetch(`${root}/${encodeURIComponent(id)}`,{method:'DELETE',headers:{Authorization:`Bearer ${access}`},cache:'no-store'});
+ if(!res.ok&&res.status!==404)throw Error('Berkas sementara Google Drive tidak dapat dihapus.');
+}

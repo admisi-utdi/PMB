@@ -1,0 +1,38 @@
+import 'server-only';
+import {adminDb} from './pmb-auth';
+import {buatFolderDrive,cariFolderDrive,namaDriveAman,pindahDanNamaiDrive} from './drive';
+
+export async function pastikanFolderCalon(pendaftaranId:string){
+ const db=adminDb();
+ const {data:p,error}=await db.from('pendaftaran').select('id,nomor,nama').eq('id',pendaftaranId).single();
+ if(error||!p)throw Error('Pendaftaran tidak ditemukan.');
+ const root=process.env.GOOGLE_DRIVE_FOLDER_ID;
+ if(!root)throw Error('Folder induk Google Drive belum dikonfigurasi.');
+ const nama=`${p.nomor} - ${namaDriveAman(p.nama)}`;
+ const {data:existing}=await db.from('folder_drive_pmb').select('id_drive').eq('pendaftaran_id',p.id).maybeSingle();
+ if(existing?.id_drive)return {id:existing.id_drive as string,nomor:p.nomor as string};
+ let id=await cariFolderDrive(nama,root);
+ if(!id)id=await buatFolderDrive(nama,root);
+ const {error:simpan}=await db.from('folder_drive_pmb').upsert({pendaftaran_id:p.id,id_drive:id,nama_folder:nama},{onConflict:'pendaftaran_id'});
+ if(simpan)throw Error('Folder sudah dibuat, tetapi catatan folder belum tersimpan.');
+ return {id,nomor:p.nomor as string};
+}
+
+export async function rapikanBerkasCalon(pendaftaranId:string){
+ const db=adminDb();const folder=await pastikanFolderCalon(pendaftaranId);
+ const [{data:berkas,error},{data:awal}]=await Promise.all([
+  db.from('berkas_pendaftaran').select('id,jenis,lokasi_berkas').eq('pendaftaran_id',pendaftaranId),
+  db.from('data_awal_pendaftaran').select('persyaratan_saat_daftar').eq('pendaftaran_id',pendaftaranId).single()
+ ]);
+ if(error)throw Error('Daftar berkas calon belum dapat dibaca.');
+ const labels=new Map<string,string>(((awal?.persyaratan_saat_daftar??[]) as {jenis:string;nama:string}[]).map((x:{jenis:string;nama:string})=>[x.jenis,x.nama]));
+ for(const item of berkas??[]){
+  if(!item.lokasi_berkas.includes('/drive/'))continue;
+  const {data:unggahan}=await db.from('unggahan_drive_pmb').select('id_drive,mime').eq('lokasi_berkas',item.lokasi_berkas).eq('pendaftaran_id',pendaftaranId).maybeSingle();
+  if(!unggahan)throw Error(`Catatan Drive untuk ${item.jenis} belum ditemukan.`);
+  const ext=unggahan.mime==='application/pdf'?'pdf':unggahan.mime==='image/png'?'png':'jpg';
+  const nama=`${folder.nomor} - ${namaDriveAman(labels.get(item.jenis)??item.jenis.replaceAll('_',' '))}.${ext}`;
+  await pindahDanNamaiDrive(unggahan.id_drive,nama,folder.id);
+ }
+ return folder;
+}

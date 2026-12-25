@@ -1,0 +1,30 @@
+/* Keep practical PMB details near the cost calculator, then end in one full-width contact band. */
+.landing-motion-root .landing-info { background: var(--color-surface); color: var(--color-on-surface); scroll-margin-top: 100px; }
+.landing-motion-root .landing-info-inner { max-width: 1200px; margin: auto; padding: 40px 32px; }
+.landing-motion-root .landing-info-heading { margin-bottom: 24px; }
+.landing-motion-root .landing-info-heading>span { display: block; margin-bottom: 6px; font-size: 11px; line-height: 1.3; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-primary-strong); }
+.landing-motion-root .landing-info-heading h2 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+.landing-motion-root .landing-info-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.landing-motion-root .landing-info-grid article { min-width: 0; padding: 20px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-alt); }
+.landing-motion-root .landing-info-grid h3 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; font-weight: 600; }
+.landing-motion-root .landing-info-grid p { margin: 0; font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.landing-motion-root .paket-publik { margin: 0; padding: 32px; border: 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); border-radius: 0; box-shadow: none; }
+.landing-motion-root .paket-publik h2 { margin: 0 0 8px; }
+.landing-motion-root .paket-publik>p { margin: 0; }
+.landing-motion-root .paket-publik .v2-form { grid-template-columns: repeat(2,minmax(0,1fr)); max-width: none; gap: 16px; margin: 20px 0 0; }
+.landing-motion-root .landing-contact { width: 100%; }
+.landing-motion-root .landing-contact p { font-size: 15px; line-height: 1.55; }
+.landing-motion-root .landing-footer { border-top: 1px solid color-mix(in srgb,var(--color-on-surface-inverse) 24%,transparent); padding-top: 40px; }
+@media(max-width:760px){
+  .landing-motion-root .landing-info-inner { padding: 32px 16px; }
+  .landing-motion-root .landing-info-grid,
+  .landing-motion-root .paket-publik .v2-form { grid-template-columns: 1fr; }
+  .landing-motion-root .landing-info-grid article { padding: 16px; }
+  .landing-motion-root .paket-publik { padding: 24px 16px; }
+  .landing-motion-root .landing-footer { padding-top: 32px; }
+  .landing-motion-root .landing-footer-inner { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px 16px; }
+  .landing-motion-root .landing-footer-about { grid-column: 1/-1; }
+  .landing-motion-root .landing-footer h2 { margin-bottom: 8px; }
+  .landing-motion-root .landing-footer a { margin-bottom: 0; }
+  .landing-motion-root .landing-footer-bottom { margin-top: 24px; }
+}

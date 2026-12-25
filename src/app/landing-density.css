@@ -1,0 +1,133 @@
+/* Public landing typography; form fields stay at 16px to avoid iOS zoom. */
+body:has(.landing-motion-root) { font-size: 15px; line-height: 1.55; }
+.landing-motion-root .v2 { padding-bottom: 0; }
+.landing-motion-root .v2-main { margin-bottom: 0; }
+.landing-motion-root {
+  --h1: clamp(1.75rem, 1.1rem + 1.8vw, 2.25rem);
+  --h2: 1.5rem;
+  --h3: 1.125rem;
+  --text-base: .9375rem;
+  --text-lead: 1.0625rem;
+  --text-cap: .75rem;
+  --text-micro: .6875rem;
+  --card-padding: 16px;
+  --grid-gap: 16px;
+  font-size: var(--text-base);
+  line-height: 1.55;
+}
+.landing-motion-root .v2 { font-size: var(--text-base); line-height: 1.55; }
+.landing-motion-root .landing-hero h1 { font-size: var(--h1); font-weight: 700; line-height: 1.15; letter-spacing: -.02em; margin: 6px 0 8px; }
+.landing-motion-root .landing-hero-eyebrow { font-size: var(--text-micro); line-height: 1.3; font-weight: 600; letter-spacing: .08em; }
+.landing-motion-root .landing-hero .landing-hero-lead { font-size: var(--text-lead); line-height: 1.5; }
+.landing-motion-root .landing-hero .landing-hero-proof { margin: 20px 0; }
+.landing-motion-root :is(.landing-pathways,.landing-finder,.landing-programs,.landing-costs,.landing-scholarships,.landing-registration,.landing-testimonials,.landing-campus,.landing-faq,.landing-contact) h2 { font-size: var(--h2); font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.landing-motion-root :is(.landing-pathways,.landing-finder,.landing-programs,.landing-costs,.landing-scholarships,.landing-registration,.landing-testimonials,.landing-campus,.landing-faq,.landing-contact) h3 { font-size: var(--h3); font-weight: 600; line-height: 1.3; letter-spacing: normal; }
+.landing-motion-root :is(.landing-pathways-heading,.landing-finder-heading,.landing-programs-heading,.landing-costs-heading,.landing-scholarships-heading,.landing-registration-heading,.landing-testimonials-heading,.landing-campus-heading,.landing-faq-heading) h2 { margin-bottom: 0; }
+.landing-motion-root :is(.landing-pathways-heading,.landing-finder-heading,.landing-programs-heading,.landing-costs-heading,.landing-scholarships-heading,.landing-registration-heading,.landing-testimonials-heading,.landing-campus-heading,.landing-faq-heading) { margin-bottom: 24px; }
+.landing-motion-root :is(.landing-pathways,.landing-finder,.landing-programs,.landing-costs,.landing-scholarships,.landing-registration,.landing-testimonials,.landing-campus,.landing-faq,.landing-contact) p,
+.landing-motion-root .paket-publik p { line-height: 1.55; max-width: 68ch; }
+.landing-motion-root :is(.landing-pathways,.landing-finder,.landing-programs,.landing-costs,.landing-scholarships,.landing-registration,.landing-testimonials,.landing-campus,.landing-faq,.landing-contact) small,
+.landing-motion-root :is(.landing-pathways,.landing-finder,.landing-programs,.landing-costs,.landing-scholarships,.landing-registration,.landing-testimonials,.landing-campus,.landing-faq,.landing-contact) li { line-height: 1.4; }
+.landing-motion-root :is(.landing-pathways-grid,.landing-programs-grid,.landing-scholarships-grid,.landing-testimonials-grid,.landing-campus-grid) { gap: var(--grid-gap); }
+.landing-motion-root :is(.lp-card,.landing-pathway-card .lp-card-link,.landing-program-card .lp-card-link,.landing-cost-form,.landing-cost-overview,.landing-testimonial-link,.landing-registration .lp-stepper li) { padding: var(--card-padding); }
+.landing-motion-root :is(.landing-pathway-card,.landing-program-card) { padding: 0; }
+.landing-motion-root .landing-pathway-top { margin-bottom: 12px; }
+.landing-motion-root .landing-pathways .landing-pathway-card h3,
+.landing-motion-root .landing-programs .landing-program-card h3 { margin-bottom: 6px; }
+.landing-motion-root .landing-pathway-card ul { line-height: 1.4; margin-bottom: 10px; }
+.landing-motion-root .landing-pathway-card li+li { margin-top: 4px; }
+.landing-motion-root .landing-programs .landing-program-summary,
+.landing-motion-root .landing-program-block { margin-bottom: 12px; }
+.landing-motion-root .landing-program-meta { margin-bottom: 8px; }
+.landing-motion-root .landing-programs .landing-program-block h4 { margin-bottom: 6px; }
+.landing-motion-root .landing-program-link { padding-top: 12px; }
+.landing-motion-root :is(.landing-pathways-inner,.landing-finder-inner,.landing-programs-inner,.landing-costs-inner,.landing-registration-inner,.landing-faq-inner) { padding-top: 40px; padding-bottom: 40px; }
+.landing-motion-root :is(.landing-scholarships-inner,.landing-testimonials-inner,.landing-campus-inner) { padding-top: 56px; padding-bottom: 56px; }
+.landing-motion-root .landing-trust-inner { padding-top: 28px; padding-bottom: 28px; gap: 16px; }
+.landing-motion-root .landing-hero-inner { padding-top: 56px; padding-bottom: 64px; gap: 32px; }
+.landing-motion-root .landing-contact-inner { padding-top: 40px; padding-bottom: 40px; }
+.landing-motion-root .landing-registration .lp-stepper { gap: 16px; margin: 20px 0; }
+.landing-motion-root .landing-registration .lp-stepper li { gap: 10px; }
+.landing-motion-root .landing-registration .lp-stepper strong { line-height: 1.3; }
+.landing-motion-root .landing-registration .lp-stepper p { margin-top: 6px; }
+.landing-motion-root .landing-registration-timing { padding: 20px; }
+.landing-motion-root .landing-registration-timing-title { margin-bottom: 12px; }
+.landing-motion-root .landing-registration-timing dl { gap: 16px; }
+.landing-motion-root .landing-registration-timing dt { margin-bottom: 6px; }
+.landing-motion-root .landing-registration .landing-registration-timing>p { margin-top: 16px; }
+.landing-motion-root .landing-registration-followup { gap: 20px; margin-top: 20px; }
+.landing-motion-root .landing-registration-followup ul { margin: 10px 0 16px; }
+.landing-motion-root .landing-registration-followup ul { line-height: 1.4; }
+.landing-motion-root .landing-registration-followup li+li { margin-top: 6px; }
+.landing-motion-root .landing-testimonial-mark { margin-bottom: 8px; }
+.landing-motion-root .landing-testimonial blockquote { margin: 8px 0 12px; }
+.landing-motion-root .landing-testimonials .landing-testimonial blockquote p { font-size: 20px; line-height: 1.4; }
+.landing-motion-root .landing-testimonials .landing-testimonial-summary { margin-bottom: 16px; }
+.landing-motion-root .landing-testimonial-person { gap: 12px; padding-top: 16px; }
+.landing-motion-root .landing-testimonial-source { margin-top: 12px; }
+.landing-motion-root .landing-testimonials .landing-testimonial-person p,
+.landing-motion-root .landing-testimonial-person small { line-height: 1.4; }
+.landing-motion-root .landing-campus-image { height: 220px; }
+.landing-motion-root .landing-campus-image-fallback { min-height: 220px; }
+.landing-motion-root .landing-campus-photo figcaption { padding: 16px; }
+.landing-motion-root .landing-campus .landing-campus-source { margin: 16px 0 20px; }
+.landing-motion-root .landing-campus-location { gap: 20px; padding: 24px; }
+.landing-motion-root .landing-campus .landing-campus-location h3 { margin: 10px 0; }
+.landing-motion-root .landing-campus-actions { gap: 10px; }
+.landing-motion-root :is(.landing-campus-location,.landing-contact) address { line-height: 1.4; }
+.landing-motion-root .landing-faq .lp-accordion-item button { min-height: 52px; padding: 14px 4px; line-height: 1.35; }
+.landing-motion-root .landing-contact-info ul { gap: 12px; }
+.landing-motion-root .landing-scholarships-flow { gap: 16px; margin-bottom: 20px; }
+.landing-motion-root :is(.landing-scholarships-empty,.landing-scholarships-announcement,.landing-scholarships-discount,.landing-scholarships-loading) { margin: 16px 0; }
+.landing-motion-root .landing-footer p { line-height: 1.4; margin: 8px 0; }
+/* Text scale and spacing apply only to the public page. */
+.landing-motion-root .v2-main p { font-size: var(--text-base); line-height: 1.55; }
+.landing-motion-root .v2-main p strong { font-weight: 600; }
+.landing-motion-root .v2-main :is(h2,h3) { font-weight: 700; }
+.landing-motion-root .v2-main h2 { font-size: var(--h2); line-height: 1.2; letter-spacing: -.01em; }
+.landing-motion-root .v2-main h3 { font-size: var(--h3); line-height: 1.3; font-weight: 600; letter-spacing: normal; }
+.landing-motion-root .v2-main h2+p { margin-top: 8px; }
+.landing-motion-root .v2-main p+p { margin-top: 12px; }
+.landing-motion-root .v2-main :is(.landing-pathways-heading,.landing-finder-heading,.landing-programs-heading,.landing-costs-heading,.landing-scholarships-heading,.landing-registration-heading,.landing-testimonials-heading,.landing-campus-heading,.landing-faq-heading) p { margin-top: 8px; }
+.landing-motion-root .v2-main :is(.landing-pathways-heading,.landing-finder-heading,.landing-programs-heading,.landing-costs-heading,.landing-scholarships-heading,.landing-registration-heading,.landing-testimonials-heading,.landing-campus-heading,.landing-faq-heading) { margin-bottom: 24px; }
+.landing-motion-root .v2-main :is(small,.landing-program-meta,.landing-costs caption,.landing-programs-note,.landing-programs-sources,.landing-pathways-note,.landing-cost-disclaimer,.landing-testimonial-source) { font-size: var(--text-cap); line-height: 1.4; }
+.landing-motion-root .landing-hero-proof { gap: 8px; }
+.landing-motion-root .landing-hero-proof span { font-size: var(--text-cap); line-height: 1.4; }
+.landing-motion-root .landing-trust .lp-stat span { margin-top: 4px; font-size: var(--text-cap); line-height: 1.4; }
+.landing-motion-root .v2-main :is(input:not([type=checkbox]),select,textarea) { font-size: 16px; }
+.landing-motion-root .v2-main :is(.landing-finder-form,.landing-cost-form) label { font-size: var(--text-base); line-height: 1.55; }
+.landing-motion-root .landing-hero-eyebrow,
+.landing-motion-root .landing-pathway-top span { font-size: var(--text-micro); line-height: 1.3; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.landing-motion-root .landing-pathway-top { margin-bottom: 8px; }
+.landing-motion-root .v2-main :is(.landing-pathway-card,.landing-program-card) h3 { margin-bottom: 6px; }
+.landing-motion-root .v2-main :is(.landing-pathway-card,.landing-program-card) h3+p { margin-top: 0; }
+.landing-motion-root .landing-pathway-card ul { margin-bottom: 10px; }
+.landing-motion-root .landing-pathway-card li+li,
+.landing-motion-root .landing-program-block li+li,
+.landing-motion-root .landing-registration-followup li+li { margin-top: 8px; }
+.landing-motion-root .landing-cost-form { gap: 16px; }
+.landing-motion-root .landing-cost-workspace { gap: 20px; }
+.landing-motion-root .landing-cost-overview { margin: 16px 0 24px; }
+.landing-motion-root .landing-cost-totals { margin-bottom: 16px; }
+.landing-motion-root .landing-cost-totals article { padding: 16px; }
+.landing-motion-root .landing-cost-totals h3 { margin-bottom: 6px; }
+.landing-motion-root .landing-cost-totals p { font-size: var(--text-cap); line-height: 1.4; }
+.landing-motion-root .landing-cost-result details { margin-bottom: 10px; }
+.landing-motion-root .landing-cost-line,
+.landing-motion-root .landing-cost-installments li { padding: 8px 0; font-size: var(--text-base); line-height: 1.55; }
+.landing-motion-root .landing-cost-line:last-child { padding: 8px 12px; }
+.landing-motion-root .landing-cost-inclusions { margin-top: 16px; }
+.landing-motion-root .landing-cost-inclusions>div { padding: 16px; }
+.landing-motion-root .landing-costs table { font-size: var(--text-base); }
+.landing-motion-root .landing-costs table tbody :is(th,td) { padding: 8px 12px; font-size: var(--text-base); }
+.landing-motion-root .landing-costs table thead th { padding: 10px 12px; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.landing-motion-root .landing-costs table tbody tr:nth-child(even) :is(th,td:not(:last-child)) { background: var(--color-surface-alt); }
+.landing-motion-root :is(.landing-scholarships-inner,.landing-testimonials-inner,.landing-campus-inner) { padding-top: 44px; padding-bottom: 44px; }
+.landing-motion-root .landing-contact-inner { padding-top: 56px; padding-bottom: 56px; }
+@media (max-width: 760px) {
+  .landing-motion-root :is(.landing-pathways-inner,.landing-finder-inner,.landing-programs-inner,.landing-costs-inner,.landing-registration-inner,.landing-faq-inner,.landing-scholarships-inner,.landing-testimonials-inner,.landing-campus-inner,.landing-contact-inner) { padding-top: 32px; padding-bottom: 32px; }
+  .landing-motion-root .landing-hero-inner { padding-top: 48px; padding-bottom: 48px; gap: 24px; }
+  .landing-motion-root .landing-trust-inner { padding-top: 24px; padding-bottom: 24px; }
+  .landing-motion-root .landing-campus-image { height: 200px; }
+  .landing-motion-root .landing-campus-image-fallback { min-height: 200px; }
+}

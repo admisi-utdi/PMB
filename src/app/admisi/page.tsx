@@ -1,5 +1,2 @@
-import { AdmissionDesk } from '@/components/AdmissionDesk';
-
-export default function AdmissionPage() {
-  return <AdmissionDesk />;
-}
+import {redirect} from 'next/navigation';
+export default function Page(){redirect('/operator');}

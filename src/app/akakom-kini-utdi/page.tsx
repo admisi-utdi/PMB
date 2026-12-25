@@ -1,0 +1,4 @@
+import type {Metadata} from 'next';
+import Link from 'next/link';
+export const metadata:Metadata={title:'STMIK AKAKOM kini UTDI',description:'Mengenal Universitas Teknologi Digital Indonesia, dahulu STMIK AKAKOM, dan informasi penerimaan mahasiswa baru.',alternates:{canonical:'/akakom-kini-utdi'}};
+export default function Page(){return <main className="landing-faq"><div className="landing-faq-inner"><h1>STMIK AKAKOM kini UTDI</h1><p>Universitas Teknologi Digital Indonesia (UTDI) dikenal sebelumnya sebagai STMIK AKAKOM. Kampus berada di Jalan Raya Janti No. 143, Yogyakarta.</p><p>Untuk mengenali program studi, pilihan kuliah, dan alur penerimaan mahasiswa baru, gunakan halaman PMB UTDI.</p><Link href="/">Buka informasi PMB UTDI</Link><p><a href="https://www.utdi.ac.id/">Lihat profil pada situs resmi UTDI</a></p></div></main>}
