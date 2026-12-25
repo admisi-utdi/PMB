@@ -17,6 +17,9 @@ export async function POST(request:Request){
  try{
   const {data:p}=await db.from('pendaftaran').select('id,nomor,nama,kode_prodi,status').eq('id',id).single();
   if(!p||p.status!=='diterima')return NextResponse.json({pesan:'Calon belum dinyatakan diterima.'},{status:409});
+  const {data:belumLunas,error:galatTagihan}=await db.from('tagihan').select('id').eq('pendaftaran_id',id).eq('jenis','kuliah_pertama').eq('pembayar','calon').gt('nominal',0).neq('status','lunas').limit(1);
+  if(galatTagihan)throw Error('Status pembayaran belum dapat diperiksa.');
+  if(belumLunas?.length)return NextResponse.json({pesan:'Pembayaran awal belum dikonfirmasi Keuangan.'},{status:409});
   const {data:r}=await db.from('registrasi_lanjutan').select('nama_ayah,nama_ibu,jenis_pendidikan,nama_institusi,jurusan_atau_prodi').eq('pendaftaran_id',id).maybeSingle();
   if(!r||!r.nama_ayah?.trim()||!r.nama_ibu?.trim()||!r.jenis_pendidikan?.trim()||!r.nama_institusi?.trim()||!r.jurusan_atau_prodi?.trim())
    return NextResponse.json({pesan:'Data keluarga dan pendidikan Tahap 3 belum lengkap.'},{status:409});
