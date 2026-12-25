@@ -50,4 +50,3 @@ revoke all on function public.admin_create_regular_offers_bulk(
 grant execute on function public.admin_create_regular_offers_bulk(
   uuid, text, text[], text, text, text, text, date, date, text, jsonb
 ) to authenticated;
-

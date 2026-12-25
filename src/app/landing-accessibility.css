@@ -1,0 +1,17 @@
+.landing-skip{position:fixed;top:8px;left:16px;z-index:1000;transform:translateY(-160%);padding:12px 20px;min-height:48px;border-radius:8px;background:var(--color-primary);color:var(--color-on-primary);font-weight:700}
+.landing-skip:focus{transform:none}
+.landing-motion-root :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--color-ring);outline-offset:2px;box-shadow:0 0 0 4px var(--color-surface),0 0 0 6px var(--color-on-surface)}
+.landing-motion-root :is(a,button,input,select,textarea,summary,[tabindex]){scroll-margin-top:100px;scroll-margin-bottom:24px}
+.landing-motion-root #konten-utama:focus{outline:none}
+.landing-motion-root .landing-nav a,.landing-motion-root .landing-footer a{min-height:44px;display:inline-flex;align-items:center}
+.landing-motion-root .landing-footer a{display:flex;margin-bottom:8px}
+.landing-motion-root summary{min-height:44px;padding-block:8px}
+.landing-motion-root .landing-cost-check{min-height:48px;display:flex;align-items:center;gap:12px}
+.landing-motion-root :is(select,input:not([type=checkbox]),textarea){font-size:16px;min-height:48px;border-color:var(--color-on-surface-muted);background:var(--color-surface);color:var(--color-on-surface)}
+.landing-motion-root .landing-finder-form .landing-field-error{color:var(--color-danger);font-size:14px;line-height:1.6;font-weight:600}
+.landing-motion-root [aria-invalid=true]{border:2px solid var(--color-danger)}
+.landing-motion-root .landing-finder-form label{display:grid;gap:8px}
+.landing-motion-root .landing-finder-form>div{display:grid;gap:8px}
+.landing-motion-root .landing-cost-result-summary{color:var(--color-on-surface-muted);font-size:14px;line-height:1.6}
+.landing-a11y-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(forced-colors:active){.landing-motion-root :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid Highlight;box-shadow:none}.landing-motion-root button,.landing-motion-root select{border:1px solid ButtonText}}

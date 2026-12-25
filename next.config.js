@@ -1,9 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  images: {
+    remotePatterns: [{protocol:'https',hostname:'lab.utdi.ac.id',pathname:'/hr2/images/lab_img/**'}],
+    formats:['image/avif','image/webp'],
+    minimumCacheTTL:86400,
+  },
   env: {
     NEXT_PUBLIC_PMB_VERSION: require('./package.json').version,
-    NEXT_PUBLIC_PMB_BUILD: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'lokal',
+    NEXT_PUBLIC_PMB_BUILD: process.env.PMB_BUILD_LABEL ?? process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'lokal',
   },
   async headers() {
     return [
@@ -21,4 +26,3 @@ const nextConfig = {
 };
 
 module.exports = nextConfig;
-

@@ -1,34 +1,33 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
-import { createPmbClient, supabaseConfigured } from '@/lib/supabase';
+import {useMemo,useState,type FormEvent} from 'react';
+import Link from 'next/link';
+import {createPmbClient,supabaseConfigured} from '@/lib/supabase';
 
-export function PmbLogin() {
-  const db = useMemo(() => supabaseConfigured() ? createPmbClient() : null, []);
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!db) return;
-    setBusy(true); setError(''); setMessage('');
-    const result = mode === 'signup'
-      ? await db.auth.signUp({ email, password, options: { data: { full_name: name } } })
-      : await db.auth.signInWithPassword({ email, password });
-    if (result.error) { setBusy(false); setError(result.error.message); return; }
-    if (!result.data.session) {
-      setBusy(false); setMessage('Akun dibuat. Periksa email untuk konfirmasi, lalu masuk.'); return;
-    }
-    const { data: profile, error: roleError } = await db.from('pengguna').select('peran,aktif').eq('id', result.data.user?.id).single();
-    setBusy(false);
-    if (roleError) { setError(roleError.message); return; }
-    if (!profile?.aktif) { await db.auth.signOut(); setError('Akses akun dinonaktifkan. Hubungi admin PMB.'); return; }
-    window.location.assign(profile?.peran === 'admin' ? '/admin' : profile?.peran === 'operator' ? '/operator' : '/calon');
-  }
-
-  return <main className="login-page"><a href="/" className="login-back">← Kembali ke PMB UTDI</a><div className="login-layout"><div className="login-story"><span>UTDI.</span><h1>Ruang untuk<br />langkah berikutnya.</h1><p>Masuk untuk melanjutkan pendaftaran, memantau status, atau mengelola PMB sesuai peran akunmu.</p></div><form onSubmit={submit}><span className="login-kicker">AKUN PMB UTDI</span><h2>{mode === 'login' ? 'Selamat datang kembali.' : 'Buat akun PMB.'}</h2><p>{mode === 'login' ? 'Masuk dengan email dan kata sandimu.' : 'Satu akun untuk pendaftaran dan pemantauan status.'}</p><div className="pmb-tabs"><button type="button" className={mode === 'login' ? 'active' : ''} onClick={() => setMode('login')}>Masuk</button><button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => setMode('signup')}>Buat akun</button></div>{mode === 'signup' && <label>Nama lengkap<input required minLength={3} value={name} onChange={e => setName(e.target.value)} /></label>}<label>Email<input type="email" required value={email} onChange={e => setEmail(e.target.value)} /></label><label>Kata sandi<input type="password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} /></label><button className="pmb-primary" disabled={busy || !db}>{busy ? 'Memproses…' : mode === 'login' ? 'Masuk →' : 'Buat akun →'}</button>{!db && <div className="desk-error">Koneksi Supabase belum dikonfigurasi.</div>}{error && <div className="desk-error" role="alert">{error}</div>}{message && <div className="pmb-alert" role="status">{message}</div>}</form></div></main>;
+export function PmbLogin(){
+ const db=useMemo(()=>supabaseConfigured()?createPmbClient():null,[]);
+ const [email,setEmail]=useState(''),[password,setPassword]=useState('');
+ const [showPassword,setShowPassword]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ async function submit(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();if(!db||busy)return;setBusy(true);setError('');
+  try{
+   const result=await db.auth.signInWithPassword({email:email.trim(),password});
+   if(result.error)throw result.error;
+   const {data:profile,error:roleError}=await db.from('pengguna').select('peran,aktif').eq('id',result.data.user.id).single();
+   if(roleError)throw roleError;
+   if(!profile?.aktif){await db.auth.signOut();throw Error('Akses akun dinonaktifkan. Hubungi admin PMB.')}
+   window.location.assign(profile.peran==='admin'?'/admin':profile.peran==='operator'?'/operator':'/calon');
+  }catch(cause){setError(cause instanceof Error?cause.message:'Akun belum dapat diakses. Coba lagi.')}
+  finally{setBusy(false)}
+ }
+ return <main className="login-page"><Link href="/" className="login-back">← Kembali ke PMB UTDI</Link><div className="login-layout">
+  <div className="login-story"><span>UTDI.</span><h1>Ruang untuk<br/>langkah berikutnya.</h1><p>Masuk untuk melanjutkan pendaftaran dan memantau status.</p></div>
+  <form onSubmit={e=>void submit(e)}><span className="login-kicker">AKUN PMB UTDI</span><h2>Masuk ke akun PMB</h2><p>Gunakan email dan kata sandi yang sudah kamu daftarkan.</p>
+   <label>Email<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>
+   <label htmlFor="pmb-password">Kata sandi</label><div className="login-password-field"><input id="pmb-password" type={showPassword?'text':'password'} required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" aria-label={showPassword?'Sembunyikan kata sandi':'Tampilkan kata sandi'} aria-pressed={showPassword} onClick={()=>setShowPassword(!showPassword)}>{showPassword?'Sembunyikan':'Tampilkan'}</button></div>
+   <button className="pmb-primary" disabled={busy||!db}>{busy?'Memproses…':'Masuk →'}</button>
+   <p className="login-switch"><Link href="/lupa-kata-sandi">Lupa kata sandi?</Link></p>
+   <p className="login-switch">Belum punya akun? <Link href="/buat-akun">Buat akun baru</Link></p>
+   {!db&&<div className="desk-error">Koneksi Supabase belum dikonfigurasi.</div>}{error&&<div className="desk-error" role="alert">{error}</div>}
+  </form></div></main>
 }

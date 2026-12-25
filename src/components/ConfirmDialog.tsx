@@ -1,0 +1,33 @@
+'use client';
+
+import {useEffect,useId,useRef} from 'react';
+
+type ConfirmDialogProps={
+ open:boolean;
+ title:string;
+ description:string;
+ confirmLabel:string;
+ cancelLabel?:string;
+ busy?:boolean;
+ onConfirm:()=>void;
+ onCancel:()=>void;
+};
+
+export function ConfirmDialog({open,title,description,confirmLabel,cancelLabel='Batal',busy=false,onConfirm,onCancel}:ConfirmDialogProps){
+ const ref=useRef<HTMLDialogElement>(null);
+ const titleId=useId();
+ const descriptionId=useId();
+ useEffect(()=>{if(open&&!ref.current?.open)ref.current?.showModal()},[open]);
+ if(!open)return null;
+ return <dialog ref={ref} className="pmb-confirm-dialog" aria-labelledby={titleId} aria-describedby={descriptionId} onCancel={event=>{event.preventDefault();if(!busy)onCancel()}} onClick={event=>{if(event.target===event.currentTarget&&!busy)onCancel()}}>
+  <div className="pmb-confirm-content">
+   <span className="pmb-confirm-eyebrow">Konfirmasi</span>
+   <h2 id={titleId}>{title}</h2>
+   <p id={descriptionId}>{description}</p>
+   <div className="pmb-confirm-actions">
+    <button type="button" autoFocus disabled={busy} onClick={onCancel}>{cancelLabel}</button>
+    <button type="button" className="v2-primary" disabled={busy} onClick={onConfirm}>{busy?'Memproses…':confirmLabel}</button>
+   </div>
+  </div>
+ </dialog>;
+}

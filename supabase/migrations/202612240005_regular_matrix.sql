@@ -287,4 +287,3 @@ revoke all on function public.admin_save_regular_matrix_tariffs(uuid,jsonb) from
 grant execute on function public.admin_save_regular_matrix_tariffs(uuid,jsonb) to authenticated;
 revoke all on function public.admin_generate_regular_matrix_offers(uuid) from public,anon;
 grant execute on function public.admin_generate_regular_matrix_offers(uuid) to authenticated;
-

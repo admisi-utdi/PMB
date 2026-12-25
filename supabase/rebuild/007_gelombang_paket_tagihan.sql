@@ -333,4 +333,3 @@ revoke all on function public.simpan_gelombang_pmb(uuid,uuid,text,timestamptz,ti
 grant execute on function public.simpan_gelombang_pmb(uuid,uuid,text,timestamptz,timestamptz,boolean),public.simpan_tarif_gelombang_reguler(uuid,text,jsonb),public.simpan_paket_biaya_pmb(jsonb),public.kirim_pendaftaran_paket(uuid,text,text,text,jsonb),public.tetapkan_sks_anvullen(uuid,integer,text),public.terbitkan_tagihan_awal_paket(uuid),public.tetapkan_hasil_paket(uuid,text,uuid,text),public.terbitkan_tagihan_berkala_paket(uuid),public.catat_nomor_tagihan_keuangan(uuid,text) to authenticated;
 grant execute on function public.gelombang_aktif_pmb(uuid),public.hitung_paket_biaya_pmb(uuid,integer) to anon,authenticated;
 commit;
-

@@ -18,6 +18,6 @@ Nama tabel fisik di Supabase tetap berbahasa Inggris agar migrasi, fungsi SQL, d
 | `invoices` | Tagihan |
 | `payment_events` | Riwayat status pembayaran |
 
-Istilah utama pada tarif: `ipi_total_idr` = IPI/SPA total, `spp_fixed_idr` = SPP tetap, `spp_variable_per_sks_idr` = SPP variabel per SKS, `first_installment_idr` = angsuran pertama, dan `first_semester_total_idr` = proyeksi total semester pertama. Kolom `config_versions.ipi_installments` berisi urutan persentase angsuran IPI dan semester setiap angsuran.
+Istilah utama pada tarif: `ipi_total_idr` = IPI/SPA total, `spp_fixed_idr` = SPP tetap, `spp_variable_per_sks_idr` = SPP variabel per SKS, `first_installment_idr` = tagihan kuliah pertama, dan `first_semester_total_idr` = proyeksi total semester pertama. Kolom `config_versions.ipi_installments` berisi urutan persentase angsuran IPI dan semester setiap angsuran. Kolom `regular_matrix_tariffs.first_bill_components` menentukan bagian IPI dan SPP mana yang masuk tagihan kuliah pertama pada tiap baris tarif.
 
 Perubahan nama tabel fisik memerlukan migrasi menyeluruh pada fungsi SQL, kebijakan akses, aplikasi, serta integrasi lain. Jika kelak dibutuhkan nama Indonesia untuk analisis langsung di Supabase, buat lapisan tampilan atau laporan dengan hak akses yang dibatasi.

@@ -1,0 +1,48 @@
+import {NextResponse} from 'next/server';
+import {adminDb,session} from '@/lib/server/pmb-auth';
+import {ambilDrive,hapusDrive,unggahDrive} from '@/lib/server/drive';
+
+export const runtime='nodejs';
+const types:Record<string,string>={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
+function cocokIsi(bytes:Uint8Array,mime:string){return mime==='application/pdf'?Buffer.from(bytes.subarray(0,5)).toString()==='%PDF-':mime==='image/jpeg'?bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff:mime==='image/png'?Buffer.from(bytes.subarray(0,8)).equals(Buffer.from([137,80,78,71,13,10,26,10])):false}
+
+export async function POST(request:Request){
+ const s=await session(request);if(!s)return NextResponse.json({pesan:'Silakan masuk kembali.'},{status:401});
+ const {data:pengguna}=await s.db.from('pengguna').select('peran').eq('id',s.user.id).single();
+ if(pengguna?.peran!=='calon')return NextResponse.json({pesan:'Hanya calon mahasiswa yang dapat mengunggah berkas.'},{status:403});
+ let fileId:string|undefined;
+ try{
+  const form=await request.formData();const file=form.get('berkas');const jenis=form.get('jenis');
+  if(!(file instanceof File)||typeof jenis!=='string'||!/^[a-z][a-z0-9_]{1,49}$/.test(jenis)||!types[file.type]||file.size<1||file.size>6291456)
+   return NextResponse.json({pesan:'Jenis, format, atau ukuran berkas tidak sesuai.'},{status:400});
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  if(!cocokIsi(bytes,file.type))return NextResponse.json({pesan:'Isi berkas tidak cocok dengan format PDF/JPG/PNG.'},{status:400});
+  fileId=await unggahDrive(bytes,`${s.user.id}_${jenis}_${crypto.randomUUID()}.${types[file.type]}`,file.type);
+  const lokasi=`${s.user.id}/drive/${fileId}`;
+  const {error}=await adminDb().from('unggahan_drive_pmb').insert({pengguna_id:s.user.id,lokasi_berkas:lokasi,id_drive:fileId,jenis,mime:file.type,nama_asli:file.name.slice(0,180)});
+  if(error)throw Error('Catatan unggahan tidak dapat disimpan.');
+  return NextResponse.json({lokasi,nama:file.name},{headers:{'Cache-Control':'no-store'}});
+ }catch(error){if(fileId)await hapusDrive(fileId).catch(()=>{});return NextResponse.json({pesan:error instanceof Error?error.message:'Unggahan gagal.'},{status:500})}
+}
+
+export async function GET(request:Request){
+ const s=await session(request);if(!s)return NextResponse.json({pesan:'Silakan masuk kembali.'},{status:401});
+ const id=new URL(request.url).searchParams.get('id');if(!id)return NextResponse.json({pesan:'ID berkas diperlukan.'},{status:400});
+ const {data,error}=await s.db.from('berkas_pendaftaran').select('id,lokasi_berkas,nama_asli').eq('id',id).single();
+ if(error||!data)return NextResponse.json({pesan:'Berkas tidak ditemukan.'},{status:404});
+ try{
+  if(!data.lokasi_berkas.includes('/drive/'))return NextResponse.json({pesan:'Berkas lama memakai penyimpanan sebelumnya.'},{status:409});
+  const fileId=data.lokasi_berkas.split('/drive/')[1];const result=await ambilDrive(fileId);
+  return new Response(Buffer.from(result.bytes),{headers:{'Content-Type':result.mime,'Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(data.nama_asli)}`,'Cache-Control':'private, no-store'}});
+ }catch{return NextResponse.json({pesan:'Berkas belum dapat diunduh.'},{status:502})}
+}
+
+export async function DELETE(request:Request){
+ const s=await session(request);if(!s)return NextResponse.json({pesan:'Silakan masuk kembali.'},{status:401});
+ const lokasi=new URL(request.url).searchParams.get('lokasi');
+ if(!lokasi?.startsWith(`${s.user.id}/drive/`))return NextResponse.json({pesan:'Lokasi tidak valid.'},{status:400});
+ const db=adminDb();const {data}=await db.from('unggahan_drive_pmb').select('id_drive').eq('pengguna_id',s.user.id).eq('lokasi_berkas',lokasi).is('pendaftaran_id',null).single();
+ if(!data)return NextResponse.json({pesan:'Berkas tidak dapat dibatalkan.'},{status:409});
+ await hapusDrive(data.id_drive);await db.from('unggahan_drive_pmb').delete().eq('lokasi_berkas',lokasi).is('pendaftaran_id',null);
+ return NextResponse.json({berhasil:true});
+}

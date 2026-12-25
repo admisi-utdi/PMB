@@ -25,6 +25,7 @@ try {
   await db.exec(file('supabase/migrations/202612240007_admission_taxonomy.sql'));
   await db.exec(file('supabase/migrations/202612240008_regular_installment_formula.sql'));
   await db.exec(file('supabase/migrations/202612240009_ipi_installment_schedule.sql'));
+  await db.exec(file('supabase/migrations/202612240010_first_bill_components.sql'));
 
   const catalog = await db.query('select count(*)::int as count from public.programs');
   assert.equal(catalog.rows[0].count, 6);
@@ -106,6 +107,9 @@ try {
   assert.equal((await db.query('select public.quote_pmb_offer($1) as quote', [matrixOffer.rows[0].id])).rows[0].quote, null);
   await db.query('select public.admin_publish_config_version($1)', [matrixId]);
   assert.equal((await db.query('select public.quote_pmb_offer($1) as quote', [matrixOffer.rows[0].id])).rows[0].quote.first_semester_idr, 13100000);
+  const publishedBreakdown = (await db.query('select public.quote_pmb_offer($1) as quote', [matrixOffer.rows[0].id])).rows[0].quote.breakdown;
+  assert.equal(publishedBreakdown.reduce((total,item)=>total+item.amount_idr,0), 13100000);
+  assert.equal(publishedBreakdown.filter(item=>item.charge_at==='first_installment').reduce((total,item)=>total+item.amount_idr,0), 5750000);
   const clonedMatrix = await db.query('select public.admin_clone_published_version($1) as id', ['Salinan matriks uji']);
   const cloneId = clonedMatrix.rows[0].id;
   assert.equal((await db.query('select count(*)::int as count from public.regular_matrix_options where config_version_id=$1', [cloneId])).rows[0].count, 4);
@@ -117,6 +121,11 @@ try {
   const future = await db.query('select first_installment_idr,first_semester_total_idr from public.regular_matrix_tariffs where config_version_id=$1', [cloneId]);
   assert.equal(Number(future.rows[0].first_installment_idr), 6500000);
   assert.equal(Number(future.rows[0].first_semester_total_idr), 13100000);
+  await db.query('select public.admin_save_regular_matrix_tariffs($1,$2)', [cloneId,[{...matrixRow[0],first_bill_components:['ipi_first','spp_variable']}]]);
+  const changedFirstBill = await db.query('select first_installment_idr,first_semester_total_idr from public.regular_matrix_tariffs where config_version_id=$1', [cloneId]);
+  assert.equal(Number(changedFirstBill.rows[0].first_installment_idr), 8100000);
+  assert.equal(Number(changedFirstBill.rows[0].first_semester_total_idr), 13100000);
+  await assert.rejects(db.query('select public.admin_save_regular_matrix_tariffs($1,$2)', [cloneId,[{...matrixRow[0],first_bill_components:[]}]]), /Pilih komponen tagihan pertama/);
   assert.deepEqual((await db.query('select ipi_installments from public.config_versions where id=$1', [cloneId])).rows[0].ipi_installments,unequalSchedule);
   await assert.rejects(db.query('select public.admin_set_ipi_installment_schedule($1,$2)', [cloneId,[{percent:30,semester:1},{percent:60,semester:2}]]), /total persentase harus 100/);
   assert.equal((await db.query('select count(*)::int as count from public.offers where config_version_id=$1', [cloneId])).rows[0].count, 0);

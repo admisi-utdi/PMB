@@ -65,7 +65,6 @@ export function SkemaKhusus(){
    if(error)throw Error(error.message);
    setForm({...form,id:data});setEdit(false);setBerubah(false);await muat();
    setPesan('Skema tersimpan. Belum diterapkan pada pendaftar.');
-  })}>Simpan skema</button></div>
+  })}>Simpan skema</button><button type="button" disabled={sibuk||!edit} onClick={()=>{setForm(skema.find(x=>x.id===form.id)??kosong);setEdit(false);setBerubah(false);setPesan('')}}>Batal</button></div>
  </>;
 }
-

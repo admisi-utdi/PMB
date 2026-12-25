@@ -254,4 +254,3 @@ revoke all on function public.admin_generate_regular_matrix_offers(uuid) from pu
 grant execute on function public.admin_generate_regular_matrix_offers(uuid) to authenticated;
 revoke all on function public.admin_clone_published_version(text) from public,anon;
 grant execute on function public.admin_clone_published_version(text) to authenticated;
-

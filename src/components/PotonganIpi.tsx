@@ -162,14 +162,13 @@ export function PotonganIpi({konfigurasiId,mode='pengaturan'}:{konfigurasiId?:st
     <label>Keterangan<input disabled={!edit||sibuk} value={form.keterangan} onChange={e=>setForm({...form,keterangan:e.target.value})}/></label>
    </div>
    <label className="v2-check"><input type="checkbox" disabled={!edit||sibuk} checked={form.aktif} onChange={e=>setForm({...form,aktif:e.target.checked})}/>Aktif untuk penetapan baru</label>
-   <div><button disabled={!edit||sibuk||form.nama.trim().length<3||form.nilai<=0||(form.jenis==='persen'&&form.nilai>100)} onClick={()=>void aksi(async()=>{
+   <div className="v2-editor-actions"><button disabled={!edit||sibuk||form.nama.trim().length<3||form.nilai<=0||(form.jenis==='persen'&&form.nilai>100)} onClick={()=>void aksi(async()=>{
     const {data,error}=await db.rpc('simpan_skema_potongan_ipi',{p_id:form.id||null,p_nama:form.nama,p_jenis:form.jenis,p_nilai:form.nilai,p_keterangan:form.keterangan,p_aktif:form.aktif});
     if(error)throw Error(error.message);
     setForm({...form,id:data});setEdit(false);await muat();
     setPesan('Skema tersimpan. Belum berlaku untuk pendaftar mana pun.');
-   })}>Simpan skema</button></div>
+   })}>Simpan skema</button><button type="button" disabled={sibuk||!edit} onClick={()=>pilihSkema(form.id)}>Batal</button></div>
   </section>
   </>}
  </div>
 }
-

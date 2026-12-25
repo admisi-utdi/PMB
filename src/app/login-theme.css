@@ -1,0 +1,49 @@
+/* Halaman akun mengikuti tema terbit yang juga dipakai landing page. */
+.login-page{
+  background:var(--color-surface-alt);
+  color:var(--color-on-surface);
+}
+.login-back,.login-kicker,.login-switch a,.login-text-button,
+.signup-consent a,.signup-existing-actions a,.login-password-field button{
+  color:var(--color-primary);
+}
+.login-layout{
+  background:var(--color-surface);
+  box-shadow:0 18px 48px color-mix(in srgb,var(--color-primary-strong) 14%,transparent);
+}
+.login-story{
+  background:var(--color-surface-inverse);
+  color:var(--color-on-surface-inverse);
+}
+.login-story>span{color:var(--color-on-surface-inverse)}
+.login-story p{color:var(--color-on-surface-inverse);opacity:.85}
+.login-layout h2,.login-layout label,.signup-gender legend{color:var(--color-on-surface)}
+.login-layout form>p,.signup-fields small,.signup-confirmation p,
+.login-switch,.login-switch.login-switch{color:var(--color-on-surface-muted)!important}
+.login-layout input,.signup-phone select{
+  border-color:var(--color-border);
+  background:var(--color-surface);
+  color:var(--color-on-surface);
+}
+.login-layout input:focus-visible,.signup-phone select:focus-visible{
+  outline:2px solid var(--color-ring);outline-offset:2px;
+  border-color:var(--color-primary);
+}
+.login-page .pmb-primary,.login-page .pmb-primary:hover{
+  background:var(--button-primary-bg);
+  color:var(--button-primary-fg)!important;
+}
+.login-page .pmb-primary:hover{filter:brightness(.96)}
+.login-password-field button:hover,.signup-captcha{
+  background:var(--color-primary-soft);
+}
+.login-password-field button:focus-visible{outline-color:var(--color-ring)}
+.signup-gender input,.signup-consent input{accent-color:var(--color-primary)}
+.signup-captcha{border-color:var(--color-border)}
+.signup-captcha button{
+  border-color:var(--color-border);
+  background:var(--color-surface);
+  color:var(--color-primary-strong);
+}
+.signup-wajib,.signup-fields .signup-field-error{color:var(--color-danger)}
+.login-layout input[aria-invalid="true"]{border-color:var(--color-danger)}

@@ -1,0 +1,103 @@
+/* Bidang dan kontrol portal pasca-login. Semua aturan dibatasi ke .app-shell. */
+.app-shell{
+  --portal-elevation-1:0 1px 3px rgb(15 35 62 / .08),0 3px 10px rgb(15 35 62 / .04);
+  --portal-elevation-2:0 4px 12px rgb(15 35 62 / .10),0 12px 26px rgb(15 35 62 / .05);
+  --navy:var(--color-primary-strong);
+  --blue:var(--color-primary);
+  --line:var(--color-border);
+  background:var(--color-surface-alt);
+}
+.app-shell .app-sidebar{box-shadow:2px 0 12px rgb(15 35 62 / .04)}
+.app-shell .app-topbar{box-shadow:0 2px 10px rgb(15 35 62 / .04)}
+.app-shell .app-link,.app-shell .app-parent,.app-shell .app-submenu a{border-radius:12px}
+.app-shell .app-link.app-active,.app-shell .app-parent.app-active{box-shadow:inset 3px 0 0 var(--color-primary)}
+.app-shell .app-page .v2-main{margin-top:18px;margin-bottom:24px}
+.app-shell h1{margin-bottom:14px;color:var(--color-on-surface);letter-spacing:-.025em}
+.app-shell h2,.app-shell h3{color:var(--color-on-surface)}
+.app-shell p,.app-shell .v2-note,.app-shell .v2-lock-note{color:var(--color-on-surface-muted)}
+.app-shell .v2-panel{
+  margin:12px 0;padding:18px;
+  border:1px solid var(--color-border);border-radius:18px;
+  background:var(--color-surface);color:var(--color-on-surface);
+  box-shadow:var(--portal-elevation-1);
+}
+.app-shell .v2-panel .v2-panel{border-radius:14px;box-shadow:none}
+.app-shell :is(.v2-prodi,.v2-info article,.v2-rule-editor,.v2-verifikasi,.paket-editor,.paket-proses,.paket-skenario,.paket-template,.tema-preview,.portal-role-grid article){
+  border-radius:14px;border-color:var(--color-border);
+  background:var(--color-surface);box-shadow:var(--portal-elevation-1);
+}
+.app-shell :is(.v2-angka article,.paket-biaya-utama article,.v2-first-bill,.v2-ipi-summary,.v2-potongan-opsi,.v2-potongan-langkah span){
+  border-radius:12px;border-color:var(--color-border);
+  box-shadow:var(--portal-elevation-1);
+}
+.app-shell :is(input:not([type=checkbox]),select,textarea){
+  border-radius:10px;border-color:var(--color-border);
+  background:var(--color-surface);color:var(--color-on-surface);
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+.app-shell :is(input:not([type=checkbox]),select,textarea):focus-visible{
+  outline:none;border-color:var(--color-primary);
+  box-shadow:0 0 0 3px var(--color-primary-soft);
+}
+.app-shell :is(button,.v2-primary){
+  border-radius:10px;transition:background-color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+.app-shell :is(button,.v2-primary):hover:not(:disabled){box-shadow:var(--portal-elevation-1)}
+.app-shell :is(button,.v2-primary):active:not(:disabled){transform:translateY(1px)}
+.app-shell .v2-primary,.app-shell .v2-tabs .aktif{
+  background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary);
+  box-shadow:var(--portal-elevation-1);
+}
+.app-shell .v2-tabs{gap:6px}
+.app-shell .v2-tabs button{border-radius:10px}
+.app-shell .v2-scroll{border:1px solid var(--color-border);border-radius:14px;box-shadow:var(--portal-elevation-1)}
+.app-shell .v2-scroll table{margin:0}
+.app-shell :is(th,td){border-color:var(--color-border)}
+.app-shell .v2-actions{
+  border-radius:14px;border-color:var(--color-border);
+  background:var(--color-surface);box-shadow:var(--portal-elevation-2);
+}
+.app-shell :is(.v2-error,.v2-success,.v2-gelombang-label,.paket-status-kip,.v2-potongan-kosong){border-radius:12px}
+.app-shell .app-account{padding:7px 10px;border-radius:12px;background:var(--color-primary-soft);color:var(--color-primary-strong)}
+.app-shell .app-bottom-nav{box-shadow:0 -3px 14px rgb(15 35 62 / .08)}
+/* Pratinjau tema memakai warna tema contoh, bukan warna teks portal admin. */
+.app-shell .tema-preview-body :is(h2,p,small){color:var(--color-on-surface-inverse)}
+.app-shell .tema-preview[data-theme="dies-natalis"] .tema-preview-body :is(h2,p,small){color:var(--color-on-primary)}
+.app-shell .tema-preview-card :is(strong,p){color:var(--color-on-surface)}
+.app-shell .tema-preview-outline{color:var(--color-on-surface-inverse);border-color:var(--color-on-surface-inverse)}
+.app-shell .tema-preview[data-theme="dies-natalis"] .tema-preview-outline{color:var(--color-on-primary);border-color:var(--color-on-primary)}
+.app-shell .v2-config-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:12px 0;padding:12px 14px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-primary-soft)}
+.app-shell .v2-config-actions span{font-size:12px;color:var(--color-on-surface-muted)}
+.app-shell .v2-config-actions button{flex:none}
+.app-shell .v2-config-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.app-shell .pmb-confirm-dialog{width:min(460px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 32px);margin:auto;padding:0;border:1px solid var(--color-border);border-radius:18px;background:var(--color-surface);color:var(--color-on-surface);box-shadow:0 24px 64px rgb(10 24 46 / .25);overflow:auto}
+.app-shell .pmb-confirm-dialog::backdrop{background:rgb(10 24 46 / .56);backdrop-filter:blur(3px)}
+.app-shell .pmb-confirm-content{padding:24px}
+.app-shell .pmb-confirm-eyebrow{display:block;margin-bottom:8px;color:var(--color-primary);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.app-shell .pmb-confirm-content h2{margin:0 0 10px;font-size:21px;line-height:1.25}
+.app-shell .pmb-confirm-content p{margin:0;font-size:14px;line-height:1.55}
+.app-shell .pmb-confirm-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--color-border)}
+.app-shell .pmb-confirm-actions button{min-width:110px}
+.app-shell .paket-editor>.v2-toolbar,.app-shell .v2-rule-editor>.v2-toolbar,.app-shell .persyaratan-editor>.v2-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--color-border)}
+.app-shell .paket-editor>.v2-toolbar .v2-note{flex-basis:100%;margin:0}
+.app-shell .v2-skema-actions,.app-shell .v2-editor-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--color-border)}
+.app-shell .tarif-gelombang td:last-child button+button{margin-left:8px}
+.app-shell .v2-config-tabs{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;
+  overflow:visible;padding:10px;margin:12px 0;
+  border:1px solid var(--color-border);border-radius:14px;
+  background:var(--color-surface);box-shadow:var(--portal-elevation-1);
+}
+.app-shell .v2-config-tabs button{
+  min-width:0;min-height:40px;padding:7px 9px;
+  white-space:normal;line-height:1.25;text-align:center;
+}
+@media(max-width:1120px){.app-shell .v2-config-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.app-shell .v2-config-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:7px}}
+@media(max-width:760px){
+  .app-shell .v2-panel{padding:14px;border-radius:14px}
+  .app-shell .app-page .v2-main{margin-top:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell :is(button,.v2-primary,input,select,textarea){transition:none}
+}

@@ -80,4 +80,3 @@ try{
  assert.equal((await q('select rincian_biaya from pendaftaran where id=$1',[reg])).rows[0].rincian_biaya.potongan_ipi,4800000);
  console.log('PASS RPL, Karyawan, KIP, potongan gelombang 40/30/20/10, dan tagihan Keuangan');
 }finally{await db.close()}
-

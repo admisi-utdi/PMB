@@ -1,0 +1,27 @@
+.landing-testimonials{background:var(--color-surface);color:var(--color-on-surface);scroll-margin-top:100px}
+.landing-testimonials-inner{max-width:1200px;margin:auto;padding:96px 32px}
+.landing-testimonials-heading{max-width:72ch;margin-bottom:40px}
+.landing-testimonials .landing-testimonials-heading h2{font-size:36px;line-height:1.4;font-weight:800;letter-spacing:-.02em;margin:0 0 24px;color:var(--color-primary-strong)}
+.landing-testimonials-heading h2 span{text-decoration:underline;text-decoration-color:var(--color-accent);text-decoration-thickness:6px;text-underline-offset:8px}
+.landing-testimonials .landing-testimonials-heading p{font-size:16px;line-height:1.7;color:var(--color-on-surface-muted)}
+.landing-testimonials-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:stretch}
+.landing-testimonial{min-width:0;background:var(--color-surface-alt);border:1px solid var(--color-border);border-radius:16px;transition:transform 150ms ease}
+.landing-testimonial:hover{transform:translateY(-2px)}
+.landing-testimonials .landing-testimonial-link{height:100%;display:flex;flex-direction:column;padding:24px;text-decoration:none;color:var(--color-on-surface);border-radius:16px}
+.landing-testimonial-link:focus-visible{outline:2px solid var(--color-ring);outline-offset:2px}
+.landing-testimonial-mark{color:var(--color-primary);margin-bottom:16px}
+.landing-testimonial-caption{font-size:12px;color:var(--color-on-surface-muted)}
+.landing-testimonial blockquote{padding:0;margin:12px 0 20px;border:0}
+.landing-testimonials .landing-testimonial blockquote p{font-size:24px;line-height:1.5;font-weight:700;color:var(--color-primary-strong);margin:0;overflow-wrap:anywhere}
+.landing-testimonials .landing-testimonial-summary{font-size:16px;line-height:1.7;color:var(--color-on-surface-muted);margin:0 0 32px}
+.landing-testimonial-person{display:flex;align-items:flex-start;gap:16px;margin-top:auto;padding-top:24px;border-top:1px solid var(--color-border)}
+.landing-testimonial-avatar,.landing-testimonial-photo{flex-shrink:0;width:64px;height:64px;border-radius:50%;object-fit:cover}
+.landing-testimonial-avatar{display:grid;place-items:center;background:var(--color-primary-soft);color:var(--color-primary-strong);font-weight:800;font-size:18px}
+.landing-testimonials .landing-testimonial-person h3{font-size:16px;line-height:1.5;margin:0 0 4px;color:var(--color-on-surface)}
+.landing-testimonials .landing-testimonial-person p,.landing-testimonial-person small{display:block;font-size:14px;line-height:1.6;color:var(--color-on-surface-muted);margin:0 0 4px}
+.landing-testimonial-source{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--color-primary-strong);margin-top:24px;min-height:44px}
+.landing-testimonial-source svg{flex-shrink:0}
+.landing-testimonials .landing-testimonials-note{font-size:14px;line-height:1.6;color:var(--color-on-surface-muted);margin:24px 0 0}
+@media(max-width:1000px){.landing-testimonials-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.landing-testimonials-inner{padding:96px 24px}}
+@media(max-width:600px){.landing-testimonials-grid{grid-template-columns:1fr}.landing-testimonials-inner{padding:64px 16px}.landing-testimonials .landing-testimonials-heading h2{font-size:30px}.landing-testimonials .landing-testimonial-link{padding:24px}}
+@media(prefers-reduced-motion:reduce){.landing-testimonial{transition:none}.landing-testimonial:hover{transform:none}}

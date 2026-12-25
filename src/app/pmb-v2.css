@@ -27,6 +27,10 @@
 @media(max-width:600px){.v2-footer{flex-wrap:wrap;gap:3px;padding-top:7px;padding-bottom:7px}}
 .v2 .v2-verifikasi>label{display:block;max-width:660px;margin:8px 0}
 .v2-potongan-opsi{background:#edf5f8;border:1px solid #cadde7;border-radius:8px;padding:12px 16px;margin:12px 0}
+.v2-ipi-summary{background:#edf5f8;border:1px solid #cadde7;border-radius:8px;padding:10px 14px;margin:10px 0}
+.v2-ipi-summary h3{margin:0 0 5px;font-size:15px}
+.v2-ipi-summary .v2-detail{padding:5px 0}
+.v2-ipi-summary small{display:block;margin-top:7px;color:#53677a}
 .v2-potongan-opsi p{margin:4px 0}
 .v2-potongan-opsi small{color:#53677a}
 
@@ -82,4 +86,19 @@
 @media(max-width:760px){.v2 .paket-admin-heading,.v2 .paket-editor-head{align-items:stretch;flex-direction:column}.v2 .paket-biaya-utama{grid-template-columns:1fr}}
 .portal .v2-header small{display:block;font-size:11px;font-weight:500;color:#62758a;margin-top:3px}.portal .v2-header nav{gap:9px;flex-wrap:wrap}.portal .v2-header nav>a{padding:8px 11px;border-radius:6px;white-space:nowrap}.portal .v2-header nav>a.portal-active{background:#e7eef4;color:#152a47;font-weight:700}.portal-content{min-height:65vh}.portal-role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.portal-role-grid article{background:#f0f5f8;padding:12px;border-radius:7px}.portal-role-grid p{margin:6px 0 0}.portal-self{display:block;font-size:11px;color:#65778b;font-weight:400;margin-top:4px}.portal-status{display:inline-block;padding:4px 9px;border-radius:5px;background:#f0e5e5;color:#7b4444}.portal-status.aktif{background:#e3efe6;color:#32613e}.portal-account{display:grid;grid-template-columns:130px 1fr;gap:13px;margin:8px 0 24px}.portal-account dt{color:#61758a}.portal-account dd{margin:0;font-weight:600}.portal .v2-first-bill{margin-top:16px}
 @media(max-width:760px){.portal .v2-header{display:block}.portal .v2-header nav{margin-top:12px;justify-content:flex-start;gap:4px}.portal .v2-header nav>a{padding:7px;font-size:12px}.portal-role-grid{grid-template-columns:1fr}.portal .v2-header>a{font-size:18px}.portal-account{grid-template-columns:90px 1fr}}
-
+.portal-admin-nav-wrap{position:sticky;top:0;z-index:35;background:#fff;box-shadow:0 3px 14px #142b4910}.portal-admin-nav-wrap .v2-header{position:relative;z-index:auto;border-bottom:1px solid #e4ebf2}.portal-subnav{position:static;inset:auto;z-index:auto;display:flex;align-items:center;justify-content:flex-start;width:100%;height:auto;gap:5px;overflow-x:auto;padding:7px 4vw;background:#f8fafc;border-bottom:1px solid #d9e3eb;backdrop-filter:none;scrollbar-width:thin}.portal-subnav a{display:inline-flex;align-items:center;min-height:32px;padding:6px 11px;border-radius:6px;color:#425a75;text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap}.portal-subnav a:hover{background:#e9f0f7;color:#142b49}.portal-subnav a.portal-subnav-active{background:#142b49;color:#fff}.portal-admin .v2-header nav>a.portal-active{background:#142b49;color:#fff}.portal-admin .v2-header nav{gap:7px}
+@media(max-width:760px){.portal-subnav{padding:6px 12px}.portal-subnav a{font-size:11px;padding:6px 9px}.portal-admin .v2-header nav{margin-top:8px}}
+/* Sampel tema di admin mengikuti token yang sama dengan landing page. */
+.tema-preview{margin:18px 0;border:1px solid var(--color-border);border-radius:12px;overflow:hidden;background:var(--color-surface);color:var(--color-on-surface);font-family:var(--font-jakarta),sans-serif}
+.tema-preview-head{display:flex;justify-content:space-between;gap:16px;padding:14px 20px;border-bottom:1px solid var(--color-border);color:var(--color-primary-strong);font-weight:700}
+.tema-preview-body{padding:26px 20px;background:var(--color-surface-alt)}
+.tema-preview-body small{color:var(--color-primary);font-weight:700;letter-spacing:.08em}
+.tema-preview-body h2{margin:10px 0;color:var(--color-primary-strong);font-size:28px;line-height:1.15}
+.tema-preview-body>p{color:var(--color-on-surface-muted)}
+.tema-preview-actions{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}
+.tema-preview-button,.tema-preview-outline{display:inline-flex;align-items:center;min-height:42px;padding:8px 14px;border-radius:8px;font-weight:700}
+.tema-preview-button{background:var(--button-primary-bg);color:var(--button-primary-fg)}
+.tema-preview-outline{border:1px solid var(--color-primary);color:var(--color-primary)}
+.tema-preview-card{max-width:360px;padding:16px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface)}
+.tema-preview-card strong{color:var(--color-primary-strong)}
+.tema-preview-card p{margin-bottom:0;color:var(--color-on-surface-muted)}

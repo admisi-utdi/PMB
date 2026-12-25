@@ -9,7 +9,7 @@ type MatrixOption = { program_id: string; dimension: string; option_key: string;
 type RegularReference = { program_id: string; source_label: string; ipi_total_idr: number; spp_fixed_idr: number; spp_variable_per_sks_idr: number; assumed_sks: number };
 type RplReference = { program_id: string; source_label: string; registration_fee_idr: number; student_fee_idr: number; spp_monthly_idr: number; anvulen_internal_per_sks_idr: number; anvulen_external_per_sks_idr: number };
 type FlatReference = { program_id: string; category: string; source_label: string; monthly_idr: number; assumed_months: number; estimated_total_idr: number };
-type RegularTariff = { program_id: string; learning_mode: string; payment_mode: string; ipi_total_idr: string; spp_fixed_idr: string; spp_variable_per_sks_idr: string; assumed_sks: string; registration_fee_idr: string; starts_on: string; ends_on: string; terms: string };
+type RegularTariff = { program_id: string; learning_mode: string; payment_mode: string; ipi_total_idr: string; spp_fixed_idr: string; spp_variable_per_sks_idr: string; assumed_sks: string; registration_fee_idr: string; first_bill_components: string[]; starts_on: string; ends_on: string; terms: string };
 type RplTariff = { program_id: string; registration_fee_idr: string; student_fee_idr: string; spp_monthly_idr: string; anvulen_internal_per_sks_idr: string; anvulen_external_per_sks_idr: string; starts_on: string; ends_on: string; requirements: string };
 type FlatTariff = { program_id: string; category: string; monthly_idr: string; assumed_months: string; estimated_total_idr: string; starts_on: string; ends_on: string; terms: string };
 type Field = keyof RegularTariff & keyof RplTariff & keyof FlatTariff;
@@ -21,7 +21,7 @@ const digits = (value: string) => value.replace(/\D/g, '');
 const displayNumber = (value: string) => value ? new Intl.NumberFormat('id-ID').format(Number(value)) : '';
 const regularKey = (p: string,m: string,b: string) => `${p}|${m}|${b}`;
 const flatKey = (p: string,c: string) => `${p}|${c}`;
-const regularBlank = (program_id: string, learning_mode: string, payment_mode: string): RegularTariff => ({ program_id,learning_mode,payment_mode,ipi_total_idr:'',spp_fixed_idr:'',spp_variable_per_sks_idr:'',assumed_sks:'',registration_fee_idr:'',starts_on:'',ends_on:'',terms:'' });
+const regularBlank = (program_id: string, learning_mode: string, payment_mode: string): RegularTariff => ({ program_id,learning_mode,payment_mode,ipi_total_idr:'',spp_fixed_idr:'',spp_variable_per_sks_idr:'',assumed_sks:'',registration_fee_idr:'',first_bill_components:['ipi_first','spp_fixed'],starts_on:'',ends_on:'',terms:'' });
 const rplBlank = (program_id: string): RplTariff => ({ program_id,registration_fee_idr:'',student_fee_idr:'',spp_monthly_idr:'',anvulen_internal_per_sks_idr:'',anvulen_external_per_sks_idr:'',starts_on:'',ends_on:'',requirements:'' });
 const flatBlank = (program_id: string, category: string): FlatTariff => ({ program_id,category,monthly_idr:'',assumed_months:'',estimated_total_idr:'',starts_on:'',ends_on:'',terms:'' });
 const regularNumeric = ['ipi_total_idr','spp_fixed_idr','spp_variable_per_sks_idr','assumed_sks','registration_fee_idr'] as const;
@@ -31,11 +31,15 @@ const asNumber = (value: string) => value === '' ? null : Number(value);
 const regularAmounts = (row: RegularTariff, schedule: IpiInstallment[]) => {
   if (!row.ipi_total_idr || !row.spp_fixed_idr || !schedule.length || schedule.some(item => !item.percent || !Number.isFinite(Number(item.percent)))) return null;
   const ipiAmounts = schedule.map(item => Math.round(Number(row.ipi_total_idr) * Number(item.percent) / 100));
+  const variable = row.spp_variable_per_sks_idr && row.assumed_sks ? Number(row.spp_variable_per_sks_idr) * Number(row.assumed_sks) : null;
   return {
-    first: ipiAmounts[0] + Number(row.spp_fixed_idr),
-    semester: row.spp_variable_per_sks_idr && row.assumed_sks
+    first: variable != null && row.first_bill_components.length
+      ? (row.first_bill_components.includes('ipi_first') ? ipiAmounts[0] : 0)
+        + (row.first_bill_components.includes('spp_fixed') ? Number(row.spp_fixed_idr) : 0)
+        + (row.first_bill_components.includes('spp_variable') ? variable : 0) : null,
+    semester: variable != null
       ? ipiAmounts.reduce((total,amount,index) => total + (schedule[index].semester==='1' ? amount : 0),0) + Number(row.spp_fixed_idr)
-        + Number(row.spp_variable_per_sks_idr) * Number(row.assumed_sks)
+        + variable
       : null,
   };
 };
@@ -90,6 +94,7 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
     for (const item of q[2].data ?? []) {
       const row = regularBlank(item.program_id,item.learning_mode,item.payment_mode);
       for (const field of regularNumeric) row[field] = item[field] == null ? '' : String(item[field]);
+      row.first_bill_components = item.first_bill_components ?? ['ipi_first','spp_fixed'];
       row.starts_on=item.starts_on ?? ''; row.ends_on=item.ends_on ?? ''; row.terms=item.terms ?? '';
       nextRegular[regularKey(row.program_id,row.learning_mode,row.payment_mode)] = row;
     }
@@ -198,6 +203,12 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
     setRegularRows(current => ({ ...current,[id]:{ ...(current[id] ?? row),[field]:value } }));
     setRegularDirty(true); setMessage('');
   }
+  function toggleFirstBillComponent(id: string, row: RegularTariff, component: string, checked: boolean) {
+    const current = regularRows[id] ?? row;
+    const next = checked ? [...current.first_bill_components,component] : current.first_bill_components.filter(item=>item!==component);
+    setRegularRows(rows=>({...rows,[id]:{...current,first_bill_components:next}}));
+    setRegularDirty(true); setMessage('');
+  }
   function editRpl(id: string, row: RplTariff, field: keyof RplTariff, value: string) {
     setRplRows(current => ({ ...current,[id]:{ ...(current[id] ?? row),[field]:value } })); setMessage('');
   }
@@ -238,6 +249,7 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
       setError('Simpan jadwal angsuran IPI terlebih dahulu.'); return;
     }
     if (!validDates(rows)) { setError('Rentang tanggal Reguler tidak valid.'); return; }
+    if (rows.some(row=>!row.first_bill_components.length)) { setError('Pilih sedikitnya satu komponen tagihan pertama pada setiap baris tarif.'); return; }
     setBusy(true); setError(''); setMessage('');
     const { error:failure }=await db.rpc('admin_save_regular_matrix_tariffs',{
       p_version_id:versionId,p_rows:rows.map(row => serialise(row,regularNumeric)),
@@ -325,13 +337,13 @@ export function PmbMatrixComparison({ versionId, versionLabel, draft, programs, 
           </div>)}
           <div className="matrix-installment-footer"><span className={Math.round(ipiSchedule.reduce((sum,item)=>sum+Number(item.percent||0),0)*100)===10000?'complete':'incomplete'}>Total IPI: {new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(ipiSchedule.reduce((sum,item)=>sum+Number(item.percent||0),0))}% dari 100%</span><div>{draft && <button type="button" className="matrix-add-installment" disabled={busy || ipiSchedule.length>=12} onClick={()=>setIpiSchedule(current=>[...current,{percent:'',semester:current.at(-1)?.semester??'1'}])}>+ Tambah angsuran</button>}{draft && <button type="button" disabled={busy || JSON.stringify(ipiSchedule)===JSON.stringify(savedIpiSchedule)} onClick={() => void saveInstallmentPolicy()}>Simpan jadwal</button>}</div></div>
         </div>
-        <aside className="matrix-policy-note"><strong>Cara menghitung</strong><p><b>Angsuran pertama</b><br />Bagian IPI pertama + SPP tetap.</p><p><b>Total semester 1</b><br />Seluruh bagian IPI semester 1 + SPP tetap + SPP variabel.</p><small>Semester pada jadwal ini dipakai untuk proyeksi. Tanggal tagihan berikutnya diatur terpisah.</small></aside></div>
+        <aside className="matrix-policy-note"><strong>Cara menghitung</strong><p><b>Tagihan pertama</b><br />Komponennya dipilih pada tiap baris tarif melalui tombol Atur.</p><p><b>Total semester 1</b><br />Seluruh bagian IPI semester 1 + SPP tetap + SPP variabel.</p><small>Semester pada jadwal ini dipakai untuk proyeksi. Tanggal tagihan berikutnya diatur terpisah.</small></aside></div>
       </div>
-      <div className="matrix-scroll"><table className="regular-matrix matrix-price-table"><thead><tr><th className="matrix-program" rowSpan={2}>Program / skema</th><th colSpan={4}>Komponen sesuai SK</th><th colSpan={3}>Kebijakan tagihan</th><th rowSpan={2}>Periode &amp; syarat</th></tr><tr>{['IPI total','SPP tetap / sem.','SPP variabel / SKS','Asumsi SKS','Biaya daftar','Angsuran 1','Total semester 1'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{activeRegular.map(({program,mode,pay}) => {
+      <div className="matrix-scroll"><table className="regular-matrix matrix-price-table"><thead><tr><th className="matrix-program" rowSpan={2}>Program / skema</th><th colSpan={4}>Komponen sesuai SK</th><th colSpan={3}>Kebijakan tagihan</th><th rowSpan={2}>Periode &amp; syarat</th></tr><tr>{['IPI total','SPP tetap / sem.','SPP variabel / SKS','Asumsi SKS','Biaya daftar','Tagihan pertama','Total semester 1'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{activeRegular.map(({program,mode,pay}) => {
         const id=regularKey(program.id,mode.key,pay.key), row=regularRow(program,mode.key,pay.key);
         const saved=Boolean(regularRows[id]);
         const amounts=regularAmounts(row,ipiSchedule);
-        return <tr key={id}><th className="matrix-program" scope="row">{program.name}<small>{mode.label} · {pay.label}{!saved && pay.key==='semester' ? ' · acuan SK' : ''}</small></th>{regularNumeric.map(field => <td key={field}><MoneyCell label={`${program.name} ${mode.label} ${pay.label} ${field}`} value={row[field]} disabled={!draft || busy} integer={field==='assumed_sks'} onChange={value => editRegular(id,row,field,value)} /></td>)}<td><output className="matrix-calculated" aria-label={`${program.name} angsuran pertama`}>{amounts ? displayNumber(String(amounts.first)) : '—'}</output></td><td><output className="matrix-calculated" aria-label={`${program.name} total semester pertama`}>{amounts?.semester != null ? displayNumber(String(amounts.semester)) : '—'}</output></td><td><details className="matrix-row-details"><summary>Atur</summary><label>Mulai berlaku<input type="date" disabled={!draft || busy} value={row.starts_on} onChange={e => editRegular(id,row,'starts_on',e.target.value)} /></label><label>Akhir berlaku<input type="date" disabled={!draft || busy} min={row.starts_on || undefined} value={row.ends_on} onChange={e => editRegular(id,row,'ends_on',e.target.value)} /></label><label>Syarat / deskripsi<textarea disabled={!draft || busy} value={row.terms} onChange={e => editRegular(id,row,'terms',e.target.value)} /></label></details></td></tr>;
+        return <tr key={id}><th className="matrix-program" scope="row">{program.name}<small>{mode.label} · {pay.label}{!saved && pay.key==='semester' ? ' · acuan SK' : ''}</small></th>{regularNumeric.map(field => <td key={field}><MoneyCell label={`${program.name} ${mode.label} ${pay.label} ${field}`} value={row[field]} disabled={!draft || busy} integer={field==='assumed_sks'} onChange={value => editRegular(id,row,field,value)} /></td>)}<td><output className="matrix-calculated" aria-label={`${program.name} angsuran pertama`}>{amounts?.first != null ? displayNumber(String(amounts.first)) : '—'}</output></td><td><output className="matrix-calculated" aria-label={`${program.name} total semester pertama`}>{amounts?.semester != null ? displayNumber(String(amounts.semester)) : '—'}</output></td><td><details className="matrix-row-details"><summary>Atur tagihan &amp; periode</summary><fieldset className="matrix-first-bill"><legend>Komponen tagihan pertama</legend>{[['ipi_first','IPI/SPA angsuran 1'],['spp_fixed','SPP tetap'],['spp_variable','SPP variabel semester 1']].map(([key,label])=><label key={key}><input type="checkbox" disabled={!draft || busy} checked={row.first_bill_components.includes(key)} onChange={e=>toggleFirstBillComponent(id,row,key,e.target.checked)} />{label}</label>)}<small>Jatuh tempo 30 hari setelah dinyatakan diterima. Biaya daftar ditagih terpisah saat mendaftar.</small></fieldset><label>Mulai berlaku<input type="date" disabled={!draft || busy} value={row.starts_on} onChange={e => editRegular(id,row,'starts_on',e.target.value)} /></label><label>Akhir berlaku<input type="date" disabled={!draft || busy} min={row.starts_on || undefined} value={row.ends_on} onChange={e => editRegular(id,row,'ends_on',e.target.value)} /></label><label>Syarat / deskripsi<textarea disabled={!draft || busy} value={row.terms} onChange={e => editRegular(id,row,'terms',e.target.value)} /></label></details></td></tr>;
       })}{!activeRegular.length && <tr><td colSpan={9}>Centang Non-RPL, kelas Reguler, dasar seleksi, cara kuliah, dan cara bayar pada tab Ketersediaan.</td></tr>}</tbody></table></div>
       {draft && activeRegular.length>0 && <div className="matrix-actions"><button disabled={busy} onClick={() => void saveRegular()}>Simpan tarif Reguler</button><button className="publish-button" disabled={busy || regularDirty} onClick={() => void generateRegular()}>Susun penawaran ke draft ↗</button></div>}
 

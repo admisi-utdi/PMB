@@ -22,4 +22,3 @@
 Halaman **Operator → Tagihan Keuangan** menyediakan salinan JSON atau CSV untuk sistem Keuangan kampus dan kolom nomor referensi Keuangan. Setelah referensi tercatat, nominal, rincian, dan jatuh tempo dikunci. Integrasi API dan sinkronisasi status pembayaran baru dapat dikerjakan setelah spesifikasi serta akses API kampus tersedia. Pembayaran dan pengembalian dana dikelola Keuangan.
 
 Angka yang ada pada paket awal mengikuti keputusan yang disampaikan: RPL biaya daftar Rp350.000, Kemahasiswaan Rp1.000.000, Anvullen Rp25.000/SKS internal atau Rp50.000/SKS eksternal, SPP Rp1.200.000/bulan; Karyawan IF/SI Non-RPL biaya daftar Rp100.000, Kemahasiswaan Rp1.000.000, kuliah Rp1.200.000/bulan. Paket kerja sama belum diberi angka otomatis. Template KIP tidak aktif sebelum ditinjau admin.
-

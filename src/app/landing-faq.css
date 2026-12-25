@@ -1,0 +1,17 @@
+.landing-faq{background:var(--color-surface);color:var(--color-on-surface);scroll-margin-top:100px}
+.landing-faq-inner{max-width:960px;margin:auto;padding:64px 32px}
+.landing-faq-heading{max-width:68ch;margin-bottom:32px}
+.landing-faq .landing-faq-heading h2{font-size:36px;line-height:1.4;font-weight:800;letter-spacing:-.02em;margin:0 0 24px;color:var(--color-primary-strong)}
+.landing-faq-heading h2 span{display:inline-block;border-bottom:6px solid var(--color-accent);border-radius:3px}
+.landing-faq p{font-size:16px;line-height:1.7;color:var(--color-on-surface-muted);margin:0}
+.landing-faq .lp-accordion{border-top:1px solid var(--color-border)}
+.landing-faq .lp-accordion-item{margin:0;padding:0;background:transparent;border-radius:0;box-shadow:none}
+.landing-faq .lp-accordion-item h3{margin:0;font-size:18px;line-height:1.5}
+.landing-faq .lp-accordion-item button{padding:20px 4px;min-height:64px;border-radius:0;box-shadow:none;font-size:16px;line-height:1.5}
+.landing-faq .lp-accordion-item button:hover{color:var(--color-primary-strong);background:var(--color-surface-alt)}
+.landing-faq .lp-accordion-content{padding:0 4px 24px;max-width:76ch}
+.landing-faq a{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--color-primary-strong);font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.landing-faq .lp-accordion-content a{margin-top:8px}
+.landing-faq a:focus-visible{outline:2px solid var(--color-ring);outline-offset:2px}
+.landing-faq-help{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;padding:24px;margin-top:32px;border-radius:12px;background:var(--color-primary-soft)}
+@media(max-width:600px){.landing-faq-inner{padding:48px 16px}.landing-faq .landing-faq-heading h2{font-size:30px}.landing-faq-help{padding:20px}.landing-faq .lp-accordion-item button{gap:16px}}

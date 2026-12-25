@@ -1,0 +1,45 @@
+import Link from 'next/link';
+import Image from 'next/image';
+import {akhirGelombang,statusGelombang,tanggalWib as tanggalGelombang,type Gelombang} from '@/lib/landing-wave';
+
+type HeroConfig={
+ title?:string|null;
+ description?:string|null;
+ period?:string|null;
+ startsOn?:string|null;
+ endsOn?:string|null;
+ wave?:Gelombang|null;
+};
+
+function tanggalWib(){
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const value=(type:string)=>parts.find(part=>part.type===type)?.value??'';
+ return `${value('year')}-${value('month')}-${value('day')}`;
+}
+
+function formatTanggal(value:string){
+ const [year,month,day]=value.split('-').map(Number);
+ return new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'}).format(new Date(Date.UTC(year,month-1,day)));
+}
+
+export function LandingHero({title,description,period,startsOn,endsOn,wave}:HeroConfig){
+ const today=tanggalWib();
+ const waveState=wave?statusGelombang(wave):null;
+ const isOpen=!!startsOn&&!!endsOn&&startsOn<=today&&today<=endsOn&&waveState==='Aktif';
+ const status=wave?`${wave.nama} · ${waveState==='Aktif'?`dibuka s/d ${akhirGelombang(wave.selesai)}`:`dibuka ${tanggalGelombang(wave.mulai)}`}`:!startsOn||!endsOn?'Jadwal belum ditetapkan':today<startsOn?`Dibuka ${formatTanggal(startsOn)}`:today>endsOn?'Pendaftaran ditutup':'Gelombang berikutnya belum dibuka';
+ return <section id="hero" className="landing-hero" aria-labelledby="landing-hero-title">
+  <div className="landing-hero-inner">
+   <div className="landing-hero-copy">
+    <span className="landing-hero-eyebrow">{period??'PMB UTDI'} · {status}</span>
+    <h1 id="landing-hero-title">{title||'Pahami pilihanmu. Simulasikan dulu.'}</h1>
+    <p className="landing-hero-lead">{description||'Kenali jalur, biaya, dan langkah pendaftaran sebelum membuat akun.'}</p>
+    <p className="landing-hero-proof"><strong>1979</strong><span>Jejak pendidikan teknologi di Yogyakarta.</span></p>
+    <div className="landing-hero-actions">
+     <Link prefetch={false} className="landing-hero-primary" href={isOpen?'/masuk':'#cek-jalur'}>{isOpen?'Daftar Sekarang':'Cek Jalur Saya'}</Link>
+     {isOpen?<Link prefetch={false} className="landing-hero-secondary" href="#cek-jalur">Cek Jalur Saya</Link>:<span className="landing-hero-status" role="status">{endsOn&&today>endsOn?'Pendaftaran ditutup':'Pendaftaran gelombang berikutnya belum dibuka'}</span>}
+    </div>
+   </div>
+   <figure className="landing-hero-visual" aria-hidden="true"><Image src="/images/dita-hero.png" alt="" fill sizes="(max-width: 760px) 100vw, 44vw" preload quality={80}/></figure>
+  </div>
+ </section>;
+}
