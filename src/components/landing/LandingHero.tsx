@@ -43,7 +43,7 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
     </div>
    </div>
    <div className="landing-hero-scene">
-    <figure className="landing-hero-visual" aria-hidden="true"><img src={safeCmsImage(cms.hero.imageUrl)?cms.hero.imageUrl:'/images/dita-hero.png'} alt=""/></figure>
+    <figure className="landing-hero-visual" aria-hidden="true">{safeCmsImage(cms.hero.imageUrl)&&<img className="landing-hero-cms-backdrop" src={cms.hero.imageUrl} alt=""/>}<img className="landing-hero-students" src="/images/hero-students.webp" width="1536" height="1024" fetchPriority="high" decoding="async" alt=""/></figure>
     <div className="landing-hero-float landing-hero-float-history"><strong>1979</strong><span>Jejak pendidikan teknologi di Yogyakarta.</span></div>
     <div className="landing-hero-float landing-hero-float-wave"><span>{period??'PMB UTDI'}</span><strong>{status}</strong></div>
     <SocialLinks social={cms.social} location="hero"/>
