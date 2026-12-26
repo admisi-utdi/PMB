@@ -1,8 +1,11 @@
+'use client';
 import Link from 'next/link';
 import {bacaKip,DEFAULT_KIP} from '@/lib/kip-content';
+import {useCms} from './CmsProvider';
 
 export function LandingScholarships({konfigurasi}:{konfigurasi:{beasiswa:string}|null;prodi?:unknown;loading?:boolean}){
- const kip=bacaKip(konfigurasi?.beasiswa);
+ const cms=useCms();
+ const kip=cms.kip??bacaKip(konfigurasi?.beasiswa);
  const tautanResmi=kip.tautanResmi.startsWith('https://')?kip.tautanResmi:DEFAULT_KIP.tautanResmi;
  return <section id="beasiswa" className="landing-scholarships" aria-labelledby="scholarships-title"><div className="landing-scholarships-inner">
   <div className="landing-scholarships-heading"><h2 id="scholarships-title">Beasiswa</h2><p>{kip.pengantar}</p></div>
@@ -15,3 +18,4 @@ export function LandingScholarships({konfigurasi}:{konfigurasi:{beasiswa:string}
    {kip.catatan&&<p className="landing-kip-note">{kip.catatan}</p>}</div>
  </div></section>;
 }
+
