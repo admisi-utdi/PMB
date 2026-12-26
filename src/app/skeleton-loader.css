@@ -1,0 +1,11 @@
+.pmb-skeleton{display:grid;gap:14px;width:100%;padding:14px 0;max-width:900px}
+.pmb-skeleton-line,.pmb-skeleton-row span{display:block;height:12px;border-radius:8px;background:var(--color-primary-soft,#e8eff7);background-image:linear-gradient(90deg,transparent,color-mix(in srgb,var(--color-surface,#fff) 75%,transparent),transparent);background-size:200% 100%;animation:pmb-skeleton-shimmer 1.5s ease-in-out infinite}
+.pmb-skeleton-title{height:25px;width:40%;margin-bottom:4px}
+.pmb-skeleton-card{display:grid;gap:14px;padding:22px;border:1px solid var(--color-border,#d9e3eb);border-radius:16px;background:var(--color-surface,#fff);box-shadow:0 4px 16px rgb(20 48 83 / 7%)}
+.pmb-skeleton-card-small{min-height:92px}.pmb-skeleton-short{width:28%}.pmb-skeleton-medium{width:54%}.pmb-skeleton-long{width:82%}
+.pmb-skeleton-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}.pmb-skeleton-row span{height:38px;border-radius:9px}
+.pmb-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@keyframes pmb-skeleton-shimmer{to{background-position-x:-200%}}
+@media(max-width:640px){.pmb-skeleton-row{grid-template-columns:1fr}.pmb-skeleton-title{width:64%}}
+@media(prefers-reduced-motion:reduce){.pmb-skeleton-line,.pmb-skeleton-row span{animation:none}}
+
