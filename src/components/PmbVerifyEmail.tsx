@@ -9,7 +9,8 @@ const alamatValid=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export function PmbVerifyEmail(){
  const db=useMemo(()=>supabaseConfigured()?createPmbClient():null,[]);
  const [email,setEmail]=useState(''),[kode,setKode]=useState(''),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
- useEffect(()=>{setEmail(window.sessionStorage.getItem('pmb_email_verifikasi')??'')},[]);
+ const [waDikirim,setWaDikirim]=useState(false);
+ useEffect(()=>{setEmail(window.sessionStorage.getItem('pmb_email_verifikasi')??'');setPesan(window.sessionStorage.getItem('pmb_pengiriman_otp')??'');setWaDikirim(window.sessionStorage.getItem('pmb_wa_kode_dikirim')==='true');window.sessionStorage.removeItem('pmb_pengiriman_otp')},[]);
  async function verifikasi(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!db||sibuk)return;setGalat('');setPesan('');
   const alamat=email.trim().toLowerCase();
@@ -20,6 +21,7 @@ export function PmbVerifyEmail(){
    if(error)throw Error(error.message);
    if(!data.session)throw Error('Kode belum dapat memverifikasi akun.');
    window.sessionStorage.removeItem('pmb_email_verifikasi');
+   window.sessionStorage.removeItem('pmb_wa_kode_dikirim');
    window.location.assign('/calon');
   }catch(e){setGalat(e instanceof Error?e.message:'Kode belum dapat diverifikasi.')}finally{setSibuk(false)}
  }
@@ -34,7 +36,7 @@ export function PmbVerifyEmail(){
  }
  return <main className="login-page"><Link href="/" className="login-back">← Kembali ke PMB UTDI</Link><div className="login-layout signup-layout">
   <div className="login-story"><span>UTDI.</span><h1>Verifikasi<br/>emailmu.</h1><p>Satu kode untuk mengaktifkan akun PMB dan melanjutkan pendaftaran.</p></div>
-  <form onSubmit={e=>void verifikasi(e)}><span className="login-kicker">VERIFIKASI AKUN</span><h2>Masukkan kode dari email</h2><p>Masukkan seluruh delapan angka pada email PMB UTDI. Periksa juga folder spam.</p>
+  <form onSubmit={e=>void verifikasi(e)}><span className="login-kicker">VERIFIKASI AKUN</span><h2>{waDikirim?'Masukkan kode dari email atau WhatsApp':'Masukkan kode dari email'}</h2><p>Masukkan seluruh delapan angka kode PMB UTDI. Kode berlaku 10 menit. Jika menggunakan email, periksa juga folder spam.</p>
    <label>Email akun <span className="signup-wajib" aria-label="wajib">*</span><input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="nama@contoh.com"/></label>
    <label>Kode verifikasi <span className="signup-wajib" aria-label="wajib">*</span><input required inputMode="numeric" pattern="[0-9]{8}" maxLength={8} autoComplete="one-time-code" value={kode} onChange={e=>setKode(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="8 angka"/></label>
    <button className="pmb-primary" disabled={sibuk||!db||kode.length!==8}>{sibuk?'Memverifikasi…':'Verifikasi dan lanjut →'}</button>
