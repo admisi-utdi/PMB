@@ -78,6 +78,8 @@
 .app-shell .pmb-confirm-content p{margin:0;font-size:14px;line-height:1.55}
 .app-shell .pmb-confirm-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--color-border)}
 .app-shell .pmb-confirm-actions button{min-width:110px}
+.app-shell .pmb-confirm-actions .pmb-confirm-danger{background:#a92d29;border-color:#a92d29;color:#fff}
+.app-shell .pmb-confirm-actions .pmb-confirm-danger:hover:not(:disabled){background:#86211e}
 .app-shell .paket-editor>.v2-toolbar,.app-shell .v2-rule-editor>.v2-toolbar,.app-shell .persyaratan-editor>.v2-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--color-border)}
 .app-shell .paket-editor>.v2-toolbar .v2-note{flex-basis:100%;margin:0}
 .app-shell .v2-skema-actions,.app-shell .v2-editor-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--color-border)}
