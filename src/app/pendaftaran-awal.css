@@ -87,9 +87,21 @@
 .app-shell .app-page .pilihan-biaya-s2{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
 .app-shell .app-page .pilihan-biaya-s2 small{grid-column:1/-1;color:var(--color-on-surface-muted,#53677a);font-size:12px}
 .app-shell .app-page .aturan-s2-admin{margin-top:18px;padding-top:16px;border-top:1px solid var(--color-border,#d9e3eb)}
+.app-shell .app-page .aturan-s2-daftar{display:grid;gap:14px;margin:14px 0}
+.app-shell .app-page .aturan-s2-kartu{padding:16px;border:1px solid var(--color-border,#d9e3eb);border-radius:14px;background:var(--color-surface,#fff);box-shadow:0 3px 12px rgb(20 48 83 / 7%)}
+.app-shell .app-page .aturan-s2-kartu h3{margin:0 0 12px;font-size:15px}
+.app-shell .app-page .aturan-s2-kartu h4{margin:14px 0 8px;font-size:13px}
+.app-shell .app-page .aturan-s2-nilai{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.app-shell .app-page .aturan-s2-nilai label{display:grid;gap:6px;font-size:12px}
+.app-shell .app-page .aturan-s2-nilai strong{font-size:13px}
+.app-shell .app-page .aturan-s2-kombinasi{display:flex;flex-wrap:wrap;gap:10px 18px;margin-bottom:10px}
+.app-shell .app-page .aturan-s2-kombinasi .v2-check{display:inline-flex;align-items:center;gap:7px;margin:0}
+.app-shell .app-page .aturan-s2-kombinasi input{margin:0}
+.app-shell .app-page .aturan-s2-kartu .v2-row-actions{justify-content:flex-start;margin:12px 0 0}
 .app-shell .app-page .verifikasi-s2{margin:14px 0;padding:14px;border:1px solid var(--color-border,#d9e3eb);border-radius:12px;background:var(--color-primary-soft,#f4f8fb)}
 .app-shell .app-page .verifikasi-s2 .v2-form{margin:10px 0}
 @media(max-width:760px){.app-shell .app-page .pilihan-biaya-s2{grid-template-columns:1fr}}
+@media(max-width:760px){.app-shell .app-page .aturan-s2-nilai{grid-template-columns:1fr}}
 :is(.v2,.app-shell) .pendaftaran-awal{gap:12px 16px;margin-top:12px;padding:16px}
 :is(.v2,.app-shell) .pendaftaran-awal-judul h3{font-size:16px}
 :is(.v2,.app-shell) .pendaftaran-awal :is(input,select,textarea){font-size:14px}
