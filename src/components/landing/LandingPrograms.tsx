@@ -20,9 +20,15 @@ export function LandingPrograms(){
  return <section id="program-studi" className="landing-programs" aria-labelledby="programs-title">
   <div className="landing-programs-inner">
    <div className="landing-programs-heading">
-    <h2 id="programs-title">Temukan bidang <span>pilihanmu.</span></h2>
-    <p>{countS1} program sarjana dan {countS2} program magister. Bandingkan bidang belajar dan contoh karier yang ingin kamu tekuni.</p>
+    <h2 id="programs-title">Minatmu punya tempat untuk <span>berkembang.</span></h2>
+    <p>Mungkin kamu senang membuat aplikasi, memahami cara kerja data dan jaringan, merancang sistem yang membantu banyak orang, atau melihat peluang baru dalam bisnis. Setiap minat bisa menjadi titik awal untuk memilih bidang studi yang tepat.</p>
+    <p>Di UTDI, <strong>{countS1} program sarjana dan {countS2} program magister</strong> berada dalam dua fakultas.</p>
    </div>
+   <div className="landing-faculty-intro" aria-label="Fakultas di UTDI">
+    <article><h3>Fakultas Teknologi Informasi</h3><p>Tempat untuk mendalami teknologi, mulai dari perangkat dan perangkat lunak hingga sistem informasi dan penerapannya.</p></article>
+    <article><h3>Fakultas Manajemen dan Bisnis</h3><p>Mempertemukan pemahaman bisnis dengan perubahan perilaku pelanggan dan peluang di era digital.</p></article>
+   </div>
+   <p className="landing-programs-invitation">Kamu tidak harus langsung yakin pada satu pilihan. Jelajahi setiap program studi di bawah ini, lihat bidang yang dipelajari dan contoh kariernya, lalu bandingkan dengan hal yang paling ingin kamu tekuni. Jika masih ragu, tim Admisi UTDI siap membantu kamu mengenali pilihan yang sesuai.</p>
    <Tabs label="Jenjang program studi" items={(['S1','S2'] as const).map(degree=>({
     id: degree,
     label: degree==='S1'?`S1 · Sarjana (${countS1})`:`S2 · Magister (${countS2})`,
