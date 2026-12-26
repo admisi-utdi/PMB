@@ -32,6 +32,8 @@ import './landing-cms.css';
 import './app-shell.css';
 import './app-shell-material.css';
 import './login-theme.css';
+import './orbit-dot.css';
+import {OrbitDotProvider} from '@/components/OrbitDot';
 import {THEMES,DEFAULT_THEME} from '../../config/themes';
 import {SITE_URL,SITE_TITLE,SITE_DESCRIPTION,INDEXING_ENABLED} from '../../config/seo';
 
@@ -90,7 +92,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="id" className={jakarta.variable} data-theme={DEFAULT_THEME} data-mode="light" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{__html:themeBootstrap}} /></head>
-      <body>{children}</body>
+      <body><OrbitDotProvider>{children}</OrbitDotProvider></body>
     </html>
   );
 }
