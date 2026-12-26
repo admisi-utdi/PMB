@@ -1,2 +1,2 @@
-import {PmbV2} from '@/components/PmbV2';
-export default function Page(){return <PmbV2 halaman='calon' bagian='pendaftaran'/>;}
+import {DashboardCalon} from '@/components/DashboardCalon';
+export default function Page(){return <DashboardCalon/>;}

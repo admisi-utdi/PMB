@@ -111,3 +111,13 @@
 .tagihan-verifikasi input{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--color-border);border-radius:9px;background:var(--color-surface)}
 .tagihan-verifikasi .v2-toolbar{display:flex;gap:10px;justify-content:flex-start}
 @media(max-width:700px){.tagihan-verifikasi-grid{grid-template-columns:1fr}}
+.calon-dashboard .v2-panel + .v2-panel{margin-top:1rem}
+.calon-progress{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem;padding:0;margin:1.25rem 0;list-style:none}
+.calon-progress li{border-top:4px solid #d8e2eb;padding:.65rem .2rem;font-size:.8rem;color:#5b6c7f;line-height:1.4}
+.calon-progress li span{display:inline-grid;place-items:center;width:1.55rem;height:1.55rem;margin-right:.4rem;border-radius:50%;background:#e8eef5;color:#2b4460;font-weight:700}
+.calon-progress li.selesai{border-color:#467997;color:#173653}
+.calon-progress li.aktif{border-color:var(--brand,#285e82);color:#163555;font-weight:700}
+.calon-progress li.aktif span{background:var(--brand,#285e82);color:white}
+.registrasi-aktivasi{margin-top:1rem;padding:1rem;border:1px solid #b8d0e2;border-radius:.75rem;background:#f4f9fc}
+@media(max-width:760px){.calon-progress{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.calon-progress{grid-template-columns:repeat(2,minmax(0,1fr))}}
