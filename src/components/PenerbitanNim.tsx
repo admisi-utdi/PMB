@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 
@@ -8,7 +9,7 @@ type Terbit={pendaftaran_id:string;nim:string;id_drive:string|null};
 export function PenerbitanNim(){
  const db=useMemo(()=>createPmbClient(),[]);
  const [calon,setCalon]=useState<Calon[]>([]),[terbit,setTerbit]=useState<Record<string,Terbit>>({});
- const [pilih,setPilih]=useState(''),[nim,setNim]=useState(''),[catatan,setCatatan]=useState(''),[konfirmasi,setKonfirmasi]=useState(false),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const [pilih,setPilih]=useState(''),[nim,setNim]=useState(''),[catatan,setCatatan]=useState(''),[konfirmasi,setKonfirmasi]=useState(false),[sibuk,setSibuk]=useOrbitBusy('Memproses penerbitan NIM…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  useEffect(()=>{let aktif=true;void (async()=>{const [p,n]=await Promise.all([db.from('pendaftaran').select('id,nomor,nama,kode_prodi,status').eq('status','diterima').order('diterima_pada',{ascending:false}),db.from('penerbitan_nim_pmb').select('pendaftaran_id,nim,id_drive')]);if(!aktif)return;if(p.error||n.error){setGalat(p.error?.message??n.error?.message??'Data belum dapat dibaca.');return}setCalon(p.data??[]);setTerbit(Object.fromEntries(((n.data??[]) as Terbit[]).map(x=>[x.pendaftaran_id,x])));setPilih(current=>current||p.data?.[0]?.id||'')})();return()=>{aktif=false}},[db]);
  const dipilih=calon.find(x=>x.id===pilih),hasil=terbit[pilih];
  async function terbitkan(){if(!pilih)return;setSibuk(true);setGalat('');setPesan('');try{const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Silakan masuk kembali.');const res=await fetch('/api/nim',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:pilih,nim:nim||hasil?.nim,catatan:catatan||'Melanjutkan pembuatan bukti NIM',konfirmasi_pembayaran:konfirmasi||!!hasil})});const body=await res.json();if(!res.ok)throw Error(body.pesan??'NIM belum dapat diterbitkan.');setTerbit(before=>({...before,[pilih]:{pendaftaran_id:pilih,nim:body.nim,id_drive:'tersedia'}}));setPesan(`NIM ${body.nim} terbit. PDF tersimpan di folder Drive calon.`)}catch(e){setGalat(e instanceof Error?e.message:'Penerbitan gagal.')}finally{setSibuk(false)}}
