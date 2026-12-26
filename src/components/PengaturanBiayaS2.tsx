@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {InputRupiah} from './InputRupiah';
@@ -16,7 +17,7 @@ export function PengaturanBiayaS2({konfigurasi,prodi,bagian='potongan'}:{bagian?
  const db=useMemo(()=>createPmbClient(),[]);
  const [data,setData]=useState<Aturan[]>([]);
  const [edit,setEdit]=useState<Aturan|null>(null);
- const [sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const [sibuk,setSibuk]=useOrbitBusy('Menyimpan biaya S2…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  const muat=useCallback(async()=>{
   const {data,error}=await db.from('aturan_biaya_s2').select('*').eq('konfigurasi_id',konfigurasi.id);
   if(error)throw error;
