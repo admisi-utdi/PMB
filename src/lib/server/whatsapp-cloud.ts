@@ -1,0 +1,31 @@
+import 'server-only';
+
+type Parameter={type:'text';text:string};
+type Component={type:'body'|'button';sub_type?:'url'|'quick_reply';index?:string;parameters:Parameter[]};
+type PesanTemplate={nomor:string;namaTemplate:string;bahasa:string;komponen?:Component[]};
+
+const nomorInternasional=/^\+[1-9][0-9]{7,14}$/;
+const namaValid=/^[a-z0-9_]{1,512}$/;
+const bahasaValid=/^[a-z]{2}(?:_[A-Z]{2})?$/;
+
+export function konfigurasiWhatsapp(){
+ const {PMB_WA_ACCESS_TOKEN:token,PMB_WA_PHONE_NUMBER_ID:phoneId,PMB_WA_GRAPH_VERSION:version='v21.0'}=process.env;
+ return {siap:Boolean(token&&phoneId&&/^\d{8,25}$/.test(phoneId)&&/^v\d+\.\d+$/.test(version)),phoneId:phoneId??'',version};
+}
+
+export async function kirimTemplateWhatsapp(input:PesanTemplate){
+ const {PMB_WA_ACCESS_TOKEN:token,PMB_WA_PHONE_NUMBER_ID:phoneId,PMB_WA_GRAPH_VERSION:version='v21.0'}=process.env;
+ if(!token||!phoneId||!/^\d{8,25}$/.test(phoneId)||!/^v\d+\.\d+$/.test(version))throw Error('Konfigurasi WhatsApp Cloud API belum lengkap.');
+ if(!nomorInternasional.test(input.nomor)||!namaValid.test(input.namaTemplate)||!bahasaValid.test(input.bahasa))throw Error('Nomor atau templat WhatsApp tidak valid.');
+ const payload={messaging_product:'whatsapp',to:input.nomor.slice(1),type:'template',template:{name:input.namaTemplate,language:{code:input.bahasa},...(input.komponen?.length?{components:input.komponen}:{})}};
+ const response=await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`,{
+  method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+  body:JSON.stringify(payload),cache:'no-store',signal:AbortSignal.timeout(15_000)
+ });
+ const result=await response.json().catch(()=>null);
+ if(!response.ok||!result?.messages?.[0]?.id){
+  const code=Number(result?.error?.code);
+  throw Error(`WhatsApp Cloud API menolak pesan${Number.isFinite(code)?` (kode ${code})`:''}. Periksa templat, nomor, dan izin token di log Meta.`);
+ }
+ return result.messages[0].id as string;
+}
