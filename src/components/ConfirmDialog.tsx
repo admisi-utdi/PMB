@@ -9,11 +9,12 @@ type ConfirmDialogProps={
  confirmLabel:string;
  cancelLabel?:string;
  busy?:boolean;
+ danger?:boolean;
  onConfirm:()=>void;
  onCancel:()=>void;
 };
 
-export function ConfirmDialog({open,title,description,confirmLabel,cancelLabel='Batal',busy=false,onConfirm,onCancel}:ConfirmDialogProps){
+export function ConfirmDialog({open,title,description,confirmLabel,cancelLabel='Batal',busy=false,danger=false,onConfirm,onCancel}:ConfirmDialogProps){
  const ref=useRef<HTMLDialogElement>(null);
  const titleId=useId();
  const descriptionId=useId();
@@ -26,8 +27,9 @@ export function ConfirmDialog({open,title,description,confirmLabel,cancelLabel='
    <p id={descriptionId}>{description}</p>
    <div className="pmb-confirm-actions">
     <button type="button" autoFocus disabled={busy} onClick={onCancel}>{cancelLabel}</button>
-    <button type="button" className="v2-primary" disabled={busy} onClick={onConfirm}>{busy?'Memproses…':confirmLabel}</button>
+    <button type="button" className={danger?'pmb-confirm-danger':'v2-primary'} disabled={busy} onClick={onConfirm}>{busy?'Memproses…':confirmLabel}</button>
    </div>
   </div>
  </dialog>;
 }
+
