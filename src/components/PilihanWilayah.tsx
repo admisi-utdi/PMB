@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 
 type Pilihan={kode:string;nama:string};
@@ -10,6 +10,15 @@ const tingkat:Tingkat[]=['provinsi','kabupaten','kecamatan','desa_kelurahan'];
 const label:Record<Tingkat,string>={provinsi:'Provinsi',kabupaten:'Kabupaten/kota',kecamatan:'Kecamatan',desa_kelurahan:'Desa/kelurahan'};
 const tabel:Record<Tingkat,string>={provinsi:'wilayah_provinsi',kabupaten:'wilayah_kabupaten_kota',kecamatan:'wilayah_kecamatan',desa_kelurahan:'wilayah_desa_kelurahan'};
 const induk:Partial<Record<Tingkat,string>>={kabupaten:'provinsi_kode',kecamatan:'kabupaten_kota_kode',desa_kelurahan:'kecamatan_kode'};
+
+function CariWilayah({id,nama,nilai,kode,opsi,nonaktif,memuat,wajib,pilih}:{id:string;nama:string;nilai:string;kode:string;opsi:Pilihan[];nonaktif:boolean;memuat:boolean;wajib:boolean;pilih:(kode:string)=>void}){
+ const [buka,setBuka]=useState(false),[cari,setCari]=useState('');
+ const wadah=useRef<HTMLDivElement>(null),pencarian=useRef<HTMLInputElement>(null);
+ useEffect(()=>{if(!buka)return;const tutup=(e:MouseEvent)=>{if(!wadah.current?.contains(e.target as Node))setBuka(false)};document.addEventListener('mousedown',tutup);pencarian.current?.focus();return()=>document.removeEventListener('mousedown',tutup)},[buka]);
+ const hasil=opsi.filter(x=>x.nama.toLocaleLowerCase('id-ID').includes(cari.trim().toLocaleLowerCase('id-ID'))).slice(0,60);
+ const terpilih=opsi.find(x=>x.kode===kode)?.nama??nilai;
+ return <div className="wilayah-cari" ref={wadah}><span id={`${id}-label`}>{nama} {wajib&&<span className="signup-wajib">*</span>}</span><button type="button" className="wilayah-cari-pemicu" aria-labelledby={`${id}-label`} aria-haspopup="listbox" aria-expanded={buka} aria-controls={`${id}-opsi`} disabled={nonaktif||memuat} onClick={()=>{setCari('');setBuka(s=>!s)}}><span>{terpilih|| (memuat?'Memuat…':`Pilih ${nama.toLowerCase()}`)}</span><span aria-hidden="true">⌄</span></button>{buka&&<div className="wilayah-cari-popover"><input ref={pencarian} type="search" value={cari} placeholder={`Cari ${nama.toLowerCase()}…`} aria-label={`Cari ${nama.toLowerCase()}`} onChange={e=>setCari(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setBuka(false);if(e.key==='Enter'){e.preventDefault();if(hasil[0]){pilih(hasil[0].kode);setBuka(false)}}}}/><ul id={`${id}-opsi`} role="listbox">{hasil.map(x=><li key={x.kode} role="option" aria-selected={kode===x.kode}><button type="button" onClick={()=>{pilih(x.kode);setBuka(false)}}>{x.nama}</button></li>)}{!hasil.length&&<li className="wilayah-cari-kosong">Tidak ada wilayah yang cocok.</li>}</ul></div>}</div>;
+}
 
 export function PilihanWilayah({nilai,ubah,wajib=false,id}:Props){
  const db=useMemo(()=>createPmbClient(),[]);
@@ -43,5 +52,6 @@ export function PilihanWilayah({nilai,ubah,wajib=false,id}:Props){
    setOpsi(s=>Object.fromEntries(tingkat.map((k,i)=>[k,i<=idx?s[k]:[]])) as Record<Tingkat,Pilihan[]>);
    for(let i=idx;i<tingkat.length;i++)ubah(tingkat[i],i===idx?nama:'');
  }
- return <><div className="wilayah-fields">{tingkat.map((t,i)=><label key={t} htmlFor={`${id}-${t}`}>{label[t]} {wajib&&<span className="signup-wajib">*</span>}<select id={`${id}-${t}`} required={wajib} value={kode[t]} disabled={i>0&&!kode[tingkat[i-1]]||!!muat[t]} onChange={e=>pilih(t,e.target.value)}><option value="">{muat[t]?'Memuat…':`Pilih ${label[t].toLowerCase()}`}</option>{opsi[t].map(x=><option value={x.kode} key={x.kode}>{x.nama}</option>)}</select></label>)}</div>{galat&&<p className="v2-error" role="alert">{galat}</p>}</>;
+ return <><div className="wilayah-fields">{tingkat.map((t,i)=><CariWilayah key={t} id={`${id}-${t}`} nama={label[t]} nilai={nilai[t]} kode={kode[t]} opsi={opsi[t]} nonaktif={i>0&&!kode[tingkat[i-1]]} memuat={!!muat[t]} wajib={wajib} pilih={baru=>pilih(t,baru)}/>)}</div>{galat&&<p className="v2-error" role="alert">{galat}</p>}</>;
 }
+

@@ -2,13 +2,13 @@ import {createHmac} from 'node:crypto';
 import nodemailer from 'nodemailer';
 import {adminDb} from '@/lib/server/pmb-auth';
 import {konfigurasiWhatsapp,kirimOtpPendaftaranWhatsapp} from '@/lib/server/whatsapp-cloud';
+import {buatEmailVerifikasi} from '@/lib/server/email-verifikasi';
 
 export const runtime='nodejs';
 const headers={'Cache-Control':'no-store'};
 const emailValid=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const waValid=/^\+[1-9][0-9]{7,14}$/;
 const sandiValid=/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
-const escape=(nilai:string)=>nilai.replace(/[&<>"']/g,karakter=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[karakter]!));
 
 function aktif(){
  const env=process.env;
@@ -73,7 +73,7 @@ export async function POST(request:Request){
  const {PMB_SMTP_HOST:host,PMB_SMTP_PORT:port,PMB_SMTP_USER:user,PMB_SMTP_APP_PASSWORD:pass}=process.env;
  const transport=nodemailer.createTransport({host,port:Number(port),secure:Number(port)===465,auth:{user,pass},connectionTimeout:8000});
  const situs=(process.env.NEXT_PUBLIC_SITE_URL??new URL(request.url).origin).replace(/\/$/,'');
- const html=`<!doctype html><html lang="id"><head><meta charset="utf-8"></head><body style="margin:0;background:#f3f6fa;font-family:Arial,sans-serif;color:#14253d"><table role="presentation" style="width:100%;max-width:560px;margin:24px auto;border-spacing:0;background:#fff;border-radius:14px;overflow:hidden"><tr><td style="padding:22px 28px;background:#142b49;color:#fff;font-size:17px;font-weight:bold"><img src="${escape(situs)}/logo-utdi.png" alt="Logo UTDI" width="48" height="48" style="display:block;margin-bottom:12px">Universitas Teknologi Digital Indonesia<br><span style="font-size:11px;font-weight:normal">PENERIMAAN MAHASISWA BARU</span></td></tr><tr><td style="padding:28px"><h1 style="font-size:24px;color:#142b49">Konfirmasi akun PMB-mu</h1><p>Masukkan kode berikut pada halaman verifikasi akun PMB UTDI.</p><p style="padding:18px;background:#f4f7fc;border:1px solid #cbd9eb;border-radius:10px;text-align:center;font:bold 30px monospace;letter-spacing:.12em">${escape(kode)}</p><p>Kode berlaku 10 menit. Jangan berikan kepada siapa pun.</p><p><a href="${escape(situs)}/verifikasi-akun" style="display:inline-block;padding:12px 18px;background:#1d4aa7;color:#fff;text-decoration:none;border-radius:7px">Buka halaman verifikasi</a></p></td></tr><tr><td style="padding:18px 28px;background:#f7f9fc;font-size:12px">UTDI · Jl. Raya Janti No. 143, Banguntapan, Bantul, DI Yogyakarta 55198<br>admisi@utdi.ac.id</td></tr></table></body></html>`;
+ const html=buatEmailVerifikasi(kode,situs);
  const [emailHasil,waHasil]=await Promise.allSettled([
   transport.sendMail({from:'"PMB UTDI" <admisi@utdi.ac.id>',to:email,subject:'Kode verifikasi akun PMB UTDI',text:`Kode verifikasi akun PMB UTDI: ${kode}. Berlaku 10 menit. Jangan bagikan kode ini.`,html}),
   kirimOtpPendaftaranWhatsapp(whatsapp,kode),
