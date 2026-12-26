@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
@@ -36,7 +37,7 @@ export function PotonganIpi({konfigurasiId,mode='pengaturan'}:{konfigurasiId?:st
  const [pilihan,setPilihan]=useState('bawaan');
  const [alasan,setAlasan]=useState('');
  const [pratinjau,setPratinjau]=useState<Harga|null>(null);
- const [sibuk,setSibuk]=useState(false);
+ const [sibuk,setSibuk]=useOrbitBusy('Menyimpan potongan IPI…');
  const [galat,setGalat]=useState('');
  const [pesan,setPesan]=useState('');
  const p=calon.find(x=>x.id===pilihCalon);
