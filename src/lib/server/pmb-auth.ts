@@ -20,6 +20,6 @@ export async function session(request:Request){
 
 export async function petugas(request:Request){
  const s=await session(request);if(!s)return null;
- const {data}=await s.db.from('pengguna').select('peran').eq('id',s.user.id).single();
- return data&&['admin','operator'].includes(data.peran)?s:null;
+ const {data}=await s.db.from('pengguna').select('peran,aktif').eq('id',s.user.id).single();
+ return data?.aktif&&['admin','operator'].includes(data.peran)?s:null;
 }
