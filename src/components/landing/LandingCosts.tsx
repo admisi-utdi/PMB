@@ -63,6 +63,7 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
  const sppBulanan=(t:Tarif)=>{if(t.kode_prodi==='MTI')return t.spp_bulanan;const rate=packages.find(p=>p.kode_prodi===t.kode_prodi&&p.kelompok==='karyawan'&&p.satuan_berkala==='bulan'&&p.hasil==='langsung');return rate?.biaya_berkala??null};
  return <section id="simulasi" className="landing-costs" aria-labelledby="costs-title"><div className="landing-costs-inner">
   <div className="landing-costs-heading"><h2 id="costs-title">Biaya kuliah <span>jelas sejak awal.</span></h2><p>Bandingkan biaya per prodi, lalu hitung sesuai pilihan pendaftaranmu. Biaya daftar dan tagihan saat diterima dibayar pada waktu berbeda.</p></div>
+  <div className="landing-cost-glossary" aria-label="Penjelasan istilah biaya kuliah"><h3>Baru mengenal biaya kuliah?</h3><div className="landing-cost-glossary-grid"><article><h4>IPI</h4><p>Iuran Pengembangan Institusi, biaya masuk yang dibayar satu kali. Potongan atau angsurannya mengikuti ketentuan jalur dan periode.</p></article><article><h4>SPP</h4><p>Biaya perkuliahan yang dibayar berkala, misalnya per semester atau per bulan sesuai program yang dipilih.</p></article><article><h4>SKS</h4><p>Satuan Kredit Semester adalah ukuran beban belajar sebuah mata kuliah. Di SMA kamu mengikuti jadwal kelas; di kuliah setiap mata kuliah memiliki jumlah SKS.</p></article></div><p className="landing-cost-sks-example"><strong>Bagaimana SKS dihitung?</strong> Jumlahkan SKS mata kuliah dalam satu semester. Contoh: 6 mata kuliah × 3 SKS = 18 SKS. Jika tarifnya Rp200.000 per SKS, biaya variabelnya 18 × Rp200.000 = Rp3.600.000, lalu ditambah SPP tetap dan komponen lain yang berlaku. Pada semester pertama, jumlah SKS mengikuti paket mata kuliah dari prodi; calon tidak perlu memilih SKS sendiri.</p></div>
   <PaymentSafetyNotice/>
   {loading?<div className="landing-cost-loading" role="status">Memuat periode dan tarif…</div>:!konfigurasi?<p className="landing-cost-notice">Tarif belum diumumkan. Simulasi akan tersedia setelah kampus menerbitkan periode dan biaya.</p>:<>
    <p>Periode: <strong>{konfigurasi.nama}</strong></p>
@@ -99,3 +100,4 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
   </>}
  </div></section>;
 }
+
