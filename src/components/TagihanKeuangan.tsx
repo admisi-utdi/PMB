@@ -1,7 +1,7 @@
 'use client';
 import {formatTanggalId} from '@/lib/format-tanggal-id';
 import {useOrbitBusy} from '@/components/OrbitDot';
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {formatNominal} from './InputRupiah';
 import {ConfirmDialog} from './ConfirmDialog';
@@ -15,20 +15,33 @@ const hariIni=()=>new Date().toLocaleDateString('sv-SE');
 
 export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  const db=useMemo(()=>createPmbClient(),[]);
+ const bukaDariDetail=useRef(false);
  const [baris,setBaris]=useState<Baris[]>([]),[audit,setAudit]=useState<Audit[]>([]);
  const [filter,setFilter]=useState('menunggu'),[nomor,setNomor]=useState<Record<string,string>>({});
  const [pilih,setPilih]=useState(''),[form,setForm]=useState<Form>({referensi:'',konfirmator:'',tanggal:hariIni(),catatan:''});
  const [konfirmasi,setKonfirmasi]=useState<Baris|null>(null),[koreksi,setKoreksi]=useState<Baris|null>(null),[alasan,setAlasan]=useState('');
  const [sibuk,setSibuk]=useOrbitBusy('Memproses tagihan…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  async function muat(){
+  const target=new URLSearchParams(window.location.search).get('pendaftaran_id');
+  const idValid=target&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target);
+  const query=db.from('tagihan').select('id,jenis,urutan,nominal,jatuh_tempo,status,rincian,nomor_keuangan,pembayar,pendaftaran_id,pendaftaran:pendaftaran_id(nomor,nama,telepon,kode_prodi)').order('jatuh_tempo',{ascending:false}).limit(300);
+  if(idValid)query.eq('pendaftaran_id',target);
   const [{data,error},{data:riwayat,error:galatAudit}]=await Promise.all([
-   db.from('tagihan').select('id,jenis,urutan,nominal,jatuh_tempo,status,rincian,nomor_keuangan,pembayar,pendaftaran_id,pendaftaran:pendaftaran_id(nomor,nama,telepon,kode_prodi)').order('jatuh_tempo',{ascending:false}).limit(300),
+   query,
    db.from('riwayat_verifikasi_pembayaran_pmb').select('id,tagihan_id,tindakan,nomor_referensi_keuangan,tanggal_bayar,catatan').order('urutan',{ascending:false}).limit(600)
   ]);
   if(error||galatAudit)throw Error(error?.message??galatAudit?.message??'Tagihan belum dapat dimuat.');
-  setBaris((data??[]) as unknown as Baris[]);setAudit((riwayat??[]) as Audit[]);
+  const hasil=(data??[]) as unknown as Baris[];
+  setBaris(hasil);setAudit((riwayat??[]) as Audit[]);
+  if(idValid&&!bukaDariDetail.current){
+   bukaDariDetail.current=true;
+   const biayaDaftar=hasil.find(t=>t.jenis==='pendaftaran'&&t.status!=='lunas'&&t.nominal>0&&t.pembayar==='calon');
+   if(biayaDaftar)mulai(biayaDaftar);
+   else setPesan(hasil.some(t=>t.jenis==='pendaftaran'&&t.status==='lunas')?'Biaya daftar sudah tercatat lunas. Kembali ke detail pendaftaran untuk melanjutkan pemeriksaan.':'Tagihan biaya daftar calon ini belum tersedia.');
+  }
  }
  useEffect(()=>{void muat().catch(e=>setGalat(e.message))},[db]);
+ useEffect(()=>{if(pilih)document.getElementById('form-verifikasi-manual')?.scrollIntoView({behavior:'smooth',block:'start'})},[pilih]);
  const terlihat=baris.filter(t=>filter==='semua'||filter==='belum'&&!t.nomor_keuangan||filter==='tercatat'&&!!t.nomor_keuangan||filter==='menunggu'&&t.status!=='lunas'||filter==='lunas'&&t.status==='lunas');
  const kelompok=new Map<string,Baris[]>();
  for(const tagihan of terlihat){const isi=kelompok.get(tagihan.pendaftaran_id)??[];isi.push(tagihan);kelompok.set(tagihan.pendaftaran_id,isi)}
@@ -59,7 +72,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  {galat&&<div className="v2-error" role="alert">{galat}</div>}{pesan&&<div className="v2-success" role="status">{pesan}</div>}
  <section className="v2-panel"><div className="v2-toolbar"><label>Tampilkan<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="belum">Belum punya nomor Keuangan</option><option value="tercatat">Nomor Keuangan tercatat</option><option value="menunggu">Belum lunas</option><option value="lunas">Lunas</option><option value="semua">Semua tagihan</option></select></label><span>{kelompok.size} calon · {terlihat.length} tagihan</span></div>
  <div className="v2-scroll"><table className="tagihan-grup"><thead><tr><th>Calon / nomor daftar</th><th>Biaya daftar</th><th>Registrasi / kuliah pertama</th>{adaLain&&<th>Tagihan lain</th>}</tr></thead><tbody>{[...kelompok.values()].map(isi=>{const calon=isi[0].pendaftaran;return <tr key={isi[0].pendaftaran_id}><th><strong>{calon?.nama??'Nama belum tersedia'}</strong><small>No. {calon?.nomor??'—'}</small><small>{calon?.kode_prodi??'—'}</small></th><td>{isi.filter(t=>t.jenis==='pendaftaran').map(tampilkanTagihan)}</td><td>{isi.filter(t=>t.jenis==='kuliah_pertama').map(tampilkanTagihan)}</td>{adaLain&&<td>{isi.filter(t=>!['pendaftaran','kuliah_pertama'].includes(t.jenis)).map(tampilkanTagihan)}</td>}</tr>})}</tbody></table></div>{!terlihat.length&&<p>Tidak ada tagihan pada filter ini.</p>}
- {pilih&&baris.filter(t=>t.id===pilih&&t.status!=='lunas').map(t=><div className="tagihan-verifikasi" key={t.id}><h2>Verifikasi manual · {t.pendaftaran?.nomor}</h2><p>Isi sesuai konfirmasi Keuangan UTDI. Nominal tagihan: <b>Rp{formatNominal(t.nominal)}</b>.</p><div className="tagihan-verifikasi-grid"><label>Referensi dari Keuangan *<input value={form.referensi} maxLength={100} onChange={e=>setForm({...form,referensi:e.target.value})} placeholder="Nomor transaksi atau konfirmasi"/></label><label>Nama petugas Keuangan yang mengonfirmasi *<input value={form.konfirmator} maxLength={120} onChange={e=>setForm({...form,konfirmator:e.target.value})}/></label><label>Tanggal pembayaran *<input type="date" max={hariIni()} value={form.tanggal} onChange={e=>setForm({...form,tanggal:e.target.value})}/></label><label>Alasan pembayaran dinyatakan sah *<textarea value={form.catatan} maxLength={1000} minLength={10} onChange={e=>setForm({...form,catatan:e.target.value})} placeholder="Contoh: Transfer diterima pada rekening UTDI; diverifikasi oleh Keuangan melalui mutasi bank tanggal ..."/></label></div><div className="v2-toolbar"><button className="v2-primary" disabled={sibuk||form.catatan.trim().length<10} onClick={()=>mintaKonfirmasi(t)}>Periksa dan tandai lunas</button><button disabled={sibuk} onClick={()=>setPilih('')}>Batal</button></div></div>)}
+ {pilih&&baris.filter(t=>t.id===pilih&&t.status!=='lunas').map(t=><div className="tagihan-verifikasi" id="form-verifikasi-manual" key={t.id}><h2>Verifikasi manual · {t.pendaftaran?.nomor}</h2><p>Isi sesuai konfirmasi Keuangan UTDI. Nominal tagihan: <b>Rp{formatNominal(t.nominal)}</b>.</p><div className="tagihan-verifikasi-grid"><label>Referensi dari Keuangan *<input value={form.referensi} maxLength={100} onChange={e=>setForm({...form,referensi:e.target.value})} placeholder="Nomor transaksi atau konfirmasi"/></label><label>Nama petugas Keuangan yang mengonfirmasi *<input value={form.konfirmator} maxLength={120} onChange={e=>setForm({...form,konfirmator:e.target.value})}/></label><label>Tanggal pembayaran *<input type="date" max={hariIni()} value={form.tanggal} onChange={e=>setForm({...form,tanggal:e.target.value})}/></label><label>Alasan pembayaran dinyatakan sah *<textarea value={form.catatan} maxLength={1000} minLength={10} onChange={e=>setForm({...form,catatan:e.target.value})} placeholder="Contoh: Transfer diterima pada rekening UTDI; diverifikasi oleh Keuangan melalui mutasi bank tanggal ..."/></label></div><div className="v2-toolbar"><button className="v2-primary" disabled={sibuk||form.catatan.trim().length<10} onClick={()=>mintaKonfirmasi(t)}>Periksa dan tandai lunas</button><button disabled={sibuk} onClick={()=>setPilih('')}>Batal</button></div></div>)}
  </section>
  {koreksi&&<div className="tagihan-verifikasi"><label>Alasan koreksi verifikasi manual *<input value={alasan} maxLength={1000} onChange={e=>setAlasan(e.target.value)} placeholder="Minimal 10 karakter"/></label><button disabled={alasan.trim().length<10||sibuk} onClick={()=>void batalkan()}>Batalkan verifikasi dan simpan riwayat</button><button onClick={()=>setKoreksi(null)}>Tutup</button></div>}
  <ConfirmDialog open={!!konfirmasi} title="Tandai tagihan lunas?" description={konfirmasi?`Keuangan mengonfirmasi Rp${formatNominal(konfirmasi.nominal)} dengan referensi ${form.referensi.trim()}. Tagihan awal yang lunas membuka data registrasi Tahap 3.`:''} confirmLabel="Ya, tandai lunas" busy={sibuk} onCancel={()=>setKonfirmasi(null)} onConfirm={()=>void verifikasi()}/>
