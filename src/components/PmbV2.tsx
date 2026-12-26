@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import {tujuanPortal} from './PortalShell';
 import {ConfirmDialog} from './ConfirmDialog';
@@ -79,7 +80,7 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true}:{halam
  const integrasiDriveAktif=process.env.NEXT_PUBLIC_DRIVE_UPLOAD_ENABLED==='true';
  const db=useMemo(()=>createPmbClient(),[]);
  const [prodi,setProdi]=useState<Prodi[]>([]),[versi,setVersi]=useState<Konfigurasi[]>([]),[pilihanVersi,setPilihanVersi]=useState(''),[konfig,setKonfig]=useState<Konfigurasi|null>(null),[tarif,setTarif]=useState<Tarif[]>([]);
- const [peran,setPeran]=useState(''),[akun,setAkun]=useState(''),[muat,setMuat]=useState(true),[sibuk,setSibuk]=useState(false),[pesan,setPesan]=useState(''),[galat,setGalat]=useState(''),[berubah,setBerubah]=useState(false);
+ const [peran,setPeran]=useState(''),[akun,setAkun]=useState(''),[muat,setMuat]=useState(true),[sibuk,setSibuk]=useOrbitBusy('Memproses pengaturan PMB…'),[pesan,setPesan]=useState(''),[galat,setGalat]=useState(''),[berubah,setBerubah]=useState(false);
  const [tab,setTab]=useState('ketersediaan'),[kode,setKode]=useState(''),[jalur,setJalur]=useState(''),[cara,setCara]=useState(''),[harga,setHarga]=useState<Harga|null>(null),[hargaDasar,setHargaDasar]=useState<Harga|null>(null),[opsiPotongan,setOpsiPotongan]=useState<{id:string|null;nama:string;nominal:number;syarat?:string;dasar?:string}[]>([]),[namaVersi,setNamaVersi]=useState('PMB 2027/2028'),[persenGelombang,setPersenGelombang]=useState(0),[ipiGelombang,setIpiGelombang]=useState<Record<string,number>>({});
  const [pilihanDaftar,setPilihanDaftar]=useState('reguler'),[kelompokTersedia,setKelompokTersedia]=useState<string[]>([]);
  const [alumni,setAlumni]=useState(false),[daftar,setDaftar]=useState<Pendaftaran[]>([]),[tagihan,setTagihan]=useState<Tagihan[]>([]),[dataAwal,setDataAwal]=useState<Record<string,DataAwal>>({}),[dataKip,setDataKip]=useState<Record<string,DataKip>>({}),[berkasAwal,setBerkasAwal]=useState<Record<string,BerkasAwal[]>>({}),[cari,setCari]=useState(''),[catatan,setCatatan]=useState<Record<string,string>>({});
