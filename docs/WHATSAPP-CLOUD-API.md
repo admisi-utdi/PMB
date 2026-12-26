@@ -6,7 +6,15 @@ Pengirim server `src/lib/server/whatsapp-cloud.ts` sudah memakai endpoint Meta `
 
 Di Vercel → Project PMB → Settings → Environments → Production, isi `PMB_WA_ACCESS_TOKEN` sebagai **Secret**. Nama lain ada di `.env.example`. Simpan token hanya di pengaturan server, jangan di Git, chat, atau kode sumber. Setelah mengubah variabel, terbitkan ulang deployment.
 
-Templat aktivasi yang benar adalah `pendaftaran_pmb_26` (bahasa Indonesia), menggantikan nama lama. Isi body mempunyai dua variabel berurutan: `{{1}}` = kode OTP delapan angka yang dibuat Supabase Auth, `{{2}}` = `pendaftaran PMB UTDI`. Nomor bantuan `62 815-7552-1046` adalah teks tetap dalam templat, bukan nomor pengirim API. Masa berlaku OTP Supabase telah disetel menjadi 600 detik di produksi pada 26 Desember 2026, sesuai pernyataan 10 menit dalam templat. Struktur tombol templat Meta belum dikonfirmasi. Nama serta struktur templat pemberitahuan diterima dan NIM terbit dibahas kemudian.
+Templat aktivasi yang benar adalah `pendaftaran_pmb_26` (bahasa Indonesia), menggantikan nama lama. Body mempunyai lima parameter berurutan: kode OTP delapan angka, `akun PMB UTDI`, `10 menit`, `6281575521046`, dan `6281575521046`. Tombol URL `index: 0` memakai kode OTP yang sama. Masa berlaku OTP Supabase telah disetel menjadi 600 detik di produksi pada 26 Desember 2026. Nama serta struktur templat pemberitahuan diterima dan NIM terbit dibahas kemudian.
+
+## Diagnosis status pengiriman
+
+Respons HTTP 200 dengan `messages[0].id` (`wamid`) berarti Meta menerima permintaan, belum berarti pesan sampai. Status akhir datang terpisah melalui webhook `messages`. Endpoint PMB `/api/webhook/whatsapp` menerima verifikasi GET dari Meta dan POST status setelah memeriksa tanda tangan `X-Hub-Signature-256`. Hanya ID pesan, status, empat angka terakhir penerima, dan kode/rincian galat yang dicatat ke log server; kode OTP dan token tidak dicatat.
+
+Sebelum menghubungkan callback, pasang dua rahasia **Production** di Vercel: `PMB_WA_WEBHOOK_VERIFY_TOKEN` (string acak yang dibuat sendiri) dan `PMB_WA_APP_SECRET` (App Secret dari Meta for Developers → App settings → Basic). Terbitkan ulang deployment. Di Meta for Developers → aplikasi PMB → WhatsApp → Configuration/Webhooks, isi Callback URL `https://pmb-xi.vercel.app/api/webhook/whatsapp` dan Verify Token dengan nilai `PMB_WA_WEBHOOK_VERIFY_TOKEN` yang sama, lalu aktifkan langganan field `messages`. Jika aplikasi Meta sudah mempunyai callback, periksa penggunaannya dahulu karena menggantinya dapat menghentikan integrasi lain.
+
+Setelah uji yang diizinkan, buka Vercel → Project PMB → Logs dan cari `PMB_WA_STATUS` beserta `wamid` dari respons pengiriman. `status: delivered` atau `read` menunjukkan pesan sampai; `status: failed` memuat `errors[].code` dan `errors[].error_data.details` untuk diagnosis. Webhook yang belum aktif pada saat pengiriman tidak dapat menjelaskan status pesan lama secara pasti.
 
 ## Alur yang disepakati
 
