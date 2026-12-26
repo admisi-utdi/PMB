@@ -1,4 +1,4 @@
-export type ThemeId = 'nordic-blue' | 'utdi' | 'hut-ri' | 'ramadan' | 'dies-natalis' | 'akhir-tahun';
+export type ThemeId = 'nordic-blue' | 'fresh-digital' | 'utdi' | 'hut-ri' | 'ramadan' | 'dies-natalis' | 'akhir-tahun';
 
 export interface ThemeDefinition {
   id: ThemeId;
@@ -16,6 +16,7 @@ export interface ThemeDefinition {
 export const DEFAULT_THEME: ThemeId = 'utdi';
 
 export const THEMES: ThemeDefinition[] = [
+  {id:'fresh-digital',label:'Fresh Digital',description:'Navy dan lime, segar, modern, dan mudah dibaca.'},
   {id:'nordic-blue',label:'Nordic Blue',description:'Biru fjord, biru es, dan tombol steel.'},
   {
     id: 'utdi',

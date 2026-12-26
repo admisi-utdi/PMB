@@ -1,5 +1,6 @@
 'use client';
 
+import {formatTanggalId} from '@/lib/format-tanggal-id';
 import { useEffect, useMemo, useState } from 'react';
 import { createPmbClient, supabaseConfigured } from '@/lib/supabase';
 
@@ -55,7 +56,7 @@ export function AdmissionDesk() {
     <div className="desk-main"><div className="desk-title"><div><span>OPERASIONAL PMB</span><h1>Antrean pendaftaran</h1><p>Tinjau biodata, status, dan biaya yang tersimpan saat pendaftaran dikirim.</p></div></div>
       {loading ? <div className="desk-empty">Memuat antrean…</div> : !db ? <div className="desk-empty">Konfigurasi Supabase belum tersedia.</div> : !role ? <div className="desk-empty">Masuk melalui <a href="/masuk">halaman akun</a> dengan akun staf admisi atau admin.</div> : role !== 'admin' && role !== 'admission' ? <div className="desk-empty">Akun ini tidak memiliki akses ke ruang admisi.</div> : <>
         <div className="desk-stats"><div><small>Total pendaftaran</small><strong>{counts.all}</strong></div><div><small>Baru dikirim</small><strong>{counts.submitted}</strong></div><div><small>Ditinjau</small><strong>{counts.reviewing}</strong></div><div><small>Diterima</small><strong>{counts.accepted}</strong></div></div>
-        <section className="desk-panel"><div className="desk-panel-head"><h2>Daftar pendaftar</h2><input aria-label="Cari pendaftar" placeholder="Cari nama atau nomor…" value={filter} onChange={event => setFilter(event.target.value)} /></div><div className="desk-table-wrap"><table><thead><tr><th>Nomor</th><th>Nama</th><th>Dikirim</th><th>Status</th><th></th></tr></thead><tbody>{shown.map(row => <tr key={row.id}><td>{row.application_number}</td><td><strong>{row.full_name}</strong><small>{row.school_name}</small></td><td>{new Date(row.submitted_at).toLocaleDateString('id-ID')}</td><td><span className="desk-pill">{row.status}</span></td><td><button type="button" onClick={() => { setSelected(row); setNote(''); }}>Tinjau →</button></td></tr>)}</tbody></table>{!shown.length && <p className="desk-none">Belum ada pendaftaran yang cocok.</p>}</div></section>
+        <section className="desk-panel"><div className="desk-panel-head"><h2>Daftar pendaftar</h2><input aria-label="Cari pendaftar" placeholder="Cari nama atau nomor…" value={filter} onChange={event => setFilter(event.target.value)} /></div><div className="desk-table-wrap"><table><thead><tr><th>Nomor</th><th>Nama</th><th>Dikirim</th><th>Status</th><th></th></tr></thead><tbody>{shown.map(row => <tr key={row.id}><td>{row.application_number}</td><td><strong>{row.full_name}</strong><small>{row.school_name}</small></td><td>{formatTanggalId(row.submitted_at)}</td><td><span className="desk-pill">{row.status}</span></td><td><button type="button" onClick={() => { setSelected(row); setNote(''); }}>Tinjau →</button></td></tr>)}</tbody></table>{!shown.length && <p className="desk-none">Belum ada pendaftaran yang cocok.</p>}</div></section>
       </>}
       {error && <div className="desk-error" role="alert">{error}</div>}
     </div>

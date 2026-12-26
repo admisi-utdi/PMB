@@ -1,4 +1,5 @@
 'use client';
+import {formatTanggalWaktuId} from '@/lib/format-tanggal-id';
 import {useOrbitBusy} from '@/components/OrbitDot';
 
 import {useEffect,useMemo,useState} from 'react';
@@ -41,8 +42,8 @@ export function PotonganIpi({konfigurasiId,mode='pengaturan'}:{konfigurasiId?:st
  const [galat,setGalat]=useState('');
  const [pesan,setPesan]=useState('');
  const p=calon.find(x=>x.id===pilihCalon);
- const calonSiap=calon.filter(x=>(x.rincian_biaya?.jadwal_ipi?.length??0)>0&&x.seleksi_terverifikasi!==null);
- const calonMenunggu=calon.filter(x=>(x.rincian_biaya?.jadwal_ipi?.length??0)>0&&x.seleksi_terverifikasi===null).length;
+ const calonSiap=calon.filter(x=>!['diterima','ditolak'].includes(x.status)&&(x.rincian_biaya?.jadwal_ipi?.length??0)>0&&x.seleksi_terverifikasi!==null);
+ const calonMenunggu=calon.filter(x=>!['diterima','ditolak'].includes(x.status)&&(x.rincian_biaya?.jadwal_ipi?.length??0)>0&&x.seleksi_terverifikasi===null).length;
  const riwayatVersi=riwayat.filter(x=>calon.some(c=>c.id===x.pendaftaran_id));
  const tanggal=p?new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(p.dikirim_pada)):undefined;
  const aturanLayak=p?aturan.filter(a=>
@@ -140,7 +141,7 @@ export function PotonganIpi({konfigurasiId,mode='pengaturan'}:{konfigurasiId?:st
   </section>}
   <details className="v2-panel"><summary>Riwayat keputusan potongan</summary>
    {!riwayatVersi.length?<p>Belum ada keputusan admin.</p>:<div className="v2-scroll"><table><thead><tr><th>Waktu</th><th>Pendaftar</th><th>Potongan sebelumnya</th><th>Potongan baru</th><th>Alasan</th></tr></thead><tbody>
-    {riwayatVersi.map(x=><tr key={x.id}><td>{new Date(x.waktu).toLocaleString('id-ID')}</td><td>{calon.find(c=>c.id===x.pendaftaran_id)?.nama}</td><td>{rp(x.sebelum.potongan_ipi)}</td><td>{rp(x.sesudah.potongan_ipi)}</td><td>{x.alasan}</td></tr>)}
+    {riwayatVersi.map(x=><tr key={x.id}><td>{formatTanggalWaktuId(x.waktu)}</td><td>{calon.find(c=>c.id===x.pendaftaran_id)?.nama}</td><td>{rp(x.sebelum.potongan_ipi)}</td><td>{rp(x.sesudah.potongan_ipi)}</td><td>{x.alasan}</td></tr>)}
    </tbody></table></div>}
   </details>
   </>}

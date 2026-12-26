@@ -1,4 +1,5 @@
 'use client';
+import {formatTanggalId} from '@/lib/format-tanggal-id';
 import {useOrbitBusy} from '@/components/OrbitDot';
 
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
@@ -40,7 +41,7 @@ export function ProspekOperator({bolehHapus=false}:{bolehHapus?:boolean}){
  return <main className="v2-main"><h1>Calon yang membuat akun</h1><p>Data kontak calon muncul sejak akun dibuat, termasuk sebelum formulir PMB dikirim. Hubungi calon sesuai persetujuan yang diberikan saat membuat akun.</p>
   <section className="v2-panel"><form className="v2-toolbar" onSubmit={cariData}><label>Cari nama, email, atau WhatsApp<input value={cari} onChange={e=>setCari(e.target.value)} maxLength={100}/></label><button type="submit">Cari</button></form>
    {pesan&&<p role="status">{pesan}</p>}{galat&&<p className="v2-error" role="alert">{galat}</p>}
-   <div className="v2-scroll"><table><thead><tr><th>Calon</th><th>Kontak</th><th>Akun</th><th>PMB</th><th>Tindak lanjut</th><th>Tindakan</th></tr></thead><tbody>{daftar.map(p=><tr key={p.id}><td><b>{p.nama||'Nama belum tersedia'}</b><small>{new Date(p.dibuat_pada).toLocaleDateString('id-ID')}</small></td><td>{p.email??'—'}<br/>{p.whatsapp??'Nomor belum tersedia'}</td><td>{p.email_terverifikasi?'Email terverifikasi':'Menunggu OTP'}</td><td>{p.sudah_mendaftar?'Sudah mendaftar':'Belum mendaftar'}</td><td>{p.status_tindak_lanjut}</td><td><div className="v2-toolbar"><button type="button" onClick={()=>pilih(p)}>Catat</button>{bolehHapus&&!p.sudah_mendaftar&&<button type="button" disabled={sibuk} onClick={()=>{setHapus(p);setGalat('');setPesan('')}}>Hapus</button>}</div></td></tr>)}</tbody></table></div>
+   <div className="v2-scroll"><table><thead><tr><th>Calon</th><th>Kontak</th><th>Akun</th><th>PMB</th><th>Tindak lanjut</th><th>Tindakan</th></tr></thead><tbody>{daftar.map(p=><tr key={p.id}><td><b>{p.nama||'Nama belum tersedia'}</b><small>{formatTanggalId(p.dibuat_pada)}</small></td><td>{p.email??'—'}<br/>{p.whatsapp??'Nomor belum tersedia'}</td><td>{p.email_terverifikasi?'Email terverifikasi':'Menunggu OTP'}</td><td>{p.sudah_mendaftar?'Sudah mendaftar':'Belum mendaftar'}</td><td>{p.status_tindak_lanjut}</td><td><div className="v2-toolbar"><button type="button" onClick={()=>pilih(p)}>Catat</button>{bolehHapus&&!p.sudah_mendaftar&&<button type="button" disabled={sibuk} onClick={()=>{setHapus(p);setGalat('');setPesan('')}}>Hapus</button>}</div></td></tr>)}</tbody></table></div>
    {!daftar.length&&<p>Belum ada calon yang sesuai pencarian.</p>}
    <div className="v2-toolbar"><span>{total} calon · Halaman {halaman+1}</span><button type="button" disabled={halaman===0} onClick={()=>setHalaman(halaman-1)}>Sebelumnya</button><button type="button" disabled={(halaman+1)*30>=total} onClick={()=>setHalaman(halaman+1)}>Berikutnya</button></div>
   </section>

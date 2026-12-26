@@ -71,6 +71,15 @@ export async function ambilDrive(id:string){
  return {bytes:new Uint8Array(await res.arrayBuffer()),mime:res.headers.get('content-type')??'application/octet-stream'};
 }
 
+export async function gantiIsiDrive(id:string,bytes:Uint8Array,mime:string){
+ if(!/^[\w-]{15,128}$/.test(id))throw Error('ID berkas tidak valid.');
+ const access=await token();
+ const res=await fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media`,{
+  method:'PATCH',headers:{Authorization:`Bearer ${access}`,'Content-Type':mime},body:Buffer.from(bytes),cache:'no-store'
+ });
+ if(!res.ok)throw Error('Isi surat di Google Drive belum dapat diperbarui.');
+}
+
 export async function hapusDrive(id:string){
  if(!/^[\w-]{15,128}$/.test(id))return;
  const access=await token();

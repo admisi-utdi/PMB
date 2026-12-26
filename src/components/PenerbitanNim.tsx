@@ -1,4 +1,5 @@
 'use client';
+import {formatTanggalWaktuId} from '@/lib/format-tanggal-id';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
@@ -18,7 +19,7 @@ export function PenerbitanNim(){
   <p>NIM diisi petugas setelah pembayaran diperiksa. PDF disimpan di Drive dan pemberitahuan dikirim melalui WhatsApp. Calon melengkapi data serta mengaktivasi NIM sebelum nomor dan PDF terlihat di aplikasi.</p>
   {galat&&<p className="v2-error" role="alert">{galat}</p>}{pesan&&<p className="v2-success" role="status">{pesan}</p>}
   <div className="v2-form"><label>Calon diterima<select value={pilih} onChange={e=>{setPilih(e.target.value);setNim('');setCatatan('');setKonfirmasi(false)}}><option value="">Pilih calon</option>{calon.map(x=><option key={x.id} value={x.id}>{x.nomor} · {x.nama} · {x.kode_prodi}{terbit[x.id]?.diaktivasi_pada?' · NIM aktif':terbit[x.id]?' · menunggu aktivasi':''}</option>)}</select></label>
-  {hasil?<div><p>NIM: <b>{hasil.nim}</b> · {hasil.diaktivasi_pada?`Diaktivasi calon pada ${new Date(hasil.diaktivasi_pada).toLocaleString('id-ID')}`:'Menunggu aktivasi calon'}</p>
+  {hasil?<div><p>NIM: <b>{hasil.nim}</b> · {hasil.diaktivasi_pada?`Diaktivasi calon pada ${formatTanggalWaktuId(hasil.diaktivasi_pada)}`:'Menunggu aktivasi calon'}</p>
    <p>Status WA: {({belum_dikirim:'Belum dikirim',mengirim:'Sedang diproses',diterima_meta:'Diterima Meta',gagal:'Gagal dikirim'} as Record<string,string>)[hasil.wa_nim_status]??hasil.wa_nim_status}{hasil.wa_nim_galat?` · ${hasil.wa_nim_galat}`:''}</p>
    {hasil.id_drive?<div className="tagihan-actions"><button type="button" onClick={()=>void unduh()}>Unduh bukti registrasi dan NIM</button>{['belum_dikirim','gagal'].includes(hasil.wa_nim_status)&&<button type="button" disabled={sibuk} onClick={()=>void terbitkan(true)}>Kirim ulang WA NIM</button>}</div>:<button type="button" disabled={sibuk} onClick={()=>void terbitkan()}>Lanjutkan pembuatan PDF</button>}
   </div>:pilih&&<><label>NIM dari pemeriksaan manual<input value={nim} maxLength={20} onChange={e=>setNim(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))} placeholder="Masukkan NIM yang telah diperiksa"/></label><label>Catatan pemeriksaan<textarea value={catatan} minLength={10} onChange={e=>setCatatan(e.target.value)} placeholder="Catat dasar pemeriksaan data dan pembayaran"/></label><label className="v2-check"><input type="checkbox" checked={konfirmasi} onChange={e=>setKonfirmasi(e.target.checked)}/><span>Saya sudah memeriksa keputusan penerimaan dan pembayaran awal di sistem Keuangan UTDI.</span></label><button type="button" className="v2-primary" disabled={sibuk||nim.length<5||catatan.trim().length<10||!konfirmasi} onClick={()=>void terbitkan()}>{sibuk?'Menerbitkan…':'Tetapkan NIM dan simpan PDF'}</button></>}

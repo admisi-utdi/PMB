@@ -36,6 +36,7 @@ import './orbit-dot.css';
 import './skeleton-loader.css';
 import './pendaftaran-table.css';
 import './package-rpl.css';
+import './fresh-digital.css';
 import {OrbitDotProvider} from '@/components/OrbitDot';
 import {THEMES,DEFAULT_THEME} from '../../config/themes';
 import {SITE_URL,SITE_TITLE,SITE_DESCRIPTION,INDEXING_ENABLED} from '../../config/seo';

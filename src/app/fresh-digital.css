@@ -1,0 +1,95 @@
+/* Fresh Digital is opt-in. The published theme remains unchanged until Admin selects it. */
+[data-theme="fresh-digital"] {
+  --fd-navy:#172554;
+  --fd-blue:#1E3A8A;
+  --fd-lime:#BEF264;
+  --fd-lime-hover:#A3E635;
+  --fd-lime-tint:#F7FEE7;
+  --fd-slate:#64748B;
+  --fd-canvas:#F8FAFC;
+  --fd-surface:#FFFFFF;
+  --fd-border:#E2E8F0;
+  --fd-success:#166534;
+  --fd-success-bg:#DCFCE7;
+  --fd-warning:#92400E;
+  --fd-warning-bg:#FEF3C7;
+  --fd-error:#991B1B;
+  --fd-error-bg:#FEE2E2;
+  --fd-info:#1E40AF;
+  --fd-info-bg:#DBEAFE;
+  --fd-radius:12px;
+
+  --color-primary:var(--fd-navy);
+  --color-primary-strong:var(--fd-navy);
+  --color-primary-soft:var(--fd-lime-tint);
+  --color-on-primary:#FFFFFF;
+  --color-accent:var(--fd-lime);
+  --color-accent-strong:var(--fd-blue);
+  --color-accent-light:var(--fd-lime);
+  --color-on-accent:var(--fd-navy);
+  --color-surface:var(--fd-surface);
+  --color-surface-alt:var(--fd-canvas);
+  --color-surface-inverse:var(--fd-navy);
+  --color-on-surface:var(--fd-navy);
+  --color-on-surface-muted:var(--fd-slate);
+  --color-on-surface-inverse:#FFFFFF;
+  --color-border:var(--fd-border);
+  --color-ring:var(--fd-blue);
+  --color-success:var(--fd-success);
+  --color-warning:var(--fd-warning);
+  --color-danger:var(--fd-error);
+  --button-primary-bg:var(--fd-lime);
+  --button-primary-fg:var(--fd-navy);
+  --button-whatsapp-bg:#25D366;
+  --button-whatsapp-fg:var(--fd-navy);
+  --shadow-sm:0 1px 2px rgb(23 37 84 / .06);
+  --shadow-md:0 4px 12px rgb(23 37 84 / .08);
+}
+
+[data-theme="fresh-digital"] :is(.landing-nav .landing-cta,.landing-hero-actions .landing-hero-primary):hover:not(.is-unavailable) {
+  background:var(--fd-lime-hover);
+  color:var(--fd-navy);
+}
+[data-theme="fresh-digital"] .landing-hero-actions .landing-hero-secondary:hover {
+  background:var(--fd-blue);
+}
+[data-theme="fresh-digital"] :is(.landing-nav .landing-cta,.landing-hero-actions .landing-hero-primary):focus-visible {
+  outline-color:var(--fd-blue);
+}
+
+[data-theme="fresh-digital"] .app-shell .app-sidebar {
+  background:var(--fd-navy);
+  color:#FFFFFF;
+  border-color:var(--fd-blue);
+}
+[data-theme="fresh-digital"] .app-shell .app-sidebar-head {border-color:var(--fd-blue)}
+[data-theme="fresh-digital"] .app-shell .app-brand-mark {background:var(--fd-lime);color:var(--fd-navy)}
+[data-theme="fresh-digital"] .app-shell .app-brand small,
+[data-theme="fresh-digital"] .app-shell .app-submenu a {color:#CBD5E1}
+[data-theme="fresh-digital"] .app-shell .app-sidebar .app-link {color:#FFFFFF}
+[data-theme="fresh-digital"] .app-shell .app-sidebar :is(.app-link,.app-parent,.app-submenu a):hover {background:var(--fd-blue);color:#FFFFFF}
+[data-theme="fresh-digital"] .app-shell .app-sidebar :is(.app-link.app-active,.app-parent.app-active,.app-submenu a.app-sub-active),
+[data-theme="fresh-digital"] .app-shell .app-sidebar :is(.app-link.app-active,.app-parent.app-active,.app-submenu a.app-sub-active):hover {
+  background:var(--fd-lime);color:var(--fd-navy);box-shadow:none;
+}
+[data-theme="fresh-digital"] .app-shell .app-sidebar .app-parent.app-active .app-link {color:var(--fd-navy)}
+[data-theme="fresh-digital"] .app-shell .app-submenu {border-color:var(--fd-blue)}
+[data-theme="fresh-digital"] .app-shell .app-sidebar :is(a,button):focus-visible {outline-color:var(--fd-lime)}
+
+[data-theme="fresh-digital"] .app-shell .v2-panel {border-radius:var(--fd-radius)}
+[data-theme="fresh-digital"] .app-shell .v2-scroll thead th {background:var(--fd-canvas);color:var(--fd-navy)}
+[data-theme="fresh-digital"] .app-shell .v2-scroll tbody tr:hover :is(td,th) {background:var(--fd-lime-tint)}
+[data-theme="fresh-digital"] .app-shell :is(input:not([type=checkbox]),select,textarea):focus-visible {
+  outline:2px solid var(--fd-blue);outline-offset:2px;border-color:var(--fd-blue);box-shadow:none;
+}
+[data-theme="fresh-digital"] .app-shell :is(.calon-next-step .v2-primary,.calon-stage-badge) {
+  background:var(--fd-lime);border-color:var(--fd-lime);color:var(--fd-navy);
+}
+[data-theme="fresh-digital"] .app-shell .calon-next-step .v2-primary:hover {background:var(--fd-lime-hover)}
+[data-theme="fresh-digital"] .app-shell .v2-success {background:var(--fd-success-bg);color:var(--fd-success)}
+[data-theme="fresh-digital"] .app-shell .v2-error {background:var(--fd-error-bg);color:var(--fd-error)}
+[data-theme="fresh-digital"] .app-shell .app-bottom-nav a.app-active {background:var(--fd-lime-tint);color:var(--fd-navy)}
+
+/* The preview is nested inside the admin portal and needs its own scoped palette. */
+.tema-preview[data-theme="fresh-digital"] .tema-preview-body {background:var(--fd-navy)}
+.tema-preview[data-theme="fresh-digital"] .tema-preview-button {background:var(--fd-lime);color:var(--fd-navy)}

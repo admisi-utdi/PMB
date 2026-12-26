@@ -121,6 +121,28 @@
 .registrasi-aktivasi{margin-top:1rem;padding:1rem;border:1px solid #b8d0e2;border-radius:.75rem;background:#f4f9fc}
 @media(max-width:760px){.calon-progress{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.calon-progress{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pembayaran-calon .v2-panel + .v2-panel{margin-top:16px}
+.pembayaran-calon .calon-stage-badge{margin-bottom:8px}
+.calon-tagihan-list{display:grid;gap:12px;margin-top:16px}
+.calon-tagihan-item{padding:14px 16px;border:1px solid var(--color-border,#d9e3eb);border-radius:10px;background:var(--color-surface,#fff)}
+.calon-tagihan-item>div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.calon-tagihan-item>div span{font-weight:700}
+.calon-tagihan-item p{margin:7px 0 0}
+.calon-tagihan-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.calon-tagihan-links a{padding:8px 12px;border:1px solid var(--color-border,#d9e3eb);border-radius:8px}
+.verifikasi-surat-page{min-height:100vh;display:grid;place-items:center;padding:24px;background:#edf3f8;color:#132944}
+.verifikasi-surat-card{width:min(100%,600px);padding:32px;border:1px solid #d3e0eb;border-radius:14px;background:#fff;box-shadow:0 12px 30px #12284216}
+.verifikasi-surat-brand{display:block;margin-bottom:22px;color:#285e82;font-weight:700}
+.verifikasi-surat-badge{display:inline-block;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700}
+.verifikasi-surat-badge.sah{background:#e3f5e8;color:#156338}
+.verifikasi-surat-badge.tidak-sah{background:#fff0ed;color:#92392c}
+.verifikasi-surat-card h1{margin:16px 0 8px;font-size:clamp(22px,4vw,30px)}
+.verifikasi-surat-card p{margin:0 0 18px;line-height:1.6}
+.verifikasi-surat-card dl{margin:18px 0 24px;border:1px solid #d9e3eb;border-radius:9px;overflow:hidden}
+.verifikasi-surat-card dl div{display:grid;grid-template-columns:42% 1fr;gap:12px;padding:10px 14px}
+.verifikasi-surat-card dl div:nth-child(odd){background:#f3f7fa}
+.verifikasi-surat-card dt{color:#536579}.verifikasi-surat-card dd{font-weight:650;overflow-wrap:anywhere}
+.verifikasi-surat-card a{color:#285e82;font-weight:700}
 .proses-pmb-ringkas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0}
 .proses-pmb-ringkas button{display:flex;align-items:flex-start;flex-direction:column;gap:5px;min-height:82px;text-align:left;background:var(--color-surface,#fff)}
 .proses-pmb-ringkas button.aktif{border-color:var(--color-primary,#315b79);box-shadow:inset 0 0 0 1px var(--color-primary,#315b79)}
@@ -146,3 +168,13 @@
 .riwayat-pilihan-pmb li{padding:7px 0}
 .riwayat-pilihan-pmb li span{display:block;color:#627080;font-size:12px}
 .riwayat-pilihan-pmb li p{margin:3px 0 0}
+.calon-next-step{border-color:var(--color-primary,#315b79);background:linear-gradient(125deg,var(--color-primary-soft,#e8eff7),var(--color-surface,#fff) 70%);box-shadow:0 8px 24px rgb(16 41 68 / .09)}
+.calon-next-step h2{font-size:clamp(22px,3vw,30px);margin:12px 0 6px;color:var(--color-primary-strong,#173653)}
+.calon-next-step p{font-size:15px;color:var(--color-on-surface,#173653);max-width:62ch}
+.calon-next-step .v2-primary{display:inline-flex;margin:5px 0 8px}
+.calon-next-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.calon-next-heading small{color:var(--color-on-surface-muted,#627080)}
+.calon-stage-badge{display:inline-flex;align-items:center;min-height:26px;padding:4px 10px;border-radius:999px;background:var(--color-primary,#315b79);color:var(--color-on-primary,#fff);font-size:12px;font-weight:700}
+.calon-progress{grid-template-columns:repeat(7,minmax(0,1fr))}
+@media(max-width:760px){.calon-progress{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:480px){.calon-progress{grid-template-columns:repeat(2,minmax(0,1fr))}}

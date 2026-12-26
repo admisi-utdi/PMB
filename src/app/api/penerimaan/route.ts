@@ -10,7 +10,7 @@ export async function POST(request:Request){
  const s=await petugas(request);if(!s)return NextResponse.json({pesan:'Hanya petugas PMB.'},{status:403});
  const body=await request.json().catch(()=>null);const id=body?.pendaftaran_id;
  if(typeof id!=='string'||!uuid.test(id))return NextResponse.json({pesan:'ID pendaftaran tidak valid.'},{status:400});
- try{return NextResponse.json(await prosesSuratPenerimaan(id))}
+ try{return NextResponse.json(await prosesSuratPenerimaan(id,body?.perbarui_pdf===true))}
  catch(error){return NextResponse.json({pesan:error instanceof Error?error.message:'Surat belum berhasil diproses.'},{status:503})}
 }
 
