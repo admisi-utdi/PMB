@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {useAkunPortal,type PeranPortal} from './PortalShell';
@@ -9,7 +10,7 @@ export function PenggunaAdmin(){
  const db=useMemo(()=>createPmbClient(),[]),akun=useAkunPortal();
  const [cari,setCari]=useState(''),[query,setQuery]=useState(''),[halaman,setHalaman]=useState(0),[total,setTotal]=useState(0),[daftar,setDaftar]=useState<Pengguna[]>([]);
  const [pilihan,setPilihan]=useState<Pengguna|null>(null),[peran,setPeran]=useState<PeranPortal>('operator'),[aktif,setAktif]=useState(true),[alasan,setAlasan]=useState(''),[tinjau,setTinjau]=useState(false),[riwayat,setRiwayat]=useState<Riwayat[]>([]);
- const [sibuk,setSibuk]=useState(false),[muat,setMuat]=useState(true),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const [sibuk,setSibuk]=useOrbitBusy('Menyimpan data pengguna…'),[muat,setMuat]=useState(true),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  async function ambil(){const {data,error}=await db.rpc('daftar_pengguna_pmb',{p_cari:query,p_halaman:halaman});if(error)throw Error(error.message);setDaftar(data.pengguna);setTotal(data.total)}
  useEffect(()=>{let hidup=true;setMuat(true);setGalat('');void db.rpc('daftar_pengguna_pmb',{p_cari:query,p_halaman:halaman}).then(({data,error})=>{if(!hidup)return;if(error)setGalat(error.message);else{setDaftar(data.pengguna);setTotal(data.total)}setMuat(false)});return()=>{hidup=false}},[db,query,halaman]);
  useEffect(()=>{let hidup=true;setRiwayat([]);if(pilihan)void db.from('riwayat_akses_pengguna').select('*').eq('pengguna_id',pilihan.id).order('waktu',{ascending:false}).limit(10).then(({data,error})=>{if(!hidup)return;if(error)setGalat(error.message);else setRiwayat(data??[])});return()=>{hidup=false}},[db,pilihan]);
