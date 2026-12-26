@@ -13,7 +13,6 @@
 .app-shell .pendaftaran-table-item[open]>:not(summary){margin-left:12px;margin-right:12px}
 .app-shell .pendaftaran-table-item[open]{padding-bottom:18px}
 .app-shell .pendaftaran-table-item .pendaftaran-berkas{margin-top:18px;margin-bottom:18px;gap:10px}
-.app-shell .pendaftaran-surat-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;margin-bottom:16px}
 .app-shell .pendaftaran-table-item>.v2-toolbar{margin-top:18px;margin-bottom:8px;gap:12px;flex-wrap:wrap}
 @media(max-width:700px){.app-shell .pendaftaran-table-head{display:none}.app-shell .pendaftaran-table-item{border-radius:10px;margin:8px 0}.app-shell .pendaftaran-table-row{grid-template-columns:1fr auto;gap:3px 8px}.app-shell .pendaftaran-table-row span:nth-child(3){grid-column:1}.app-shell .pendaftaran-table-status{grid-column:2;grid-row:1/4;margin-right:12px}.app-shell .pendaftaran-table-row::after{right:8px}}
 
