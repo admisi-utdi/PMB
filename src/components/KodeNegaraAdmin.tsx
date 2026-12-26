@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {createPmbClient} from '@/lib/supabase';
@@ -9,7 +10,7 @@ const kosong:Negara={kode:'',nama:'',awalan:'+',aktif:true};
 export function KodeNegaraAdmin(){
  const db=useMemo(()=>createPmbClient(),[]);
  const [daftar,setDaftar]=useState<Negara[]>([]),[pilihan,setPilihan]=useState<Negara>(kosong);
- const [baru,setBaru]=useState(true),[muat,setMuat]=useState(true),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const [baru,setBaru]=useState(true),[muat,setMuat]=useState(true),[sibuk,setSibuk]=useOrbitBusy('Menyimpan kode negara…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  async function ambil(){const {data,error}=await db.from('kode_negara_whatsapp').select('kode,nama,awalan,aktif').order('nama');if(error)throw Error(error.message);setDaftar(data??[])}
  useEffect(()=>{let hidup=true;void db.from('kode_negara_whatsapp').select('kode,nama,awalan,aktif').order('nama').then(({data,error})=>{if(!hidup)return;if(error)setGalat(error.message);else setDaftar(data??[]);setMuat(false)});return()=>{hidup=false}},[db]);
  function ubah<K extends keyof Negara>(kolom:K,nilai:Negara[K]){setPilihan(sebelum=>({...sebelum,[kolom]:nilai}));setPesan('')}
