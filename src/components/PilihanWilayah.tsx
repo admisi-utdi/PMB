@@ -5,7 +5,7 @@ import {createPmbClient} from '@/lib/supabase';
 type Pilihan={kode:string;nama:string};
 export type NilaiWilayah={provinsi:string;kabupaten:string;kecamatan:string;desa_kelurahan:string};
 type Tingkat=keyof NilaiWilayah;
-type Props={nilai:NilaiWilayah;ubah:(tingkat:Tingkat,nama:string)=>void;wajib?:boolean;id:string};
+type Props={nilai:NilaiWilayah;ubah:(tingkat:Tingkat,nama:string)=>void;wajib?:boolean;id:string;batas?:'kabupaten'|'desa_kelurahan'};
 const tingkat:Tingkat[]=['provinsi','kabupaten','kecamatan','desa_kelurahan'];
 const label:Record<Tingkat,string>={provinsi:'Provinsi',kabupaten:'Kabupaten/kota',kecamatan:'Kecamatan',desa_kelurahan:'Desa/kelurahan'};
 const tabel:Record<Tingkat,string>={provinsi:'wilayah_provinsi',kabupaten:'wilayah_kabupaten_kota',kecamatan:'wilayah_kecamatan',desa_kelurahan:'wilayah_desa_kelurahan'};
@@ -20,7 +20,7 @@ function CariWilayah({id,nama,nilai,kode,opsi,nonaktif,memuat,wajib,pilih}:{id:s
  return <div className="wilayah-cari" ref={wadah}><span id={`${id}-label`}>{nama} {wajib&&<span className="signup-wajib">*</span>}</span><button type="button" className="wilayah-cari-pemicu" aria-labelledby={`${id}-label`} aria-haspopup="listbox" aria-expanded={buka} aria-controls={`${id}-opsi`} disabled={nonaktif||memuat} onClick={()=>{setCari('');setBuka(s=>!s)}}><span>{terpilih|| (memuat?'Memuat…':`Pilih ${nama.toLowerCase()}`)}</span><span aria-hidden="true">⌄</span></button>{buka&&<div className="wilayah-cari-popover"><input ref={pencarian} type="search" value={cari} placeholder={`Cari ${nama.toLowerCase()}…`} aria-label={`Cari ${nama.toLowerCase()}`} onChange={e=>setCari(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setBuka(false);if(e.key==='Enter'){e.preventDefault();if(hasil[0]){pilih(hasil[0].kode);setBuka(false)}}}}/><ul id={`${id}-opsi`} role="listbox">{hasil.map(x=><li key={x.kode} role="option" aria-selected={kode===x.kode}><button type="button" onClick={()=>{pilih(x.kode);setBuka(false)}}>{x.nama}</button></li>)}{!hasil.length&&<li className="wilayah-cari-kosong">Tidak ada wilayah yang cocok.</li>}</ul></div>}</div>;
 }
 
-export function PilihanWilayah({nilai,ubah,wajib=false,id}:Props){
+export function PilihanWilayah({nilai,ubah,wajib=false,id,batas='desa_kelurahan'}:Props){
  const db=useMemo(()=>createPmbClient(),[]);
  const [kode,setKode]=useState<Record<Tingkat,string>>({provinsi:'',kabupaten:'',kecamatan:'',desa_kelurahan:''});
  const [opsi,setOpsi]=useState<Record<Tingkat,Pilihan[]>>({provinsi:[],kabupaten:[],kecamatan:[],desa_kelurahan:[]});
@@ -52,6 +52,6 @@ export function PilihanWilayah({nilai,ubah,wajib=false,id}:Props){
    setOpsi(s=>Object.fromEntries(tingkat.map((k,i)=>[k,i<=idx?s[k]:[]])) as Record<Tingkat,Pilihan[]>);
    for(let i=idx;i<tingkat.length;i++)ubah(tingkat[i],i===idx?nama:'');
  }
- return <><div className="wilayah-fields">{tingkat.map((t,i)=><CariWilayah key={t} id={`${id}-${t}`} nama={label[t]} nilai={nilai[t]} kode={kode[t]} opsi={opsi[t]} nonaktif={i>0&&!kode[tingkat[i-1]]} memuat={!!muat[t]} wajib={wajib} pilih={baru=>pilih(t,baru)}/>)}</div>{galat&&<p className="v2-error" role="alert">{galat}</p>}</>;
+ return <><div className="wilayah-fields">{tingkat.slice(0,batas==='kabupaten'?2:4).map((t,i)=><CariWilayah key={t} id={`${id}-${t}`} nama={label[t]} nilai={nilai[t]} kode={kode[t]} opsi={opsi[t]} nonaktif={i>0&&!kode[tingkat[i-1]]} memuat={!!muat[t]} wajib={wajib} pilih={baru=>pilih(t,baru)}/>)}</div>{galat&&<p className="v2-error" role="alert">{galat}</p>}</>;
 }
 
