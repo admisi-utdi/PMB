@@ -72,7 +72,10 @@
 [data-theme="fresh-digital"] .app-shell .app-sidebar :is(.app-link.app-active,.app-parent.app-active,.app-submenu a.app-sub-active):hover {
   background:var(--fd-lime);color:var(--fd-navy);box-shadow:none;
 }
-[data-theme="fresh-digital"] .app-shell .app-sidebar .app-parent.app-active .app-link {color:var(--fd-navy)}
+[data-theme="fresh-digital"] .app-shell .app-sidebar .app-parent.app-active :is(.app-link,.app-group-toggle),
+[data-theme="fresh-digital"] .app-shell .app-sidebar .app-parent.app-active :is(.app-link,.app-group-toggle):hover {
+  background:transparent;color:var(--fd-navy);
+}
 [data-theme="fresh-digital"] .app-shell .app-submenu {border-color:var(--fd-blue)}
 [data-theme="fresh-digital"] .app-shell .app-sidebar :is(a,button):focus-visible {outline-color:var(--fd-lime)}
 
