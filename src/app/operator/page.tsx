@@ -1,2 +1,2 @@
-import { PmbV2 } from '@/components/PmbV2';
-export default function Page(){return <PmbV2 halaman='operator'/>;}
+import {ProsesPmb} from '@/components/ProsesPmb';
+export default function Page(){return <ProsesPmb area="operator"/>}

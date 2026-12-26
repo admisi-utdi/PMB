@@ -8,9 +8,13 @@
 
 ## Yang menunggu
 
-- Templat WhatsApp pemberitahuan NIM belum dibuat/disetujui di Meta. Penerbitan NIM saat ini tidak mengirim WhatsApp; integrasi tersebut baru dapat diaktifkan setelah nama templat, bahasa, dan urutan parameternya tersedia.
+- Templat WhatsApp `info_nim_mahasiswa_baru` berbahasa Indonesia telah disetujui Meta menurut konfirmasi Admisi. Setelah PDF NIM tersimpan di Drive, sistem mengirim enam parameter: nama, tahun akademik, nomor pendaftaran, NIM, prodi, dan email. NIM tetap tersembunyi di aplikasi sampai data registrasi lengkap dan diaktivasi. Status permintaan ke Meta dicatat; jika gagal, petugas dapat mengulang dari halaman NIM.
 - Bagian saran awal pada landing page dicatat untuk ditinjau pada pekerjaan berikutnya.
 
 ## Pemeriksaan lokal
 
 Jalankan `npm run typecheck`, `npm run build`, dan `node scripts/check-alur-calon.mjs` sebelum merilis kode serta migrasi terkait.
+
+## Tampilan proses petugas
+
+Menu petugas disederhanakan menjadi Ringkasan proses, Calon baru, Pembayaran, dan NIM. Ringkasan proses menampilkan tahap, prodi, status pembayaran awal, dan status NIM untuk 500 pendaftaran terbaru. Halaman pemeriksaan serta keputusan potongan tetap bisa dibuka dari rincian pendaftar. Pengesahan pembayaran manual oleh admin/operator wajib memuat referensi, nama konfirmator Keuangan, tanggal, dan alasan yang tersimpan dalam audit.

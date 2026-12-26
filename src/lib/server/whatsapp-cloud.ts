@@ -53,3 +53,9 @@ export async function kirimOtpPendaftaranWhatsapp(nomor:string,kode:string){
   ],
  });
 }
+
+export async function kirimInfoNimWhatsapp(input:{nomor:string;nama:string;tahunAkademik:string;nomorPendaftaran:string;nim:string;prodi:string;email:string}){
+ return kirimTemplateWhatsapp({nomor:input.nomor,namaTemplate:'info_nim_mahasiswa_baru',bahasa:'id',komponen:[
+  {type:'body',parameters:[input.nama,input.tahunAkademik,input.nomorPendaftaran,input.nim,input.prodi,input.email].map(text=>({type:'text' as const,text}))},
+ ]});
+}
