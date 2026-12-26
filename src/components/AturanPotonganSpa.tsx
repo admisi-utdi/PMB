@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {InputRupiah,formatNominal} from './InputRupiah';
@@ -11,7 +12,7 @@ export function AturanPotonganSpa({konfigurasi,prodi}:{konfigurasi:{id:string;st
  const db=useMemo(()=>createPmbClient(),[]);
  const [aturan,setAturan]=useState<Aturan[]>([]);
  const [form,setForm]=useState<Aturan|null>(null);
- const [sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const [sibuk,setSibuk]=useOrbitBusy('Menyimpan pengaturan potongan…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  async function muat(){const {data,error}=await db.from('aturan_potongan_spa').select('*').eq('konfigurasi_id',konfigurasi.id).order('kode_prodi');if(error)throw Error(error.message);setAturan(data??[])}
  useEffect(()=>{void muat().catch(e=>setGalat(e.message))},[db,konfigurasi.id]);
  async function aksi(fn:()=>Promise<void>){setSibuk(true);setGalat('');setPesan('');try{await fn()}catch(e){setGalat(e instanceof Error?e.message:String(e))}finally{setSibuk(false)}}
