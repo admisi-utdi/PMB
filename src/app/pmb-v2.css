@@ -121,3 +121,17 @@
 .registrasi-aktivasi{margin-top:1rem;padding:1rem;border:1px solid #b8d0e2;border-radius:.75rem;background:#f4f9fc}
 @media(max-width:760px){.calon-progress{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.calon-progress{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.proses-pmb-ringkas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0}
+.proses-pmb-ringkas button{display:flex;align-items:flex-start;flex-direction:column;gap:5px;min-height:82px;text-align:left;background:var(--color-surface,#fff)}
+.proses-pmb-ringkas button.aktif{border-color:var(--color-primary,#315b79);box-shadow:inset 0 0 0 1px var(--color-primary,#315b79)}
+.proses-pmb-ringkas strong{font-size:22px;line-height:1}
+.proses-pmb-ringkas span{font-size:12px;font-weight:500}
+.proses-pmb-filter{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.proses-pmb-filter label:first-child{flex:1 1 260px}
+.proses-pmb-filter label:last-child{flex:0 1 240px}
+.proses-pmb-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.proses-pmb-actions a{display:inline-flex;padding:7px 10px;border:1px solid var(--color-border,#b7cad9);border-radius:7px;white-space:nowrap;font-weight:600}
+.proses-pmb-actions a:hover{background:var(--color-primary-soft,#e8eff7)}
+.app-shell.portal-calon .pendaftaran-table-item>.v2-toolbar{margin-top:12px;gap:12px}
+.app-shell.portal-calon .pendaftaran-berkas{margin-bottom:16px}
+@media(max-width:760px){.proses-pmb-ringkas{grid-template-columns:repeat(2,minmax(0,1fr))}}
