@@ -135,3 +135,14 @@
 .app-shell.portal-calon .pendaftaran-table-item>.v2-toolbar{margin-top:12px;gap:12px}
 .app-shell.portal-calon .pendaftaran-berkas{margin-bottom:16px}
 @media(max-width:760px){.proses-pmb-ringkas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.proses-pmb-row{cursor:pointer}
+.proses-pmb-row:hover,.proses-pmb-row:focus-visible{background:var(--color-primary-soft,#e8eff7);outline-color:var(--color-primary,#315b79)}
+.proses-pmb-detail-link{display:inline-flex;padding:7px 10px;border:1px solid var(--color-border,#b7cad9);border-radius:7px;white-space:nowrap;font-weight:600}
+.pendaftaran-keputusan{margin:14px 0 18px;display:flex;gap:12px;flex-wrap:wrap}
+.v2-back-link{display:inline-flex;margin:0 0 14px;color:var(--color-primary,#315b79);font-weight:600}
+.riwayat-pilihan-pmb{margin:18px 0;padding:14px 16px;border:1px solid var(--color-border,#d9e3eb);border-radius:9px;background:var(--color-primary-soft,#f4f8fb)}
+.riwayat-pilihan-pmb h3{margin:0 0 10px}
+.riwayat-pilihan-pmb ol{margin:0;padding-left:22px}
+.riwayat-pilihan-pmb li{padding:7px 0}
+.riwayat-pilihan-pmb li span{display:block;color:#627080;font-size:12px}
+.riwayat-pilihan-pmb li p{margin:3px 0 0}
