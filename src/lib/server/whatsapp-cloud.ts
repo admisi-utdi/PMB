@@ -29,3 +29,18 @@ export async function kirimTemplateWhatsapp(input:PesanTemplate){
  }
  return result.messages[0].id as string;
 }
+
+// Kode harus berasal dari Supabase Auth yang sama dengan kode pada email.
+// Jangan membuat OTP kedua untuk kanal WhatsApp.
+export async function kirimOtpPendaftaranWhatsapp(nomor:string,kode:string){
+ if(!/^[0-9]{8}$/.test(kode))throw Error('Kode aktivasi Supabase tidak valid.');
+ return kirimTemplateWhatsapp({
+  nomor,
+  namaTemplate:'pendaftaran_pmb_26',
+  bahasa:'id',
+  komponen:[{type:'body',parameters:[
+   {type:'text',text:kode},
+   {type:'text',text:'pendaftaran PMB UTDI'},
+  ]}],
+ });
+}
