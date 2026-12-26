@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {THEMES,DEFAULT_THEME,type ThemeId} from '../../config/themes';
@@ -12,7 +13,7 @@ function contohTema(pilihan:Pilihan):ThemeId{
 }
 export function TemaAdmin(){
  const db=useMemo(()=>createPmbClient(),[]);
- const [tema,setTema]=useState<Pilihan>(DEFAULT_THEME),[tersimpan,setTersimpan]=useState<Pilihan>(DEFAULT_THEME),[muat,setMuat]=useState(true),[simpan,setSimpan]=useState(false),[pesan,setPesan]=useState('');
+ const [tema,setTema]=useState<Pilihan>(DEFAULT_THEME),[tersimpan,setTersimpan]=useState<Pilihan>(DEFAULT_THEME),[muat,setMuat]=useState(true),[simpan,setSimpan]=useOrbitBusy('Menerapkan tema…'),[pesan,setPesan]=useState('');
  const contoh=contohTema(tema);
  useEffect(()=>{let aktif=true;void db.from('tema_landing').select('tema').eq('id',1).single().then(({data,error})=>{if(!aktif)return;if(error)setPesan('Pengaturan tema belum dapat dimuat.');else {const pilihan=data.tema==='nordic-blue-luxury'?'nordic-blue':data.tema as Pilihan;setTema(pilihan);setTersimpan(pilihan)}setMuat(false)});return()=>{aktif=false}},[db]);
  async function simpanTema(){setSimpan(true);setPesan('');const user=await db.auth.getUser();if(!user.data.user){setPesan('Sesi admin berakhir. Masuk kembali.');setSimpan(false);return}const result=await db.from('tema_landing').update({tema,diubah_pada:new Date().toISOString(),diubah_oleh:user.data.user.id}).eq('id',1).select('tema').single();setSimpan(false);if(result.error){setPesan('Gagal menyimpan tema: '+result.error.message);return}setTersimpan(result.data.tema as Pilihan);setPesan('Tema tersimpan dan berlaku untuk semua pengunjung.')}

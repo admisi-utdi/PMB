@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {InputRupiah,formatNominal} from './InputRupiah';
@@ -13,7 +14,7 @@ const lokal=(iso:string)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakart
 const utc=(value:string)=>new Date(value+':00+07:00').toISOString();
 
 export function PengaturanPaket({konfigurasi,prodi,bukaReguler}:{konfigurasi:{id:string;status:string};prodi:{kode:string;nama:string;jenjang:string}[];bukaReguler:()=>void}){
- const db=useMemo(()=>createPmbClient(),[]);const [paket,setPaket]=useState<Paket[]>([]),[reguler,setReguler]=useState<Reguler[]>([]),[gelombang,setGelombang]=useState<Gelombang[]>([]),[pilih,setPilih]=useState<Paket|null>(null),[filter,setFilter]=useState('semua'),[prodiKip,setProdiKip]=useState('IF'),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const db=useMemo(()=>createPmbClient(),[]);const [paket,setPaket]=useState<Paket[]>([]),[reguler,setReguler]=useState<Reguler[]>([]),[gelombang,setGelombang]=useState<Gelombang[]>([]),[pilih,setPilih]=useState<Paket|null>(null),[filter,setFilter]=useState('semua'),[prodiKip,setProdiKip]=useState('IF'),[sibuk,setSibuk]=useOrbitBusy('Menyimpan pengaturan paket…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  async function muat(){const [p,g,r]=await Promise.all([db.from('paket_biaya_pmb').select('*').eq('konfigurasi_id',konfigurasi.id).order('nama'),db.from('gelombang_pmb').select('*').eq('konfigurasi_id',konfigurasi.id).order('mulai'),db.from('pengaturan_prodi').select('kode_prodi,dibuka,biaya_daftar,ipi,spp_tetap,tarif_sks,spp_bulanan').eq('konfigurasi_id',konfigurasi.id)]);if(p.error||g.error||r.error)throw Error(p.error?.message??g.error?.message??r.error?.message);setPaket(p.data??[]);setGelombang(g.data??[]);setReguler(r.data??[])}
  useEffect(()=>{void muat().catch(e=>setGalat(e.message))},[db,konfigurasi.id]);
  async function aksi(fn:()=>Promise<void>){setSibuk(true);setGalat('');setPesan('');try{await fn()}catch(e){setGalat(e instanceof Error?e.message:String(e))}finally{setSibuk(false)}}
@@ -36,7 +37,7 @@ export function PengaturanPaket({konfigurasi,prodi,bukaReguler}:{konfigurasi:{id
 }
 
 export function PengaturanGelombang({konfigurasi,prodi}:{konfigurasi:{id:string;status:string};prodi:{kode:string;nama:string;jenjang:string}[]}){
- const db=useMemo(()=>createPmbClient(),[]),[data,setData]=useState<Gelombang[]>([]),[form,setForm]=useState<Gelombang|null>(null),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const db=useMemo(()=>createPmbClient(),[]),[data,setData]=useState<Gelombang[]>([]),[form,setForm]=useState<Gelombang|null>(null),[sibuk,setSibuk]=useOrbitBusy('Menyimpan pengaturan paket…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  async function muat(){const {data,error}=await db.from('gelombang_pmb').select('*').eq('konfigurasi_id',konfigurasi.id).order('mulai');if(error)throw Error(error.message);setData(data??[])}
  useEffect(()=>{void muat().catch(e=>setGalat(e.message))},[db,konfigurasi.id]);
  const sekarang=data.find(g=>g.aktif&&new Date(g.mulai)<=new Date()&&new Date()<new Date(g.selesai));
@@ -46,7 +47,7 @@ export function PengaturanGelombang({konfigurasi,prodi}:{konfigurasi:{id:string;
 type Override={biaya_daftar:number|null;ipi:number|null;spp_tetap:number|null;tarif_sks:number|null;spp_bulanan:number|null};
 const kosongTarif:Override={biaya_daftar:null,ipi:null,spp_tetap:null,tarif_sks:null,spp_bulanan:null};
 function TarifGelombang({konfigurasi,prodi,gelombang}:{konfigurasi:{id:string;status:string};prodi:{kode:string;nama:string;jenjang:string}[];gelombang:Gelombang[]}){
- const db=useMemo(()=>createPmbClient(),[]),[pilih,setPilih]=useState(''),[tarif,setTarif]=useState<Record<string,Override>>({}),[dasar,setDasar]=useState<Record<string,Override>>({}),[editTarif,setEditTarif]=useState<string|null>(null),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const db=useMemo(()=>createPmbClient(),[]),[pilih,setPilih]=useState(''),[tarif,setTarif]=useState<Record<string,Override>>({}),[dasar,setDasar]=useState<Record<string,Override>>({}),[editTarif,setEditTarif]=useState<string|null>(null),[sibuk,setSibuk]=useOrbitBusy('Menyimpan pengaturan paket…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  useEffect(()=>{if(!pilih&&gelombang.length)setPilih(gelombang[0].id)},[gelombang,pilih]);
  useEffect(()=>{if(!pilih)return;let hidup=true;void Promise.all([db.from('tarif_gelombang_reguler').select('*').eq('gelombang_id',pilih),db.from('pengaturan_prodi').select('kode_prodi,biaya_daftar,ipi,spp_tetap,tarif_sks,spp_bulanan').eq('konfigurasi_id',konfigurasi.id)]).then(([t,d])=>{if(!hidup)return;if(t.error||d.error){setGalat(t.error?.message??d.error?.message??'Gagal memuat tarif');return}setTarif(Object.fromEntries((t.data??[]).map(x=>[x.kode_prodi,{biaya_daftar:x.biaya_daftar,ipi:x.ipi,spp_tetap:x.spp_tetap,tarif_sks:x.tarif_sks,spp_bulanan:x.spp_bulanan}])));setDasar(Object.fromEntries((d.data??[]).map(x=>[x.kode_prodi,x as Override])))});return()=>{hidup=false}},[db,konfigurasi.id,pilih]);
  if(!gelombang.length)return null;

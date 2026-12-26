@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {formatNominal} from './InputRupiah';
@@ -17,7 +18,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  const [filter,setFilter]=useState('belum'),[nomor,setNomor]=useState<Record<string,string>>({});
  const [pilih,setPilih]=useState(''),[form,setForm]=useState<Form>({referensi:'',konfirmator:'',tanggal:hariIni(),catatan:''});
  const [konfirmasi,setKonfirmasi]=useState<Baris|null>(null),[koreksi,setKoreksi]=useState<Baris|null>(null),[alasan,setAlasan]=useState('');
- const [sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const [sibuk,setSibuk]=useOrbitBusy('Memproses tagihan…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  async function muat(){
   const [{data,error},{data:riwayat,error:galatAudit}]=await Promise.all([
    db.from('tagihan').select('id,jenis,urutan,nominal,jatuh_tempo,status,rincian,nomor_keuangan,pembayar,pendaftaran_id,pendaftaran:pendaftaran_id(nomor,nama,telepon,kode_prodi)').order('jatuh_tempo',{ascending:false}).limit(300),

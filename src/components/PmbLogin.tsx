@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 
 import {useMemo,useState,type FormEvent} from 'react';
 import Link from 'next/link';
@@ -7,7 +8,7 @@ import {createPmbClient,supabaseConfigured} from '@/lib/supabase';
 export function PmbLogin(){
  const db=useMemo(()=>supabaseConfigured()?createPmbClient():null,[]);
  const [email,setEmail]=useState(''),[password,setPassword]=useState('');
- const [showPassword,setShowPassword]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [showPassword,setShowPassword]=useState(false),[busy,setBusy]=useOrbitBusy('Memproses masuk…'),[error,setError]=useState('');
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!db||busy)return;setBusy(true);setError('');
   try{

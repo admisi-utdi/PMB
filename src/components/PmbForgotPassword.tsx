@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import Link from 'next/link';
@@ -7,7 +8,7 @@ import {createPmbClient,supabaseConfigured} from '@/lib/supabase';
 export function PmbForgotPassword(){
  const db=useMemo(()=>supabaseConfigured()?createPmbClient():null,[]);
  const [email,setEmail]=useState('');
- const [sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const [sibuk,setSibuk]=useOrbitBusy('Mengirim tautan reset sandi…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  useEffect(()=>{setEmail(new URLSearchParams(window.location.search).get('email')??'')},[]);
  async function kirim(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!db||sibuk)return;setSibuk(true);setGalat('');setPesan('');

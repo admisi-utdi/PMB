@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import Link from 'next/link';
@@ -16,7 +17,7 @@ export function PmbSignup(){
  const [kodeNegara,setKodeNegara]=useState<KodeNegara[]>([]),[negara,setNegara]=useState('ID'),[muatNegara,setMuatNegara]=useState(true);
  const [password,setPassword]=useState(''),[konfirmasi,setKonfirmasi]=useState(''),[tampil,setTampil]=useState(false),[tampilKonfirmasi,setTampilKonfirmasi]=useState(false);
  const [setuju,setSetuju]=useState(false),[tantangan,setTantangan]=useState<Tantangan|null>(null),[jawaban,setJawaban]=useState('');
- const [tahap,setTahap]=useState<'data'|'tautan'>('data'),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[emailTerpakai,setEmailTerpakai]=useState(false);
+ const [tahap,setTahap]=useState<'data'|'tautan'>('data'),[sibuk,setSibuk]=useOrbitBusy('Memproses pembuatan akun…'),[galat,setGalat]=useState(''),[emailTerpakai,setEmailTerpakai]=useState(false);
  const [otpWaAktif,setOtpWaAktif]=useState(false);
 
  async function muatTantangan(){

@@ -1,0 +1,15 @@
+.app-shell .pendaftaran-table-head,.app-shell .pendaftaran-table-row{display:grid;grid-template-columns:110px minmax(160px,1.1fr) minmax(180px,1.3fr) 100px;gap:12px;align-items:center}
+.app-shell .pendaftaran-table-head{margin:12px 0 0;padding:9px 32px 9px 12px;border:1px solid var(--color-border,#d9e3eb);border-radius:10px 10px 0 0;background:var(--color-primary-soft,#e8eff7);font-size:12px;font-weight:700}
+.app-shell .pendaftaran-table-item{margin:0;border-radius:0;padding:0;background:var(--color-surface,#fff)}
+.app-shell .pendaftaran-table-item:last-of-type{border-radius:0 0 10px 10px}
+.app-shell .pendaftaran-table-item+ .pendaftaran-table-item{border-top:0}
+.app-shell .pendaftaran-table-row{position:relative;list-style:none;min-height:42px;padding:9px 32px 9px 12px;font-weight:400;line-height:1.4;cursor:pointer}
+.app-shell .pendaftaran-table-row::-webkit-details-marker{display:none}
+.app-shell .pendaftaran-table-row::after{content:'▸';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--color-primary)}
+.app-shell .pendaftaran-table-item[open]>.pendaftaran-table-row::after{transform:translateY(-50%) rotate(90deg)}
+.app-shell .pendaftaran-table-item[open]>.pendaftaran-table-row{border-bottom:1px solid var(--color-border,#d9e3eb);background:var(--color-primary-soft,#e8eff7)}
+.app-shell .pendaftaran-table-row strong{font-weight:650}
+.app-shell .pendaftaran-table-status{width:max-content;max-width:100%;padding:4px 8px;border-radius:999px;background:var(--color-primary-soft,#e8eff7);color:var(--color-primary-strong,#152a47);font-size:11px;text-transform:capitalize}
+.app-shell .pendaftaran-table-item[open]>:not(summary){margin-left:12px;margin-right:12px}
+@media(max-width:700px){.app-shell .pendaftaran-table-head{display:none}.app-shell .pendaftaran-table-item{border-radius:10px;margin:8px 0}.app-shell .pendaftaran-table-row{grid-template-columns:1fr auto;gap:3px 8px}.app-shell .pendaftaran-table-row span:nth-child(3){grid-column:1}.app-shell .pendaftaran-table-status{grid-column:2;grid-row:1/4;margin-right:12px}.app-shell .pendaftaran-table-row::after{right:8px}}
+

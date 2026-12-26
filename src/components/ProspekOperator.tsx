@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {createPmbClient} from '@/lib/supabase';
@@ -12,7 +13,7 @@ export function ProspekOperator({bolehHapus=false}:{bolehHapus?:boolean}){
  const [cari,setCari]=useState(''),[query,setQuery]=useState(''),[halaman,setHalaman]=useState(0);
  const [daftar,setDaftar]=useState<Prospek[]>([]),[total,setTotal]=useState(0),[pilihan,setPilihan]=useState<Prospek|null>(null);
  const [hapus,setHapus]=useState<Prospek|null>(null);
- const [statusBaru,setStatusBaru]=useState('baru'),[catatan,setCatatan]=useState(''),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const [statusBaru,setStatusBaru]=useState('baru'),[catatan,setCatatan]=useState(''),[sibuk,setSibuk]=useOrbitBusy('Menyimpan tindak lanjut calon…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  async function ambil(){
   const {data,error}=await db.rpc('daftar_prospek_pmb',{p_cari:query,p_halaman:halaman});
   if(error)throw Error(error.message);

@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {createPmbClient} from '@/lib/supabase';
@@ -29,7 +30,7 @@ export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,k
 }
 
 export function ProsesPaket({pendaftaran,selesai}:{pendaftaran:{id:string;status:string;konfigurasi_id:string;kode_prodi:string;paket_biaya_id:string|null;hasil_pembiayaan:string;sks_anvullen:number|null;rincian_biaya:Quote};selesai:()=>Promise<void>}){
- const db=useMemo(()=>createPmbClient(),[]);const [paket,setPaket]=useState<Paket[]>([]),[sks,setSks]=useState<number>(pendaftaran.sks_anvullen??0),[hasil,setHasil]=useState(''),[tujuan,setTujuan]=useState(''),[catatan,setCatatan]=useState(''),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const db=useMemo(()=>createPmbClient(),[]);const [paket,setPaket]=useState<Paket[]>([]),[sks,setSks]=useState<number>(pendaftaran.sks_anvullen??0),[hasil,setHasil]=useState(''),[tujuan,setTujuan]=useState(''),[catatan,setCatatan]=useState(''),[sibuk,setSibuk]=useOrbitBusy('Menyimpan pilihan paket…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  useEffect(()=>{if(!pendaftaran.paket_biaya_id)return;void db.from('paket_biaya_pmb').select('*').eq('konfigurasi_id',pendaftaran.konfigurasi_id).eq('kode_prodi',pendaftaran.kode_prodi).then(({data,error})=>{if(error)setGalat(error.message);else setPaket(data??[])})},[db,pendaftaran.konfigurasi_id,pendaftaran.kode_prodi,pendaftaran.paket_biaya_id]);
  if(!pendaftaran.paket_biaya_id)return null;
  const asal=paket.find(p=>p.id===pendaftaran.paket_biaya_id);

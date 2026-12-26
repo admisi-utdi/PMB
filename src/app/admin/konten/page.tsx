@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {DEFAULT_CMS,normalizeCms,type CmsContent} from '@/lib/cms-content';
@@ -16,7 +17,7 @@ function Item({title,children,onRemove,onUp,onDown}:{title:string;children:React
 export default function KelolaKontenWeb(){
  const db=useMemo(()=>createPmbClient(),[]);
  const [rows,setRows]=useState<Row[]>([]),[content,setContent]=useState<CmsContent>(DEFAULT_CMS),[tab,setTab]=useState<Tab>('beranda');
- const [busy,setBusy]=useState(false),[ready,setReady]=useState(false),[dirty,setDirty]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[previewed,setPreviewed]=useState<number|null>(null),[confirm,setConfirm]=useState<string|null>(null);
+ const [busy,setBusy]=useOrbitBusy('Memproses konten web…'),[ready,setReady]=useState(false),[dirty,setDirty]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[previewed,setPreviewed]=useState<number|null>(null),[confirm,setConfirm]=useState<string|null>(null);
  const draft=rows.find(r=>r.status==='rancangan'),published=rows.find(r=>r.status==='terbit');
  async function load(){const {data,error}=await db.from('konten_web_pmb').select('id,status,revisi,isi,terbit_pada,diperbarui_pada').order('diperbarui_pada',{ascending:false});if(error)throw error;const list=(data??[]) as Row[];setRows(list);setContent(normalizeCms((list.find(r=>r.status==='rancangan')??list.find(r=>r.status==='terbit'))?.isi));setDirty(false);setPreviewed(null);setReady(true)}
  useEffect(()=>{void load().catch(e=>{setError(e.message);setReady(true)})},[]);
