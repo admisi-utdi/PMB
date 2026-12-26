@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import Link from 'next/link';
 import {createPmbClient} from '@/lib/supabase';
@@ -37,7 +38,7 @@ export function FormulirAwal({konfigurasiId,kodeProdi,kodeProdi2,kelompok,jenjan
  const [kampus,setKampus]=useState<PerguruanTinggi[]>([]),[kampusTerpilih,setKampusTerpilih]=useState(false),[wilayahAsal,setWilayahAsal]=useState<NilaiWilayah>({provinsi:'',kabupaten:'',kecamatan:'',desa_kelurahan:''});
  const [syarat,setSyarat]=useState<Syarat[]>([]),[syaratMuat,setSyaratMuat]=useState(true),[berkas,setBerkas]=useState<Record<string,File|null>>({});
  const [sumber,setSumber]=useState(''),[catatan,setCatatan]=useState(''),[identitasAlumni,setIdentitasAlumni]=useState('');
- const [setuju,setSetuju]=useState(false),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState('');
+ const [setuju,setSetuju]=useState(false),[sibuk,setSibuk]=useOrbitBusy('Mengirim pendaftaran…'),[galat,setGalat]=useState('');
  const [jenisKelaminAkun,setJenisKelaminAkun]=useState(false);
  const [kip,setKip]=useState({nisn:'',jenis_kelamin:'',telepon_calon:'',nomor_kk:'',nama_ibu_kandung:'',nama_ayah:'',telepon_seluler_ayah:'',whatsapp_ayah:'',telepon_seluler_ibu:'',whatsapp_ibu:'',rt:'',rw:'',dusun:'',nilai_rapor_4:'',nilai_rapor_5:'',nilai_rapor_6:'',prestasi_khusus:''});
  function ubahKip(nama:keyof typeof kip,nilai:string){setKip(sebelum=>({...sebelum,[nama]:nilai}))}
