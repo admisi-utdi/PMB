@@ -104,6 +104,17 @@
 .tema-preview-card p{margin-bottom:0;color:var(--color-on-surface-muted)}
 .tagihan-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tagihan-actions button{white-space:nowrap}
+.tagihan-grup th:first-child{min-width:185px;vertical-align:top}
+.tagihan-grup th:first-child strong,.tagihan-grup th:first-child small{display:block;overflow-wrap:anywhere}
+.tagihan-grup th:first-child small{margin-top:5px;font-weight:400}
+.tagihan-grup td{min-width:270px;text-align:left;vertical-align:top}
+.tagihan-item{display:grid;gap:7px;min-width:0}
+.tagihan-item+.tagihan-item{border-top:1px solid var(--color-border);padding-top:12px;margin-top:12px}
+.tagihan-item .tagihan-nominal{font-size:15px}
+.tagihan-item small{display:block;overflow-wrap:anywhere}
+.tagihan-item .tagihan-ref{display:flex;align-items:center;gap:6px;min-width:0}
+.tagihan-item .tagihan-ref input{min-width:0;text-align:left;flex:1}
+.tagihan-item .tagihan-actions{margin-top:3px}
 .tagihan-verifikasi{margin-top:18px;padding:20px;border:1px solid var(--color-border);border-radius:14px;background:var(--color-surface-alt);box-shadow:0 5px 18px rgba(20,44,74,.08)}
 .tagihan-verifikasi h2{margin:0 0 8px;font-size:1.05rem}
 .tagihan-verifikasi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}

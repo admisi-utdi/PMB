@@ -2,6 +2,7 @@ import {NextResponse} from 'next/server';
 import {petugas,session} from '@/lib/server/pmb-auth';
 import {ambilDrive} from '@/lib/server/drive';
 import {prosesSuratPenerimaan} from '@/lib/server/proses-surat';
+import {biayaDaftarLunasUntukSurat} from '@/lib/server/syarat-surat-penerimaan';
 
 export const runtime='nodejs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -11,7 +12,7 @@ export async function POST(request:Request){
  const body=await request.json().catch(()=>null);const id=body?.pendaftaran_id;
  if(typeof id!=='string'||!uuid.test(id))return NextResponse.json({pesan:'ID pendaftaran tidak valid.'},{status:400});
  try{return NextResponse.json(await prosesSuratPenerimaan(id,body?.perbarui_pdf===true))}
- catch(error){return NextResponse.json({pesan:error instanceof Error?error.message:'Surat belum berhasil diproses.'},{status:503})}
+ catch(error){const pesan=error instanceof Error?error.message:'Surat belum berhasil diproses.';return NextResponse.json({pesan},{status:pesan.includes('menunggu pelunasan')?409:503})}
 }
 
 export async function GET(request:Request){
@@ -20,6 +21,8 @@ export async function GET(request:Request){
  if(!id||!uuid.test(id))return NextResponse.json({pesan:'ID pendaftaran tidak valid.'},{status:400});
  const {data,error}=await s.db.from('surat_penerimaan_pmb').select('id_drive,nama_berkas').eq('pendaftaran_id',id).single();
  if(error||!data?.id_drive)return NextResponse.json({pesan:'Surat belum tersedia.'},{status:404});
+ try{if(!await biayaDaftarLunasUntukSurat(id))return NextResponse.json({pesan:'Surat penerimaan menunggu pelunasan biaya daftar.'},{status:409})}
+ catch{return NextResponse.json({pesan:'Status biaya daftar belum dapat diperiksa.'},{status:503})}
  try{const result=await ambilDrive(data.id_drive);return new Response(Buffer.from(result.bytes),{headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(data.nama_berkas??'Surat Penerimaan PMB UTDI.pdf')}`,'Cache-Control':'private, no-store'}})}
  catch{return NextResponse.json({pesan:'Surat belum dapat diunduh.'},{status:502})}
 }

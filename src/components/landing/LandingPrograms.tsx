@@ -5,6 +5,15 @@ import {safeCmsImage,safeCmsLink} from '@/lib/cms-content';
 import {Card} from './ui/Card';
 import {Tabs} from './ui/Tabs';
 
+const fakultas:Record<string,string>={
+ informatika:'Fakultas Teknologi Informasi',
+ 'sistem-informasi':'Fakultas Teknologi Informasi',
+ 'teknik-komputer':'Fakultas Teknologi Informasi',
+ 'teknologi-informasi':'Fakultas Teknologi Informasi',
+ 'bisnis-digital':'Fakultas Manajemen dan Bisnis',
+ 'manajemen-ritel':'Fakultas Manajemen dan Bisnis',
+};
+
 export function LandingPrograms(){
  const cms=useCms();
  const countS1=cms.programs.filter(p=>p.degree==='S1').length,countS2=cms.programs.filter(p=>p.degree==='S2').length;
@@ -21,6 +30,7 @@ export function LandingPrograms(){
      <Card key={program.id} href={safeCmsLink(program.href)?program.href:'#program-studi'} className="landing-program-card" aria-label={`${program.degree} ${program.name} — detail program studi`}>
       {program.imageUrl&&safeCmsImage(program.imageUrl)&&<img className="cms-program-image" src={program.imageUrl} alt={`Suasana belajar ${program.name}`}/>}
       <div className="landing-program-meta"><span><GraduationCap size={20} aria-hidden="true"/>{program.degree}</span><span>Akreditasi {program.accreditation}</span></div>
+      <p className="landing-program-faculty">{fakultas[program.id]??'Program studi UTDI'}</p>
       <h3>{program.name}</h3>
       <p className="landing-program-summary">{program.summary}</p>
       <div className="landing-program-block"><h4>Contoh karier</h4><ul>{program.careers.map(career=><li key={career}>{career}</li>)}</ul></div>

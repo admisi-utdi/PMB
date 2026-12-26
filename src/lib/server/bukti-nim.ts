@@ -1,9 +1,10 @@
 import 'server-only';
 import {PDFDocument,StandardFonts,rgb} from 'pdf-lib';
+import QRCode from 'qrcode';
 
 const aman=(value:string,max=100)=>value.replace(/[\r\n\t]+/g,' ').normalize('NFKD').replace(/[^\x20-\x7E\xA0-\xFF]/g,'?').slice(0,max);
 
-export async function buatBuktiNim(data:{nomor:string;nim:string;nama:string;prodi:string;tanggal:string}){
+export async function buatBuktiNim(data:{nomor:string;nim:string;nama:string;prodi:string;tanggal:string;urlVerifikasi:string}){
  const pdf=await PDFDocument.create();const page=pdf.addPage([595.28,841.89]);
  const regular=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
  const navy=rgb(.07,.14,.25),blue=rgb(.13,.3,.7),muted=rgb(.35,.42,.5),x=54;
@@ -20,6 +21,11 @@ export async function buatBuktiNim(data:{nomor:string;nim:string;nama:string;pro
  line(`Nomor Induk Mahasiswa (NIM): ${data.nim}`,548,14,true,blue);
  line('NIM ditetapkan setelah pemeriksaan petugas Admisi UTDI.',504,11);
  line('Simpan dokumen ini sebagai bukti registrasi.',480,10,false,muted);
+ const qr=await QRCode.toDataURL(data.urlVerifikasi,{errorCorrectionLevel:'M',margin:0,width:256});
+ const qrImage=await pdf.embedPng(Buffer.from(qr.split(',')[1],'base64'));
+ page.drawImage(qrImage,{x:435,y:138,width:100,height:100});
+ line('Pindai QR untuk memeriksa status NIM terbaru.',224,10,true);
+ line('Jika nomor dilepas, bukti ini otomatis tidak berlaku.',205,9,false,muted);
  page.drawLine({start:{x,y:110},end:{x:541,y:110},thickness:1,color:rgb(.83,.87,.91)});
  line('Dokumen diterbitkan melalui sistem PMB UTDI.',93,9,false,muted);
  line('Jl. Raya Janti No. 143, Banguntapan, Bantul, Daerah Istimewa Yogyakarta 55198',76,9,false,muted);
