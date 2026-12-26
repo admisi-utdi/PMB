@@ -1,6 +1,6 @@
 const fs=require('node:fs');
-const css=fs.readFileSync('styles/themes.css','utf8');
-const blocks=[...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)].filter(m=>m[1].includes('[data-theme='));
+const css=fs.readFileSync('styles/themes.css','utf8')+'\n'+fs.readFileSync('src/app/fresh-digital.css','utf8');
+const blocks=[...css.matchAll(/\[data-theme="([^"]+)"\]\s*\{([^{}]+)\}/g)].filter(m=>m[2].includes('--color-primary:'));
 const pairs=[];
 for(const bg of ['surface','surface-alt','primary-soft'])for(const fg of ['on-surface','on-surface-muted','primary-strong','success','warning','danger'])pairs.push([`--color-${fg}`,`--color-${bg}`,4.5]);
 pairs.push(['--color-on-primary','--color-primary',4.5],['--color-on-surface-inverse','--color-surface-inverse',4.5],['--button-primary-fg','--button-primary-bg',4.5],['--button-whatsapp-fg','--button-whatsapp-bg',4.5]);
