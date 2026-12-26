@@ -5,14 +5,14 @@ import {createPmbClient} from '@/lib/supabase';
 import {useAkunPortal} from './PortalShell';
 import {SkeletonLoader} from './SkeletonLoader';
 
-type Pendaftaran={id:string;nomor:string;kode_prodi:string;status:string;hasil_pembiayaan:string};
+type Pendaftaran={id:string;nomor:string;kode_prodi:string;status:string;hasil_pembiayaan:string;mundur_pada:string|null};
 type Ringkasan={pendaftaran:Pendaftaran|null;prodi:string;tagihanTersedia:boolean;tagihanLunas:boolean;nimTerbit:boolean;nimAktif:boolean};
 const tahap=['Akun aktif','Pendaftaran dikirim','Pemeriksaan','Diterima','Pembayaran / pembiayaan','NIM terbit','Aktivasi NIM'];
 export function DashboardCalon(){
  const db=useMemo(()=>createPmbClient(),[]),akun=useAkunPortal();
  const [ringkasan,setRingkasan]=useState<Ringkasan|null>(null),[muat,setMuat]=useState(true),[galat,setGalat]=useState(''),[statusBaru,setStatusBaru]=useState(false);
  useEffect(()=>{if(!akun?.id)return;let hidup=true;void (async()=>{
-  const {data:p,error}=await db.from('pendaftaran').select('id,nomor,kode_prodi,status,hasil_pembiayaan').eq('pengguna_id',akun.id).order('dikirim_pada',{ascending:false}).limit(1);
+  const {data:p,error}=await db.from('pendaftaran').select('id,nomor,kode_prodi,status,hasil_pembiayaan,mundur_pada').eq('pengguna_id',akun.id).order('dikirim_pada',{ascending:false}).limit(1);
   if(error)throw error;
   const calon=(p?.[0]??null) as Pendaftaran|null;
   if(!calon){if(hidup)setRingkasan({pendaftaran:null,prodi:'',tagihanTersedia:false,tagihanLunas:false,nimTerbit:false,nimAktif:false});return}
@@ -29,8 +29,9 @@ export function DashboardCalon(){
  })().catch(e=>{if(hidup)setGalat(e instanceof Error?e.message:'Ringkasan belum dapat dibaca.')}).finally(()=>{if(hidup)setMuat(false)});return()=>{hidup=false}},[akun?.id,db]);
  const p=ringkasan?.pendaftaran;
  useEffect(()=>{if(!p||!ringkasan)return;const key=`pmb-status-dilihat-${p.id}`;const saatIni=[p.status,ringkasan.tagihanTersedia,ringkasan.tagihanLunas,ringkasan.nimTerbit,ringkasan.nimAktif].join(':');const sebelumnya=localStorage.getItem(key);setStatusBaru(sebelumnya!==null&&sebelumnya!==saatIni);localStorage.setItem(key,saatIni)},[p?.id,p?.status,ringkasan?.tagihanTersedia,ringkasan?.tagihanLunas,ringkasan?.nimTerbit,ringkasan?.nimAktif]);
- const langkah=!p?1:p.status==='ditolak'?3:ringkasan?.nimAktif?7:ringkasan?.nimTerbit?6:ringkasan?.tagihanLunas?5:p.status==='diterima'?4:p.status==='diperiksa'?3:2;
+ const langkah=!p?1:p.mundur_pada?3:p.status==='ditolak'?3:ringkasan?.nimAktif?7:ringkasan?.nimTerbit?6:ringkasan?.tagihanLunas?5:p.status==='diterima'?4:p.status==='diperiksa'?3:2;
  const arahan=!p?{judul:'Lanjutkan pendaftaran',isi:'Pilih jalur dan program studi, lalu lengkapi data pribadi serta berkas.',url:'/calon/pendaftaran',aksi:'Mulai pendaftaran'}:
+  p.mundur_pada?{judul:'Pendaftaran telah ditutup',isi:'Pengunduran diri telah dicatat oleh Admisi. NIM dan bukti registrasi sebelumnya tidak berlaku. Hubungi Admisi jika ada pertanyaan.',url:'/calon/status',aksi:'Lihat status'}:
   p.status==='ditolak'?{judul:'Pendaftaran belum diterima',isi:'Buka status untuk membaca keputusan dan arahan Admisi.',url:'/calon/status',aksi:'Lihat status'}:
   ringkasan?.nimAktif?{judul:'NIM sudah aktif',isi:'Nomor dan bukti registrasi dapat dibuka dari akun ini.',url:'/calon/nim',aksi:'Lihat bukti NIM'}:
   ringkasan?.nimTerbit?{judul:'NIM sudah diterbitkan',isi:'Lengkapi data keluarga dan pendidikan, lalu aktifkan NIM untuk membuka nomor dan PDF.',url:'/calon/registrasi',aksi:'Lengkapi data dan aktivasi'}:

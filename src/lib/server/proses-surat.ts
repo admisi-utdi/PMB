@@ -4,11 +4,13 @@ import {gantiIsiDrive,hapusDrive,pindahDanNamaiDrive,unggahDrive} from './drive'
 import {buatSuratPenerimaan} from './surat-penerimaan';
 import {kirimEmailPenerimaan} from './email-penerimaan';
 import {rapikanBerkasCalon} from './folder-calon';
+import {biayaDaftarLunasUntukSurat} from './syarat-surat-penerimaan';
 
 export async function prosesSuratPenerimaan(id:string,perbaruiPdf=false){
  const db=adminDb();
- const {data:p,error}=await db.from('pendaftaran').select('id,nomor,nama,kode_prodi,status,diterima_pada,paket_biaya_id').eq('id',id).single();
- if(error||!p||p.status!=='diterima')throw Error('Pendaftaran belum dinyatakan diterima.');
+ const {data:p,error}=await db.from('pendaftaran').select('id,nomor,nama,kode_prodi,status,diterima_pada,paket_biaya_id,mundur_pada').eq('id',id).single();
+ if(error||!p||p.status!=='diterima'||p.mundur_pada)throw Error('Pendaftaran belum diterima atau sudah mengundurkan diri.');
+ if(!await biayaDaftarLunasUntukSurat(id))throw Error('Surat penerimaan menunggu pelunasan biaya daftar yang dikonfirmasi Keuangan UTDI.');
  const {data:awal}=await db.from('data_awal_pendaftaran').select('email,jalur_masuk').eq('pendaftaran_id',id).single();
  if(!awal?.email)throw Error('Alamat email calon tidak tersedia.');
  const [{data:surat},{data:program},{data:tagihan}]=await Promise.all([
