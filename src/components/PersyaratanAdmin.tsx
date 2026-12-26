@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 
@@ -7,7 +8,7 @@ const kosong=(id:string):Aturan=>({konfigurasi_id:id,jenis:'',nama:'',keterangan
 const pilihan=(value:string|null)=>value??'';
 export function PersyaratanAdmin({konfigurasiId,draft,prodi}:{konfigurasiId:string;draft:boolean;prodi:{kode:string;nama:string;jenjang:string}[]}){
  const db=useMemo(()=>createPmbClient(),[]),[aturan,setAturan]=useState<Aturan[]>([]),[paket,setPaket]=useState<{id:string;nama:string}[]>([]);
- const [edit,setEdit]=useState<Aturan|null>(null),[sibuk,setSibuk]=useState(false),[pesan,setPesan]=useState(''),[galat,setGalat]=useState('');
+ const [edit,setEdit]=useState<Aturan|null>(null),[sibuk,setSibuk]=useOrbitBusy('Menyimpan persyaratan…'),[pesan,setPesan]=useState(''),[galat,setGalat]=useState('');
  async function muat(){const [a,p]=await Promise.all([db.from('persyaratan_pmb').select('*').eq('konfigurasi_id',konfigurasiId).order('urutan').order('nama'),db.from('paket_biaya_pmb').select('id,nama').eq('konfigurasi_id',konfigurasiId).order('nama')]);if(a.error||p.error)throw Error(a.error?.message??p.error?.message);setAturan((a.data??[]) as Aturan[]);setPaket(p.data??[])}
  useEffect(()=>{void muat().catch(e=>setGalat(e.message))},[konfigurasiId,db]);
  function ubah(patch:Partial<Aturan>){setEdit(before=>before?{...before,...patch}:before)}
