@@ -28,6 +28,7 @@ import './landing-ia-05.css';
 import '../../styles/themes.css';
 import './landing-theme-composition.css';
 import './landing-card-depth.css';
+import './landing-cms.css';
 import './app-shell.css';
 import './app-shell-material.css';
 import './login-theme.css';
@@ -93,3 +94,4 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     </html>
   );
 }
+

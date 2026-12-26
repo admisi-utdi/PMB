@@ -1,5 +1,7 @@
+'use client';
 import Link from 'next/link';
-import Image from 'next/image';
+import {useCms} from './CmsProvider';
+import {safeCmsImage} from '@/lib/cms-content';
 import {akhirGelombang,statusGelombang,tanggalWib as tanggalGelombang,type Gelombang} from '@/lib/landing-wave';
 
 type HeroConfig={
@@ -23,6 +25,7 @@ function formatTanggal(value:string){
 }
 
 export function LandingHero({title,description,period,startsOn,endsOn,wave}:HeroConfig){
+ const cms=useCms();
  const today=tanggalWib();
  const waveState=wave?statusGelombang(wave):null;
  const isOpen=!!startsOn&&!!endsOn&&startsOn<=today&&today<=endsOn&&waveState==='Aktif';
@@ -31,15 +34,16 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
   <div className="landing-hero-inner">
    <div className="landing-hero-copy">
     <span className="landing-hero-eyebrow">{period??'PMB UTDI'} · {status}</span>
-    <h1 id="landing-hero-title">{title||'Pahami pilihanmu. Simulasikan dulu.'}</h1>
-    <p className="landing-hero-lead">{description||'Kenali jalur, biaya, dan langkah pendaftaran sebelum membuat akun.'}</p>
+    <h1 id="landing-hero-title">{cms.hero.title||title||'Pahami pilihanmu. Simulasikan dulu.'}</h1>
+    <p className="landing-hero-lead">{cms.hero.description||description||'Kenali jalur, biaya, dan langkah pendaftaran sebelum membuat akun.'}</p>
     <p className="landing-hero-proof"><strong>1979</strong><span>Jejak pendidikan teknologi di Yogyakarta.</span></p>
     <div className="landing-hero-actions">
      <Link prefetch={false} className="landing-hero-primary" href={isOpen?'/masuk':'#cek-jalur'}>{isOpen?'Daftar Sekarang':'Cek Jalur Saya'}</Link>
      {isOpen?<Link prefetch={false} className="landing-hero-secondary" href="#cek-jalur">Cek Jalur Saya</Link>:<span className="landing-hero-status" role="status">{endsOn&&today>endsOn?'Pendaftaran ditutup':'Pendaftaran gelombang berikutnya belum dibuka'}</span>}
     </div>
    </div>
-   <figure className="landing-hero-visual" aria-hidden="true"><Image src="/images/dita-hero.png" alt="" fill sizes="(max-width: 760px) 100vw, 44vw" preload quality={80}/></figure>
+   <figure className="landing-hero-visual" aria-hidden="true"><img src={safeCmsImage(cms.hero.imageUrl)?cms.hero.imageUrl:'/images/dita-hero.png'} alt=""/></figure>
   </div>
  </section>;
 }
+

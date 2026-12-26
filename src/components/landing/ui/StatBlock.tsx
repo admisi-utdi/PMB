@@ -22,5 +22,7 @@ export function StatBlock({value,label,countUp=false}:{value:string;label:string
   preference.addEventListener('change',changed);
   return()=>{observer.disconnect();cancelAnimationFrame(frame);preference.removeEventListener('change',changed)};
  },[countUp,value]);
- return <div ref={ref} className="lp-stat"><strong aria-label={countUp?value:undefined}>{countUp?<span className="lp-stat-count" aria-hidden="true">{display}</span>:value}</strong><span>{label}</span></div>;
+ const shown=countUp&&/^\d+$/.test(display)?new Intl.NumberFormat('id-ID').format(Number(display)):display;
+ return <div ref={ref} className="lp-stat"><strong aria-label={countUp?new Intl.NumberFormat('id-ID').format(Number(value)):undefined}>{countUp?<span className="lp-stat-count" aria-hidden="true">{shown}</span>:value}</strong><span>{label}</span></div>;
 }
+
