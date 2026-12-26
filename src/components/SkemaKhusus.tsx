@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
@@ -14,7 +15,7 @@ export function SkemaKhusus(){
  const [form,setForm]=useState<Skema>(kosong);
  const [edit,setEdit]=useState(false);
  const [berubah,setBerubah]=useState(false);
- const [sibuk,setSibuk]=useState(false);
+ const [sibuk,setSibuk]=useOrbitBusy('Menyimpan skema khusus…');
  const [pesan,setPesan]=useState('');
  const [galat,setGalat]=useState('');
 
