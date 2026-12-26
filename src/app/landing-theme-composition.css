@@ -1,7 +1,7 @@
 /* Theme surfaces follow the proportions in PALET-TEMA-UTDI.md. */
 [data-theme] .landing-hero { background: var(--color-surface-inverse); color: var(--color-on-surface-inverse); border-bottom: 0; }
 [data-theme] .landing-hero :is(.landing-hero-eyebrow,h1,.landing-hero-lead,.landing-hero-proof,.landing-hero-proof strong,.landing-hero-actions .landing-hero-status) { color: var(--color-on-surface-inverse); }
-[data-theme] .landing-hero .landing-hero-visual { background: var(--color-primary); }
+[data-theme] .landing-hero .landing-hero-visual { background: var(--color-surface-inverse); }
 [data-theme] .landing-hero-actions .landing-hero-secondary { background: transparent; border-color: var(--color-on-surface-inverse); color: var(--color-on-surface-inverse); }
 [data-theme] .landing-hero-actions .landing-hero-secondary:hover { background: var(--color-primary); }
 [data-theme] .landing-hero-status::before { color: var(--color-accent-light); }
@@ -30,7 +30,7 @@
 /* Dies Natalis: orange is a broad surface, navy carries all text on it. */
 [data-theme="dies-natalis"] .landing-hero { background: var(--color-primary); color: var(--color-on-primary); }
 [data-theme="dies-natalis"] .landing-hero :is(.landing-hero-eyebrow,h1,.landing-hero-lead,.landing-hero-proof,.landing-hero-proof strong,.landing-hero-actions .landing-hero-status) { color: var(--color-on-primary); }
-[data-theme="dies-natalis"] .landing-hero .landing-hero-visual { background: var(--color-primary-soft); }
+[data-theme="dies-natalis"] .landing-hero .landing-hero-visual { background: var(--color-primary); }
 [data-theme="dies-natalis"] .landing-hero-actions .landing-hero-secondary { border-color: var(--color-on-primary); color: var(--color-on-primary); }
 [data-theme="dies-natalis"] .landing-trust { background: var(--color-surface-inverse); color: var(--color-on-surface-inverse); }
 [data-theme="dies-natalis"] .landing-trust .lp-stat :is(strong,span) { color: var(--color-on-surface-inverse); }

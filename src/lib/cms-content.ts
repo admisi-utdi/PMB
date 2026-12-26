@@ -9,6 +9,7 @@ export type Announcement={id:string;title:string;body:string;href:string;startsO
 export type CmsProgram=Program&{imageUrl?:string};
 export type CmsPathway={id:string;title:string;points:string[]};
 export type CmsContact={email:string;phone:string;whatsappHref:string;hours:string;address:string;mapUrl:string};
+export type CmsSocial={facebook:string;instagram:string;tiktok:string;youtube:string};
 export type CmsContent={
  hero:{title:string;description:string;imageUrl:string;alumniCount:number};
  announcements:Announcement[];
@@ -19,6 +20,7 @@ export type CmsContent={
  gallery:CampusPhoto[];
  testimonials:AlumniTestimonial[];
  contact:CmsContact;
+ social:CmsSocial;
 };
 
 export const DEFAULT_CMS:CmsContent={
@@ -38,6 +40,7 @@ export const DEFAULT_CMS:CmsContent={
  gallery:CAMPUS_PHOTOS,
  testimonials:ALUMNI_TESTIMONIALS,
  contact:{email:ADMISSION_CONTACT.email,phone:ADMISSION_CONTACT.phone,whatsappHref:ADMISSION_CONTACT.whatsappHref,hours:ADMISSION_CONTACT.hours??'',address:CAMPUS_ADDRESS,mapUrl:CAMPUS_MAP_URL},
+ social:{facebook:'https://www.facebook.com/utdi.official/?locale=id_ID',instagram:'https://www.instagram.com/utdi_official/?hl=id',tiktok:'https://www.tiktok.com/@utdi_official',youtube:'https://www.youtube.com/c/UniversitasTeknologiDigitalIndonesia'},
 };
 
 export function normalizeCms(raw:unknown):CmsContent{
@@ -52,6 +55,7 @@ export function normalizeCms(raw:unknown):CmsContent{
   gallery:Array.isArray(v.gallery)?v.gallery:DEFAULT_CMS.gallery,
   testimonials:Array.isArray(v.testimonials)?v.testimonials:DEFAULT_CMS.testimonials,
   contact:{...DEFAULT_CMS.contact,...(v.contact&&typeof v.contact==='object'?v.contact:{})},
+  social:{...DEFAULT_CMS.social,...(v.social&&typeof v.social==='object'?v.social:{})},
  };
 }
 

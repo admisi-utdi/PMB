@@ -31,6 +31,7 @@ import './landing-card-depth.css';
 import './landing-cms.css';
 import './app-shell.css';
 import './app-shell-material.css';
+import './calon-progress.css';
 import './login-theme.css';
 import './orbit-dot.css';
 import './skeleton-loader.css';

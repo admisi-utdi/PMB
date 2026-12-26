@@ -1,0 +1,26 @@
+.app-shell.portal-calon .app-workspace{height:100dvh;min-height:0;overflow:hidden}
+.app-shell.portal-calon .app-topbar{position:relative;top:auto;flex:none}
+.app-shell.portal-calon .app-page{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.app-shell.portal-calon .v2-footer{flex:none}
+.calon-progress-shell{flex:none;padding:13px 24px 15px;background:var(--color-surface);border-bottom:1px solid var(--color-border);color:var(--color-on-surface)}
+.calon-progress-heading{width:min(100%,840px);margin:0 auto 12px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:13px}
+.calon-progress-heading strong{font-size:14px}
+.calon-progress-heading span{color:var(--color-on-surface-muted);text-align:right}
+.calon-progress-track{width:min(100%,840px);margin:0 auto;padding:0;list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.calon-progress-track li{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;color:var(--color-on-surface-muted);font-size:11px;line-height:1.25}
+.calon-progress-track li:not(:last-child)::after{content:'';position:absolute;top:13px;left:calc(50% + 16px);width:calc(100% - 32px);height:3px;border-radius:3px;background:var(--color-border)}
+.calon-progress-track li.selesai:not(:last-child)::after{background:var(--color-primary)}
+.calon-progress-number{position:relative;z-index:1;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:var(--color-surface-alt);border:2px solid var(--color-border);font-size:12px;font-weight:800}
+.calon-progress-track li.selesai .calon-progress-number{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary)}
+.calon-progress-track li.aktif .calon-progress-number{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.calon-progress-track li.aktif .calon-progress-label{font-weight:800;color:var(--color-on-surface)}
+.calon-progress-label{max-width:110px;overflow-wrap:anywhere}
+@media(max-width:599px){
+ .calon-progress-shell{padding:10px 12px 12px}
+ .calon-progress-heading{margin-bottom:9px;font-size:11px}
+ .calon-progress-heading strong{font-size:12px}
+ .calon-progress-track li{font-size:10px}
+ .calon-progress-number{width:26px;height:26px}
+ .calon-progress-track li:not(:last-child)::after{top:12px;left:calc(50% + 14px);width:calc(100% - 28px)}
+ .app-shell.portal-calon .v2-footer{display:none}
+}
