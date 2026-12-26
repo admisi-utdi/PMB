@@ -38,6 +38,7 @@ export function FormulirAwal({konfigurasiId,kodeProdi,jenjang,jalur,harga,dasarS
   if(!setuju){setGalat('Centang persetujuan kontak sebelum mengirim.');return}
   if(!/^\+[1-9][0-9]{7,14}$/.test(telepon.trim())){setGalat('Nomor WhatsApp harus memakai kode negara, misalnya +628123456789.');return}
   if(jenisIdentitas==='nik'?!/^[0-9]{16}$/.test(nomorIdentitas.trim()):!/^[A-Za-z0-9]{5,20}$/.test(nomorIdentitas.trim())){setGalat(jenisIdentitas==='nik'?'NIK harus terdiri dari 16 angka.':'Nomor paspor harus 5–20 huruf atau angka.');return}
+  if(!Object.values(wilayahTinggal).every(Boolean)){setGalat('Pilih provinsi, kabupaten/kota, kecamatan, dan desa/kelurahan alamat tinggal.');return}
   if(syaratMuat){setGalat('Tunggu daftar persyaratan selesai dimuat.');return}
   const belum=syarat.find(x=>x.wajib&&!berkas[x.jenis]);if(belum){setGalat(`Unggah ${belum.nama}.`);return}
   for(const item of syarat){const file=berkas[item.jenis];if(file&&(!item.format_berkas.includes(file.type)||file.size>6291456)){setGalat(`Format ${item.nama} tidak sesuai atau melebihi 6 MB.`);return}}
