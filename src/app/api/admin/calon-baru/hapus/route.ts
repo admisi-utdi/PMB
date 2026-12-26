@@ -17,9 +17,10 @@ export async function POST(request:Request){
  if(id===s.user.id)return NextResponse.json({pesan:'Akun sendiri tidak dapat dihapus.'},{status:400});
  try{
   const db=adminDb();
-  const {data:calon,error:calonError}=await db.from('pengguna').select('id,nama,email,peran').eq('id',id).single();
-  if(calonError||!calon)return NextResponse.json({pesan:'Akun calon tidak ditemukan.'},{status:404});
-  if(calon.peran!=='calon'||calon.email?.toLowerCase()!==email.trim().toLowerCase())return NextResponse.json({pesan:'Identitas akun berubah. Muat ulang daftar calon.'},{status:409});
+  const {data:calon,error:calonError}=await db.from('pengguna').select('id,nama,email_pendaftaran,peran').eq('id',id).maybeSingle();
+  if(calonError)throw Error('Data calon belum dapat diperiksa.');
+  if(!calon)return NextResponse.json({pesan:'Akun calon sudah tidak ada. Muat ulang daftar calon.'},{status:404});
+  if(calon.peran!=='calon'||calon.email_pendaftaran?.toLowerCase()!==email.trim().toLowerCase())return NextResponse.json({pesan:'Identitas akun berubah. Muat ulang daftar calon.'},{status:409});
   const [pendaftaran,unggahan,sesi,berkas]=await Promise.all([
    db.from('pendaftaran').select('id',{count:'exact',head:true}).eq('pengguna_id',id),
    db.from('unggahan_drive_pmb').select('id',{count:'exact',head:true}).eq('pengguna_id',id),

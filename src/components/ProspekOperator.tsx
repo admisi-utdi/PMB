@@ -29,8 +29,11 @@ export function ProspekOperator({bolehHapus=false}:{bolehHapus?:boolean}){
   if(!session)throw Error('Sesi berakhir. Silakan masuk kembali.');
   const response=await fetch('/api/admin/calon-baru/hapus',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({id:hapus.id,email:hapus.email})});
   const result=await response.json();
-  if(!response.ok)throw Error(result.pesan??'Akun belum dapat dihapus.');
-  setHapus(null);if(pilihan?.id===hapus.id)setPilihan(null);await ambil();setPesan(result.pesan);
+  if(!response.ok&&response.status!==404)throw Error(result.pesan??'Akun belum dapat dihapus.');
+  setDaftar(sekarang=>sekarang.filter(p=>p.id!==hapus.id));setTotal(sekarang=>Math.max(0,sekarang-1));
+  setHapus(null);if(pilihan?.id===hapus.id)setPilihan(null);
+  setPesan(response.ok?result.pesan:'Akun sudah tidak ada. Daftar calon diperbarui.');
+  void ambil().catch(()=>{});
  }catch(cause){setGalat(cause instanceof Error?cause.message:'Akun belum dapat dihapus.');setHapus(null)}finally{setSibuk(false)}}
  function cariData(event:FormEvent<HTMLFormElement>){event.preventDefault();setHalaman(0);setQuery(cari.trim())}
  return <main className="v2-main"><h1>Calon yang membuat akun</h1><p>Data kontak calon muncul sejak akun dibuat, termasuk sebelum formulir PMB dikirim. Hubungi calon sesuai persetujuan yang diberikan saat membuat akun.</p>
