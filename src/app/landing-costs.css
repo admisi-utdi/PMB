@@ -49,3 +49,12 @@
 .v2 .paket-publik .v2-primary{background:var(--button-primary-bg);color:var(--button-primary-fg);border:0;min-height:48px}
 @media(max-width:900px){.landing-costs-inner{padding:48px 24px}.landing-cost-workspace{grid-template-columns:1fr}}
 @media(max-width:600px){.landing-costs-inner{padding:48px 16px}.landing-costs .landing-costs-heading h2{font-size:30px}.landing-cost-overview,.landing-cost-form{padding:20px}.landing-cost-line,.landing-cost-installments li{flex-wrap:wrap;gap:8px}.landing-cost-line strong,.landing-cost-installments strong{margin-left:auto}.landing-costs table thead{display:none}.landing-costs :is(table,tbody,tr,td,th){display:block;width:100%}.landing-costs table tr{margin:16px 0;border:1px solid var(--color-border);border-radius:12px;overflow:hidden}.landing-costs table td{display:flex;justify-content:space-between;gap:12px}.landing-costs table td:before{content:attr(data-label);text-align:left;font-weight:400}.v2 .paket-publik .v2-scroll{overflow:visible}.v2 .paket-publik :is(table,tbody,tr,td,th){display:block;width:100%;min-width:0;position:static}.v2 .paket-publik thead{display:none}.v2 .paket-publik table th,.v2 .paket-publik table td{text-align:left;background:var(--color-surface);border-color:var(--color-border);white-space:normal}.v2 .paket-publik table td{text-align:right;font-variant-numeric:tabular-nums}}
+.landing-cost-glossary{margin:0 0 24px;padding:22px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:18px;box-shadow:0 8px 24px rgba(17,39,68,.08)}
+.landing-cost-glossary h3{margin:0 0 14px;color:var(--color-primary-strong)}
+.landing-cost-glossary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.landing-cost-glossary-grid article{padding:15px;border:1px solid var(--color-border);border-radius:14px;background:var(--color-surface)}
+.landing-cost-glossary-grid h4{margin:0 0 6px;color:var(--color-primary-strong)}
+.landing-cost-glossary-grid p,.landing-cost-sks-example{margin:0;line-height:1.55}
+.landing-cost-sks-example{margin-top:14px;padding:14px;border-radius:12px;background:var(--color-surface-subtle,#eef4f8)}
+@media(max-width:700px){.landing-cost-glossary-grid{grid-template-columns:1fr}}
+
