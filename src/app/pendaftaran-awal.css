@@ -44,6 +44,10 @@
 .pilihan-pendaftaran-grid button:disabled{opacity:.58;cursor:not-allowed}
 .pendaftaran-awal-subjudul{margin-top:4px;padding-top:12px;border-top:1px solid var(--color-border,#d9e3eb)}
 .pendaftaran-awal-subjudul h3{margin:0}
+.kip-parent-column{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px;border:1px solid var(--color-border,#d9e3eb);border-radius:12px;background:var(--color-surface-alt,#f7f9fb)}
+.kip-parent-column h4{margin:0;color:var(--color-primary-strong,#183353);font-size:14px}
+.kip-parent-column label{display:block;width:100%}
+.kip-parent-column input{width:100%}
 .registrasi-lanjutan fieldset{margin-top:16px;border:1px solid var(--color-border,#d9e3eb);border-radius:12px}
 .registrasi-lanjutan legend{padding:0 6px;font-weight:700}
 .registrasi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
