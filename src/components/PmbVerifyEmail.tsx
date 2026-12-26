@@ -1,4 +1,5 @@
 'use client';
+import {useOrbitBusy} from '@/components/OrbitDot';
 
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import Link from 'next/link';
@@ -8,7 +9,7 @@ const alamatValid=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function PmbVerifyEmail(){
  const db=useMemo(()=>supabaseConfigured()?createPmbClient():null,[]);
- const [email,setEmail]=useState(''),[kode,setKode]=useState(''),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const [email,setEmail]=useState(''),[kode,setKode]=useState(''),[sibuk,setSibuk]=useOrbitBusy('Memverifikasi akun…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  const [waDikirim,setWaDikirim]=useState(false);
  useEffect(()=>{setEmail(window.sessionStorage.getItem('pmb_email_verifikasi')??'');setPesan(window.sessionStorage.getItem('pmb_pengiriman_otp')??'');setWaDikirim(window.sessionStorage.getItem('pmb_wa_kode_dikirim')==='true');window.sessionStorage.removeItem('pmb_pengiriman_otp')},[]);
  async function verifikasi(event:FormEvent<HTMLFormElement>){
