@@ -48,6 +48,16 @@
 .wilayah-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;grid-column:1/-1}
 .wilayah-fields label{min-width:0}
 .wilayah-fields select{width:100%}
+.wilayah-cari{position:relative;min-width:0;font-size:13px;font-weight:600}
+.wilayah-cari-pemicu{display:flex!important;justify-content:space-between!important;gap:10px;width:100%;min-height:38px!important;margin-top:6px;background:var(--color-surface,#fff)!important;text-align:left!important;font-weight:400!important}
+.wilayah-cari-pemicu>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wilayah-cari-popover{position:absolute;z-index:30;top:100%;left:0;right:0;margin-top:5px;padding:7px;background:var(--color-surface,#fff);border:1px solid var(--color-border,#d9e3eb);border-radius:12px;box-shadow:0 14px 32px rgb(15 35 62 / .18)}
+.wilayah-cari-popover input{width:100%;margin:0 0 6px;font-size:14px!important}
+.wilayah-cari-popover ul{max-height:220px;overflow:auto;margin:0;padding:0;list-style:none}
+.wilayah-cari-popover li button{width:100%;min-height:34px;justify-content:flex-start;border:0;background:transparent;box-shadow:none;text-align:left;font-weight:400}
+.wilayah-cari-popover li button:hover,.wilayah-cari-popover li[aria-selected=true] button{background:var(--color-primary-soft,#edf3f7)}
+.wilayah-cari-kosong{padding:8px;color:var(--color-on-surface-muted,#53677a);font-weight:400}
+
 .registrasi-grid label{min-width:0;font-size:13px}
 .registrasi-grid label small{display:block;margin-top:5px;font-size:12px;font-weight:400;color:var(--color-on-surface-muted,#53677a)}
 .registrasi-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:16px}
