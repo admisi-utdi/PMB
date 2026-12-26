@@ -87,25 +87,25 @@ html { transition: background-color 300ms ease, color 300ms ease; }
 }
 
 [data-theme="ramadan"] {
---color-primary:            #0B4A3A;   /* emerald dalam */
-  --color-primary-strong:     #063228;
-  --color-primary-soft:       #D7E8DF;
+--color-primary:            #064E3B;   /* Eid Emerald */
+  --color-primary-strong:     #053F31;
+  --color-primary-soft:       #F6EDCE;
   --color-on-primary:         #FFFFFF;
 
-  --color-accent:             #C9A227;   /* emas */
-  --color-accent-strong:      #8A6E14;   /* emas tua — teks di latar terang */
-  --color-accent-light:       #E3C65C;   /* emas muda — teks di atas emerald */
-  --color-on-accent:          #1C1405;
+  --color-accent:             #D4AF37;   /* festive gold */
+  --color-accent-strong:      #064E3B;
+  --color-accent-light:       #E0BF53;
+  --color-on-accent:          #064E3B;
 
-  --color-surface:            #F4F7F2;   /* off-white bersemburat hijau */
-  --color-surface-alt:        #E3EFE7;
-  --color-surface-inverse:    #0B4A3A;   /* emerald — dipakai BANYAK */
-  --color-on-surface:         #14281F;
-  --color-on-surface-muted:   #52665C;
-  --color-on-surface-inverse: #EAF3EE;
+  --color-surface:            #F8F5E9;   /* warm ivory */
+  --color-surface-alt:        #FFFFFF;
+  --color-surface-inverse:    #064E3B;
+  --color-on-surface:         #064E3B;
+  --color-on-surface-muted:   #486457;
+  --color-on-surface-inverse: #FFFFFF;
 
-  --color-border:             #CFE0D6;
-  --color-ring:               #C9A227;
+  --color-border:             #DCD9C9;
+  --color-ring:               #064E3B;
 
   --button-primary-bg:        var(--color-accent);
   --button-primary-fg:        var(--color-on-accent);
@@ -240,3 +240,4 @@ html { transition: background-color 300ms ease, color 300ms ease; }
   --button-whatsapp-bg: #25D366;
   --button-whatsapp-fg: #1B1F3B;
 }
+

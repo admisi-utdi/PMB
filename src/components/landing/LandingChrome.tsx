@@ -36,7 +36,7 @@ export function LandingHeader(){
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus()}
    }
   };
-  const desktop=matchMedia('(min-width:761px)');
+  const desktop=matchMedia('(min-width:901px)');
   const resize=()=>{if(desktop.matches)setOpen(false)};
   desktop.addEventListener('change',resize);
   window.addEventListener('keydown',close);
@@ -69,4 +69,5 @@ export function LandingFooter(){
   <div className="landing-footer-bottom"><span>© {new Date().getFullYear()} UTDI</span><span>Versi {process.env.NEXT_PUBLIC_PMB_VERSION} · build {process.env.NEXT_PUBLIC_PMB_BUILD || 'drive-ta-38'}</span></div>
  </footer>;
 }
+
 

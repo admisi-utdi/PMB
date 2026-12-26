@@ -37,15 +37,19 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
     <span className="landing-hero-eyebrow">{period??'PMB UTDI'} · {status}</span>
     <h1 id="landing-hero-title">{cms.hero.title||title||'Pahami pilihanmu. Simulasikan dulu.'}</h1>
     <p className="landing-hero-lead">{cms.hero.description||description||'Kenali jalur, biaya, dan langkah pendaftaran sebelum membuat akun.'}</p>
-    <p className="landing-hero-proof"><strong>1979</strong><span>Jejak pendidikan teknologi di Yogyakarta.</span></p>
     <div className="landing-hero-actions">
      <Link prefetch={false} className="landing-hero-primary" href={isOpen?'/masuk':'#cek-jalur'}>{isOpen?'Daftar Sekarang':'Cek Jalur Saya'}</Link>
      {isOpen?<Link prefetch={false} className="landing-hero-secondary" href="#cek-jalur">Cek Jalur Saya</Link>:<span className="landing-hero-status" role="status">{endsOn&&today>endsOn?'Pendaftaran ditutup':'Pendaftaran gelombang berikutnya belum dibuka'}</span>}
     </div>
+   </div>
+   <div className="landing-hero-scene">
+    <figure className="landing-hero-visual" aria-hidden="true"><img src={safeCmsImage(cms.hero.imageUrl)?cms.hero.imageUrl:'/images/dita-hero.png'} alt=""/></figure>
+    <div className="landing-hero-float landing-hero-float-history"><strong>1979</strong><span>Jejak pendidikan teknologi di Yogyakarta.</span></div>
+    <div className="landing-hero-float landing-hero-float-wave"><span>{period??'PMB UTDI'}</span><strong>{status}</strong></div>
     <SocialLinks social={cms.social} location="hero"/>
    </div>
-   <figure className="landing-hero-visual" aria-hidden="true"><img src={safeCmsImage(cms.hero.imageUrl)?cms.hero.imageUrl:'/images/dita-hero.png'} alt=""/></figure>
   </div>
  </section>;
 }
+
 
