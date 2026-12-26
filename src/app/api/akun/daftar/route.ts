@@ -79,6 +79,6 @@ export async function POST(request:Request){
   kirimOtpPendaftaranWhatsapp(whatsapp,kode),
  ]);
  if(emailHasil.status==='rejected')console.error('Email aktivasi PMB gagal dikirim.');
- if(waHasil.status==='rejected')console.error('WhatsApp aktivasi PMB gagal dikirim.');
+ if(waHasil.status==='rejected')console.error('WhatsApp aktivasi PMB gagal dikirim:',waHasil.reason instanceof Error?waHasil.reason.message:'Kesalahan tak dikenal.');
  return Response.json({akunDibuat:true,emailDikirim:emailHasil.status==='fulfilled',waDikirim:waHasil.status==='fulfilled'},{headers});
 }

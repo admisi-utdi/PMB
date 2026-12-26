@@ -24,8 +24,10 @@ export async function kirimTemplateWhatsapp(input:PesanTemplate){
  });
  const result=await response.json().catch(()=>null);
  if(!response.ok||!result?.messages?.[0]?.id){
-  const code=Number(result?.error?.code);
-  throw Error(`WhatsApp Cloud API menolak pesan${Number.isFinite(code)?` (kode ${code})`:''}. Periksa templat, nomor, dan izin token di log Meta.`);
+  const code=result?.error?.code;
+  const subcode=result?.error?.error_subcode;
+  const rincian=[code,subcode].filter((nilai):nilai is number=>typeof nilai==='number'&&Number.isInteger(nilai)).join('/');
+  throw Error(`WhatsApp Cloud API menolak pesan${rincian?` (kode ${rincian})`:''}. Periksa templat, nomor, dan izin token di log Meta.`);
  }
  return result.messages[0].id as string;
 }
