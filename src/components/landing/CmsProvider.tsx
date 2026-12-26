@@ -1,7 +1,6 @@
 'use client';
 import {createContext,useContext,useEffect,useMemo,useState,type ReactNode} from 'react';
 import {createPublicDataClient} from '@/lib/public-data';
-import {createPmbClient} from '@/lib/supabase';
 import {DEFAULT_CMS,normalizeCms,type CmsContent} from '@/lib/cms-content';
 
 const Context=createContext<CmsContent>(DEFAULT_CMS);
@@ -12,10 +11,13 @@ export function CmsProvider({children}:{children:ReactNode}){
  const [content,setContent]=useState<CmsContent>(DEFAULT_CMS);
  const [preview,setPreview]=useState(false);
  useEffect(()=>{let active=true;const draft=new URLSearchParams(window.location.search).get('cms_preview')==='draft';
-  const query=draft?createPmbClient().from('konten_web_pmb').select('isi').eq('status','rancangan').limit(1).maybeSingle():publicDb.from('konten_web_pmb').select('isi').eq('status','terbit').limit(1).maybeSingle();
-  void query.then(({data,error})=>{
+  void (async()=>{
+   const query=draft
+    ?(await import('@/lib/supabase')).createPmbClient().from('konten_web_pmb').select('isi').eq('status','rancangan').limit(1).maybeSingle()
+    :publicDb.from('konten_web_pmb').select('isi').eq('status','terbit').limit(1).maybeSingle();
+   const {data,error}=await query;
    if(active&&!error&&data){setContent(normalizeCms(data.isi));setPreview(draft)}
-  });return()=>{active=false};
+  })();return()=>{active=false};
  },[publicDb]);
  return <Context.Provider value={content}>{preview&&<div role="status" className="cms-preview-banner">Pratinjau rancangan konten web · Hanya terlihat oleh Admin</div>}{children}</Context.Provider>;
 }

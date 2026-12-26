@@ -1,5 +1,5 @@
 /* PERBAIKAN 05: one clear path from wave and program to price and registration. */
-.landing-motion-root .landing-trust-inner{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding-top:22px;padding-bottom:22px}
+.landing-motion-root .landing-trust-inner{grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding-top:22px;padding-bottom:22px}
 .landing-motion-root .landing-trust .lp-stat{padding:4px 18px;border-left:1px solid var(--color-border)}
 .landing-motion-root .landing-trust .lp-stat:first-child{border-left:0;padding-left:0}
 .landing-motion-root .landing-trust .lp-stat strong{font-size:28px;font-weight:700;line-height:1.1;overflow-wrap:normal;word-break:keep-all}
@@ -59,6 +59,10 @@
  .landing-waves-lead{grid-template-columns:1fr}
  .landing-motion-root .landing-trust-inner{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}
  .landing-motion-root .landing-trust .lp-stat:nth-child(odd){border-left:0;padding-left:0}
+}
+@media(max-width:480px){
+ .landing-motion-root .landing-trust-inner{grid-template-columns:1fr}
+ .landing-motion-root .landing-trust .lp-stat{border-left:0;padding-left:0}
 }
 @media(max-width:600px){
  .landing-motion-root .landing-waves-inner{padding:20px 16px}
