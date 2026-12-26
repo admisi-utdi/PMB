@@ -36,7 +36,7 @@ export async function kirimTemplateWhatsapp(input:PesanTemplate){
 // Jangan membuat OTP kedua untuk kanal WhatsApp.
 export async function kirimOtpPendaftaranWhatsapp(nomor:string,kode:string){
  if(!/^[0-9]{8}$/.test(kode))throw Error('Kode aktivasi Supabase tidak valid.');
- const kontakAdmisi='62 815-7552-1046';
+ const kontakAdmisi='6281575521046';
  return kirimTemplateWhatsapp({
   nomor,
   namaTemplate:'pendaftaran_pmb_26',
@@ -44,7 +44,7 @@ export async function kirimOtpPendaftaranWhatsapp(nomor:string,kode:string){
   komponen:[
    {type:'body',parameters:[
     {type:'text',text:kode},
-    {type:'text',text:'pendaftaran PMB UTDI'},
+    {type:'text',text:'akun PMB UTDI'},
     {type:'text',text:'10 menit'},
     {type:'text',text:kontakAdmisi},
     {type:'text',text:kontakAdmisi},
