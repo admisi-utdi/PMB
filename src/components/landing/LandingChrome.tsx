@@ -4,6 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {PaymentSafetyNotice} from './PaymentSafetyNotice';
 import {useCms} from './CmsProvider';
+import {SocialLinks} from './SocialLinks';
 
 const links=[
   {href:'/',label:'Beranda'},
@@ -56,10 +57,10 @@ export function LandingHeader(){
 }
 
 export function LandingFooter(){
- const {contact}=useCms();
+ const {contact,social}=useCms();
  return <footer className="landing-footer">
   <div className="landing-footer-inner">
-   <div className="landing-footer-about"><strong>PMB UTDI</strong><p>Universitas Teknologi Digital Indonesia<br/>{contact.address}</p></div>
+   <div className="landing-footer-about"><strong>PMB UTDI</strong><p>Universitas Teknologi Digital Indonesia<br/>{contact.address}</p><SocialLinks social={social} location="footer"/></div>
    <div><h2>Pendaftaran</h2><Link prefetch={false} href="/#informasi">Jadwal & syarat</Link><Link prefetch={false} href="/#alur-pendaftaran">Alur pendaftaran</Link><Link prefetch={false} href="/#simulasi">Pilihan & biaya</Link><Link prefetch={false} href="/buat-akun">Daftar Sekarang</Link></div>
    <div><h2>Bantuan</h2><Link prefetch={false} href="/#beasiswa">Beasiswa</Link><Link prefetch={false} href="/#kontak">Kontak admisi</Link><Link prefetch={false} href="/#faq">FAQ</Link><a href={`mailto:${encodeURIComponent(contact.email)}`}>Email admisi</a></div>
    <div><h2>Kampus</h2><Link prefetch={false} href="/#kehidupan-kampus">Kehidupan kampus</Link><a href="https://utdi.ac.id/">Situs UTDI</a><Link prefetch={false} href="/akakom-kini-utdi">AKAKOM kini UTDI</Link></div>

@@ -1,14 +1,13 @@
 import type {Step} from '../src/components/landing/ui/Stepper';
 
-// Mengikuti alur PMB yang tersedia. Tidak menjanjikan VA, OTP WhatsApp,
-// unggah berkas, atau SLA pemeriksaan sebelum fitur tersebut diterapkan.
+// Selaraskan panduan publik dengan enam tahap pada beranda calon.
 export const REGISTRATION_STEPS: Step[] = [
- {title:'Buat akun PMB',description:'Gunakan email aktif dan kata sandi. Jika diminta, konfirmasikan email lalu masuk ke ruang calon mahasiswa.'},
- {title:'Pilih prodi dan skema',description:'Pilih program studi, dasar seleksi, cara belajar, atau paket yang tersedia. Periksa syarat dan rincian biayanya sebelum melanjutkan.'},
- {title:'Lengkapi dan kirim formulir',description:'Isi nama, nomor WhatsApp, serta asal sekolah atau perguruan tinggi. Periksa kembali pilihanmu, lalu kirim pendaftaran.'},
- {title:'Periksa tagihan pendaftaran',description:'Buka menu Tagihan di akunmu. Perhatikan nominal dan jatuh tempo; ikuti petunjuk pembayaran dari Keuangan UTDI.'},
- {title:'Tunggu pemeriksaan admisi',description:'Operator memeriksa pendaftaran. Ikuti arahan admisi untuk persyaratan, seleksi, atau asesmen tambahan sesuai skema yang dipilih.'},
- {title:'Lihat hasil dan langkah berikutnya',description:'Pantau menu Status. Jika diterima, periksa rincian biaya dan tagihan kuliah pertama, lalu lanjutkan proses pembayaran melalui Keuangan UTDI.'},
+ {title:'Daftar',description:'Buat akun, pilih program studi, lengkapi data dan berkas, lalu kirim formulir pendaftaran.'},
+ {title:'Bayar pendaftaran',description:'Periksa biaya pendaftaran dan petunjuk pembayaran di akun PMB. Ikuti ketentuan pada tagihan yang berlaku untuk pilihanmu.'},
+ {title:'Pemeriksaan',description:'Setelah pembayaran pendaftaran dikonfirmasi Keuangan, Admisi memeriksa berkas dan persyaratan pilihanmu.'},
+ {title:'Diterima',description:'Lihat keputusan dan surat penerimaan di akun PMB setelah pemeriksaan selesai.'},
+ {title:'Bayar registrasi',description:'Periksa tagihan resmi setelah diterima, lalu ikuti petunjuk pembayaran dari Keuangan UTDI.'},
+ {title:'NIM aktif',description:'Setelah pembayaran registrasi diverifikasi dan NIM diterbitkan, lengkapi data untuk mengaktifkan akses NIM di aplikasi.'},
 ];
 
 // Tautan rujukan yang disediakan dalam panduan landing page.

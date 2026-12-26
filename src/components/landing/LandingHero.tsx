@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import {useCms} from './CmsProvider';
 import {safeCmsImage} from '@/lib/cms-content';
+import {SocialLinks} from './SocialLinks';
 import {akhirGelombang,statusGelombang,tanggalWib as tanggalGelombang,type Gelombang} from '@/lib/landing-wave';
 
 type HeroConfig={
@@ -41,6 +42,7 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
      <Link prefetch={false} className="landing-hero-primary" href={isOpen?'/masuk':'#cek-jalur'}>{isOpen?'Daftar Sekarang':'Cek Jalur Saya'}</Link>
      {isOpen?<Link prefetch={false} className="landing-hero-secondary" href="#cek-jalur">Cek Jalur Saya</Link>:<span className="landing-hero-status" role="status">{endsOn&&today>endsOn?'Pendaftaran ditutup':'Pendaftaran gelombang berikutnya belum dibuka'}</span>}
     </div>
+    <SocialLinks social={cms.social} location="hero"/>
    </div>
    <figure className="landing-hero-visual" aria-hidden="true"><img src={safeCmsImage(cms.hero.imageUrl)?cms.hero.imageUrl:'/images/dita-hero.png'} alt=""/></figure>
   </div>
