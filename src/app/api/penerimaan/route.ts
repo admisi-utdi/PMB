@@ -19,6 +19,8 @@ export async function GET(request:Request){
  const s=await session(request);if(!s)return NextResponse.json({pesan:'Silakan masuk kembali.'},{status:401});
  const id=new URL(request.url).searchParams.get('pendaftaran_id');
  if(!id||!uuid.test(id))return NextResponse.json({pesan:'ID pendaftaran tidak valid.'},{status:400});
+ const {data:pendaftaran,error:statusError}=await s.db.from('pendaftaran').select('status,mundur_pada').eq('id',id).maybeSingle();
+ if(statusError||!pendaftaran||pendaftaran.status!=='diterima'||pendaftaran.mundur_pada)return NextResponse.json({pesan:'Surat penerimaan tidak berlaku.'},{status:404});
  const {data,error}=await s.db.from('surat_penerimaan_pmb').select('id_drive,nama_berkas').eq('pendaftaran_id',id).single();
  if(error||!data?.id_drive)return NextResponse.json({pesan:'Surat belum tersedia.'},{status:404});
  try{if(!await biayaDaftarLunasUntukSurat(id))return NextResponse.json({pesan:'Surat penerimaan menunggu pelunasan biaya daftar.'},{status:409})}

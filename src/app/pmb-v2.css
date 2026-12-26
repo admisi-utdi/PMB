@@ -181,11 +181,11 @@
 .riwayat-pilihan-pmb li p{margin:3px 0 0}
 .calon-next-step{border-color:var(--color-primary,#315b79);background:linear-gradient(125deg,var(--color-primary-soft,#e8eff7),var(--color-surface,#fff) 70%);box-shadow:0 8px 24px rgb(16 41 68 / .09)}
 .calon-next-step h2{font-size:clamp(22px,3vw,30px);margin:12px 0 6px;color:var(--color-primary-strong,#173653)}
-.calon-next-step p{font-size:15px;color:var(--color-on-surface,#173653);max-width:62ch}
+.calon-next-step p{font-size:15px;color:var(--color-on-surface,#173653);max-width:72ch;white-space:pre-line;line-height:1.65}
 .calon-next-step .v2-primary{display:inline-flex;margin:5px 0 8px}
 .calon-next-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .calon-next-heading small{color:var(--color-on-surface-muted,#627080)}
 .calon-stage-badge{display:inline-flex;align-items:center;min-height:26px;padding:4px 10px;border-radius:999px;background:var(--color-primary,#315b79);color:var(--color-on-primary,#fff);font-size:12px;font-weight:700}
-.calon-progress{grid-template-columns:repeat(7,minmax(0,1fr))}
+.calon-progress{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:760px){.calon-progress{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:480px){.calon-progress{grid-template-columns:repeat(2,minmax(0,1fr))}}
