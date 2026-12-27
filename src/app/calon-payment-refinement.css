@@ -51,3 +51,28 @@
  .app-shell .tagihan-grup td{width:34.5%}
  .app-shell .tagihan-actions button{width:100%;white-space:normal}
 }
+
+/* Native constraint validation uses the same PMB dialog across forms. */
+.native-validation-host{position:fixed;inset:0;width:0;height:0;min-height:0;padding:0;pointer-events:none}
+.native-validation-host .pmb-confirm-dialog{pointer-events:auto}
+
+/* Compact process rows remain readable without table grid lines. */
+.app-shell .proses-pmb-table{font-size:12px}
+.app-shell .proses-pmb-table tbody tr:nth-child(even) :is(th,td){background:color-mix(in srgb,var(--color-primary) 7%,var(--color-surface))}
+.app-shell .proses-pmb-table tbody tr:hover :is(th,td){background:var(--color-primary-soft)}
+
+/* Document and next-step actions use consistent columns and heights. */
+.app-shell.portal-calon .pendaftaran-table-item .pendaftaran-berkas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:10px}
+.app-shell.portal-calon .pendaftaran-berkas>b{grid-column:1/-1;margin:0}
+.app-shell.portal-calon .pendaftaran-berkas>button{width:100%;min-width:0;min-height:44px;line-height:1.35;white-space:normal}
+.app-shell.portal-calon .pendaftaran-berkas .pendaftaran-surat-utama{order:initial;flex-basis:auto;max-width:none;margin:0}
+.app-shell.portal-calon .pendaftaran-calon-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.app-shell.portal-calon .pendaftaran-calon-actions>a{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:9px 14px;text-align:center}
+
+@media(max-width:900px){
+ .app-shell .proses-pmb-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--color-primary) 7%,var(--color-surface))}
+ .app-shell .proses-pmb-table tbody tr:nth-child(even) :is(th,td){background:transparent}
+}
+@media(max-width:640px){
+ .app-shell.portal-calon .pendaftaran-table-item .pendaftaran-berkas,.app-shell.portal-calon .pendaftaran-calon-actions{grid-template-columns:1fr}
+}
