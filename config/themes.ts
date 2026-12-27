@@ -1,4 +1,4 @@
-export type ThemeId = 'nordic-blue' | 'fresh-digital' | 'utdi' | 'hut-ri' | 'ramadan' | 'dies-natalis' | 'akhir-tahun';
+export type ThemeId = 'nordic-blue' | 'fresh-digital' | 'utdi' | 'hut-ri' | 'ramadan' | 'dies-natalis' | 'akhir-tahun' | 'festive-lilac';
 
 export interface ThemeDefinition {
   id: ThemeId;
@@ -47,7 +47,12 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: 'akhir-tahun',
     label: 'Akhir Tahun',
-    description: 'Burgundy dan emas hangat.',
+    description: 'Putih salju, hijau tua, dan merah Natal.',
     schedule: { start: '12-15', end: '01-07' },
+  },
+  {
+    id: 'festive-lilac',
+    label: 'Festive Lilac',
+    description: 'Lilac, ungu tua, dan biru peacock untuk suasana akhir tahun.',
   },
 ];

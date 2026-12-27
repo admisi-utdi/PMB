@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 import nodemailer from 'nodemailer';
+import {bingkaiEmailPmb} from '@/lib/server/email-layout';
 import {adminDb,session} from '@/lib/server/pmb-auth';
 
 export const runtime='nodejs';
@@ -37,11 +38,18 @@ export async function POST(request:Request){
  try{
   const {data:pendaftaran,error}=await akun.db.from('data_awal_pendaftaran').select('email').eq('pendaftaran_id',id).single();
   if(error||!pendaftaran?.email)throw Error('Email pendaftaran tidak tersedia.');
-  const url=new URL('/calon/nim',process.env.NEXT_PUBLIC_SITE_URL??'https://pmb-xi.vercel.app').toString();
+  const url=new URL('/calon/nim',process.env.NEXT_PUBLIC_SITE_URL??'https://pmb-xi.vercel.app');
+  const html=bingkaiEmailPmb(`
+   <p style="margin:0 0 8px;color:#315ca8;font-size:10px;font-weight:700;letter-spacing:.12em">REGISTRASI MAHASISWA BARU</p>
+   <h1 style="margin:0 0 10px;font-size:20px;line-height:1.25;color:#142b49">NIM Anda sudah aktif</h1>
+   <p style="margin:0 0 16px;font-size:13px;line-height:1.6">Selamat bergabung di Universitas Teknologi Digital Indonesia! Masuk ke akun PMB UTDI untuk melihat Nomor Induk Mahasiswa dan mengunduh bukti registrasi.</p>
+   <p style="margin:0 0 14px"><a href="${url.href}" style="display:inline-block;padding:11px 15px;background:#1d4aa7;color:#fff;text-decoration:none;border-radius:6px;font-size:12px;font-weight:700">Lihat NIM dan bukti registrasi</a></p>
+   <p style="margin:0;font-size:11px;line-height:1.5">Jika ada pertanyaan, tim Admisi UTDI siap membantu.</p>
+  `,url.origin);
   const smtp=nodemailer.createTransport({host,port:Number(port),secure:Number(port)===465,auth:{user,pass},connectionTimeout:8000,greetingTimeout:8000,socketTimeout:12000});
   await smtp.sendMail({from:'"PMB UTDI" <admisi@utdi.ac.id>',to:pendaftaran.email,
    subject:'NIM Anda sudah aktif — PMB UTDI',
-   text:`NIM Anda sudah aktif. Masuk ke akun PMB UTDI untuk melihat NIM dan mengunduh bukti registrasi.\n\n${url}`});
+   text:`NIM Anda sudah aktif. Masuk ke akun PMB UTDI untuk melihat NIM dan mengunduh bukti registrasi.\n\n${url.href}`,html});
  }catch{
   await db.from('penerbitan_nim_pmb').update({email_aktivasi_status:'gagal'}).eq('pendaftaran_id',id).eq('email_aktivasi_status','mengirim');
   return NextResponse.json({aktif:true,email:'gagal'});

@@ -151,30 +151,62 @@ html { transition: background-color 300ms ease, color 300ms ease; }
 }
 
 [data-theme="akhir-tahun"] {
---color-primary:            #6B1F2E;   /* burgundy */
-  --color-primary-strong:     #4D1320;
-  --color-primary-soft:       #F6E9EC;
+--color-primary:            #0B3D2E;
+  --color-primary-strong:     #072D22;
+  --color-primary-soft:       #E3EEE9;
   --color-on-primary:         #FFFFFF;
 
-  --color-accent:             #C8A24A;   /* emas */
-  --color-accent-strong:      #8A6A1E;   /* emas tua — teks di latar terang */
-  --color-on-accent:          #2A1208;   /* teks gelap di atas tombol emas */
+  --color-accent:             #B11226;
+  --color-accent-strong:      #961021;
+  --color-on-accent:          #F8F8F8;
 
-  --color-surface:            #FFFFFF;
-  --color-surface-alt:        #FBF6F2;   /* krem hangat */
-  --color-surface-inverse:    #4D1320;   /* section gelap burgundy */
-  --color-on-surface:         #2A1418;
-  --color-on-surface-muted:   #5F4A4E;
-  --color-on-surface-inverse: #FBEFE6;
+  --color-surface:            #F8F8F8;
+  --color-surface-alt:        #F1F6F3;
+  --color-surface-inverse:    #0B3D2E;
+  --color-on-surface:         #0B3D2E;
+  --color-on-surface-muted:   #425A50;
+  --color-on-surface-inverse: #F8F8F8;
 
-  --color-border:             #EADBDE;
-  --color-ring:               #C8A24A;
+  --color-border:             #C4D6CC;
+  --color-ring:               #CB5D6B;
 
-  --button-primary-bg:        var(--color-accent);      /* emas */
-  --button-primary-fg:        var(--color-on-accent);   /* gelap */
-  --color-accent-light: #C8A24A;
+  --button-primary-bg:        var(--color-accent);
+  --button-primary-fg:        var(--color-on-accent);
+  --color-accent-light: #FC9DA8;
   --color-success: #117443;
   --color-warning: #A24808;
+  --color-danger: #B3261E;
+  --button-whatsapp-bg: #25D366;
+  --button-whatsapp-fg: #1B1F3B;
+  --shadow-sm: 0 1px 2px rgb(27 31 59 / 0.06);
+  --shadow-md: 0 4px 12px rgb(27 31 59 / 0.08);
+}
+
+[data-theme="festive-lilac"] {
+  --color-primary:            #302039;
+  --color-primary-strong:     #25172D;
+  --color-primary-soft:       #E8E2F1;
+  --color-on-primary:         #FFFFFF;
+
+  --color-accent:             #0E7491;
+  --color-accent-strong:      #09566B;
+  --color-accent-light:       #82D2E3;
+  --color-on-accent:          #FFFFFF;
+
+  --color-surface:            #DAD4EA;
+  --color-surface-alt:        #EDE8F5;
+  --color-surface-inverse:    #302039;
+  --color-on-surface:         #302039;
+  --color-on-surface-muted:   #594B62;
+  --color-on-surface-inverse: #DAD4EA;
+
+  --color-border:             #B8ADC9;
+  --color-ring:               #137B97;
+
+  --button-primary-bg:        var(--color-accent);
+  --button-primary-fg:        var(--color-on-accent);
+  --color-success: #0C663A;
+  --color-warning: #893D08;
   --color-danger: #B3261E;
   --button-whatsapp-bg: #25D366;
   --button-whatsapp-fg: #1B1F3B;
