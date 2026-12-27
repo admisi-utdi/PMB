@@ -58,6 +58,9 @@ html[data-theme] .app-shell.portal-calon .app-page .calon-home-hero a.calon-hero
 .app-shell .nim-list-table small { display: block; margin-top: 4px; }
 .nim-pagination,.nim-pagination > div,.nim-detail-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .nim-pagination { margin-top: 12px; }
+.nim-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,140px),1fr)); gap: 8px 12px; margin: 12px 0; }
+.nim-filters label { min-width: 0; }
+.nim-filters :is(input,select) { width: 100%; }
 .app-shell .nim-detail-panel {
   position: fixed; inset: 0 0 0 auto; margin: 0; width: min(450px,100vw);
   height: 100dvh; max-height: none; max-width: none; overflow: auto;
