@@ -165,6 +165,7 @@ html[data-theme] .app-shell .app-page .pendaftaran-table-head {
 }
 @media(max-width:640px) {
   .app-shell { --portal-control-height: 44px; }
+  .app-shell .app-page .tagihan-grup { --portal-control-height: 56px; }
   .app-shell .app-page :is(.v2-row-actions,.v2-editor-actions,.v2-skema-actions,
       .v2-config-buttons,.cms-actions,.pmb-confirm-actions)>:is(button,a) {
     flex: 1 1 140px;
