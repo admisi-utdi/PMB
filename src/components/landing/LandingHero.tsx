@@ -33,11 +33,11 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
  const isOpen=!!startsOn&&!!endsOn&&startsOn<=today&&today<=endsOn&&waveState==='Aktif';
  const status=wave?`${wave.nama} · ${waveState==='Aktif'?`dibuka s/d ${akhirGelombang(wave.selesai)}`:`dibuka ${tanggalGelombang(wave.mulai)}`}`:!startsOn||!endsOn?'Jadwal belum ditetapkan':today<startsOn?`Dibuka ${formatTanggal(startsOn)}`:today>endsOn?'Pendaftaran ditutup':'Gelombang berikutnya belum dibuka';
  const backdrop=cms.hero.imageUrl==='/images/dita-hero.png'?'/images/dita-hero.webp':cms.hero.imageUrl;
- return <section id="hero" className="landing-hero" aria-labelledby="landing-hero-title">
+ return <><section id="hero" className="landing-hero" aria-labelledby="landing-hero-title">
   <div className="landing-hero-inner">
    <div className="landing-hero-copy">
     <span className="landing-hero-eyebrow">{period??'PMB UTDI'} · {status}</span>
-    <span className="landing-hero-accreditation"><AccreditationBadge className="pmb-accreditation-badge"/><span>Magister (S2) Teknologi Informasi<br/>Terakreditasi <strong>UNGGUL</strong> · LAM INFOKOM</span></span>
+    <span className="landing-hero-accreditation"><AccreditationBadge className="pmb-accreditation-badge"/></span>
     <h1 id="landing-hero-title">{cms.hero.title||title||'Pahami pilihanmu. Simulasikan dulu.'}</h1>
     <p className="landing-hero-lead">{cms.hero.description||description||'Kenali jalur, biaya, dan langkah pendaftaran sebelum membuat akun.'}</p>
     <div className="landing-hero-actions">
@@ -52,7 +52,7 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
     <SocialLinks social={cms.social} location="hero"/>
    </div>
   </div>
- </section>;
+ </section><p className="landing-accreditation-note"><span>* <strong>Magister (S2) Teknologi Informasi</strong></span><span>Terakreditasi <strong>UNGGUL</strong> · LAM INFOKOM</span></p></>;
 }
 
 

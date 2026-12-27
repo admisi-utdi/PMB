@@ -38,3 +38,10 @@
 @media(max-width:760px){.landing-hero-inner{grid-template-columns:1fr;padding:64px 16px 80px;gap:40px}.landing-hero h1{margin:16px 0 18px}.landing-hero .landing-hero-proof{margin:24px 0}.landing-hero-visual{min-height:280px}.landing-hero-actions a,.landing-hero-actions span{min-height:52px}}
 @media(max-width:400px){.landing-hero-actions{align-items:stretch;flex-direction:column}.landing-hero-visual{min-height:230px}}
 
+
+/* The badge stands alone; its scope is explained immediately below the hero. */
+.landing-motion-root .landing-hero-accreditation{display:inline-flex;align-items:center;justify-content:center;width:96px;height:96px;margin-top:14px;padding:6px;border:0;border-radius:50%;background:transparent;box-shadow:none}
+.landing-motion-root .landing-hero-accreditation .pmb-accreditation-badge{width:84px;min-width:84px;height:84px}
+.landing-accreditation-note{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin:0;padding:12px 16px;border-bottom:1px solid var(--color-border);background:var(--color-surface);color:var(--color-on-surface);font-size:13px;line-height:1.5;text-align:center}
+.landing-accreditation-note strong{font-weight:800}
+@media(max-width:600px){.landing-motion-root .landing-hero-accreditation{width:82px;height:82px}.landing-motion-root .landing-hero-accreditation .pmb-accreditation-badge{width:72px;min-width:72px;height:72px}.landing-accreditation-note{flex-direction:column;gap:0;font-size:12px}}

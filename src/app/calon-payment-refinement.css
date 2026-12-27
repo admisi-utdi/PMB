@@ -108,3 +108,14 @@
 
 /* One primary treatment for letter and next payment action. */
 .app-shell.portal-calon .pendaftaran-calon-actions .v2-primary,.app-shell.portal-calon .pendaftaran-berkas .pendaftaran-surat-utama{border-color:var(--button-primary-bg);background:var(--button-primary-bg);color:var(--button-primary-fg)}
+
+/* Keep paired candidate actions on one shared size scale. */
+.calon-next-actions{display:grid;grid-template-columns:repeat(2,minmax(0,200px));align-items:stretch;gap:10px}
+.calon-next-actions>button,.calon-next-actions>a{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:9px 14px;border-radius:9px;line-height:1.35;text-align:center;font-weight:700}
+.calon-next-actions>button.v2-primary,.calon-next-actions>a.v2-primary{border:1px solid var(--button-primary-bg);background:var(--button-primary-bg);color:var(--button-primary-fg)}
+.calon-payment-actions{display:grid;grid-template-columns:repeat(2,minmax(0,220px));align-items:stretch}
+.calon-payment-actions a{width:100%;min-height:44px}
+.app-shell .proses-pmb-table thead th{background:color-mix(in srgb,var(--color-primary) 18%,var(--color-surface));color:var(--color-on-surface);font-weight:800}
+.app-shell .proses-pmb-table thead th:first-child{background:color-mix(in srgb,var(--color-primary) 18%,var(--color-surface));border-radius:8px 0 0 8px}
+.app-shell .proses-pmb-table thead th:last-child{border-radius:0 8px 8px 0}
+@media(max-width:640px){.calon-next-actions,.calon-payment-actions{grid-template-columns:1fr}}
