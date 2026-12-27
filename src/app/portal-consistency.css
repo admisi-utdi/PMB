@@ -44,6 +44,8 @@ html[data-theme] .app-shell.portal-calon .app-page .calon-home-hero a.calon-hero
 .calon-bento .calon-home-hero:only-child { grid-column: 1 / -1; }
 .calon-bento .calon-home-meta { display: grid; align-content: center; gap: 6px; background: var(--color-primary-soft); color: var(--color-on-surface); }
 .calon-home-meta strong { font-size: clamp(18px, 2vw, 28px); font-variant-numeric: tabular-nums; }
+.calon-home-meta strong.calon-home-nim { font-size: clamp(26px, 3vw, 40px); line-height: 1.1; margin-bottom: 8px; }
+.calon-home-prodi { font-size: clamp(15px, 1.5vw, 20px); font-weight: 700; }
 .calon-bento h3 { margin: 5px 0; }
 .calon-bento article p { margin: 0; }
 .calon-bento .calon-bento-regis { border-top: 3px solid var(--color-primary); }
@@ -58,9 +60,20 @@ html[data-theme] .app-shell.portal-calon .app-page .calon-home-hero a.calon-hero
 .app-shell .nim-list-table small { display: block; margin-top: 4px; }
 .nim-pagination,.nim-pagination > div,.nim-detail-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .nim-pagination { margin-top: 12px; }
-.nim-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,140px),1fr)); gap: 8px 12px; margin: 12px 0; }
+.nim-filters { display: grid; grid-template-columns: minmax(150px,1.2fr) repeat(4,minmax(0,1fr)); gap: 8px 12px; margin: 12px 0; align-items: end; }
+.nim-filter-options { display: contents; }
+html[data-theme] .app-shell .app-page button.nim-filter-toggle { display: none; }
 .nim-filters label { min-width: 0; }
 .nim-filters :is(input,select) { width: 100%; }
+.app-shell .nim-list-table .nim-jalur-cell { white-space: nowrap; }
+.app-shell .nim-list-table .nim-action-cell { width: 56px; text-align: center; }
+html[data-theme] .app-shell .app-page button.nim-icon-action { min-width: var(--portal-control-height); padding: 0; }
+@media(max-width:760px) {
+  .nim-filters { grid-template-columns: minmax(0,1fr) auto; }
+  html[data-theme] .app-shell .app-page button.nim-filter-toggle { display: inline-flex; }
+  .nim-filter-options { display: none; }
+  .nim-filter-options.is-expanded { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 12px; }
+}
 .app-shell .nim-detail-panel {
   position: fixed; inset: 0 0 0 auto; margin: 0; width: min(450px,100vw);
   height: 100dvh; max-height: none; max-width: none; overflow: auto;

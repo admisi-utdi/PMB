@@ -1,11 +1,12 @@
 'use client';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {Eye, Plus} from 'lucide-react';
+import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {formatTanggalWaktuId} from '@/lib/format-tanggal-id';
 import {labelKelasPmb} from '@/lib/kelas-pmb';
 
-type Calon={kip:boolean;id:string;nomor:string;nama:string;kode_prodi:string;paket_biaya_id:string|null;hasil_pembiayaan:string|null;rincian_biaya:{biaya_daftar?:number}|null};
+type Calon={kip:boolean;jalurAkademik:'rpl'|'non_rpl'|null;id:string;nomor:string;nama:string;kode_prodi:string;paket_biaya_id:string|null;hasil_pembiayaan:string|null;rincian_biaya:{biaya_daftar?:number}|null};
 type Terbit={pendaftaran_id:string;nim:string;id_drive:string|null;diaktivasi_pada:string|null;wa_nim_status:string;wa_nim_galat:string|null;status_nim:string;dilepas_pada:string|null;alasan_pelepasan:string|null};
 type Tagihan={id:string;pendaftaran_id:string;jenis:string;nominal:number;status:string;pembayar:string};
 
@@ -13,7 +14,9 @@ export function PenerbitanNim(){
  const db=useMemo(()=>createPmbClient(),[]);
  const [calon,setCalon]=useState<Calon[]>([]),[terbit,setTerbit]=useState<Record<string,Terbit>>({}),[prodi,setProdi]=useState<Record<string,string>>({}),[jenjang,setJenjang]=useState<Record<string,string>>({}),[kelas,setKelas]=useState<Record<string,string>>({}),[admin,setAdmin]=useState(false);
  const [halaman,setHalaman]=useState(0),[tagihan,setTagihan]=useState<Tagihan[]>([]);
- const [filter,setFilter]=useState({nama:'',nomor:'',prodi:'',kelas:'',jalur:''});
+ const [filter,setFilter]=useState({cari:'',prodi:'',kelas:'',jalur:'',pembiayaan:''});
+ const [filterTerbuka,setFilterTerbuka]=useState(false),idFilter=useId();
+ const filterAktif=[filter.prodi,filter.kelas,filter.jalur,filter.pembiayaan].filter(Boolean).length;
  function ubahFilter(kunci:keyof typeof filter,nilai:string){
   setFilter(sebelum=>({...sebelum,[kunci]:nilai}));
   setHalaman(0);
@@ -25,14 +28,19 @@ export function PenerbitanNim(){
  const [sibuk,setSibuk]=useOrbitBusy('Memproses NIM…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  async function muat(){
   const [{data:{user}},{data:p,error:ep},{data:n,error:en},{data:pr},{data:pk},{data:t,error:et}]=await Promise.all([
-   db.auth.getUser(),db.from('pendaftaran').select('id,nomor,nama,kode_prodi,paket_biaya_id,hasil_pembiayaan,rincian_biaya,kip:data_kip_pendaftaran(pendaftaran_id)').eq('status','diterima').is('mundur_pada',null).order('diterima_pada',{ascending:false}),
+   db.auth.getUser(),db.from('pendaftaran').select('id,nomor,nama,kode_prodi,paket_biaya_id,hasil_pembiayaan,rincian_biaya,kip:data_kip_pendaftaran(pendaftaran_id),awal:data_awal_pendaftaran(jalur_masuk)').eq('status','diterima').is('mundur_pada',null).order('diterima_pada',{ascending:false}),
    db.from('penerbitan_nim_pmb').select('pendaftaran_id,nim,id_drive,diaktivasi_pada,wa_nim_status,wa_nim_galat,status_nim,dilepas_pada,alasan_pelepasan'),
    db.from('program_studi').select('kode,nama,jenjang'),db.from('paket_biaya_pmb').select('id,kelas'),
    db.from('tagihan').select('id,pendaftaran_id,jenis,nominal,status,pembayar').in('jenis',['pendaftaran','kuliah_pertama'])]);
   if(ep||en||et)throw Error(ep?.message??en?.message??et?.message??'Data NIM belum dapat dibaca.');
   const catatanNim=Object.fromEntries(((n??[]) as Terbit[]).map(x=>[x.pendaftaran_id,x]));
   const tagihan=(t??[]) as Tagihan[];
-  const layak=(p??[]).map(x=>({...x,kip:Array.isArray(x.kip)?x.kip.length>0:!!x.kip})).filter(x=>{
+  const layak=(p??[]).map((x):Calon=>{
+   const awal=Array.isArray(x.awal)?x.awal[0]:x.awal;
+   const jalur=awal?.jalur_masuk;
+   return {...x,kip:Array.isArray(x.kip)?x.kip.length>0:!!x.kip,
+    jalurAkademik:jalur==='rpl'||jalur==='non_rpl'?jalur:null};
+  }).filter(x=>{
    const biaya=Number(x.rincian_biaya?.biaya_daftar??0);
    const daftar=tagihan.filter(b=>b.pendaftaran_id===x.id&&b.jenis==='pendaftaran'&&b.pembayar==='calon'&&b.nominal>0);
    const kuliah=tagihan.filter(b=>b.pendaftaran_id===x.id&&b.jenis==='kuliah_pertama'&&b.pembayar==='calon'&&b.nominal>0);
@@ -50,13 +58,13 @@ export function PenerbitanNim(){
   if(jenjang[x.kode_prodi]==='S2')return 'tanpa_kelas';
   return x.paket_biaya_id&&kelas[x.paket_biaya_id]==='karyawan'?'karyawan':'reguler';
  }
- const namaDicari=filter.nama.trim().toLocaleLowerCase('id');
- const nomorDicari=filter.nomor.trim();
+ const pencarian=filter.cari.trim().toLocaleLowerCase('id');
  const hasilFilter=calon.filter(x=>
-  x.nama.toLocaleLowerCase('id').includes(namaDicari)&&x.nomor.includes(nomorDicari)&&
+  (x.nama.toLocaleLowerCase('id').includes(pencarian)||x.nomor.includes(pencarian))&&
   (!filter.prodi||x.kode_prodi===filter.prodi)&&
   (!filter.kelas||kelasCalon(x)===filter.kelas)&&
-  (!filter.jalur||(x.kip?'kip':'non_kip')===filter.jalur));
+  (!filter.jalur||x.jalurAkademik===filter.jalur)&&
+  (!filter.pembiayaan||(x.kip?'kip':'non_kip')===filter.pembiayaan));
  const jumlahHalaman=Math.max(1,Math.ceil(hasilFilter.length/10));
  const halamanAktif=Math.min(halaman,jumlahHalaman-1);
  const awal=halamanAktif*10;
@@ -117,13 +125,16 @@ export function PenerbitanNim(){
  {galat&&!pilih&&<p className="v2-error" role="alert">{galat}</p>}{pesan&&!pilih&&<p className="v2-success" role="status">{pesan}</p>}
  <section className="v2-panel"><h2>Calon diterima</h2>
  <div className="nim-filters" role="group" aria-label="Filter calon diterima">
-  <label>Nama<input type="search" value={filter.nama} onChange={e=>ubahFilter('nama',e.target.value)} placeholder="Nama calon"/></label>
-  <label>No. daftar<input type="search" inputMode="numeric" value={filter.nomor} onChange={e=>ubahFilter('nomor',e.target.value)} placeholder="Nomor pendaftaran"/></label>
-  <label>Program studi<select value={filter.prodi} onChange={e=>ubahFilter('prodi',e.target.value)}><option value="">Semua program studi</option>{Object.entries(prodi).sort((a,b)=>a[1].localeCompare(b[1],'id')).map(([kode,nama])=><option value={kode} key={kode}>{nama}</option>)}</select></label>
-  <label>Kelas<select value={filter.kelas} onChange={e=>ubahFilter('kelas',e.target.value)}><option value="">Semua kelas</option><option value="reguler">Reguler (kuliah pagi)</option><option value="karyawan">Karyawan (kuliah malam)</option><option value="tanpa_kelas">Tanpa pembagian kelas</option></select></label>
-  <label>Jalur<select value={filter.jalur} onChange={e=>ubahFilter('jalur',e.target.value)}><option value="">Semua jalur</option><option value="kip">KIP</option><option value="non_kip">Bukan KIP</option></select></label>
- </div><div className="v2-scroll"><table className="nim-list-table"><thead><tr><th scope="col">No. daftar</th><th>Nama</th><th>Program studi</th><th>Kelas</th><th>Jalur</th><th>Status Regis</th><th>NIM</th><th>Aktivasi NIM</th><th>Tindakan</th></tr></thead><tbody>
- {baris.map(x=>{const n=terbit[x.id];return <tr key={x.id}><td>{x.nomor}</td><td>{x.nama}</td><td>{prodi[x.kode_prodi]??x.kode_prodi}</td><td>{labelKelasPmb(x.paket_biaya_id?kelas[x.paket_biaya_id]??'reguler':'reguler',jenjang[x.kode_prodi])}</td><td>{x.kip?'KIP':'Bukan KIP'}</td><td>{statusRegistrasi(x.id)}</td><td>{n?n.status_nim==='dilepas'?`${n.nim} · dilepas`:n.nim:'Belum terbit'}</td><td>{n?.status_nim==='dilepas'?'Dilepas':n?.diaktivasi_pada?<><strong>Aktif</strong><small>{formatTanggalWaktuId(n.diaktivasi_pada)} WIB</small></>:n?.id_drive?'Menunggu aktivasi':'Belum terbit'}</td><td><button type="button" aria-haspopup="dialog" onClick={event=>void buka(x.id,event.currentTarget)}>{n?'Lihat detail':'Berikan NIM'}</button></td></tr>})}
+  <label className="nim-filter-search">Cari nama / no. daftar<input type="search" value={filter.cari} onChange={e=>ubahFilter('cari',e.target.value)} placeholder="Nama atau nomor daftar"/></label>
+  <button type="button" className="nim-filter-toggle" aria-expanded={filterTerbuka} aria-controls={idFilter} onClick={()=>setFilterTerbuka(x=>!x)}>Filter{filterAktif>0?` (${filterAktif})`:''}</button>
+  <div className={`nim-filter-options${filterTerbuka?' is-expanded':''}`} id={idFilter}>
+   <label>Program studi<select value={filter.prodi} onChange={e=>ubahFilter('prodi',e.target.value)}><option value="">Semua prodi</option>{Object.entries(prodi).sort((a,b)=>a[1].localeCompare(b[1],'id')).map(([kode,nama])=><option value={kode} key={kode}>{nama}</option>)}</select></label>
+   <label>Kelas<select value={filter.kelas} onChange={e=>ubahFilter('kelas',e.target.value)}><option value="">Semua kelas</option><option value="reguler">Reguler (kuliah pagi)</option><option value="karyawan">Karyawan (kuliah malam)</option><option value="tanpa_kelas">Tanpa pembagian kelas</option></select></label>
+   <label>Jalur akademik<select value={filter.jalur} onChange={e=>ubahFilter('jalur',e.target.value)}><option value="">Semua jalur</option><option value="rpl">RPL</option><option value="non_rpl">Non-RPL</option></select></label>
+   <label>Pembiayaan<select value={filter.pembiayaan} onChange={e=>ubahFilter('pembiayaan',e.target.value)}><option value="">Semua pembiayaan</option><option value="kip">KIP</option><option value="non_kip">Bukan KIP</option></select></label>
+  </div>
+ </div><div className="v2-scroll"><table className="nim-list-table"><thead><tr><th scope="col">No. daftar</th><th>Nama</th><th>Program studi</th><th>Kelas</th><th>Jalur</th><th>Status Regis</th><th>NIM</th><th>Aktivasi NIM</th><th scope="col" className="nim-action-cell">Aksi</th></tr></thead><tbody>
+ {baris.map(x=>{const n=terbit[x.id];return <tr key={x.id}><td>{x.nomor}</td><td>{x.nama}</td><td>{prodi[x.kode_prodi]??x.kode_prodi}</td><td>{labelKelasPmb(x.paket_biaya_id?kelas[x.paket_biaya_id]??'reguler':'reguler',jenjang[x.kode_prodi])}</td><td className="nim-jalur-cell">{x.jalurAkademik==='rpl'?'RPL':x.jalurAkademik==='non_rpl'?'Non-RPL':'—'} · {x.kip?'KIP':'Bukan KIP'}</td><td>{statusRegistrasi(x.id)}</td><td>{n?n.status_nim==='dilepas'?`${n.nim} · dilepas`:n.nim:'Belum terbit'}</td><td>{n?.status_nim==='dilepas'?'Dilepas':n?.diaktivasi_pada?<><strong>Aktif</strong><small>{formatTanggalWaktuId(n.diaktivasi_pada)} WIB</small></>:n?.id_drive?'Menunggu aktivasi':'Belum terbit'}</td><td className="nim-action-cell"><button type="button" className="nim-icon-action" aria-label={n?'Lihat detail':'Berikan NIM'} title={n?'Lihat detail':'Berikan NIM'} aria-haspopup="dialog" onClick={event=>void buka(x.id,event.currentTarget)}>{n?<Eye size={18} aria-hidden="true"/>:<Plus size={18} aria-hidden="true"/>}</button></td></tr>})}
  </tbody></table></div>
  {hasilFilter.length>0&&<div role="navigation" className="nim-pagination" aria-label="Halaman calon diterima">
   <span aria-live="polite">{awal+1}–{Math.min(awal+10,hasilFilter.length)} dari {hasilFilter.length} calon · Halaman {halamanAktif+1} dari {jumlahHalaman}</span>
