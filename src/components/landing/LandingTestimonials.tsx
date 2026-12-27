@@ -22,7 +22,6 @@ export function LandingTestimonials(){
      <span className="landing-testimonial-source">Baca sumber cerita <ArrowUpRight size={18} aria-hidden="true"/></span>
     </a>
    </article>)}</div>
-   <p className="landing-testimonials-note">Petikan dan peran alumni mengikuti publikasi resmi UTDI. Pengalaman setiap alumni berbeda dan bukan jaminan hasil karier yang sama.</p>
   </div>
  </section>;
 }

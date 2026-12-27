@@ -2,7 +2,7 @@
 
 import {useEffect,useRef,type ReactNode} from 'react';
 
-const targets='[class$="-heading"], .landing-finder form, .landing-registration-timing, .landing-registration-followup, .landing-campus-location, .landing-contact-invite, .landing-contact-details, .landing-faq .lp-accordion, .landing-registration .lp-stepper, .landing-pathways-grid > *, .landing-programs-grid > *, .landing-testimonials-grid > *, .landing-campus-grid > *';
+const targets='[class$="-heading"], .landing-finder form, .landing-registration-timing, .landing-registration-followup, .landing-campus-location, .landing-contact-invite h2, .landing-contact-details, .landing-footer-wordmark, .landing-faq .lp-accordion, .landing-registration .lp-stepper, .landing-pathways-grid > *, .landing-programs-grid > *, .landing-testimonials-grid > *, .landing-campus-grid > *';
 
 /** Progressive enhancement: content is visible even without JS/observer support. */
 export function LandingMotion({children}:{children:ReactNode}){

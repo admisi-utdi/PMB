@@ -40,6 +40,7 @@ import './package-rpl.css';
 import './fresh-digital.css';
 import './premium-ui.css';
 import './refinement-ui.css';
+import './landing-footer-refinement.css';
 import {OrbitDotProvider} from '@/components/OrbitDot';
 import {THEMES,DEFAULT_THEME} from '../../config/themes';
 import {SITE_URL,SITE_TITLE,SITE_DESCRIPTION,INDEXING_ENABLED} from '../../config/seo';

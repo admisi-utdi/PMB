@@ -139,3 +139,104 @@
   .landing-motion-root .landing-programs .landing-program-card,
   .landing-motion-root .landing-programs .landing-program-card:hover { transition: none; transform: none; }
 }
+
+/* One compact tab row in admin and applicant portals. Existing click handlers stay intact. */
+.app-shell .v2-config-tabs,
+.app-shell .pilihan-pendaftaran-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  padding: 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+.app-shell .v2-config-tabs button,
+.app-shell .pilihan-pendaftaran-grid button {
+  flex: 0 0 auto;
+  min-width: max-content;
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: 9px;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+.app-shell .v2-config-tabs button:focus-visible,
+.app-shell .pilihan-pendaftaran-grid button:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+.app-shell .pilihan-pendaftaran-grid button.aktif {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+/* Manual payment verification expands inside the selected invoice cell. */
+.app-shell .tagihan-item .tagihan-verifikasi {
+  margin-top: 14px;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.app-shell .tagihan-item .tagihan-verifikasi-grid { grid-template-columns: 1fr; gap: 12px; }
+.app-shell .tagihan-item .tagihan-verifikasi-grid :is(input,textarea) { min-width: 0; }
+.app-shell .tagihan-item .tagihan-verifikasi .v2-toolbar { align-items: center; flex-wrap: wrap; }
+
+/* The blurred sticky header must not become a containing block for the mobile menu. */
+@media (max-width: 900px) {
+  .landing-motion-root .landing-header,
+  .landing-motion-root .landing-header.is-scrolled {
+    background: var(--color-surface);
+    backdrop-filter: none;
+  }
+  .landing-motion-root .landing-nav.is-open {
+    height: calc(100dvh - 64px);
+    overscroll-behavior: contain;
+  }
+}
+
+/* Applicant bottom navigation shares the compact tab treatment. */
+@media (max-width: 599px) {
+  .app-shell.portal-calon .app-bottom-nav {
+    gap: 5px;
+    padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+    border-top-color: var(--color-border);
+    background: var(--color-surface);
+  }
+  .app-shell.portal-calon .app-bottom-nav a {
+    position: relative;
+    min-height: 52px;
+    gap: 3px;
+    border-radius: 11px;
+    color: var(--color-on-surface-muted);
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .app-shell.portal-calon .app-bottom-nav a.app-active {
+    background: var(--color-primary-soft);
+    color: var(--color-primary-strong);
+  }
+  .app-shell.portal-calon .app-bottom-nav a.app-active::before {
+    content: '';
+    position: absolute;
+    inset: 0 24% auto;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--color-primary);
+  }
+  .app-shell.portal-calon .app-bottom-nav a:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: -2px;
+  }
+}
