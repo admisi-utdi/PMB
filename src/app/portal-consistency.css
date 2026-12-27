@@ -104,6 +104,10 @@ html[data-theme] .app-shell .app-page
   border-radius: 9px;
 }
 .app-shell .pmb-pdf-dialog .pmb-confirm-actions { margin-top: 0; }
+.app-shell .pmb-pdf-dialog .pmb-confirm-actions > :is(button,a) {
+  flex: 1 1 160px;
+  width: auto;
+}
 
 /* Includes tariff matrices, packages, fees, NIM, users and follow-up tables. */
 html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
