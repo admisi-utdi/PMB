@@ -269,3 +269,56 @@ html[data-theme] .app-shell .app-page .pendaftaran-table-head {
     flex: 1 1 140px;
   }
 }
+
+/* Compact records remain readable on phones with the same fields and actions. */
+@media(max-width:760px) {
+  html[data-theme] .app-shell .app-page .v2-scroll:has(.portal-responsive-table) {
+    overflow: visible; border: 0; box-shadow: none; background: transparent;
+  }
+  html[data-theme] .app-shell .app-page table.portal-responsive-table {
+    display: block; width: 100%; min-width: 0; max-width: 100%; table-layout: auto;
+  }
+  .app-shell .portal-responsive-table thead {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .app-shell .portal-responsive-table tbody { display: grid; gap: 10px; }
+  html[data-theme] .app-shell .app-page .portal-responsive-table tbody tr {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start;
+    gap: 10px 14px; padding: 14px; border: 1px solid var(--color-border);
+    border-radius: 12px; background: var(--color-surface);
+  }
+  html[data-theme] .app-shell .app-page .portal-responsive-table tbody tr:nth-child(even) {
+    background: var(--portal-table-stripe);
+  }
+  html[data-theme] .app-shell:is(.portal-admin,.portal-operator) .app-page
+    .portal-responsive-table tbody tr:nth-child(n)>:is(th,td) {
+    display: block; position: static; width: auto; min-width: 0; padding: 0; border: 0;
+    background: transparent; text-align: left; white-space: normal; overflow-wrap: anywhere; font-size: 13px;
+  }
+  .app-shell .portal-responsive-table tbody :is(th,td)[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: 3px;
+    color: var(--color-on-surface-muted); font-size: 12px; font-weight: 600;
+  }
+  .app-shell .portal-responsive-table :is(.portal-table-name,.portal-table-wide,.portal-table-action) { grid-column: 1 / -1; }
+  .app-shell .portal-responsive-table .portal-table-name { font-weight: 700; }
+  .app-shell .portal-responsive-table .portal-table-action::before { display: none; }
+  .app-shell .portal-responsive-table .portal-table-action .v2-toolbar { margin: 0; }
+  .app-shell .portal-responsive-table .nim-icon-action { min-width: 44px; min-height: 44px; }
+  .app-shell .portal-responsive-table small { font-size: 12px; }
+}
+
+html[data-theme] .app-shell .app-page .proses-pmb-table { font-size: 13px; }
+html[data-theme] .app-shell .app-page .proses-pmb-table thead th,
+html[data-theme] .app-shell .app-page .proses-pmb-table small { font-size: 12px; }
+@media(max-width:900px) {
+  .app-shell .app-page .proses-pmb-table tbody :is(th,td)::before { font-size: 12px; }
+}
+
+.login-page .login-layout :is(label,small,.login-switch,.login-forgot,.login-kicker) { font-size: 13px; }
+.login-page .login-layout :is(.login-switch a,.login-forgot,.login-password-field button) {
+  display: inline-flex; align-items: center; min-height: 32px;
+}
+@media(max-width:640px) {
+  .login-page .login-layout :is(.login-switch a,.login-forgot,.login-password-field button) { min-height: 44px; }
+}

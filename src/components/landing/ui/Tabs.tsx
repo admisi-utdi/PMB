@@ -1,16 +1,25 @@
 'use client';
 
-import * as TabsPrimitive from '@radix-ui/react-tabs';
-import type {ReactNode} from 'react';
+import {useId,useState,type ReactNode} from 'react';
+import {pindahTabDenganKeyboard} from '@/lib/tab-keyboard';
 
 export type TabItem={id:string;label:string;content:ReactNode};
 
 export function Tabs({items,label}:{items:TabItem[];label:string}){
- if(!items.length)return null;
- return <TabsPrimitive.Root className="lp-tabs" defaultValue={items[0].id}>
-  <TabsPrimitive.List className="lp-tabs-list" aria-label={label}>
-   {items.map(item=><TabsPrimitive.Trigger key={item.id} className="lp-tabs-trigger" value={item.id}>{item.label}</TabsPrimitive.Trigger>)}
-  </TabsPrimitive.List>
-  {items.map(item=><TabsPrimitive.Content key={item.id} className="lp-tabs-panel" value={item.id}>{item.content}</TabsPrimitive.Content>)}
- </TabsPrimitive.Root>;
+ const prefix=useId();
+ const [selected,setSelected]=useState(items[0]?.id);
+ const active=items.find(item=>item.id===selected)??items[0];
+ if(!active)return null;
+ return <div className="lp-tabs">
+  <div className="lp-tabs-list" role="tablist" aria-label={label} onKeyDown={pindahTabDenganKeyboard}>
+   {items.map(item=><button key={item.id} type="button" role="tab" className="lp-tabs-trigger"
+    id={prefix+'-tab-'+item.id} aria-controls={prefix+'-panel-'+item.id}
+    aria-selected={active.id===item.id} tabIndex={active.id===item.id?0:-1}
+    data-state={active.id===item.id?'active':'inactive'} onClick={()=>setSelected(item.id)}>{item.label}</button>)}
+  </div>
+  {items.map(item=><div key={item.id} className="lp-tabs-panel" role="tabpanel" tabIndex={active.id===item.id?0:-1}
+   hidden={active.id!==item.id} id={prefix+'-panel-'+item.id} aria-labelledby={prefix+'-tab-'+item.id}>
+   {active.id===item.id&&item.content}
+  </div>)}
+ </div>;
 }

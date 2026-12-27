@@ -3,7 +3,7 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import {safeCmsImage,safeCmsLink,type Announcement} from '@/lib/cms-content';
 
-export function AnnouncementDialog({item,onClose,preview}:{item:Announcement;onClose:()=>void;preview?:'desktop'|'mobile'}){
+export function AnnouncementDialog({item,onClose,preview}:{item:Announcement;onClose:()=>void;preview?:'desktop'|'mobile'|'landing'}){
  const dialog=useRef<HTMLDialogElement>(null);
  const titleId=useId();
  const bodyId=useId();
@@ -41,16 +41,17 @@ export function AnnouncementDialog({item,onClose,preview}:{item:Announcement;onC
  </dialog>;
 }
 
-export function LandingAnnouncement({item}:{item:Announcement}){
+export function LandingAnnouncement({item,preview}:{item:Announcement;preview:boolean}){
  const [show,setShow]=useState(false);
  const key='pmb:announcement-dismissed:'+item.id;
  useEffect(()=>{
+  if(preview){setShow(true);return}
   try{setShow(localStorage.getItem(key)!=='1')}
   catch{setShow(true)}
- },[key]);
+ },[key,preview]);
  if(!show)return null;
- return <AnnouncementDialog item={item} onClose={()=>{
-  try{localStorage.setItem(key,'1')}catch{}
+ return <AnnouncementDialog item={item} preview={preview?'landing':undefined} onClose={()=>{
+  if(!preview)try{localStorage.setItem(key,'1')}catch{}
   setShow(false);
  }}/>;
 }

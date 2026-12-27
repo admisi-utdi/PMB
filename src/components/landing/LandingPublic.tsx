@@ -11,7 +11,7 @@ import {LandingContact} from './LandingContact';
 import {LandingWaves} from './LandingWaves';
 import {StickyCta} from './ui/StickyCta';
 import {ADMISSION_CONTACT} from '../../../config/contact';
-import {useCms} from './CmsProvider';
+import {useCms,useCmsPreview} from './CmsProvider';
 import {safeCmsLink} from '@/lib/cms-content';
 import {gelombangUtama,statusGelombang,type Gelombang,type TarifGelombang} from '@/lib/landing-wave';
 const LandingAnnouncement=lazy(()=>import('./AnnouncementDialog').then(module=>({default:module.LandingAnnouncement})));
@@ -19,7 +19,7 @@ type Period={id:string;status:string;nama:string;mulai:string;selesai:string;jud
 type Prodi={kode:string;nama:string;jenjang:string};
 // Public-only entry: never bundle configuration editors or applicant management into the homepage.
 export function LandingPublic({introduction,stories}:{introduction:ReactNode;stories:ReactNode}){
- const cms=useCms();
+ const cms=useCms(),preview=useCmsPreview();
  const db=useMemo(()=>createPublicDataClient(),[]);
  const [period,setPeriod]=useState<Period|null>(null),[prodi,setProdi]=useState<Prodi[]>([]),[tarif,setTarif]=useState<Tarif[]>([]);
  const [waves,setWaves]=useState<Gelombang[]>([]),[overrides,setOverrides]=useState<TarifGelombang[]>([]),[maxDiscount,setMaxDiscount]=useState(0);
@@ -44,7 +44,7 @@ export function LandingPublic({introduction,stories}:{introduction:ReactNode;sto
  const featured=gelombangUtama(waves);
  const publicPeriod=period?{...period,nama:period.nama.replace(/(?:\s*·\s*revisi)+\s*$/i,'').trim()}:null;
  return <main id="konten-utama" tabIndex={-1} className="v2">
-  {welcome&&<Suspense fallback={null}><LandingAnnouncement key={welcome.id} item={welcome}/></Suspense>}
+  {welcome&&<Suspense fallback={null}><LandingAnnouncement key={welcome.id} item={welcome} preview={preview}/></Suspense>}
   <LandingHero title={period?.judul} description={period?.deskripsi} period={publicPeriod?.nama} startsOn={period?.mulai} endsOn={period?.selesai} wave={featured}/>
   {announcements.length>0&&<section className="cms-announcements" aria-label="Pengumuman PMB">{announcements.map(item=><article key={item.id}><strong>{item.title}</strong><p>{item.body}</p>{item.href&&safeCmsLink(item.href)&&<a href={item.href}>{item.linkLabel?.trim()||'Selengkapnya'} →</a>}</article>)}</section>}
   <div className="v2-main">
