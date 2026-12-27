@@ -10,6 +10,9 @@
 .app-shell .pendaftaran-table-item[open]>.pendaftaran-table-row{border-bottom:1px solid var(--color-border,#d9e3eb);background:var(--color-primary-soft,#e8eff7)}
 .app-shell .pendaftaran-table-row strong{font-weight:650}
 .app-shell .pendaftaran-table-status{width:max-content;max-width:100%;padding:4px 8px;border-radius:999px;background:var(--color-primary-soft,#e8eff7);color:var(--color-primary-strong,#152a47);font-size:11px;text-transform:capitalize}
+.app-shell .pendaftaran-table-status.is-accepted{padding:5px 10px;background:var(--color-primary);color:var(--color-on-primary);font-weight:800;letter-spacing:.04em;text-transform:none}
+.app-shell .pendaftaran-keputusan .pendaftaran-terima{font-weight:800}
+.app-shell .pendaftaran-keputusan-error{margin:4px 0 12px}
 .app-shell .pendaftaran-table-item[open]>:not(summary){margin-left:12px;margin-right:12px}
 .app-shell .pendaftaran-table-item[open]{padding-bottom:18px}
 .app-shell .pendaftaran-table-item .pendaftaran-berkas{margin-top:18px;margin-bottom:18px;gap:10px}
