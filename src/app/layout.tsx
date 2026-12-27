@@ -41,7 +41,9 @@ import './fresh-digital.css';
 import './premium-ui.css';
 import './refinement-ui.css';
 import './landing-footer-refinement.css';
+import './floating-whatsapp.css';
 import {OrbitDotProvider} from '@/components/OrbitDot';
+import {FloatingWhatsApp} from '@/components/FloatingWhatsApp';
 import {THEMES,DEFAULT_THEME} from '../../config/themes';
 import {SITE_URL,SITE_TITLE,SITE_DESCRIPTION,INDEXING_ENABLED} from '../../config/seo';
 
@@ -100,8 +102,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="id" className={jakarta.variable} data-theme={DEFAULT_THEME} data-mode="light" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{__html:themeBootstrap}} /></head>
-      <body><OrbitDotProvider>{children}</OrbitDotProvider></body>
+      <body><OrbitDotProvider>{children}</OrbitDotProvider><FloatingWhatsApp/></body>
     </html>
   );
 }
-

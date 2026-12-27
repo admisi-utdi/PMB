@@ -153,7 +153,10 @@
 .calon-tagihan-item>div span{font-weight:700}
 .calon-tagihan-item p{margin:7px 0 0}
 .calon-tagihan-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
-.calon-tagihan-links a{padding:8px 12px;border:1px solid var(--color-border,#d9e3eb);border-radius:8px}
+.calon-tagihan-links a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border:1px solid var(--color-primary);border-radius:10px;color:var(--color-primary-strong);font-weight:700;text-align:center;text-decoration:none}
+.calon-tagihan-links a:last-child{background:var(--button-primary-bg);color:var(--button-primary-fg);border-color:var(--button-primary-bg)}
+.calon-tagihan-links a:focus-visible{outline:2px solid var(--color-ring);outline-offset:3px}
+@media(max-width:640px){.calon-tagihan-links a{width:100%}}
 .verifikasi-surat-page{min-height:100vh;display:grid;place-items:center;padding:24px;background:#edf3f8;color:#132944}
 .verifikasi-surat-card{width:min(100%,600px);padding:32px;border:1px solid #d3e0eb;border-radius:14px;background:#fff;box-shadow:0 12px 30px #12284216}
 .verifikasi-surat-brand{display:block;margin-bottom:22px;color:#285e82;font-weight:700}
@@ -198,6 +201,11 @@
 .calon-next-step .v2-primary{display:inline-flex;margin:5px 0 8px}
 .calon-next-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .calon-next-heading small{color:var(--color-on-surface-muted,#627080)}
+.calon-dashboard-title{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.calon-dashboard-title button{min-height:40px;padding:8px 14px;border:1px solid var(--color-border);border-radius:9px;background:var(--color-surface);color:var(--color-on-surface);font-weight:700;cursor:pointer}
+.calon-dashboard-title button:focus-visible{outline:2px solid var(--color-ring);outline-offset:2px}
+.calon-accepted-notice{margin:14px 0;padding:12px 16px;border:1px solid var(--color-primary);border-radius:10px;background:var(--color-primary-soft);color:var(--color-on-surface);line-height:1.5}
+.proses-pmb td{overflow-wrap:anywhere}
 .calon-stage-badge{display:inline-flex;align-items:center;min-height:26px;padding:4px 10px;border-radius:999px;background:var(--color-primary,#315b79);color:var(--color-on-primary,#fff);font-size:12px;font-weight:700}
 .calon-progress{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:760px){.calon-progress{grid-template-columns:repeat(4,minmax(0,1fr))}}
