@@ -38,7 +38,7 @@ export function CalonProgress(){
   <div className="calon-progress-heading"><strong>Perkembangan pendaftaran</strong><span>{progress.status}</span></div>
   <ol className="calon-progress-track" aria-label={`Tahap ${progress.step} dari 6`}>
    {stages.map((label,index)=>{const number=index+1,done=number<progress.step||number===6&&progress.complete,current=number===progress.step&&!progress.complete;
-    return <li key={label} className={done?'selesai':current?'aktif':''} aria-current={current?'step':undefined}><span className="calon-progress-number">{number}</span><span className="calon-progress-label">{label}</span></li>})}
+    return <li key={label} className={done?'selesai':current?'aktif':''} aria-current={current?'step':undefined}><span className="calon-progress-number">{number}</span><span className="calon-progress-label">{number===6&&!progress.complete?'Aktivasi NIM':label}</span></li>})}
   </ol>
  </section>;
 }

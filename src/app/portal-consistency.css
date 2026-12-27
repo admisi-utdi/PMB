@@ -39,6 +39,7 @@ html[data-theme] .app-shell.portal-calon .app-page .calon-home-hero a.calon-hero
 }
 .calon-bento { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
 .calon-bento > * { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.app-shell .app-page .calon-bento > .v2-panel { margin: 0; }
 .calon-bento .calon-home-hero { grid-column: span 2; grid-template-columns: 1fr; }
 .calon-bento .calon-home-hero:only-child { grid-column: 1 / -1; }
 .calon-bento .calon-home-meta { display: grid; align-content: center; gap: 6px; background: var(--color-primary-soft); color: var(--color-on-surface); }
