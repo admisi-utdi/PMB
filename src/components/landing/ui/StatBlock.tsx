@@ -1,10 +1,13 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 
-export function StatBlock({value,label,countUp=false}:{value:string;label:string;countUp?:boolean}){
+const numberFormat=new Intl.NumberFormat('id-ID');
+
+export function StatBlock({value,label,countUp=false,groupDigits=true}:{value:string;label:string;countUp?:boolean;groupDigits?:boolean}){
  const ref=useRef<HTMLDivElement>(null);
  const [display,setDisplay]=useState(value);
  useEffect(()=>{
+  setDisplay(value);
   if(!countUp||!ref.current||!/^\d+$/.test(value)||!('IntersectionObserver' in window))return;
   const preference=matchMedia('(prefers-reduced-motion: reduce)');
   let frame=0;
@@ -22,7 +25,7 @@ export function StatBlock({value,label,countUp=false}:{value:string;label:string
   preference.addEventListener('change',changed);
   return()=>{observer.disconnect();cancelAnimationFrame(frame);preference.removeEventListener('change',changed)};
  },[countUp,value]);
- const shown=countUp&&/^\d+$/.test(display)?new Intl.NumberFormat('id-ID').format(Number(display)):display;
- return <div ref={ref} className="lp-stat"><strong aria-label={countUp?new Intl.NumberFormat('id-ID').format(Number(value)):undefined}>{countUp?<span className="lp-stat-count" aria-hidden="true">{shown}</span>:value}</strong><span>{label}</span></div>;
+ const format=(text:string)=>groupDigits&&/^\d+$/.test(text)?numberFormat.format(Number(text)):text;
+ return <div ref={ref} className="lp-stat"><strong aria-label={countUp?format(value):undefined}>{countUp?<span className="lp-stat-count" aria-hidden="true">{format(display)}</span>:value}</strong><span>{label}</span></div>;
 }
 
