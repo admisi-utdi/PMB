@@ -103,3 +103,13 @@
 @media(prefers-reduced-motion:reduce){
   .app-shell :is(button,.v2-primary,input,select,textarea){transition:none}
 }
+
+.tema-jadwal-list { list-style: none; display: grid; gap: 8px; margin: 14px 0; padding: 0; }
+.tema-jadwal-list li {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 8px 14px; padding: 12px; border: 1px solid var(--color-border);
+  border-radius: 10px; background: var(--color-surface-alt);
+}
+.tema-jadwal-list p { margin: 4px 0 0; }
+.tema-jadwal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tema-jadwal :is(.tema-jadwal-hint,.tema-jadwal-form-actions) { grid-column: 1 / -1; }

@@ -64,39 +64,20 @@ export const metadata: Metadata = {
   twitter:{card:'summary_large_image',title:SITE_TITLE,description:SITE_DESCRIPTION,images:['/opengraph-image']},
 };
 
-const themeSchedule = JSON.stringify(THEMES.map(({id,schedule})=>({id,schedule})));
+const themeIds = JSON.stringify(THEMES.map(({id})=>id));
 const themeDataUrl = JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,'') ?? '');
 const themeDataKey = JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '');
 const themeBootstrap = `(() => {
-  const themes = ${themeSchedule};
+  const known = new Set(${themeIds});
   const dataUrl = ${themeDataUrl}, dataKey = ${themeDataKey};
-  const known = new Set(themes.map(theme => theme.id));
-  const params = new URLSearchParams(location.search);
-  const preview = params.get('theme');
-  const today = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jakarta', month: '2-digit', day: '2-digit'
-  }).formatToParts(new Date());
-  const monthDay = today.find(part => part.type === 'month').value + '-' +
-    today.find(part => part.type === 'day').value;
-  const scheduled = themes.find(theme => {
-    const span = theme.schedule;
-    if (!span) return false;
-    return span.start <= span.end
-      ? monthDay >= span.start && monthDay <= span.end
-      : monthDay >= span.start || monthDay <= span.end;
-  });
-  const theme = preview && known.has(preview) ? preview
-    : '${DEFAULT_THEME}';
+  const preview = new URLSearchParams(location.search).get('theme');
+  const theme = known.has(preview) ? preview : '${DEFAULT_THEME}';
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.mode = 'light';
-  if (!preview && dataUrl && dataKey) fetch(dataUrl + '/rest/v1/tema_landing?select=tema&id=eq.1', {
+  if (!known.has(preview) && dataUrl && dataKey) fetch(dataUrl + '/rest/v1/rpc/tema_tampilan_pmb', {
     headers: {apikey:dataKey}, cache:'no-store'
-  }).then(response => response.ok ? response.json() : []).then(rows => {
-    const chosen = rows[0]?.tema === 'nordic-blue-luxury' ? 'nordic-blue' : rows[0]?.tema;
-    const resolved = chosen === 'otomatis'
-      ? scheduled?.id || '${DEFAULT_THEME}' : known.has(chosen) ? chosen : '${DEFAULT_THEME}';
-    document.documentElement.dataset.theme = resolved;
-    document.documentElement.dataset.mode = 'light';
+  }).then(response => response.ok ? response.json() : null).then(row => {
+    if (known.has(row?.tema)) document.documentElement.dataset.theme = row.tema;
   }).catch(() => {});
 })();`;
 
@@ -108,4 +89,3 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     </html>
   );
 }
-

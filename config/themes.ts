@@ -4,8 +4,6 @@ export interface ThemeDefinition {
   id: ThemeId;
   label: string;
   description: string;
-  /** Jadwal aktif otomatis, format MM-DD. Kosong berarti tidak aktif otomatis. */
-  schedule?: { start: string; end: string };
   assets?: {
     heroOrnament?: string;
     logoVariant?: string;
@@ -27,7 +25,6 @@ export const THEMES: ThemeDefinition[] = [
     id: 'hut-ri',
     label: 'HUT RI — Merah Putih',
     description: 'Dipakai sekitar 17 Agustus.',
-    schedule: { start: '08-01', end: '08-31' },
     assets: {
       heroOrnament: '/themes/hut-ri/ornament.svg',
       heroBadge: 'Dirgahayu Republik Indonesia',
@@ -37,7 +34,6 @@ export const THEMES: ThemeDefinition[] = [
     id: 'ramadan',
     label: 'Ramadan & Idulfitri',
     description: 'Hijau zamrud & emas.',
-    // Jadwal Ramadan bergeser tiap tahun; diisi admin pada tahap pengaturan tema.
   },
   {
     id: 'dies-natalis',
@@ -48,7 +44,6 @@ export const THEMES: ThemeDefinition[] = [
     id: 'akhir-tahun',
     label: 'Akhir Tahun',
     description: 'Putih salju, hijau tua, dan merah Natal.',
-    schedule: { start: '12-15', end: '01-07' },
   },
   {
     id: 'festive-lilac',
