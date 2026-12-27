@@ -3,7 +3,7 @@ import {LANDING_FAQ,type FaqEntry} from '../../config/faq';
 import {ALUMNI_TESTIMONIALS,type AlumniTestimonial} from '../../config/testimonials';
 import {CAMPUS_PHOTOS,type CampusPhoto,CAMPUS_ADDRESS,CAMPUS_MAP_URL} from '../../config/campus';
 import {ADMISSION_CONTACT} from '../../config/contact';
-import {DEFAULT_KIP,type KipContent} from './kip-content';
+import {DEFAULT_KIP,selaraskanDesilKip,type KipContent} from './kip-content';
 
 export type Announcement={id:string;title:string;body:string;href:string;startsOn:string;endsOn:string;active:boolean};
 export type CmsProgram=Program&{imageUrl?:string};
@@ -50,7 +50,7 @@ export function normalizeCms(raw:unknown):CmsContent{
   announcements:Array.isArray(v.announcements)?v.announcements:DEFAULT_CMS.announcements,
   programs:Array.isArray(v.programs)?v.programs:DEFAULT_CMS.programs,
   pathways:Array.isArray(v.pathways)?v.pathways:DEFAULT_CMS.pathways,
-  kip:v.kip&&typeof v.kip==='object'?{...DEFAULT_KIP,...v.kip}:null,
+  kip:v.kip&&typeof v.kip==='object'?selaraskanDesilKip({...DEFAULT_KIP,...v.kip}):null,
   faq:Array.isArray(v.faq)?v.faq:DEFAULT_CMS.faq,
   gallery:Array.isArray(v.gallery)?v.gallery:DEFAULT_CMS.gallery,
   testimonials:Array.isArray(v.testimonials)?v.testimonials:DEFAULT_CMS.testimonials,
