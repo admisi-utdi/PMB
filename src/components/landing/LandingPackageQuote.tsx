@@ -27,7 +27,7 @@ export default function LandingPackageQuote({quote,outcomes,prodiName,jenjang,be
  if(quote.kelompok==='kip'&&quote.hasil==='menunggu')return <>
   <h3>KIP Kuliah · {prodiName}</h3>
   <p className="landing-cost-notice">Pengajuan KIP Kuliah menunggu hasil seleksi. Biaya kuliah belum menjadi tagihan sebelum keputusan resmi.</p>
-  <p><strong>Syarat tambahan:</strong> {kipDesil??'Terdaftar dalam DTSEN desil 1–5 sesuai ketentuan yang berlaku.'} <a href="#beasiswa">Lihat seluruh persyaratan KIP Kuliah</a>.</p>
+  <p><strong>Syarat wajib:</strong> {kipDesil??'Wajib terdaftar dalam DTSEN Desil 1–4.'} <a href="#beasiswa">Lihat seluruh persyaratan KIP Kuliah</a>.</p>
   <div className="landing-cost-estimate"><h4>Jika KIP Kuliah tidak lolos</h4>{cadangan?<><p>Berlaku biaya cadangan sesuai keputusan kampus:</p>{row('IPI sekali bayar',cadangan.ipi_awal,'ipi')}{row(`SPP per ${cadangan.satuan_berkala}`,cadangan.biaya_berkala,'spp')}</>:<p>Skema biaya cadangan belum ditetapkan kampus. Admisi akan memberi petunjuk setelah hasil keluar.</p>}</div>
   <p className="landing-cost-disclaimer">Jika KIP Kuliah lolos, pembiayaan mengikuti keputusan program. Nilai resmi akan muncul pada tagihan calon.</p>
   <Link prefetch={false} className="landing-cost-cta" href="/masuk">Lanjut ke akun pendaftaran</Link>
