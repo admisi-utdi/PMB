@@ -36,7 +36,6 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
   <div className="landing-hero-inner">
    <div className="landing-hero-copy">
     <span className="landing-hero-eyebrow">{period??'PMB UTDI'} · {status}</span>
-    <span className="landing-hero-accreditation"><img className="pmb-accreditation-badge" src="/images/accreditation-unggul.webp" alt="Akreditasi Unggul" width={512} height={512}/></span>
     <h1 id="landing-hero-title">{cms.hero.title||title||'Pahami pilihanmu. Simulasikan dulu.'}</h1>
     <p className="landing-hero-lead">{cms.hero.description||description||'Kenali jalur, biaya, dan langkah pendaftaran sebelum membuat akun.'}</p>
     <div className="landing-hero-actions">
@@ -46,12 +45,15 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
    </div>
    <div className="landing-hero-scene">
     <figure className="landing-hero-visual" aria-hidden="true">{safeCmsImage(backdrop)&&<img className="landing-hero-cms-backdrop" src={backdrop} alt="" width={900} height={506} loading="lazy"/>}<img className="landing-hero-students" src="/images/hero-students.webp" width={1536} height={1024} fetchPriority="high" alt=""/></figure>
-    <div className="landing-hero-float landing-hero-float-history"><strong>1979</strong><span>Jejak pendidikan teknologi di Yogyakarta.</span></div>
-    <div className="landing-hero-float landing-hero-float-wave"><span>{period??'PMB UTDI'}</span><strong>{status}</strong></div>
+    <a className="landing-hero-accreditation" href="#accreditation-note" aria-label="Akreditasi Unggul, lihat keterangan Magister S2 Teknologi Informasi"><img className="pmb-accreditation-badge" src="/images/accreditation-unggul.webp" alt="Akreditasi Unggul untuk Magister (S2) Teknologi Informasi" width={512} height={512}/><sup aria-hidden="true">*</sup></a>
+    <div className="landing-hero-facts">
+     <div className="landing-hero-float landing-hero-float-history"><strong>1979</strong><span>Jejak pendidikan teknologi di Yogyakarta.</span></div>
+     <div className="landing-hero-float landing-hero-float-wave"><span>{period??'PMB UTDI'}</span><strong>{status}</strong></div>
+    </div>
     <SocialLinks social={cms.social} location="hero"/>
    </div>
   </div>
- </section><p className="landing-accreditation-note"><span>* <strong>Magister (S2) Teknologi Informasi</strong></span><span>Terakreditasi <strong>UNGGUL</strong> · LAM INFOKOM</span></p></>;
+ </section><p id="accreditation-note" className="landing-accreditation-note"><span>* <strong>Magister (S2) Teknologi Informasi</strong></span><span>Terakreditasi <strong>UNGGUL</strong> · LAM INFOKOM</span></p></>;
 }
 
 

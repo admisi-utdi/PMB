@@ -35,9 +35,9 @@ export function LandingPathways({hasPackages=false}:{hasPackages?:boolean}={}){
     const editorial=cms.pathways.find(item=>item.id===(choice.seleksi||choice.pilihan));
     const Icon=choice.icon;
     return <Card key={choice.title} href="#paket-pmb" onClick={event=>bukaSimulasi(event,choice.pilihan,choice.seleksi)} className="landing-pathway-card">
-     <div className="landing-pathway-top"><Icon size={24} strokeWidth={1.75} aria-hidden="true"/><span>{choice.category}</span></div>
+     <div className="landing-pathway-top"><Icon size={24} strokeWidth={2} aria-hidden="true"/><span>{choice.category}</span></div>
      <h3>{editorial?.title||choice.title}</h3><ul>{(editorial?.points??choice.points).map(point=><li key={point}>{point}</li>)}</ul>
-     <span className="landing-pathway-link">Lihat pilihan & biaya <ArrowUpRight size={18} strokeWidth={1.75} aria-hidden="true"/></span>
+     <span className="landing-pathway-link">Lihat pilihan & biaya <ArrowUpRight size={18} strokeWidth={2} aria-hidden="true"/></span>
     </Card>;
    })}</div>
    <p className="landing-pathways-note">Ketersediaan mengikuti periode dan prodi. Periksa semua pilihan biaya pada satu simulasi.</p>

@@ -39,9 +39,13 @@
 @media(max-width:400px){.landing-hero-actions{align-items:stretch;flex-direction:column}.landing-hero-visual{min-height:230px}}
 
 
-/* The badge stands alone; its scope is explained immediately below the hero. */
-.landing-motion-root .landing-hero-accreditation{display:inline-flex;align-items:center;justify-content:center;width:96px;height:96px;margin-top:14px;padding:6px;border:0;border-radius:50%;background:transparent;box-shadow:none}
-.landing-motion-root .landing-hero-accreditation .pmb-accreditation-badge{width:84px;min-width:84px;height:84px}
-.landing-accreditation-note{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin:0;padding:12px 16px;border-bottom:1px solid var(--color-border);background:var(--color-surface);color:var(--color-on-surface);font-size:13px;line-height:1.5;text-align:center}
+/* Accreditation left, history and current wave right. */
+.landing-motion-root .landing-hero-scene .landing-hero-accreditation{position:absolute;z-index:2;left:3%;top:34px;display:inline-flex;align-items:flex-start;justify-content:center;width:138px;height:138px;margin:0;padding:6px;border:0;border-radius:50%;background:transparent;box-shadow:none;color:var(--color-on-surface-inverse);text-decoration:none}
+.landing-motion-root .landing-hero-scene .pmb-accreditation-badge{display:block;width:126px;min-width:126px;height:126px;object-fit:contain}
+.landing-hero-accreditation sup{position:absolute;top:5px;right:0;font-size:18px;font-weight:700;line-height:1}
+.landing-motion-root .landing-hero-facts{position:absolute;z-index:1;right:3%;top:34px;display:grid;gap:12px;width:215px}
+.landing-motion-root .landing-hero-facts .landing-hero-float{position:static;width:100%;max-width:none}
+.landing-accreditation-note{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin:0;padding:12px 16px;scroll-margin-top:100px;border-bottom:1px solid var(--color-border);background:var(--color-surface);color:var(--color-on-surface);font-size:13px;line-height:1.5;text-align:center}
 .landing-accreditation-note strong{font-weight:800}
-@media(max-width:600px){.landing-motion-root .landing-hero-accreditation{width:82px;height:82px}.landing-motion-root .landing-hero-accreditation .pmb-accreditation-badge{width:72px;min-width:72px;height:72px}.landing-accreditation-note{flex-direction:column;gap:0;font-size:12px}}
+@media(max-width:900px){.landing-motion-root .landing-hero-facts{right:0;width:185px}.landing-motion-root .landing-hero-scene .landing-hero-accreditation{left:0}}
+@media(max-width:600px){.landing-motion-root .landing-hero .landing-hero-scene{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:start;gap:14px;min-height:0}.landing-motion-root .landing-hero-scene .landing-hero-accreditation{position:relative;inset:auto;grid-column:1;grid-row:1;width:120px;height:120px;padding:6px}.landing-motion-root .landing-hero-scene .pmb-accreditation-badge{width:108px;min-width:108px;height:108px}.landing-motion-root .landing-hero-facts{position:static;grid-column:2;grid-row:1;width:100%;gap:8px}.landing-motion-root .landing-hero-facts .landing-hero-float{padding:12px;text-align:left}.landing-motion-root .landing-hero-facts .landing-hero-float-history{display:grid;gap:6px}.landing-motion-root .landing-hero-facts .landing-hero-float-history strong{font-size:26px}.landing-motion-root .landing-hero-scene .landing-hero-visual{grid-column:1/-1;grid-row:2;width:100%;min-height:230px}.landing-motion-root .landing-social-hero{position:static;grid-column:1/-1;grid-row:3}.landing-accreditation-note{flex-direction:column;gap:0;font-size:12px}}
