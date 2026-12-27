@@ -37,10 +37,17 @@ html[data-theme] .app-shell.portal-calon .app-page .calon-home-hero a.calon-hero
   background: var(--color-surface); color: var(--color-on-surface);
   border-color: var(--color-surface); white-space: normal;
 }
-.calon-home-meta { display: grid; gap: 4px; padding-left: 16px; border-left: 1px solid currentColor; }
-.calon-home-cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-top: 14px; }
-.calon-home-cards h3 { margin: 5px 0; }
-.calon-home-cards p { margin: 0; }
+.calon-bento { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.calon-bento > * { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.calon-bento .calon-home-hero { grid-column: span 2; grid-template-columns: 1fr; }
+.calon-bento .calon-home-hero:only-child { grid-column: 1 / -1; }
+.calon-bento .calon-home-meta { display: grid; align-content: center; gap: 6px; background: var(--color-primary-soft); color: var(--color-on-surface); }
+.calon-home-meta strong { font-size: clamp(18px, 2vw, 28px); font-variant-numeric: tabular-nums; }
+.calon-bento h3 { margin: 5px 0; }
+.calon-bento article p { margin: 0; }
+.calon-bento .calon-bento-regis { border-top: 3px solid var(--color-primary); }
+.registrasi-grid label .registrasi-galat-telepon { color: var(--color-danger); }
+.registrasi-grid input[aria-invalid=true] { border-color: var(--color-danger); }
 .app-shell .nim-list-table { min-width: 700px; }
 .app-shell .nim-list-table :is(th,td):first-child { width: 100px; min-width: 0; white-space: nowrap; }
 .app-shell .nim-list-table small { display: block; margin-top: 4px; }
@@ -57,9 +64,13 @@ html[data-theme] .app-shell.portal-calon .app-page .calon-home-hero a.calon-hero
 .nim-pengunduran summary { font-weight: 700; cursor: pointer; }
 .nim-pengunduran .v2-form { display: grid; grid-template-columns: 1fr; }
 @media(max-width:700px) {
-  .calon-home-hero,.calon-home-cards { grid-template-columns: 1fr; }
-  .calon-home-meta { padding: 12px 0 0; border-left: 0; border-top: 1px solid currentColor; }
+  .calon-bento { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .calon-bento :is(.calon-home-meta,.calon-bento-regis) { grid-column: 1 / -1; }
   .app-shell .nim-detail-panel { width: 100%; border-radius: 0; }
+}
+@media(max-width:380px) {
+  .calon-bento { grid-template-columns: 1fr; }
+  .calon-bento .calon-home-hero { grid-column: 1; }
 }
 .app-shell {
   --portal-control-height: 40px;

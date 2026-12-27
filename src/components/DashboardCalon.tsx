@@ -76,6 +76,7 @@ export function DashboardCalon(){
     <p><strong>{arahan.judul}</strong> · {arahan.isi.replace(/^Selamat bergabung di UTDI! /,'')}</p>
     <Link href={arahan.url}>{arahan.aksi}</Link>
    </details>}
+   <div className="calon-bento">
    <section className="calon-home-hero" aria-live="polite">
     <div>
      <span className="calon-home-status">{tahap}</span>
@@ -83,13 +84,15 @@ export function DashboardCalon(){
      <p>{arahan.isi.replace(/^Selamat bergabung di UTDI! /,'')}</p>
      <Link href={arahan.url} className="v2-primary calon-hero-action">{arahan.aksi}</Link>
     </div>
-    {p&&<div className="calon-home-meta"><small>No. pendaftaran</small><strong>{p.nomor}</strong><span>{ringkasan.prodi}</span></div>}
+
    </section>
-   {p&&<div className="calon-home-cards">
+   {p&&<>
+    <article className="v2-panel calon-home-meta"><small>No. pendaftaran</small><strong>{p.nomor}</strong><span>{ringkasan.prodi}</span></article>
     <article className="v2-panel"><small>Penerimaan</small><h3>{p.mundur_pada?'Ditutup':p.status==='ditolak'?'Tidak diterima':selesai?'Diterima':'Dalam proses'}</h3><Link href="/calon/pendaftaran">{ringkasan.suratTersedia?'Pendaftaran dan surat':'Lihat pendaftaran'}</Link></article>
     <article className="v2-panel"><small>Pembayaran registrasi</small><h3>{registrasiLunas?'Lunas':selesai?'Periksa tagihan':'Menunggu penerimaan'}</h3><Link href="/calon/tagihan">{registrasiLunas?'Riwayat pembayaran':'Lihat pembayaran'}</Link></article>
-    <article className="v2-panel"><small>Registrasi &amp; NIM</small><h3>{nimAktif?'NIM aktif':nimTerbit?'Lengkapi data':registrasiLunas?'Menunggu penerbitan':'Belum tersedia'}</h3>{nimTerbit||nimAktif?<p>{nimAktif?'Bukti NIM tersedia.':'Aktifkan NIM setelah data tersimpan.'}</p>:<p>{registrasiLunas?'Admisi sedang menyiapkan NIM.':'NIM diproses setelah registrasi selesai.'}</p>}</article>
-   </div>}
+    <article className="v2-panel calon-bento-regis"><small>Registrasi &amp; NIM</small><h3>{nimAktif?'NIM aktif':nimTerbit?'Lengkapi data':registrasiLunas?'Menunggu penerbitan':'Belum tersedia'}</h3>{nimTerbit||nimAktif?<p>{nimAktif?'Bukti NIM tersedia.':'Aktifkan NIM setelah data tersimpan.'}</p>:<p>{registrasiLunas?'Admisi sedang menyiapkan NIM.':'NIM diproses setelah registrasi selesai.'}</p>}</article>
+   </>}
+   </div>
   </>}
  </main>;
 }
