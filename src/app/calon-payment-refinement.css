@@ -76,3 +76,35 @@
 @media(max-width:640px){
  .app-shell.portal-calon .pendaftaran-table-item .pendaftaran-berkas,.app-shell.portal-calon .pendaftaran-calon-actions{grid-template-columns:1fr}
 }
+
+/* The bill list shows one payment at a time with consistent action hierarchy. */
+.pembayaran-calon-head{background:var(--color-primary-soft)}
+.pembayaran-calon-head p{max-width:64ch;line-height:1.55}
+.calon-tagihan-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.calon-tagihan-heading h2{margin:0 0 5px}
+.calon-tagihan-heading p{margin:0;color:var(--color-on-surface-muted);line-height:1.5}
+.calon-tagihan-heading>a{display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:40px;padding:8px 12px;border:1px solid var(--color-border);border-radius:9px;color:var(--color-primary-strong);font-weight:700;text-decoration:none}
+.calon-tagihan-item{min-width:0}
+.calon-tagihan-summary,.calon-tagihan-summary>div,.calon-tagihan-row{display:flex;align-items:center;gap:10px}
+.calon-tagihan-summary{justify-content:space-between;flex-wrap:wrap}
+.calon-tagihan-summary>div{flex-wrap:wrap}
+.calon-tagihan-summary>b{font-size:18px;font-variant-numeric:tabular-nums}
+.calon-tagihan-status{display:inline-flex;align-items:center;min-height:26px;padding:3px 9px;border-radius:999px;background:var(--color-primary-soft);color:var(--color-primary-strong);font-size:12px;font-weight:700}
+.calon-tagihan-status.is-paid{background:color-mix(in srgb,var(--color-primary) 12%,var(--color-surface))}
+.calon-tagihan-status.is-waiting{background:color-mix(in srgb,var(--color-accent-light) 28%,var(--color-surface))}
+.calon-tagihan-row{justify-content:space-between;flex-wrap:wrap;margin-top:9px}
+.calon-tagihan-row small{color:var(--color-on-surface-muted)}
+.calon-tagihan-row button{min-height:40px;padding:7px 12px;border:1px solid var(--color-primary);border-radius:9px;background:var(--color-surface);color:var(--color-primary-strong);font-weight:700;cursor:pointer}
+.calon-tagihan-detail{margin-top:12px;padding-top:12px;border-top:1px solid var(--color-border)}
+.calon-tagihan-detail>p{margin:0 0 9px;overflow-wrap:anywhere}
+.calon-tagihan-detail .petunjuk-pembayaran{margin-top:0}
+.calon-payment-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px}
+.calon-payment-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:0;padding:9px 14px;border:1px solid var(--color-primary);border-radius:9px;text-align:center;text-decoration:none;font-weight:700}
+.calon-payment-actions .v2-primary{border-color:var(--button-primary-bg);background:var(--button-primary-bg);color:var(--button-primary-fg)}
+.petunjuk-pembayaran .calon-payment-actions .pembayaran-wa{margin:0;border-color:var(--color-primary);background:var(--color-surface);color:var(--color-primary-strong)}
+.calon-payment-actions a:focus-visible,.calon-tagihan-heading a:focus-visible,.calon-tagihan-row button:focus-visible{outline:2px solid var(--color-ring);outline-offset:3px}
+.calon-tagihan-note{color:var(--color-on-surface-muted)}
+@media(max-width:640px){.calon-tagihan-heading{flex-direction:column}.calon-tagihan-heading>a,.calon-payment-actions a{width:100%}.calon-tagihan-row button{width:100%}}
+
+/* One primary treatment for letter and next payment action. */
+.app-shell.portal-calon .pendaftaran-calon-actions .v2-primary,.app-shell.portal-calon .pendaftaran-berkas .pendaftaran-surat-utama{border-color:var(--button-primary-bg);background:var(--button-primary-bg);color:var(--button-primary-fg)}
