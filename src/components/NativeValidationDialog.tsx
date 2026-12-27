@@ -1,7 +1,9 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
-import {ConfirmDialog} from './ConfirmDialog';
+import dynamic from 'next/dynamic';
+
+const ConfirmDialog=dynamic(()=>import('./ConfirmDialog').then(module=>module.ConfirmDialog),{ssr:false});
 
 type ValidatedField=HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement;
 
@@ -45,5 +47,5 @@ export function NativeValidationDialog(){
   setMessage('');
   requestAnimationFrame(()=>field?.isConnected&&field.focus());
  }
- return <div className="app-shell native-validation-host"><ConfirmDialog open={!!message} alertOnly title="Periksa isian formulir" description={message} confirmLabel="Mengerti" onCancel={close} onConfirm={close}/></div>;
+ return <div className="app-shell native-validation-host">{message&&<ConfirmDialog open alertOnly title="Periksa isian formulir" description={message} confirmLabel="Mengerti" onCancel={close} onConfirm={close}/>}</div>;
 }

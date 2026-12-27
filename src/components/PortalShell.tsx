@@ -6,6 +6,7 @@ import {createPmbClient} from '@/lib/supabase';
 import {SkeletonLoader} from './SkeletonLoader';
 import {CalonProgress} from './CalonProgress';
 import {useSlidingPill} from './useSlidingPill';
+import {NativeValidationDialog} from './NativeValidationDialog';
 
 export type PeranPortal='admin'|'operator'|'calon';
 type Akun={id:string;nama:string;email:string;peran:PeranPortal;aktif:boolean};
@@ -54,6 +55,7 @@ export function PortalShell({area,children}:{area:PeranPortal;children:ReactNode
    <footer className="v2-footer"><span>PMB UTDI · {isPetugas?'Administrasi sistem':'Ruang calon mahasiswa'}</span><span>Versi {process.env.NEXT_PUBLIC_PMB_VERSION} · build {process.env.NEXT_PUBLIC_PMB_BUILD || 'drive-ta-38'}</span></footer>
   </div>
   {!isPetugas&&boleh&&<nav ref={pill.ref} className="app-bottom-nav sliding-pill-track" aria-label="Navigasi calon mahasiswa"><span className="sliding-pill-indicator" style={pill.style} aria-hidden="true"/>{calon.filter(item=>['/calon','/calon/pendaftaran','/calon/tagihan','/calon/registrasi'].includes(item.url)).map(item=><Link key={item.url} href={item.url} className={menuPath===item.url?'app-active':''} aria-current={menuPath===item.url?'page':undefined}><Icon name={item.icon}/><span>{item.label==='Registrasi & NIM'?'Registrasi':item.label}</span></Link>)}</nav>}
+  <NativeValidationDialog/>
  </div>
 }
 export function AkunPortal(){const akun=useAkunPortal();return <main className="v2-main"><h1>Akun saya</h1><section className="v2-panel"><dl className="portal-account"><dt>Nama</dt><dd>{akun?.nama||'Belum diisi'}</dd><dt>Email</dt><dd>{akun?.email}</dd><dt>Peran</dt><dd>{akun?.peran}</dd><dt>Akses</dt><dd>{akun?.aktif?'Aktif':'Nonaktif'}</dd></dl><p>Peran dan akses akun dikelola oleh admin PMB.</p></section></main>}
