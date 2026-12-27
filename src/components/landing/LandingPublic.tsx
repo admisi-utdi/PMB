@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useMemo,useState,type ReactNode} from 'react';
+import {lazy,Suspense,useEffect,useMemo,useState,type ReactNode} from 'react';
 
 import {createPublicDataClient} from '@/lib/public-data';
 import type {Tarif} from '../PmbV2';
@@ -14,6 +14,7 @@ import {ADMISSION_CONTACT} from '../../../config/contact';
 import {useCms} from './CmsProvider';
 import {safeCmsLink} from '@/lib/cms-content';
 import {gelombangUtama,statusGelombang,type Gelombang,type TarifGelombang} from '@/lib/landing-wave';
+const LandingAnnouncement=lazy(()=>import('./AnnouncementDialog').then(module=>({default:module.LandingAnnouncement})));
 type Period={id:string;status:string;nama:string;mulai:string;selesai:string;judul:string;deskripsi:string;syarat:string;beasiswa:string;setelah_daftar:string};
 type Prodi={kode:string;nama:string;jenjang:string};
 // Public-only entry: never bundle configuration editors or applicant management into the homepage.
@@ -27,7 +28,8 @@ export function LandingPublic({introduction,stories}:{introduction:ReactNode;sto
  const dateValue=(type:string)=>dateParts.find(part=>part.type===type)?.value??'';
  const today=`${dateValue('year')}-${dateValue('month')}-${dateValue('day')}`;
  const registrationOpen=!!period?.mulai&&!!period.selesai&&period.mulai<=today&&today<=period.selesai&&waves.some(w=>statusGelombang(w)==='Aktif');
- const announcements=cms.announcements.filter(item=>item.active&&(!item.startsOn||item.startsOn<=today)&&(!item.endsOn||item.endsOn>=today));
+ const announcements=cms.announcements.filter(item=>item?.active&&(!item.startsOn||item.startsOn<=today)&&(!item.endsOn||item.endsOn>=today));
+ const welcome=announcements.find(item=>item.popup&&typeof item.title==='string'&&item.title.trim()&&typeof item.id==='string'&&item.id);
  useEffect(()=>{let alive=true;setLoading(true);setError('');void (async()=>{
   const [p,k]=await Promise.all([db.from('program_studi').select('kode,nama,jenjang').order('nama'),db.from('konfigurasi_pmb').select('id,status,nama,mulai,selesai,judul,deskripsi,syarat,beasiswa,setelah_daftar').eq('status','terbit').order('dibuat_pada',{ascending:false}).limit(1)]);
   if(p.error||k.error)throw Error('Informasi PMB belum dapat dimuat. Silakan coba lagi atau hubungi admisi.');
@@ -42,8 +44,9 @@ export function LandingPublic({introduction,stories}:{introduction:ReactNode;sto
  const featured=gelombangUtama(waves);
  const publicPeriod=period?{...period,nama:period.nama.replace(/(?:\s*·\s*revisi)+\s*$/i,'').trim()}:null;
  return <main id="konten-utama" tabIndex={-1} className="v2">
+  {welcome&&<Suspense fallback={null}><LandingAnnouncement key={welcome.id} item={welcome}/></Suspense>}
   <LandingHero title={period?.judul} description={period?.deskripsi} period={publicPeriod?.nama} startsOn={period?.mulai} endsOn={period?.selesai} wave={featured}/>
-  {announcements.length>0&&<section className="cms-announcements" aria-label="Pengumuman PMB">{announcements.map(item=><article key={item.id}><strong>{item.title}</strong><p>{item.body}</p>{item.href&&safeCmsLink(item.href)&&<a href={item.href}>Selengkapnya →</a>}</article>)}</section>}
+  {announcements.length>0&&<section className="cms-announcements" aria-label="Pengumuman PMB">{announcements.map(item=><article key={item.id}><strong>{item.title}</strong><p>{item.body}</p>{item.href&&safeCmsLink(item.href)&&<a href={item.href}>{item.linkLabel?.trim()||'Selengkapnya'} →</a>}</article>)}</section>}
   <div className="v2-main">
    {error&&<div className="v2-error" role="alert">{error} <button type="button" onClick={()=>setRetry(v=>v+1)}>Coba lagi</button></div>}
    {introduction}
@@ -60,4 +63,3 @@ export function LandingPublic({introduction,stories}:{introduction:ReactNode;sto
   <StickyCta registerHref={registrationOpen?'/masuk':'#cek-jalur'} registerLabel={registrationOpen?'Daftar Sekarang':'Cek Jalur Saya'} whatsappHref={safeCmsLink(cms.contact.whatsappHref)?cms.contact.whatsappHref:ADMISSION_CONTACT.whatsappHref}/>
  </main>;
 }
-

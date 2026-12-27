@@ -5,7 +5,7 @@ import {CAMPUS_PHOTOS,type CampusPhoto,CAMPUS_ADDRESS,CAMPUS_MAP_URL} from '../.
 import {ADMISSION_CONTACT} from '../../config/contact';
 import {DEFAULT_KIP,selaraskanDesilKip,type KipContent} from './kip-content';
 
-export type Announcement={id:string;title:string;body:string;href:string;startsOn:string;endsOn:string;active:boolean};
+export type Announcement={id:string;title:string;body:string;href:string;startsOn:string;endsOn:string;active:boolean;popup?:boolean;imageUrl?:string;imageAlt?:string;linkLabel?:string};
 export type CmsProgram=Program&{imageUrl?:string};
 export type CmsPathway={id:string;title:string;points:string[]};
 export type CmsContact={email:string;phone:string;whatsappHref:string;hours:string;address:string;mapUrl:string};
@@ -65,4 +65,3 @@ export function normalizeCms(raw:unknown):CmsContent{
 
 export function safeCmsImage(src:string){return src.startsWith('/')&&!src.startsWith('//')||/^https:\/\//i.test(src)}
 export function safeCmsLink(href:string){return href.startsWith('/')&&!href.startsWith('//')||href.startsWith('#')||/^https:\/\//i.test(href)}
-
