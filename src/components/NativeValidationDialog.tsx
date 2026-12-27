@@ -33,6 +33,7 @@ export function NativeValidationDialog(){
  useEffect(()=>{
   function onInvalid(event:Event){
    if(!(event.target instanceof HTMLInputElement||event.target instanceof HTMLSelectElement||event.target instanceof HTMLTextAreaElement))return;
+   if(event.target.form?.noValidate)return;
    event.preventDefault();
    if(firstInvalid.current)return;
    firstInvalid.current=event.target;
