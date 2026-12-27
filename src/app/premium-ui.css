@@ -248,8 +248,9 @@
 
 /* Existing registration upload: the same file input, accept list and onChange. */
 :is(.v2,.app-shell) .pendaftaran-syarat-grid .pendaftaran-syarat-kartu {
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: minmax(44px, auto) 120px auto;
   gap: 12px;
+  min-width: 0;
   min-height: 196px;
   padding: 16px;
   border: 1px dashed var(--color-border);
@@ -275,6 +276,9 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   min-height: 102px;
   padding: 12px;
   border: 1px solid var(--color-border);
@@ -290,7 +294,13 @@
   color: var(--color-on-primary);
 }
 :is(.v2,.app-shell) .pendaftaran-file-pilih .pendaftaran-file-nama {
+  display: block;
+  width: 100%;
   max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--color-on-surface-muted);
 }
 :is(.v2,.app-shell) .pendaftaran-syarat-kartu[data-selected=true] .pendaftaran-file-nama {
