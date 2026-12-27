@@ -60,18 +60,22 @@ html[data-theme] .app-shell.portal-calon .app-page .calon-home-hero a.calon-hero
 .app-shell .nim-list-table small { display: block; margin-top: 4px; }
 .nim-pagination,.nim-pagination > div,.nim-detail-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .nim-pagination { margin-top: 12px; }
-.nim-filters { display: grid; grid-template-columns: minmax(150px,1.2fr) repeat(4,minmax(0,1fr)); gap: 8px 12px; margin: 12px 0; align-items: end; }
+.nim-filters {
+  display: grid; grid-template-columns: minmax(0,1.2fr) repeat(4,minmax(0,1fr)) auto;
+  gap: 8px 12px; margin: 12px 0; align-items: end;
+}
 .nim-filter-options { display: contents; }
-html[data-theme] .app-shell .app-page button.nim-filter-toggle { display: none; }
+.nim-filter-mobile { display: none; }
+.nim-filters :is(.nim-filter-mobile,.nim-filter-desktop) button { min-width: 88px; white-space: nowrap; }
 .nim-filters label { min-width: 0; }
-.nim-filters :is(input,select) { width: 100%; }
+.nim-filters :is(input,select) { width: 100%; min-height: var(--portal-control-height); }
 .app-shell .nim-list-table .nim-jalur-cell { white-space: nowrap; }
 .app-shell .nim-list-table .nim-action-cell { width: 56px; text-align: center; }
 html[data-theme] .app-shell .app-page button.nim-icon-action { min-width: var(--portal-control-height); padding: 0; }
 @media(max-width:760px) {
   .nim-filters { grid-template-columns: minmax(0,1fr) auto; }
-  html[data-theme] .app-shell .app-page button.nim-filter-toggle { display: inline-flex; }
-  .nim-filter-options { display: none; }
+  .nim-filter-desktop,.nim-filter-options { display: none; }
+  .nim-filter-mobile { display: block; }
   .nim-filter-options.is-expanded { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 12px; }
 }
 .app-shell .nim-detail-panel {
