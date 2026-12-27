@@ -71,4 +71,16 @@ export function LandingFooter(){
  </footer>;
 }
 
+export function LandingBackToTop(){
+ const [visible,setVisible]=useState(false);
+ useEffect(()=>{
+  const update=()=>setVisible(window.scrollY>500);
+  update();
+  window.addEventListener('scroll',update,{passive:true});
+  return()=>window.removeEventListener('scroll',update);
+ },[]);
+ if(!visible)return null;
+ return <button className="landing-back-to-top" type="button" onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}>↑ Kembali ke atas</button>;
+}
+
 

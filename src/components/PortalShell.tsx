@@ -5,6 +5,7 @@ import {usePathname} from 'next/navigation';
 import {createPmbClient} from '@/lib/supabase';
 import {SkeletonLoader} from './SkeletonLoader';
 import {CalonProgress} from './CalonProgress';
+import {useSlidingPill} from './useSlidingPill';
 
 export type PeranPortal='admin'|'operator'|'calon';
 type Akun={id:string;nama:string;email:string;peran:PeranPortal;aktif:boolean};
@@ -32,6 +33,7 @@ export function PortalShell({area,children}:{area:PeranPortal;children:ReactNode
  const menu=area==='admin'?petugas:area==='operator'?operator:calon;
  const home=area==='admin'?'/admin':area==='operator'?'/operator':'/calon';
  const menuPath=area==='calon'?({'/calon/biaya':'/calon/tagihan','/calon/status':'/calon/pendaftaran','/calon/nim':'/calon/registrasi'} as Record<string,string>)[path]??path:path;
+ const pill=useSlidingPill<HTMLElement>(menuPath,boleh);
  useEffect(()=>{let hidup=true,urutan=0;async function cek(){const giliran=++urutan;try{const {data,error}=await db.auth.getUser();if(error||!data.user){if(hidup&&giliran===urutan){setAkun(null);setGalat('Silakan masuk untuk membuka halaman ini.')}return}const p=await db.from('pengguna').select('id,nama,peran,aktif').eq('id',data.user.id).single();if(p.error)throw p.error;if(hidup&&giliran===urutan){setAkun({...p.data,email:data.user.email??''} as Akun);setGalat('')}}catch(e){if(hidup&&giliran===urutan){setAkun(null);setGalat(e instanceof Error?e.message:'Tidak dapat memeriksa akses akun.')}}finally{if(hidup&&giliran===urutan)setMuat(false)}}void cek();const fokus=()=>void cek();window.addEventListener('focus',fokus);return()=>{hidup=false;window.removeEventListener('focus',fokus)}},[db,path]);
  useEffect(()=>{setCiut(localStorage.getItem('pmb-sidebar-ciut')==='1')},[]);
  useEffect(()=>{if(!isPetugas)return;const current=menu.find(item=>item.url===path||item.children?.some(child=>child.url===path)||(path===`/${area}/pendaftaran`&&item.url===`/${area}/proses`)||(path==='/operator/pendaftaran'&&item.url==='/operator'));if(current)setOpen(before=>before.includes(current.url)?before:[...before,current.url])},[path,isPetugas,menu]);
@@ -51,7 +53,7 @@ export function PortalShell({area,children}:{area:PeranPortal;children:ReactNode
    <div className="app-page">{muat?<main className="v2-main"><SkeletonLoader label="Memeriksa akses"/></main>:!boleh?<main className="v2-main"><section className="v2-panel"><h1>{akun&&!akun.aktif?'Akses dinonaktifkan':'Halaman khusus '+area}</h1><p>{galat||(!akun?.aktif?'Hubungi admin PMB untuk memeriksa akses akun.':'Akun ini memiliki peran '+akun.peran+'. Gunakan ruang kerja sesuai peran akun.')}</p>{akun?.aktif?<Link className="v2-primary" href={tujuanPortal(akun.peran)}>Buka ruang kerja saya</Link>:!akun&&<Link className="v2-primary" href="/masuk">Masuk</Link>}</section></main>:<AkunContext.Provider value={akun}>{children}</AkunContext.Provider>}</div>
    <footer className="v2-footer"><span>PMB UTDI · {isPetugas?'Administrasi sistem':'Ruang calon mahasiswa'}</span><span>Versi {process.env.NEXT_PUBLIC_PMB_VERSION} · build {process.env.NEXT_PUBLIC_PMB_BUILD || 'drive-ta-38'}</span></footer>
   </div>
-  {!isPetugas&&boleh&&<nav className="app-bottom-nav" aria-label="Navigasi calon mahasiswa">{calon.filter(item=>['/calon','/calon/pendaftaran','/calon/tagihan','/calon/registrasi'].includes(item.url)).map(item=><Link key={item.url} href={item.url} className={menuPath===item.url?'app-active':''} aria-current={menuPath===item.url?'page':undefined}><Icon name={item.icon}/><span>{item.label==='Registrasi & NIM'?'Registrasi':item.label}</span></Link>)}</nav>}
+  {!isPetugas&&boleh&&<nav ref={pill.ref} className="app-bottom-nav sliding-pill-track" aria-label="Navigasi calon mahasiswa"><span className="sliding-pill-indicator" style={pill.style} aria-hidden="true"/>{calon.filter(item=>['/calon','/calon/pendaftaran','/calon/tagihan','/calon/registrasi'].includes(item.url)).map(item=><Link key={item.url} href={item.url} className={menuPath===item.url?'app-active':''} aria-current={menuPath===item.url?'page':undefined}><Icon name={item.icon}/><span>{item.label==='Registrasi & NIM'?'Registrasi':item.label}</span></Link>)}</nav>}
  </div>
 }
 export function AkunPortal(){const akun=useAkunPortal();return <main className="v2-main"><h1>Akun saya</h1><section className="v2-panel"><dl className="portal-account"><dt>Nama</dt><dd>{akun?.nama||'Belum diisi'}</dd><dt>Email</dt><dd>{akun?.email}</dd><dt>Peran</dt><dd>{akun?.peran}</dd><dt>Akses</dt><dd>{akun?.aktif?'Aktif':'Nonaktif'}</dd></dl><p>Peran dan akses akun dikelola oleh admin PMB.</p></section></main>}
