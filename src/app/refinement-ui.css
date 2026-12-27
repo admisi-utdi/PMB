@@ -172,6 +172,7 @@
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
 }
+.app-shell .paket-admin table td small{display:block;margin-top:4px;color:var(--color-on-surface-muted);font-size:12px;font-weight:500;white-space:normal}
 .app-shell .pilihan-pendaftaran-grid button.aktif {
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -260,6 +261,8 @@
 .app-shell .sliding-pill-track { position: relative; }
 .app-shell .sliding-pill-indicator {
   position: absolute;
+  top: 0;
+  left: 0;
   z-index: 0;
   border-radius: 9px;
   background: var(--color-primary);
@@ -300,13 +303,14 @@
   .landing-motion-root .landing-back-to-top {
     position: fixed;
     right: 16px;
-    bottom: max(20px, env(safe-area-inset-bottom));
-    z-index: 48;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    z-index: 46;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
+    width: 44px;
     min-height: 44px;
-    padding: 9px 13px;
+    padding: 0;
     border: 1px solid var(--color-border);
     border-radius: 999px;
     background: var(--color-primary);

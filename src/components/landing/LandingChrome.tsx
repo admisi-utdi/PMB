@@ -1,7 +1,8 @@
 'use client';
 
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type MouseEvent} from 'react';
 import Link from 'next/link';
+import {ArrowUp} from 'lucide-react';
 import {PaymentSafetyNotice} from './PaymentSafetyNotice';
 import {useCms} from './CmsProvider';
 import {SocialLinks} from './SocialLinks';
@@ -42,13 +43,25 @@ export function LandingHeader(){
   window.addEventListener('keydown',close);
   return()=>{window.removeEventListener('keydown',close);desktop.removeEventListener('change',resize);background.forEach((el,i)=>{el.inert=original[i]});document.body.style.overflow=overflow};
  },[open]);
- function navigate(href:string){setOpen(false);if(open){requestAnimationFrame(()=>{const id=href.split('#')[1];if(id){const target=document.getElementById(id);if(target){target.tabIndex=-1;target.focus();return}}toggle.current?.focus()})}}
+ function navigate(event:MouseEvent<HTMLAnchorElement>,href:string){
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const id=href.split('#')[1];
+  const target=id?document.getElementById(id):null;
+  if(id&&!target)return;
+  event.preventDefault();
+  setOpen(false);
+  window.history.pushState(null,'',href);
+  requestAnimationFrame(()=>{
+   if(target){target.scrollIntoView({behavior:'instant',block:'start'});target.tabIndex=-1;target.focus({preventScroll:true})}
+   else{window.scrollTo({top:0,behavior:'instant'});toggle.current?.blur()}
+  });
+ }
  return <header ref={header} className={`landing-header${scrolled?' is-scrolled':''}`}>
   <div className="landing-header-inner">
-   <Link prefetch={false} className="landing-brand" href="/" onClick={()=>setOpen(false)} aria-label="PMB UTDI — Beranda"><strong>UTDI</strong><span>PMB</span></Link>
+   <Link prefetch={false} className="landing-brand" href="/" onClick={event=>navigate(event,'/')} aria-label="PMB UTDI — Beranda"><strong>UTDI</strong><span>PMB</span></Link>
    <button ref={toggle} className="landing-menu-toggle" type="button" aria-expanded={open} aria-controls="landing-navigation" onClick={()=>setOpen(!open)}>{open?'Tutup':'Menu'}</button>
    <nav id="landing-navigation" className={open?'landing-nav is-open':'landing-nav'} aria-label="Navigasi utama">
-    {links.map(link=><Link prefetch={false} key={link.href} href={link.href} onClick={()=>navigate(link.href)}>{link.label}</Link>)}
+    {links.map(link=><Link prefetch={false} key={link.href} href={link.href} onClick={event=>navigate(event,link.href)}>{link.label}</Link>)}
     <Link prefetch={false} className="landing-login" href="/masuk" onClick={()=>setOpen(false)}>Masuk</Link>
     <Link prefetch={false} className="landing-cta" href="/buat-akun" onClick={()=>setOpen(false)}>Daftar Sekarang</Link>
    </nav>
@@ -80,7 +93,7 @@ export function LandingBackToTop(){
   return()=>window.removeEventListener('scroll',update);
  },[]);
  if(!visible)return null;
- return <button className="landing-back-to-top" type="button" onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}>↑ Kembali ke atas</button>;
+ return <button className="landing-back-to-top" type="button" aria-label="Kembali ke atas" title="Kembali ke atas" onClick={()=>{window.history.replaceState(null,'',window.location.pathname+window.location.search);window.scrollTo({top:0,behavior:'instant'})}}><ArrowUp size={20} strokeWidth={2.5} aria-hidden="true"/></button>;
 }
 
 

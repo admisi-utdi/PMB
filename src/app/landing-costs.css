@@ -12,6 +12,8 @@
 .landing-cost-form{display:grid;gap:20px;background:var(--color-surface);padding:24px;border:1px solid var(--color-border);border-radius:16px}
 .landing-costs .landing-cost-form label{font-size:16px;display:grid;gap:8px}
 .landing-costs .landing-cost-form select{font-size:16px;min-height:48px;padding:10px 12px;background:var(--color-surface);color:var(--color-on-surface);border:1px solid var(--color-border);border-radius:8px;width:100%}
+.landing-cost-category{display:grid;gap:8px}
+.landing-costs .landing-cost-category-help{margin:0;padding:10px 12px;border-left:3px solid var(--color-primary);border-radius:8px;background:var(--color-primary-soft);color:var(--color-on-surface);font-size:14px;line-height:1.5}
 .landing-costs .landing-cost-check{display:flex;align-items:flex-start;gap:12px}
 .landing-costs .landing-cost-check input{margin-top:4px;flex-shrink:0;accent-color:var(--color-primary)}
 .landing-cost-notice,.landing-cost-loading{padding:20px;background:var(--color-primary-soft);border-radius:12px;color:var(--color-on-surface)}
