@@ -242,8 +242,8 @@
  .landing-anvullen-pair{grid-template-columns:1fr;gap:3px;text-align:right}
  .landing-anvullen-pair span{display:flex;justify-content:space-between;gap:8px}
  .landing-anvullen-pair span::before{display:inline;font-size:11px;color:var(--color-on-surface-muted)}
- .landing-anvullen-pair span:first-child::before{content:'Internal'}
- .landing-anvullen-pair span:last-child::before{content:'Eksternal'}
+ .landing-anvullen-pair span:first-child::before{content:'Dari UTDI'}
+ .landing-anvullen-pair span:last-child::before{content:'Luar UTDI'}
 }
 
 /* Informasi keamanan pembayaran terlihat saat membandingkan biaya dan di footer. */

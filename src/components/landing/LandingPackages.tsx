@@ -3,9 +3,9 @@ import {useEffect,useMemo,useState} from 'react';
 import {createPublicDataClient} from '@/lib/public-data';
 import {RincianPaket,type Quote} from '../PackageDetails';
 import type {Paket} from '../PengaturanPaket';
+import {labelRplPublik} from '@/lib/paket-label';
 type Props={konfigurasi:{id:string};prodi:{kode:string;nama:string;jenjang:string}[]};
 const rp=(n:number)=>`Rp ${new Intl.NumberFormat('id-ID').format(n)}`;
-const labelPilihan=(p:Paket)=>p.jalur==='rpl'?`${p.kategori_rpl==='internal'?'Dari UTDI':'Bukan dari UTDI'} · Kelas ${p.kelas==='karyawan'?'Karyawan':'Reguler'} · SPP ${rp(p.biaya_berkala)}/${p.satuan_berkala}`:p.nama;
 export function LandingPackages({konfigurasi,prodi}:Props){
  const db=useMemo(()=>createPublicDataClient(),[]);
  const [packages,setPackages]=useState<Paket[]>([]),[wave,setWave]=useState<string|null>(null);
@@ -23,7 +23,7 @@ export function LandingPackages({konfigurasi,prodi}:Props){
  },[db,selected,packages,wave]);
  const available=packages.filter(p=>(p.gelombang_id===null||p.gelombang_id===wave)&&['langsung','menunggu'].includes(p.hasil));
  return <section className="v2-panel paket-publik" id="paket-pmb" aria-labelledby="packages-title"><h2 id="packages-title">RPL, Karyawan, kerja sama, dan KIP</h2><p>Periksa rincian paket yang dibuka kampus. Biaya RPL mengikuti hasil asesmen SKS.</p>
-  {loading?<p role="status">Memuat pilihan paket…</p>:error?<p role="alert">{error} <button onClick={()=>setRetry(v=>v+1)}>Coba lagi</button></p>:!wave?<p>Belum ada gelombang aktif untuk paket ini.</p>:!available.length?<p>Belum ada paket yang dibuka pada gelombang ini.</p>:<div className="v2-form"><label>Program studi<select value={code} onChange={e=>{setCode(e.target.value);setSelected('')}}><option value="">Pilih prodi</option>{prodi.filter(p=>available.some(x=>x.kode_prodi===p.kode)).map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}</select></label><label>Pilihan jalur dan kelas<select value={selected} disabled={!code} onChange={e=>setSelected(e.target.value)}><option value="">Pilih paket</option>{available.filter(p=>p.kode_prodi===code).map(p=><option key={p.id} value={p.id}>{labelPilihan(p)}</option>)}</select></label></div>}
+  {loading?<p role="status">Memuat pilihan paket…</p>:error?<p role="alert">{error} <button onClick={()=>setRetry(v=>v+1)}>Coba lagi</button></p>:!wave?<p>Belum ada gelombang aktif untuk paket ini.</p>:!available.length?<p>Belum ada paket yang dibuka pada gelombang ini.</p>:<div className="v2-form"><label>Program studi<select value={code} onChange={e=>{setCode(e.target.value);setSelected('')}}><option value="">Pilih prodi</option>{prodi.filter(p=>available.some(x=>x.kode_prodi===p.kode)).map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}</select></label><label>Pilihan jalur dan kelas<select value={selected} disabled={!code} onChange={e=>setSelected(e.target.value)}><option value="">Pilih paket</option>{available.filter(p=>p.kode_prodi===code).map(p=><option key={p.id} value={p.id}>{p.jalur==='rpl'?`${labelRplPublik(p.kategori_rpl,p.kelas,prodi.find(item=>item.kode===p.kode_prodi)?.jenjang)} · SPP ${rp(p.biaya_berkala)}/${p.satuan_berkala}`:p.nama}</option>)}</select></label></div>}
   {calculating&&<p role="status">Menghitung biaya paket…</p>}
   {quote&&<><RincianPaket harga={quote}/>{outcomes.length>0&&<div><h3>Kemungkinan setelah hasil keluar</h3>{outcomes.map(o=><p key={o.paket_id}><strong>{o.hasil==='lolos'?'Jika lolos':'Jika tidak lolos'}:</strong> {o.kelompok==='kip'&&o.hasil==='lolos'?'Seluruh komponen biaya Rp 0.':`IPI ${rp(o.ipi_awal)} sekali bayar; biaya ${rp(o.biaya_berkala)} per ${o.satuan_berkala}.`}</p>)}</div>}<a className="v2-primary" href="/masuk">Masuk untuk mendaftar</a></>}
  </section>;
