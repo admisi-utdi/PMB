@@ -21,3 +21,9 @@
 .landing-finder select:focus-visible,.landing-finder a:focus-visible,.landing-finder button:focus-visible{outline:2px solid var(--color-ring);outline-offset:2px}
 @media(max-width:760px){.landing-finder-content{grid-template-columns:1fr}.landing-finder-visual{order:-1;max-height:260px;overflow:hidden}.landing-finder-visual img{width:min(65%,230px)}}
 @media(max-width:600px){.landing-finder-inner{padding:48px 16px}.landing-finder .landing-finder-heading h2{font-size:30px}}
+
+@media (width > 760px) {
+  .landing-motion-root .landing-finder .landing-finder-inner { padding-bottom: 0; }
+  .landing-finder-interactive { padding-bottom: 32px; }
+  .landing-finder-visual { align-self: end; }
+}
