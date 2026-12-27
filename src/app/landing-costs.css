@@ -14,6 +14,12 @@
 .landing-costs .landing-cost-form select{font-size:16px;min-height:48px;padding:10px 12px;background:var(--color-surface);color:var(--color-on-surface);border:1px solid var(--color-border);border-radius:8px;width:100%}
 .landing-cost-category{display:grid;gap:8px}
 .landing-costs .landing-cost-category-help{margin:0;padding:10px 12px;border-left:3px solid var(--color-primary);border-radius:8px;background:var(--color-primary-soft);color:var(--color-on-surface);font-size:14px;line-height:1.5}
+.landing-costs .landing-cost-field-help{margin:-12px 0 0;font-size:14px;line-height:1.5;color:var(--color-on-surface-muted)}
+.landing-cost-estimate{padding:20px;margin:0 0 16px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-surface)}
+.landing-cost-estimate h4{font-size:17px;margin:0 0 8px;color:var(--color-on-surface)}
+.landing-cost-estimate label{display:grid;gap:8px;font-size:14px;font-weight:600;margin:16px 0}
+.landing-cost-estimate input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface);color:var(--color-on-surface)}
+.landing-cost-estimate small{margin-top:12px}
 .landing-costs .landing-cost-check{display:flex;align-items:flex-start;gap:12px}
 .landing-costs .landing-cost-check input{margin-top:4px;flex-shrink:0;accent-color:var(--color-primary)}
 .landing-cost-notice,.landing-cost-loading{padding:20px;background:var(--color-primary-soft);border-radius:12px;color:var(--color-on-surface)}
@@ -27,7 +33,7 @@
 .landing-cost-result details{background:var(--color-surface);padding:16px 20px;border:1px solid var(--color-border);border-radius:12px;margin-bottom:16px}
 .landing-cost-line,.landing-cost-installments li{display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-bottom:1px solid var(--color-border);font-size:14px;line-height:1.6}
 .landing-cost-line strong,.landing-cost-installments strong{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-.landing-cost-line:last-child{background:var(--color-primary-soft);padding:12px;border-bottom:0;border-radius:8px}
+.landing-cost-line--total{background:var(--color-primary-soft);padding:12px;border-bottom:0;border-radius:8px;font-weight:700}
 .landing-cost-installments{padding:0;margin:0 0 16px;list-style:none}
 .landing-cost-inclusions{display:grid;gap:16px;margin-top:24px}
 .landing-cost-inclusions>div{padding:20px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-surface)}
