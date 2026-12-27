@@ -1,10 +1,11 @@
 'use client';
 import {useOrbitBusy} from '@/components/OrbitDot';
-import {useEffect,useMemo,useState,type FormEvent} from 'react';
+import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import Link from 'next/link';
 import {UploadCloud} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
 import {PilihanWilayah,type NilaiWilayah} from './PilihanWilayah';
+import {ConfirmDialog} from './ConfirmDialog';
 
 type Props={konfigurasiId:string;kodeProdi:string;kodeProdi2?:string;kelompok?:string;jenjang:string;jalur:'non_rpl'|'rpl';harga:unknown;dasarSeleksi?:string;caraKuliah?:string;paketId?:string;alumni?:boolean;caraBayarS2?:'bulanan'|'semesteran'|'lunas';klaimS2?:'umum'|'alumni'|'alumni_terbaik';selesai:(pesan?:string)=>Promise<void>};
 type Sekolah={npsn:string;nama:string;bentuk:string;kabupaten:string;provinsi:string};
@@ -40,6 +41,8 @@ export function FormulirAwal({konfigurasiId,kodeProdi,kodeProdi2,kelompok,jenjan
  const [syarat,setSyarat]=useState<Syarat[]>([]),[syaratMuat,setSyaratMuat]=useState(true),[berkas,setBerkas]=useState<Record<string,File|null>>({});
  const [sumber,setSumber]=useState(''),[catatan,setCatatan]=useState(''),[identitasAlumni,setIdentitasAlumni]=useState('');
  const [setuju,setSetuju]=useState(false),[sibuk,setSibuk]=useOrbitBusy('Mengirim pendaftaran…'),[galat,setGalat]=useState('');
+ const [pesanValidasi,setPesanValidasi]=useState('');
+ const kolomTidakValid=useRef<HTMLElement|null>(null);
  const [jenisKelaminAkun,setJenisKelaminAkun]=useState(false);
  const [kip,setKip]=useState({nisn:'',jenis_kelamin:'',telepon_calon:'',nomor_kk:'',nama_ibu_kandung:'',nama_ayah:'',telepon_seluler_ayah:'',whatsapp_ayah:'',telepon_seluler_ibu:'',whatsapp_ibu:'',rt:'',rw:'',dusun:'',nilai_rapor_4:'',nilai_rapor_5:'',nilai_rapor_6:'',prestasi_khusus:''});
  function ubahKip(nama:keyof typeof kip,nilai:string){setKip(sebelum=>({...sebelum,[nama]:nilai}))}
@@ -51,18 +54,28 @@ export function FormulirAwal({konfigurasiId,kodeProdi,kodeProdi2,kelompok,jenjan
  useEffect(()=>{if(jenjang!=='S2'||kampusTerpilih||pilihManual||asal.trim().length<3){setKampus([]);return}let aktif=true;const teks=asal.trim().replace(/[%_,]/g,'');const timer=setTimeout(()=>{setMencari(true);let query=db.from('perguruan_tinggi_pmb').select('kode,nama,kabupaten,provinsi').order('nama').limit(8);query=/^\d+$/.test(teks)?query.like('kode',`${teks}%`):query.ilike('nama',`%${teks}%`);void query.then(({data,error})=>{if(aktif){setKampus(error?[]:(data??[]) as PerguruanTinggi[]);setMencari(false)}})},250);return()=>{aktif=false;clearTimeout(timer)}},[db,asal,jenjang,kampusTerpilih,pilihManual]);
  function pilihSekolah(s:Sekolah){const bentuk=s.bentuk.trim().toUpperCase();setAsal(s.nama);setNpsn(s.npsn);setKota(s.kabupaten);setProvinsi(s.provinsi);setBentukSekolah(bentuk.startsWith('SMK')?'SMK':bentuk.startsWith('MA')?'MA':bentuk.startsWith('SMA')?'SMA':/PKBM|PAKET C|SKB/.test(bentuk)?'PKBM/PAKET C':'');setJurusanSekolah('');setJurusanLainnya('');setSekolah([])}
  function pilihKampus(p:PerguruanTinggi){setAsal(p.nama);setKampusTerpilih(true);setKampus([])}
+ function tutupValidasi(){setPesanValidasi('');requestAnimationFrame(()=>kolomTidakValid.current?.focus())}
+ function gagalValidasi(pesan:string,kolom?:HTMLElement){kolomTidakValid.current=kolom??null;setPesanValidasi(pesan)}
  async function kirim(event:FormEvent<HTMLFormElement>){event.preventDefault();setGalat('');
-  if(!setuju){setGalat('Centang persetujuan kontak sebelum mengirim.');return}
-  if(!/^\+[1-9][0-9]{7,14}$/.test(telepon.trim())){setGalat('Nomor WhatsApp harus memakai kode negara, misalnya +628123456789.');return}
-  if(jenisIdentitas==='nik'?!/^[0-9]{16}$/.test(nomorIdentitas.trim()):!/^[A-Za-z0-9]{5,20}$/.test(nomorIdentitas.trim())){setGalat(jenisIdentitas==='nik'?'NIK harus terdiri dari 16 angka.':'Nomor paspor harus 5–20 huruf atau angka.');return}
-  if(!Object.values(wilayahTinggal).every(Boolean)){setGalat('Pilih provinsi, kabupaten/kota, kecamatan, dan desa/kelurahan alamat tinggal.');return}
-  if(asalSekolah&&(!bentukSekolah||!jurusanSekolah||jurusanSekolah==='Lainnya'&&!jurusanLainnya.trim())){setGalat('Pilih jenis sekolah dan jurusan atau program keahlian.');return}
-  if(kelompok==='kip'&&(!kodeProdi2||kodeProdi2===kodeProdi)){setGalat('Pilih program studi kedua yang berbeda.');return}
-  if(kelompok==='kip'&&(!/^\d{10}$/.test(kip.nisn)||!/^\d{16}$/.test(kip.nomor_kk)||jenisIdentitas!=='nik')){setGalat('KIP memerlukan NISN 10 angka, NIK 16 angka, dan nomor KK 16 angka.');return}
-  if(kelompok==='kip'&&![kip.telepon_seluler_ayah,kip.whatsapp_ayah,kip.telepon_seluler_ibu,kip.whatsapp_ibu].some(n=>n.trim().length>=8)){setGalat('Isi minimal satu nomor kontak aktif ayah atau ibu.');return}
-  if(syaratMuat){setGalat('Tunggu daftar persyaratan selesai dimuat.');return}
-  const belum=syarat.find(x=>x.wajib&&!berkas[x.jenis]);if(belum){setGalat(`Unggah ${belum.nama}.`);return}
-  for(const item of syarat){const file=berkas[item.jenis];if(file&&(!item.format_berkas.includes(file.type)||file.size>6291456)){setGalat(`Format ${item.nama} tidak sesuai atau melebihi 6 MB.`);return}}
+  const kolom=Array.from(event.currentTarget.elements).find(element=>(element instanceof HTMLInputElement||element instanceof HTMLSelectElement||element instanceof HTMLTextAreaElement)&&element.willValidate&&!element.checkValidity()) as (HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement|undefined);
+  if(kolom){
+   const label=kolom.labels?.[0];
+   const nama=label?Array.from(label.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE).map(node=>node.textContent?.trim()).filter(Boolean).join(' '):'';
+   const sebutan=nama||kolom.getAttribute('aria-label')||'kolom yang ditandai';
+   const pesan=kolom.validity.valueMissing?(kolom instanceof HTMLSelectElement?`Pilih ${sebutan}.`:`Isi ${sebutan}.`):kolom.validity.tooShort?`${sebutan} harus berisi minimal ${kolom.getAttribute('minlength')} karakter.`:kolom.validity.rangeUnderflow?`${sebutan} harus bernilai minimal ${kolom.getAttribute('min')}.`:kolom.validity.rangeOverflow?`${sebutan} tidak boleh melebihi ${kolom.getAttribute('max')}.`:`Periksa kembali ${sebutan}.`;
+   gagalValidasi(pesan,kolom);return;
+  }
+  if(!setuju){gagalValidasi('Centang persetujuan kontak sebelum mengirim.');return}
+  if(!/^\+[1-9][0-9]{7,14}$/.test(telepon.trim())){gagalValidasi('Nomor WhatsApp harus memakai kode negara, misalnya +628123456789.');return}
+  if(jenisIdentitas==='nik'?!/^[0-9]{16}$/.test(nomorIdentitas.trim()):!/^[A-Za-z0-9]{5,20}$/.test(nomorIdentitas.trim())){gagalValidasi(jenisIdentitas==='nik'?'NIK harus terdiri dari 16 angka.':'Nomor paspor harus 5–20 huruf atau angka.');return}
+  if(!Object.values(wilayahTinggal).every(Boolean)){gagalValidasi('Pilih provinsi, kabupaten/kota, kecamatan, dan desa/kelurahan alamat tinggal.');return}
+  if(asalSekolah&&(!bentukSekolah||!jurusanSekolah||jurusanSekolah==='Lainnya'&&!jurusanLainnya.trim())){gagalValidasi('Pilih jenis sekolah dan jurusan atau program keahlian.');return}
+  if(kelompok==='kip'&&(!kodeProdi2||kodeProdi2===kodeProdi)){gagalValidasi('Pilih program studi kedua yang berbeda.');return}
+  if(kelompok==='kip'&&(!/^\d{10}$/.test(kip.nisn)||!/^\d{16}$/.test(kip.nomor_kk)||jenisIdentitas!=='nik')){gagalValidasi('KIP memerlukan NISN 10 angka, NIK 16 angka, dan nomor KK 16 angka.');return}
+  if(kelompok==='kip'&&![kip.telepon_seluler_ayah,kip.whatsapp_ayah,kip.telepon_seluler_ibu,kip.whatsapp_ibu].some(n=>n.trim().length>=8)){gagalValidasi('Isi minimal satu nomor kontak aktif ayah atau ibu.');return}
+  if(syaratMuat){gagalValidasi('Tunggu daftar persyaratan selesai dimuat.');return}
+  const belum=syarat.find(x=>x.wajib&&!berkas[x.jenis]);if(belum){gagalValidasi(`Unggah ${belum.nama}.`);return}
+  for(const item of syarat){const file=berkas[item.jenis];if(file&&(!item.format_berkas.includes(file.type)||file.size>6291456)){gagalValidasi(`Format ${item.nama} tidak sesuai atau melebihi 6 MB.`);return}}
   setSibuk(true);const lokasi:string[]=[];const driveAktif=process.env.NEXT_PUBLIC_DRIVE_UPLOAD_ENABLED==='true';
   try{const {data:akun,error}=await db.auth.getUser();if(error||!akun.user)throw Error('Sesi berakhir. Silakan masuk kembali.');const unggahan:{jenis:string;lokasi:string;nama:string}[]=[];
    const {data:{session}}=await db.auth.getSession();if(driveAktif&&!session)throw Error('Sesi berakhir. Silakan masuk kembali.');
@@ -74,7 +87,7 @@ export function FormulirAwal({konfigurasiId,kodeProdi,kodeProdi2,kelompok,jenjan
    let peringatan:string|undefined;
    if(driveAktif&&session){try{const res=await fetch('/api/berkas/rapikan',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:hasil.data})});if(!res.ok)peringatan='Pendaftaran berhasil. Penataan berkas Drive tertunda; petugas Admisi akan memeriksanya.'}catch{peringatan='Pendaftaran berhasil. Penataan berkas Drive tertunda; petugas Admisi akan memeriksanya.'}}await selesai(peringatan);
   }catch(error){if(lokasi.length){if(driveAktif){const {data:{session}}=await db.auth.getSession();if(session)await Promise.allSettled(lokasi.map(path=>fetch(`/api/berkas?lokasi=${encodeURIComponent(path)}`,{method:'DELETE',headers:{Authorization:`Bearer ${session.access_token}`}})))}else await db.storage.from('berkas-pmb').remove(lokasi)}setGalat(error instanceof Error?error.message:'Pendaftaran belum dapat dikirim.')}finally{setSibuk(false)}}
- return <form className="v2-form pendaftaran-awal" onSubmit={e=>void kirim(e)}><div className="pendaftaran-awal-judul"><h3>Tahap 2 · Data pribadi dan pendaftaran</h3><p>Pilihan prodi dan biaya di atas disimpan bersama data pribadi dan berkas saat formulir dikirim.</p></div>
+ return <form className="v2-form pendaftaran-awal" noValidate onSubmit={e=>void kirim(e)}><ConfirmDialog open={!!pesanValidasi} alertOnly title="Periksa data pendaftaran" description={pesanValidasi} confirmLabel="Mengerti" onCancel={tutupValidasi} onConfirm={tutupValidasi}/><div className="pendaftaran-awal-judul"><h3>Tahap 2 · Data pribadi dan pendaftaran</h3><p>Pilihan prodi dan biaya di atas disimpan bersama data pribadi dan berkas saat formulir dikirim.</p></div>
   <label>Nama lengkap sesuai ijazah<input required minLength={3} value={nama} onChange={e=>setNama(e.target.value)} autoComplete="name"/></label>
   <label>Nomor WhatsApp<input required type="tel" value={telepon} onChange={e=>setTelepon(e.target.value)} autoComplete="tel"/><small>Gunakan format internasional dengan tanda + dan kode negara.</small></label>
   <label>Email akun<input value={email} readOnly/><small>Riwayat pendaftaran dikirim ke email akun ini.</small></label>
