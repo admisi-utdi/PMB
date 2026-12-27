@@ -84,6 +84,7 @@ html[data-theme] .app-shell .app-page
   flex: 1 1 96px;
 }
 .app-shell .app-page .tagihan-actions button { width: 100%; }
+.app-shell .app-page a.proses-pmb-detail-link { width: 100%; }
 
 .app-shell .pmb-pdf-dialog { width: min(960px,calc(100vw - 32px)); }
 .app-shell .pmb-pdf-dialog .pmb-confirm-content {
