@@ -12,9 +12,13 @@ begin
     and p.proname = 'kirim_pendaftaran_tahap2'
     and pg_get_function_identity_arguments(p.oid) = 'p_data jsonb, p_harga jsonb';
 
-  if definition is null or position(old_rule in definition) = 0 then
+  if definition is null then
     raise exception 'Aturan alamat pada fungsi pendaftaran tidak ditemukan';
   end if;
 
-  execute replace(definition, old_rule, new_rule);
+  if position(old_rule in definition) > 0 then
+    execute replace(definition, old_rule, new_rule);
+  elsif position(new_rule in definition) = 0 then
+    raise exception 'Aturan alamat pada fungsi pendaftaran berubah';
+  end if;
 end $$;
