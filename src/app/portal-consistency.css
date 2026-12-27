@@ -84,6 +84,12 @@ html[data-theme] .app-shell .app-page
   flex: 1 1 96px;
 }
 .app-shell .app-page .tagihan-actions button { width: 100%; }
+/* Align billing actions first, even when one cell has longer audit notes. */
+.app-shell .app-page .tagihan-grup tbody td { vertical-align: bottom; }
+.app-shell .app-page .tagihan-grup .tagihan-actions {
+  min-height: calc(var(--portal-control-height) * 2 + 5px);
+  justify-content: flex-start;
+}
 .app-shell .app-page a.proses-pmb-detail-link { width: 100%; }
 
 .app-shell .pmb-pdf-dialog { width: min(960px,calc(100vw - 32px)); }
