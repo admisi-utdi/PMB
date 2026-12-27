@@ -1,0 +1,53 @@
+.pembayaran-calon-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
+.pembayaran-calon-head small{color:var(--color-on-surface-muted)}
+.pembayaran-calon-head h2{margin:6px 0}
+.pembayaran-surat{max-width:230px}.pembayaran-surat button{width:100%}
+.pembayaran-surat span{display:block;padding:10px 12px;border-radius:9px;background:var(--color-primary-soft);color:var(--color-on-surface-muted)}
+.bayar-sekarang{margin-top:12px}
+.petunjuk-pembayaran{margin-top:12px;padding:16px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-primary-soft);overflow-wrap:anywhere}
+.petunjuk-pembayaran h3{font-size:15px}.petunjuk-pembayaran p{margin:10px 0;line-height:1.55}
+.petunjuk-pembayaran a:not(.pembayaran-wa){text-decoration:underline;text-underline-offset:3px}
+.petunjuk-pembayaran .pembayaran-wa{display:inline-flex;min-height:44px;align-items:center;margin-top:4px;padding:9px 14px;border-radius:9px;background:var(--button-whatsapp-bg);color:var(--button-whatsapp-fg);font-weight:700}
+.calon-tagihan-links button{min-height:44px;padding:10px 16px;border-color:var(--color-primary);color:var(--color-primary-strong);font-weight:700}
+.pembayaran-calon .calon-tagihan-links a:last-child{background:transparent;color:var(--color-primary-strong);border-color:var(--color-primary)}
+.calon-next-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.calon-next-actions>a:not(.v2-primary),.pendaftaran-calon-actions>a:not(.v2-primary){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 14px;border:1px solid var(--color-primary);border-radius:9px;color:var(--color-primary-strong);font-weight:700;text-align:center}
+.pendaftaran-status{padding:9px 12px;border-radius:9px;background:var(--color-primary-soft);color:var(--color-primary-strong)}
+.app-shell.portal-calon .pendaftaran-berkas .pendaftaran-surat-utama{order:1;flex-basis:100%;max-width:360px;margin-top:8px;background:var(--button-primary-bg);color:var(--button-primary-fg);border-color:var(--button-primary-bg)}
+.app-shell .proses-pmb .v2-scroll{overflow:visible}
+.app-shell .proses-pmb-table{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0 6px;font-size:11px}
+.app-shell .proses-pmb-table th,.app-shell .proses-pmb-table td{min-width:0;padding:9px 5px;border:0;text-align:left;line-height:1.35;overflow-wrap:anywhere;word-break:normal}
+.app-shell .proses-pmb-table th:first-child{position:static;width:8%;min-width:0;background:transparent}
+.app-shell .proses-pmb-table th:last-child{width:11%}
+.app-shell .proses-pmb-table thead th{background:transparent;color:var(--color-on-surface-muted);font-size:10px}
+.app-shell .proses-pmb-table tbody th,.app-shell .proses-pmb-table tbody td,.app-shell .proses-pmb-table tbody tr:nth-child(even) td{background:var(--color-surface)}
+.app-shell .proses-pmb-table tbody th{border-radius:9px 0 0 9px}
+.app-shell .proses-pmb-table tbody td:last-child{border-radius:0 9px 9px 0}
+.app-shell .proses-pmb-table tbody tr{box-shadow:0 1px 5px rgb(0 0 0 / .08)}
+.app-shell .proses-pmb-detail-link{white-space:normal;text-align:center}
+.app-shell .tagihan-grup{width:100%;min-width:0;table-layout:fixed}
+.app-shell .tagihan-grup th:first-child{width:27%;min-width:0}
+.app-shell .tagihan-grup td{width:36.5%;min-width:0;padding:10px 9px}
+.app-shell .tagihan-item{gap:3px}
+.app-shell .tagihan-item span,.app-shell .tagihan-item small{line-height:1.4}
+.app-shell .tagihan-actions{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.app-shell .tagihan-actions button{min-height:33px}
+.tagihan-kosong{color:var(--color-on-surface-muted)}
+@media(max-width:900px){
+ .app-shell .proses-pmb-table,.app-shell .proses-pmb-table tbody{display:block}
+ .app-shell .proses-pmb-table thead{display:none}
+ .app-shell .proses-pmb-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:12px;margin:8px 0;border:1px solid var(--color-border);border-radius:12px;background:var(--color-surface)}
+ .app-shell .proses-pmb-table tbody th,.app-shell .proses-pmb-table tbody td{display:block;width:auto;min-width:0;padding:2px;background:transparent;border-radius:0}
+ .app-shell .proses-pmb-table tbody th:first-child{width:auto;background:transparent}
+ .app-shell .proses-pmb-table tbody :is(th,td)::before{content:attr(data-label);display:block;margin-bottom:3px;color:var(--color-on-surface-muted);font-size:10px;font-weight:600}
+ .app-shell .tagihan-grup td{font-size:12px}
+}
+@media(max-width:640px){
+ .pembayaran-calon-head{grid-template-columns:1fr}
+ .pembayaran-surat{max-width:none}
+ .calon-next-actions>a,.calon-next-actions>button,.pendaftaran-calon-actions>a,.app-shell.portal-calon .pendaftaran-berkas .pendaftaran-surat-utama{width:100%;max-width:none}
+ .app-shell .tagihan-grup th,.app-shell .tagihan-grup td{padding:8px 5px}
+ .app-shell .tagihan-grup th:first-child{width:31%}
+ .app-shell .tagihan-grup td{width:34.5%}
+ .app-shell .tagihan-actions button{width:100%;white-space:normal}
+}

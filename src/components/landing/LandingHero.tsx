@@ -36,6 +36,7 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
   <div className="landing-hero-inner">
    <div className="landing-hero-copy">
     <span className="landing-hero-eyebrow">{period??'PMB UTDI'} · {status}</span>
+    <span className="landing-hero-accreditation"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 2.5 14.7 4l3 .3.3 3L19.5 10 18 12.7l-.3 3-3 .3L12 17.5 9.3 16l-3-.3-.3-3L4.5 10 6 7.3l.3-3 3-.3L12 2.5Z"/><path d="m9 10 2 2 4-4M9 17l-1 5 4-2 4 2-1-5"/></svg><span>Magister (S2) Teknologi Informasi — Terakreditasi <strong>UNGGUL</strong> · LAM INFOKOM</span></span>
     <h1 id="landing-hero-title">{cms.hero.title||title||'Pahami pilihanmu. Simulasikan dulu.'}</h1>
     <p className="landing-hero-lead">{cms.hero.description||description||'Kenali jalur, biaya, dan langkah pendaftaran sebelum membuat akun.'}</p>
     <div className="landing-hero-actions">
@@ -52,5 +53,3 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
   </div>
  </section>;
 }
-
-
