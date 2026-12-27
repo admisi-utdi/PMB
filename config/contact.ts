@@ -4,6 +4,7 @@ export const ADMISSION_CONTACT = {
  phone: '+62 815-7552-1046',
  phoneHref: 'tel:+6281575521046',
  whatsappHref: 'https://utdi.id/c/cp-admisi',
+ paymentWhatsappHref: 'https://wa.me/6281575521046',
  hours: null as string | null,
  source: 'https://pmb.utdi.ac.id/home/',
 };

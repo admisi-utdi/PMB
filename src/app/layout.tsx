@@ -43,6 +43,7 @@ import './refinement-ui.css';
 import './landing-footer-refinement.css';
 import './floating-whatsapp.css';
 import './calon-payment-refinement.css';
+import './portal-consistency.css';
 import {OrbitDotProvider} from '@/components/OrbitDot';
 import {FloatingWhatsApp} from '@/components/FloatingWhatsApp';
 import {THEMES,DEFAULT_THEME} from '../../config/themes';

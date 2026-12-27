@@ -1,0 +1,161 @@
+/* Shared content controls for every applicant, admin and operator route. */
+.app-shell {
+  --portal-control-height: 40px;
+  --portal-table-stripe: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+  --portal-table-hover: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+}
+
+/* Navigation, option pickers and summary cards keep their own geometry. */
+html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
+  :is(button,a.v2-primary,a.v2-back-link,a.proses-pmb-detail-link,
+      .calon-next-actions>a,.pendaftaran-calon-actions>a,.calon-payment-actions>a,
+      .calon-tagihan-links>a,.calon-tagihan-heading>a,.v2-toolbar>a):where(:not(.proses-pmb-ringkas button,.wilayah-cari button,.pendaftaran-sekolah-hasil button)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--portal-control-height);
+  height: auto;
+  max-width: 100%;
+  margin-block: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
+  :is(button,a.v2-primary,a.v2-back-link,a.proses-pmb-detail-link,
+      .calon-next-actions>a,.pendaftaran-calon-actions>a,.calon-payment-actions>a,
+      .calon-tagihan-links>a,.calon-tagihan-heading>a,.v2-toolbar>a):where(:not([role=tab],.proses-pmb-ringkas button,.wilayah-cari button,
+      .pendaftaran-sekolah-hasil button,.pilihan-pendaftaran-grid button)) {
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+}
+
+html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
+  :is(button.v2-primary,a.v2-primary,button.pendaftaran-surat-utama) {
+  background: var(--color-surface-inverse);
+  border-color: var(--color-surface-inverse);
+  color: var(--color-on-surface-inverse);
+}
+
+html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
+  button.pmb-confirm-danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-on-surface-inverse);
+}
+
+html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
+  button:where(:disabled):not(.wilayah-cari button) {
+  background: var(--color-primary-soft);
+  border-color: var(--color-border);
+  color: var(--color-on-surface-muted);
+  opacity: 1;
+  cursor: default;
+}
+
+html[data-theme] .app-shell .app-page
+  :is(button,a.v2-primary,a.v2-back-link,a.proses-pmb-detail-link):focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 3px;
+}
+
+.app-shell .app-page :is(.v2-toolbar,.v2-row-actions,.v2-editor-actions,
+    .v2-skema-actions,.v2-config-buttons,.cms-actions,.calon-payment-actions,
+    .pendaftaran-keputusan,.pmb-confirm-actions) {
+  align-items: stretch;
+  gap: 10px;
+}
+.app-shell .app-page .v2-toolbar:has(>label) { align-items: flex-end; }
+.app-shell .app-page :is(.v2-row-actions,.v2-editor-actions,.v2-skema-actions,
+    .v2-config-buttons,.cms-actions,.pmb-confirm-actions) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.app-shell .app-page :is(.v2-row-actions,.pmb-confirm-actions)>button {
+  flex: 1 1 96px;
+}
+.app-shell .app-page .tagihan-actions button { width: 100%; }
+
+.app-shell .pmb-pdf-dialog { width: min(960px,calc(100vw - 32px)); }
+.app-shell .pmb-pdf-dialog .pmb-confirm-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+}
+.app-shell .pmb-pdf-preview {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  height: min(62dvh,640px);
+  min-height: 200px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+}
+.app-shell .pmb-pdf-dialog .pmb-confirm-actions { margin-top: 0; }
+
+/* Includes tariff matrices, packages, fees, NIM, users and follow-up tables. */
+html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
+  table thead :is(th,td) {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-border);
+  font-weight: 700;
+}
+html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
+  table tbody tr:nth-child(odd)>:is(th,td) {
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+}
+html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
+  table tbody tr:nth-child(even)>:is(th,td) {
+  background: var(--portal-table-stripe);
+  color: var(--color-on-surface);
+}
+html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
+  table tbody tr:hover>:is(th,td) {
+  background: var(--portal-table-hover);
+}
+html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
+  table tfoot :is(th,td) {
+  background: var(--color-primary-soft);
+  color: var(--color-on-surface);
+  font-weight: 700;
+}
+html[data-theme] .app-shell .app-page .pendaftaran-table-head {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* Process rows become cards on narrow screens; color the card as a whole. */
+@media(max-width:900px) {
+  html[data-theme] .app-shell .app-page .proses-pmb-table tbody tr:nth-child(odd) {
+    background: var(--color-surface);
+  }
+  html[data-theme] .app-shell .app-page .proses-pmb-table tbody tr:nth-child(even) {
+    background: var(--portal-table-stripe);
+  }
+  html[data-theme] .app-shell .app-page .proses-pmb-table tbody tr:hover {
+    background: var(--portal-table-hover);
+  }
+  html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
+    .proses-pmb-table tbody tr:nth-child(n)>:is(th,td) { background: transparent; }
+}
+@media(max-width:640px) {
+  .app-shell { --portal-control-height: 44px; }
+  .app-shell .app-page :is(.v2-row-actions,.v2-editor-actions,.v2-skema-actions,
+      .v2-config-buttons,.cms-actions,.pmb-confirm-actions)>:is(button,a) {
+    flex: 1 1 140px;
+  }
+}

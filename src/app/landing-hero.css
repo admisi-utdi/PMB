@@ -42,7 +42,6 @@
 /* Accreditation left, history and current wave right. */
 .landing-motion-root .landing-hero-scene .landing-hero-accreditation{position:absolute;z-index:2;left:3%;top:34px;display:inline-flex;align-items:flex-start;justify-content:center;width:138px;height:138px;margin:0;padding:6px;border:0;border-radius:50%;background:transparent;box-shadow:none;color:var(--color-on-surface-inverse);text-decoration:none}
 .landing-motion-root .landing-hero-scene .pmb-accreditation-badge{display:block;width:126px;min-width:126px;height:126px;object-fit:contain}
-.landing-hero-accreditation sup{position:absolute;top:5px;right:0;font-size:18px;font-weight:700;line-height:1}
 .landing-motion-root .landing-hero-facts{position:absolute;z-index:1;right:3%;top:34px;display:grid;gap:12px;width:215px}
 .landing-motion-root .landing-hero-facts .landing-hero-float{position:static;width:100%;max-width:none}
 .landing-accreditation-note{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin:0;padding:12px 16px;scroll-margin-top:100px;border-bottom:1px solid var(--color-border);background:var(--color-surface);color:var(--color-on-surface);font-size:13px;line-height:1.5;text-align:center}
