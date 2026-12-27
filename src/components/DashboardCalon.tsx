@@ -4,7 +4,6 @@ import Link from 'next/link';
 import {createPmbClient} from '@/lib/supabase';
 import {useAkunPortal} from './PortalShell';
 import {SkeletonLoader} from './SkeletonLoader';
-import {SuratPenerimaanButton} from './SuratPenerimaanButton';
 
 type Pendaftaran={id:string;nomor:string;nama:string;kode_prodi:string;status:string;hasil_pembiayaan:string;mundur_pada:string|null;rincian_biaya:{biaya_daftar?:number}|null};
 type Tagihan={jenis:string;nominal:number;status:string;pembayar:string};
@@ -36,16 +35,61 @@ export function DashboardCalon(){
    nimTerbit:!!nim.data?.[0]?.ada_pdf,nimAktif:!!nim.data?.[0]?.aktif});
  })().catch(e=>{if(hidup)setGalat(e instanceof Error?e.message:'Ringkasan belum dapat dibaca.')}).finally(()=>{if(hidup)setMuat(false)});return()=>{hidup=false}},[akun?.id,db,refresh]);
  const p=ringkasan?.pendaftaran;
- useEffect(()=>{if(!p||!ringkasan)return;const key=`pmb-status-dilihat-${p.id}`,saatIni=[p.status,ringkasan.biayaDaftarLunas,ringkasan.suratTersedia,ringkasan.tagihanLunas,ringkasan.nimTerbit,ringkasan.nimAktif].join(':');const sebelumnya=localStorage.getItem(key);setStatusBaru(sebelumnya!==saatIni)},[p?.id,p?.status,ringkasan?.biayaDaftarLunas,ringkasan?.suratTersedia,ringkasan?.tagihanLunas,ringkasan?.nimTerbit,ringkasan?.nimAktif]);
+ const kunciPemberitahuan=p ? 'pmb-status-dilihat-'+p.id : null;
+ const statusPemberitahuan=p&&ringkasan ? [
+  p.status,ringkasan.biayaDaftarLunas,ringkasan.suratTersedia,
+  ringkasan.tagihanLunas,ringkasan.nimTerbit,ringkasan.nimAktif,!!p.mundur_pada
+ ].join(':') : null;
+ useEffect(()=>{
+  if(!kunciPemberitahuan||!statusPemberitahuan)return;
+  setStatusBaru(localStorage.getItem(kunciPemberitahuan)!==statusPemberitahuan);
+ },[kunciPemberitahuan,statusPemberitahuan]);
+ function bacaPemberitahuan(){
+  if(!kunciPemberitahuan||!statusPemberitahuan)return;
+  localStorage.setItem(kunciPemberitahuan,statusPemberitahuan);
+  setStatusBaru(false);
+ }
  const arahan=!p?{judul:'Lanjutkan pendaftaran',isi:'Pilih jalur dan program studi, lalu lengkapi data pribadi serta berkas.',url:'/calon/pendaftaran',aksi:'Mulai pendaftaran'}:
   p.mundur_pada?{judul:'Pendaftaran telah ditutup',isi:'Pengunduran diri telah dicatat oleh Admisi. Hubungi Admisi jika ada pertanyaan.',url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
   p.status==='ditolak'?{judul:'Pendaftaran belum diterima',isi:'Buka pendaftaran untuk membaca keputusan dan arahan Admisi.',url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
-  ringkasan?.nimAktif?{judul:'NIM sudah aktif',isi:'Nomor dan bukti registrasi dapat dibuka dari akun ini.',url:'/calon/nim',aksi:'Lihat bukti NIM'}:
-  ringkasan?.nimTerbit?{judul:'NIM sudah diterbitkan',isi:'Lengkapi data keluarga dan pendidikan, lalu aktifkan NIM untuk membuka nomor dan PDF.',url:'/calon/registrasi',aksi:'Lengkapi data untuk mengaktifkan NIM'}:
+  ringkasan?.nimAktif?{judul:'NIM sudah aktif',isi:'Selamat bergabung di UTDI! Nomor dan bukti registrasi dapat dibuka dari akun ini.',url:'/calon/nim',aksi:'Lihat bukti NIM'}:
+  ringkasan?.nimTerbit?{judul:'NIM sudah diterbitkan',isi:'Selamat bergabung di UTDI! Lengkapi data keluarga dan pendidikan. Data ini diperlukan untuk mengaktifkan NIM dan membuka bukti PDF.',url:'/calon/registrasi',aksi:'Lengkapi'}:
   ringkasan?.tagihanLunas?{judul:'Pembayaran terkonfirmasi',isi:'Petugas akan menerbitkan NIM. Pantau halaman ini untuk langkah berikutnya.',url:'/calon/registrasi',aksi:'Lihat registrasi'}:
   p.status==='diterima'&&!ringkasan?.suratTersedia?{judul:`Selamat, ${p.nama}!`,isi:`Anda dinyatakan diterima di Universitas Teknologi Digital Indonesia pada program studi ${ringkasan?.prodi}. Surat penerimaan sedang disiapkan oleh Admisi.`,url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
   p.status==='diterima'?{judul:`Selamat, ${p.nama}!`,isi:`Anda dinyatakan diterima di Universitas Teknologi Digital Indonesia pada program studi ${ringkasan?.prodi}. Surat penerimaan Anda sudah tersedia.\n\nSilakan lanjutkan registrasi dengan memeriksa tagihan dan mengikuti petunjuk pembayaran dari Keuangan UTDI.`,url:'/calon/tagihan',aksi:'Lihat tagihan registrasi'}:
   !ringkasan?.biayaDaftarLunas?{judul:`Halo, ${p.nama}!`,isi:`Terima kasih telah memilih Universitas Teknologi Digital Indonesia untuk melanjutkan pendidikan. Pendaftaran Anda pada program studi ${ringkasan?.prodi} sudah kami terima.\n\nLangkah berikutnya, silakan bayar biaya pendaftaran ${uang(ringkasan?.biayaDaftar??0)}. Setelah pembayaran dikonfirmasi oleh Keuangan UTDI, tim Admisi akan memeriksa berkas Anda.`,url:'/calon/tagihan',aksi:'Lihat cara pembayaran'}:
   {judul:'Menunggu pemeriksaan Admisi',isi:`Biaya pendaftaran ${uang(ringkasan?.biayaDaftar??0)} sudah dikonfirmasi oleh Keuangan UTDI. Tim Admisi akan memeriksa berkas Anda untuk program studi ${ringkasan?.prodi}.`,url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'};
- return <main className="v2-main calon-dashboard"><div className="calon-dashboard-title"><h1>Beranda calon</h1><details className="calon-notification"><summary aria-label="Pemberitahuan perkembangan pendaftaran" onClick={()=>{if(p&&ringkasan){localStorage.setItem(`pmb-status-dilihat-${p.id}`,[p.status,ringkasan.biayaDaftarLunas,ringkasan.suratTersedia,ringkasan.tagihanLunas,ringkasan.nimTerbit,ringkasan.nimAktif].join(':'));setStatusBaru(false)}}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg> Pemberitahuan{statusBaru?' •':''}</summary><p>{arahan.judul}. {arahan.isi}</p><Link href={arahan.url}>{arahan.aksi}</Link></details><button type="button" onClick={()=>setRefresh(n=>n+1)} disabled={muat}>Muat ulang</button></div>{galat&&<p className="v2-error" role="alert">{galat}</p>}{p?.status==='diterima'&&!ringkasan?.tagihanLunas&&!ringkasan?.nimTerbit&&!ringkasan?.nimAktif&&<p className="calon-accepted-notice" role="status">Selamat, Anda dinyatakan <strong>DITERIMA</strong>. {ringkasan?.suratTersedia?'Surat penerimaan sudah tersedia di akun Anda.':'Surat penerimaan sedang disiapkan Admisi.'}</p>}{muat?<SkeletonLoader label="Memuat perkembangan pendaftaran"/>:ringkasan&&<section className="v2-panel calon-next-step" aria-live="polite"><div className="calon-next-heading"><span className="calon-stage-badge">{statusBaru?'Pembaruan baru':p?.status==='diterima'&&!ringkasan.tagihanLunas?'Perlu tindakan':'Langkah berikutnya'}</span>{p&&<small>{p.nomor} · {ringkasan.prodi}</small>}</div><h2>{arahan.judul}</h2><p>{arahan.isi}</p><div className="calon-next-actions">{p?.status==='diterima'&&ringkasan.suratTersedia&&!ringkasan.tagihanLunas&&!ringkasan.nimTerbit&&!ringkasan.nimAktif?<><SuratPenerimaanButton pendaftaranId={p.id}>Lihat surat diterima</SuratPenerimaanButton><Link href="/calon/tagihan#tagihan">Lihat tagihan registrasi</Link></>:<Link href={arahan.url} className="v2-primary">{arahan.aksi}</Link>}</div></section>}</main>;
+ const selesai=!!p&&!p.mundur_pada&&p.status==='diterima';
+ const nimAktif=selesai&&!!ringkasan?.nimAktif;
+ const nimTerbit=selesai&&!!ringkasan?.nimTerbit;
+ const registrasiLunas=selesai&&!!ringkasan?.tagihanLunas;
+ const tahap=nimAktif?'NIM aktif':nimTerbit?'NIM terbit · menunggu aktivasi':registrasiLunas?'Registrasi lunas':p?.mundur_pada?'Mengundurkan diri':p?.status==='ditolak'?'Tidak diterima':selesai?'Diterima':p?'Pendaftaran terkirim':'Mulai pendaftaran';
+ return <main className="v2-main calon-dashboard">
+  <div className="calon-dashboard-title"><h1>Beranda calon</h1></div>
+  {galat&&<p className="v2-error" role="alert">{galat} <button type="button" onClick={()=>setRefresh(n=>n+1)}>Coba lagi</button></p>}
+  {muat?<SkeletonLoader label="Memuat perkembangan pendaftaran"/>:ringkasan&&<>
+   {p&&<details className="calon-notification calon-notification-bar" onToggle={event=>{if(event.currentTarget.open)bacaPemberitahuan()}}>
+    <summary aria-label={statusBaru?'Pemberitahuan baru':'Pemberitahuan perkembangan pendaftaran'}>
+     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+     Pemberitahuan {statusBaru&&<span className="calon-stage-badge">Baru</span>}
+    </summary>
+    <p><strong>{arahan.judul}</strong> · {arahan.isi.replace(/^Selamat bergabung di UTDI! /,'')}</p>
+    <Link href={arahan.url}>{arahan.aksi}</Link>
+   </details>}
+   <section className="calon-home-hero" aria-live="polite">
+    <div>
+     <span className="calon-home-status">{tahap}</span>
+     <h2>{nimTerbit||nimAktif?`Selamat bergabung di UTDI, ${p?.nama}!`:arahan.judul}</h2>
+     <p>{arahan.isi.replace(/^Selamat bergabung di UTDI! /,'')}</p>
+     <Link href={arahan.url} className="v2-primary calon-hero-action">{arahan.aksi}</Link>
+    </div>
+    {p&&<div className="calon-home-meta"><small>No. pendaftaran</small><strong>{p.nomor}</strong><span>{ringkasan.prodi}</span></div>}
+   </section>
+   {p&&<div className="calon-home-cards">
+    <article className="v2-panel"><small>Penerimaan</small><h3>{p.mundur_pada?'Ditutup':p.status==='ditolak'?'Tidak diterima':selesai?'Diterima':'Dalam proses'}</h3><Link href="/calon/pendaftaran">{ringkasan.suratTersedia?'Pendaftaran dan surat':'Lihat pendaftaran'}</Link></article>
+    <article className="v2-panel"><small>Pembayaran registrasi</small><h3>{registrasiLunas?'Lunas':selesai?'Periksa tagihan':'Menunggu penerimaan'}</h3><Link href="/calon/tagihan">{registrasiLunas?'Riwayat pembayaran':'Lihat pembayaran'}</Link></article>
+    <article className="v2-panel"><small>Registrasi &amp; NIM</small><h3>{nimAktif?'NIM aktif':nimTerbit?'Lengkapi data':registrasiLunas?'Menunggu penerbitan':'Belum tersedia'}</h3>{nimTerbit||nimAktif?<p>{nimAktif?'Bukti NIM tersedia.':'Aktifkan NIM setelah data tersimpan.'}</p>:<p>{registrasiLunas?'Admisi sedang menyiapkan NIM.':'NIM diproses setelah registrasi selesai.'}</p>}</article>
+   </div>}
+  </>}
+ </main>;
 }

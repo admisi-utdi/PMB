@@ -2,6 +2,65 @@
 .calon-notification { position: relative; margin-left: auto; }
 .calon-notification summary { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 10px; color: var(--color-on-surface); }
 .calon-notification[open] { padding: 12px; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-surface); max-width: 360px; }
+.app-shell.portal-calon .calon-next-actions > :is(button,a) { height: auto; white-space: normal; overflow-wrap: anywhere; }
+.registrasi-lanjutan fieldset { position: relative; padding: 9px 12px 12px; }
+.registrasi-lanjutan .registrasi-grid { gap: 8px 12px; }
+.registrasi-lanjutan .registrasi-orang-tua-status {
+  display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-bottom: 8px;
+}
+.registrasi-lanjutan .registrasi-orang-tua-status input { width: auto; margin: 0; }
+.penerbitan-nim-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.nim-pengunduran {
+  margin-top: 16px; padding: 12px; border: 1px solid var(--color-border);
+  border-radius: 10px; background: var(--color-surface);
+}
+.nim-pengunduran > p { margin: 6px 0 12px; }
+.calon-dashboard .calon-notification-bar {
+  margin: 0 0 14px; padding: 4px 12px; max-width: none;
+  border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface);
+}
+.calon-dashboard .calon-notification-bar[open] { padding-bottom: 14px; }
+.calon-home-hero {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 24px;
+  padding: clamp(18px,4vw,36px); border-radius: 18px;
+  background: linear-gradient(115deg,var(--color-surface-inverse),color-mix(in srgb,var(--color-primary) 12%,var(--color-surface-inverse)));
+  color: var(--color-on-surface-inverse);
+}
+.app-shell .calon-home-hero :is(h2,p,small) { color: inherit; }
+.app-shell .calon-home-hero h2 { font-size: clamp(22px,3vw,34px); line-height: 1.2; margin: 10px 0; overflow-wrap: anywhere; }
+.calon-home-hero p { margin: 0 0 16px; max-width: 60ch; }
+.calon-home-status,.nim-status {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  background: var(--color-primary-soft); color: var(--color-on-surface); font-size: 12px;
+}
+html[data-theme] .app-shell.portal-calon .app-page .calon-home-hero a.calon-hero-action {
+  background: var(--color-surface); color: var(--color-on-surface);
+  border-color: var(--color-surface); white-space: normal;
+}
+.calon-home-meta { display: grid; gap: 4px; padding-left: 16px; border-left: 1px solid currentColor; }
+.calon-home-cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-top: 14px; }
+.calon-home-cards h3 { margin: 5px 0; }
+.calon-home-cards p { margin: 0; }
+.app-shell .nim-list-table { min-width: 700px; }
+.app-shell .nim-list-table :is(th,td):first-child { width: 100px; min-width: 0; white-space: nowrap; }
+.app-shell .nim-list-table small { display: block; margin-top: 4px; }
+.nim-pagination,.nim-pagination > div,.nim-detail-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.nim-pagination { margin-top: 12px; }
+.app-shell .nim-detail-panel {
+  position: fixed; inset: 0 0 0 auto; margin: 0; width: min(450px,100vw);
+  height: 100dvh; max-height: none; max-width: none; overflow: auto;
+  padding: 20px; border: 1px solid var(--color-border); border-radius: 14px 0 0 14px;
+  background: var(--color-surface); color: var(--color-on-surface);
+}
+.nim-detail-panel::backdrop { background: rgb(0 0 0 / .4); }
+.nim-detail-header h2 { margin: 0; overflow-wrap: anywhere; }
+.nim-pengunduran summary { font-weight: 700; cursor: pointer; }
+.nim-pengunduran .v2-form { display: grid; grid-template-columns: 1fr; }
+@media(max-width:700px) {
+  .calon-home-hero,.calon-home-cards { grid-template-columns: 1fr; }
+  .calon-home-meta { padding: 12px 0 0; border-left: 0; border-top: 1px solid currentColor; }
+  .app-shell .nim-detail-panel { width: 100%; border-radius: 0; }
+}
 .app-shell {
   --portal-control-height: 40px;
   --portal-table-stripe: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
