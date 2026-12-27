@@ -28,7 +28,7 @@ export function LandingFinder(){
   const next=status==='kuliah'
    ?{utama:'Pertimbangkan RPL',alternatif:'Non-RPL',kode:'rpl',alasan:'Riwayat pendidikan dapat menjadi bahan asesmen. Pengakuan SKS ditentukan melalui pemeriksaan kampus.'}
    :status==='bekerja'
-   ?{utama:'Pertimbangkan kelas Karyawan',alternatif:'RPL, jika pengalaman memenuhi ketentuan',kode:'karyawan',alasan:'Periksa kelas Karyawan pada prodi yang tersedia. Pengalaman kerja juga dapat menjadi bahan asesmen RPL.'}
+   ?{utama:'Pertimbangkan kelas Karyawan (kuliah malam)',alternatif:'RPL, jika pengalaman memenuhi ketentuan',kode:'karyawan',alasan:'Periksa kelas malam pada prodi yang tersedia dan siapkan surat keterangan kerja. Pengalaman kerja juga dapat menjadi bahan asesmen RPL.'}
    :rapor==='ya'||bukti==='ya'
    ?{utama:rapor==='ya'&&bukti==='ya'?'Periksa seleksi Rapor, Prestasi, atau UTBK':rapor==='ya'?'Periksa seleksi Rapor':'Periksa seleksi Prestasi atau UTBK',alternatif:'Non-RPL melalui Tes/Seleksi',kode:rapor==='ya'?'rapor':'prestasi',alasan:'Nilai atau bukti yang kamu miliki dapat digunakan untuk memeriksa pilihan seleksi. Ambang nilai serta syarat resmi mengikuti periode yang dibuka.'}
    :{utama:'Periksa Non-RPL melalui Tes/Seleksi',alternatif:'Dasar seleksi lain yang dibuka prodi',kode:'reguler',alasan:'Mulai dari pilihan Non-RPL, lalu periksa dasar seleksi dan syarat prodi yang tersedia.'};

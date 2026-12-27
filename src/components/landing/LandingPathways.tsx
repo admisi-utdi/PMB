@@ -6,10 +6,10 @@ import {Card} from './ui/Card';
 import {useCms} from './CmsProvider';
 
 const choices=[
- {title:'Reguler Non-RPL',category:'Jalur masuk',icon:BookOpen,points:['Untuk pendidikan tanpa pengakuan pembelajaran sebelumnya.','Pilih prodi dan dasar seleksi yang sedang dibuka.'],pilihan:'reguler',seleksi:''},
+ {title:'Non-RPL · kelas Reguler',category:'Jalur dan kelas',icon:BookOpen,points:['Non-RPL tidak memakai pengakuan pembelajaran sebelumnya.','Kelas Reguler kuliah pagi; pilih dasar seleksi yang sedang dibuka.'],pilihan:'reguler',seleksi:''},
  {title:'Rapor & Prestasi',category:'Dasar seleksi',icon:Award,points:['Gunakan rapor atau bukti prestasi sesuai ketentuan.','Syarat dan potongan mengikuti hasil verifikasi.'],pilihan:'reguler',seleksi:'rapor'},
  {title:'UTBK & TKA',category:'Dasar seleksi',icon:FileCheck,points:['Gunakan hasil penilaian yang tersedia untuk prodi pilihan.','Periksa persyaratan sebelum mengirim pendaftaran.'],pilihan:'reguler',seleksi:'utbk'},
- {title:'RPL',category:'Jalur masuk',icon:BriefcaseBusiness,points:['Tersedia kategori dari UTDI dan bukan dari UTDI.','Pengakuan SKS serta biaya Anvullen mengikuti asesmen.'],pilihan:'rpl',seleksi:''},
+ {title:'RPL',category:'Jalur masuk',icon:BriefcaseBusiness,points:['Tersedia kategori dari UTDI dan bukan dari UTDI.','S1 dapat memilih kelas pagi atau malam; pengakuan SKS mengikuti asesmen.'],pilihan:'rpl',seleksi:''},
  {title:'Kemitraan',category:'Kanal pendaftaran',icon:Handshake,points:['Untuk calon dari lembaga atau program kerja sama.','IPI dan SPP mengikuti paket masing-masing mitra.'],pilihan:'kerjasama',seleksi:''},
  {title:'KIP & Beasiswa',category:'Sumber pembiayaan',icon:GraduationCap,points:['KIP mengikuti proses dan hasil seleksi.','Jika tidak lolos KIP, tersedia skema cadangan sesuai ketentuan.'],pilihan:'kip',seleksi:''},
 ];
@@ -30,7 +30,7 @@ export function LandingPathways({hasPackages=false}:{hasPackages?:boolean}={}){
  }
  return <section className="landing-pathways" id="pilihan-jalur" aria-labelledby="pathways-title">
   <div className="landing-pathways-inner">
-   <div className="landing-pathways-heading"><h2 id="pathways-title">Kenali <span>pilihanmu.</span></h2><p>Jalur masuk, dasar seleksi, dan pembiayaan bisa dipadukan sesuai pilihan yang dibuka. Mulai dari kebutuhanmu.</p></div>
+   <div className="landing-pathways-heading"><h2 id="pathways-title">Kenali <span>pilihanmu.</span></h2><p>Untuk S1, Reguler berarti kuliah pagi dan Karyawan berarti kuliah malam. Kelas dapat dipadukan dengan jalur RPL atau Non-RPL sesuai pilihan yang dibuka; pembiayaan diatur terpisah.</p></div>
    <div className="landing-pathways-grid">{choices.map(choice=>{
     const editorial=cms.pathways.find(item=>item.id===(choice.seleksi||choice.pilihan));
     const Icon=choice.icon;

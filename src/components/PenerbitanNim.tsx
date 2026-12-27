@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {formatTanggalWaktuId} from '@/lib/format-tanggal-id';
+import {labelKelasPmb} from '@/lib/kelas-pmb';
 
 type Calon={id:string;nomor:string;nama:string;kode_prodi:string;paket_biaya_id:string|null;hasil_pembiayaan:string|null;rincian_biaya:{biaya_daftar?:number}|null};
 type Terbit={pendaftaran_id:string;nim:string;id_drive:string|null;diaktivasi_pada:string|null;wa_nim_status:string;wa_nim_galat:string|null;status_nim:string;dilepas_pada:string|null;alasan_pelepasan:string|null};
@@ -10,7 +11,7 @@ type Tagihan={pendaftaran_id:string;jenis:string;nominal:number;status:string;pe
 
 export function PenerbitanNim(){
  const db=useMemo(()=>createPmbClient(),[]);
- const [calon,setCalon]=useState<Calon[]>([]),[terbit,setTerbit]=useState<Record<string,Terbit>>({}),[prodi,setProdi]=useState<Record<string,string>>({}),[kelas,setKelas]=useState<Record<string,string>>({}),[admin,setAdmin]=useState(false);
+ const [calon,setCalon]=useState<Calon[]>([]),[terbit,setTerbit]=useState<Record<string,Terbit>>({}),[prodi,setProdi]=useState<Record<string,string>>({}),[jenjang,setJenjang]=useState<Record<string,string>>({}),[kelas,setKelas]=useState<Record<string,string>>({}),[admin,setAdmin]=useState(false);
  const [pilih,setPilih]=useState(''),[saran,setSaran]=useState(''),[catatan,setCatatan]=useState(''),[konfirmasi,setKonfirmasi]=useState(false),[alasan,setAlasan]=useState(''),[konfirmasiLepas,setKonfirmasiLepas]=useState(false);
  const [sibuk,setSibuk]=useOrbitBusy('Memproses NIM…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  async function muat(){
@@ -31,6 +32,7 @@ export function PenerbitanNim(){
   });
   setCalon(layak);setTerbit(catatanNim);
   setProdi(Object.fromEntries((pr??[]).map(x=>[x.kode,`${x.nama} - ${x.jenjang}`])));
+  setJenjang(Object.fromEntries((pr??[]).map(x=>[x.kode,x.jenjang])));
   setKelas(Object.fromEntries((pk??[]).map(x=>[x.id,x.kelas])));
   if(user){const {data:a}=await db.from('pengguna').select('peran').eq('id',user.id).maybeSingle();setAdmin(a?.peran==='admin')}
  }
@@ -50,12 +52,12 @@ export function PenerbitanNim(){
  }catch(e){setGalat(e instanceof Error?e.message:'Pelepasan gagal.')}finally{setSibuk(false)}}
  async function unduh(){try{const res=await fetch(`/api/nim?pendaftaran_id=${encodeURIComponent(pilih)}`,{headers:{Authorization:`Bearer ${await token()}`}});if(!res.ok)throw Error('Bukti NIM belum dapat diunduh.');const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download='Bukti Registrasi dan NIM.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){setGalat(e instanceof Error?e.message:'Bukti belum tersedia.')}}
  const dipilih=calon.find(x=>x.id===pilih),hasil=terbit[pilih];
- return <main className="v2-main"><h1>Penerbitan NIM</h1><p>Hanya calon diterima dengan biaya daftar dan pembayaran kuliah pertama yang sudah dinyatakan lunas oleh Keuangan yang muncul di sini. Sistem memilih nomor terendah yang tersedia; reguler dan karyawan memakai urutan yang sama dalam prodi.</p>
+ return <main className="v2-main"><h1>Penerbitan NIM</h1><p>Hanya calon diterima dengan biaya daftar dan pembayaran kuliah pertama yang sudah dinyatakan lunas oleh Keuangan yang muncul di sini. Sistem memilih nomor terendah yang tersedia; kelas pagi dan malam memakai urutan yang sama dalam prodi.</p>
  {galat&&<p className="v2-error" role="alert">{galat}</p>}{pesan&&<p className="v2-success" role="status">{pesan}</p>}
  <section className="v2-panel"><h2>Calon diterima</h2><div className="v2-scroll"><table><thead><tr><th>Nomor pendaftaran</th><th>Nama</th><th>Program studi</th><th>Kelas</th><th>NIM</th><th>Tindakan</th></tr></thead><tbody>
- {calon.map(x=>{const n=terbit[x.id];return <tr key={x.id}><td>{x.nomor}</td><td>{x.nama}</td><td>{prodi[x.kode_prodi]??x.kode_prodi}</td><td>{x.paket_biaya_id?kelas[x.paket_biaya_id]??'Reguler':'Reguler'}</td><td>{n?n.status_nim==='dilepas'?`${n.nim} · dilepas`:n.nim:'Belum terbit'}</td><td><button type="button" onClick={()=>void buka(x.id)}>{n?'Lihat detail':'Berikan NIM'}</button></td></tr>})}
+ {calon.map(x=>{const n=terbit[x.id];return <tr key={x.id}><td>{x.nomor}</td><td>{x.nama}</td><td>{prodi[x.kode_prodi]??x.kode_prodi}</td><td>{labelKelasPmb(x.paket_biaya_id?kelas[x.paket_biaya_id]??'reguler':'reguler',jenjang[x.kode_prodi])}</td><td>{n?n.status_nim==='dilepas'?`${n.nim} · dilepas`:n.nim:'Belum terbit'}</td><td><button type="button" onClick={()=>void buka(x.id)}>{n?'Lihat detail':'Berikan NIM'}</button></td></tr>})}
  </tbody></table></div>{!calon.length&&<p>Belum ada calon yang memenuhi syarat penerbitan NIM.</p>}</section>
- {dipilih&&<section className="v2-panel"><h2>{dipilih.nama} · {dipilih.nomor}</h2><p>{prodi[dipilih.kode_prodi]??dipilih.kode_prodi} · {dipilih.paket_biaya_id?kelas[dipilih.paket_biaya_id]??'Reguler':'Reguler'}</p>
+ {dipilih&&<section className="v2-panel"><h2>{dipilih.nama} · {dipilih.nomor}</h2><p>{prodi[dipilih.kode_prodi]??dipilih.kode_prodi} · {labelKelasPmb(dipilih.paket_biaya_id?kelas[dipilih.paket_biaya_id]??'reguler':'reguler',jenjang[dipilih.kode_prodi])}</p>
  {hasil?.status_nim==='dilepas'?<p>NIM {hasil.nim} dilepas {hasil.dilepas_pada?formatTanggalWaktuId(hasil.dilepas_pada):''}. Alasan: {hasil.alasan_pelepasan}. Bukti lama tidak sah.</p>:
  hasil?<><p>NIM: <b>{hasil.nim}</b> · {hasil.diaktivasi_pada?`Diaktivasi calon pada ${formatTanggalWaktuId(hasil.diaktivasi_pada)}`:'Menunggu aktivasi calon'}</p>
  <p>Status WA: {({belum_dikirim:'Belum dikirim',mengirim:'Sedang diproses',diterima_meta:'Diterima Meta',gagal:'Gagal dikirim'} as Record<string,string>)[hasil.wa_nim_status]??hasil.wa_nim_status}{hasil.wa_nim_galat?` · ${hasil.wa_nim_galat}`:''}</p>

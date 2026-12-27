@@ -28,10 +28,10 @@ export const DEFAULT_CMS:CmsContent={
  announcements:[],
  programs:PROGRAMS,
  pathways:[
-  {id:'reguler',title:'Reguler Non-RPL',points:['Untuk pendidikan tanpa pengakuan pembelajaran sebelumnya.','Pilih prodi dan dasar seleksi yang sedang dibuka.']},
+  {id:'reguler',title:'Non-RPL · kelas Reguler',points:['Non-RPL tidak memakai pengakuan pembelajaran sebelumnya.','Kelas Reguler kuliah pagi; pilih dasar seleksi yang sedang dibuka.']},
   {id:'rapor',title:'Rapor & Prestasi',points:['Gunakan rapor atau bukti prestasi sesuai ketentuan.','Syarat dan potongan mengikuti hasil verifikasi.']},
   {id:'utbk',title:'UTBK & TKA',points:['Gunakan hasil penilaian yang tersedia untuk prodi pilihan.','Periksa persyaratan sebelum mengirim pendaftaran.']},
-  {id:'rpl',title:'RPL',points:['Tersedia kategori dari UTDI dan bukan dari UTDI.','Pengakuan SKS serta biaya Anvullen mengikuti asesmen.']},
+  {id:'rpl',title:'RPL',points:['Tersedia kategori dari UTDI dan bukan dari UTDI.','S1 dapat memilih kelas pagi atau malam; pengakuan SKS mengikuti asesmen.']},
   {id:'kerjasama',title:'Kemitraan',points:['Untuk calon dari lembaga atau program kerja sama.','IPI dan SPP mengikuti paket masing-masing mitra.']},
   {id:'kip',title:'KIP & Beasiswa',points:['KIP mengikuti proses dan hasil seleksi.','Jika tidak lolos KIP, tersedia skema cadangan sesuai ketentuan.']},
  ],
@@ -49,7 +49,11 @@ export function normalizeCms(raw:unknown):CmsContent{
   hero:{...DEFAULT_CMS.hero,...(v.hero&&typeof v.hero==='object'?v.hero:{})},
   announcements:Array.isArray(v.announcements)?v.announcements:DEFAULT_CMS.announcements,
   programs:Array.isArray(v.programs)?v.programs:DEFAULT_CMS.programs,
-  pathways:Array.isArray(v.pathways)?v.pathways:DEFAULT_CMS.pathways,
+  pathways:Array.isArray(v.pathways)?v.pathways.map(item=>{
+   if(item?.id==='reguler'&&item.title==='Reguler Non-RPL'&&item.points?.[0]==='Untuk pendidikan tanpa pengakuan pembelajaran sebelumnya.')return DEFAULT_CMS.pathways[0];
+   if(item?.id==='rpl'&&item.title==='RPL'&&item.points?.[1]==='Pengakuan SKS serta biaya Anvullen mengikuti asesmen.')return DEFAULT_CMS.pathways[3];
+   return item;
+  }):DEFAULT_CMS.pathways,
   kip:v.kip&&typeof v.kip==='object'?selaraskanDesilKip({...DEFAULT_KIP,...v.kip}):null,
   faq:Array.isArray(v.faq)?v.faq:DEFAULT_CMS.faq,
   gallery:Array.isArray(v.gallery)?v.gallery:DEFAULT_CMS.gallery,

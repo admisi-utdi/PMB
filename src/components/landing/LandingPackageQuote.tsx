@@ -4,6 +4,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import type {Quote} from '../PackageDetails';
 import {labelKomponenPaket,labelRplPublik} from '@/lib/paket-label';
+import {labelKelasPmb} from '@/lib/kelas-pmb';
 import {useCms} from './CmsProvider';
 import {bacaKip} from '@/lib/kip-content';
 
@@ -33,7 +34,7 @@ export default function LandingPackageQuote({quote,outcomes,prodiName,jenjang,be
  </>;
 
  return <>
-  <h3>{quote.jalur==='rpl'?`RPL · ${labelRplPublik(quote.kategori_rpl,quote.kelas,jenjang)}`:quote.nama_paket}</h3>
+  <h3>{quote.jalur==='rpl'?`RPL · ${labelRplPublik(quote.kategori_rpl,quote.kelas,jenjang)}`:`${quote.nama_paket} · ${labelKelasPmb(quote.kelas,jenjang)}`}</h3>
   {quote.hasil==='menunggu'&&<p className="landing-cost-notice">Menunggu hasil seleksi. Biaya akhir mengikuti keputusan kampus.</p>}
   <div className="landing-cost-totals"><article><h3>Biaya pendaftaran</h3><strong>{rupiah(quote.biaya_daftar)}</strong></article><article><h3>IPI</h3><strong>{rupiah(quote.ipi_awal)}</strong><p>{quote.kelompok==='rpl'?'RPL tanpa IPI.':'Paket ini tidak mencicil IPI.'}</p></article><article><h3>SPP</h3><strong>{rupiah(quote.biaya_berkala)}</strong><p>Per {quote.satuan_berkala}.</p></article></div>
   {quote.satuan_berkala==='bulan'&&quote.biaya_berkala>0&&<p className="landing-cost-notice"><strong>{quote.bulan_awal??3} bulan SPP awal: {rupiah(sppAwal)}.</strong> Berikutnya, SPP ditagih bulanan. {quote.menunggu_asesmen?'Total awal menunggu asesmen Anvullen.':''}</p>}
