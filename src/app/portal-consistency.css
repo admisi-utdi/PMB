@@ -49,6 +49,10 @@ html[data-theme] .app-shell.portal-calon .app-page .calon-home-hero a.calon-hero
 .calon-bento .calon-bento-regis { border-top: 3px solid var(--color-primary); }
 .registrasi-grid label .registrasi-galat-telepon { color: var(--color-danger); }
 .registrasi-grid input[aria-invalid=true] { border-color: var(--color-danger); }
+.registrasi-lanjutan fieldset.registrasi-isian { min-width: 0; margin: 0; padding: 0; border: 0; }
+.registrasi-isian.is-locked fieldset { background: var(--color-surface-alt); }
+.registrasi-isian.is-locked :is(input,button,select) { opacity: 1; background: var(--color-surface-alt); color: var(--color-on-surface-muted); }
+.registrasi-aktivasi .registrasi-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .app-shell .nim-list-table { min-width: 700px; }
 .app-shell .nim-list-table :is(th,td):first-child { width: 100px; min-width: 0; white-space: nowrap; }
 .app-shell .nim-list-table small { display: block; margin-top: 4px; }
