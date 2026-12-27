@@ -31,6 +31,7 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
  const waveState=wave?statusGelombang(wave):null;
  const isOpen=!!startsOn&&!!endsOn&&startsOn<=today&&today<=endsOn&&waveState==='Aktif';
  const status=wave?`${wave.nama} · ${waveState==='Aktif'?`dibuka s/d ${akhirGelombang(wave.selesai)}`:`dibuka ${tanggalGelombang(wave.mulai)}`}`:!startsOn||!endsOn?'Jadwal belum ditetapkan':today<startsOn?`Dibuka ${formatTanggal(startsOn)}`:today>endsOn?'Pendaftaran ditutup':'Gelombang berikutnya belum dibuka';
+ const backdrop=cms.hero.imageUrl==='/images/dita-hero.png'?'/images/dita-hero.webp':cms.hero.imageUrl;
  return <section id="hero" className="landing-hero" aria-labelledby="landing-hero-title">
   <div className="landing-hero-inner">
    <div className="landing-hero-copy">
@@ -43,7 +44,7 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
     </div>
    </div>
    <div className="landing-hero-scene">
-    <figure className="landing-hero-visual" aria-hidden="true">{safeCmsImage(cms.hero.imageUrl)&&<img className="landing-hero-cms-backdrop" src={cms.hero.imageUrl} alt=""/>}<img className="landing-hero-students" src="/images/hero-students.webp" width="1536" height="1024" fetchPriority="high" decoding="async" alt=""/></figure>
+    <figure className="landing-hero-visual" aria-hidden="true">{safeCmsImage(backdrop)&&<img className="landing-hero-cms-backdrop" src={backdrop} alt="" width={900} height={506} loading="lazy"/>}<img className="landing-hero-students" src="/images/hero-students.webp" width={1536} height={1024} fetchPriority="high" alt=""/></figure>
     <div className="landing-hero-float landing-hero-float-history"><strong>1979</strong><span>Jejak pendidikan teknologi di Yogyakarta.</span></div>
     <div className="landing-hero-float landing-hero-float-wave"><span>{period??'PMB UTDI'}</span><strong>{status}</strong></div>
     <SocialLinks social={cms.social} location="hero"/>

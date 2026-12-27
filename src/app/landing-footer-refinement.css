@@ -163,16 +163,14 @@
   font-size: inherit;
 }
 .landing-motion-root .landing-footer-wordmark {
-  width: min(100%, 1200px);
+  width: min(100%, 680px);
   margin: 24px auto 0;
-  color: color-mix(in srgb, var(--color-on-surface-inverse) 78%, var(--color-surface-inverse));
-  font-family: var(--font-jakarta), sans-serif;
-  font-size: clamp(3rem, 20.5vw, 17rem);
-  font-weight: 900;
-  line-height: .85;
-  letter-spacing: -.035em;
   text-align: center;
-  white-space: nowrap;
+}
+.landing-motion-root .landing-footer-wordmark img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .landing-motion-root .landing-contact-invite h2.landing-motion-enter,
 .landing-motion-root .landing-footer-wordmark.landing-motion-enter {
@@ -213,7 +211,7 @@
   .landing-motion-root .landing-footer-inner > div:not(:first-child) > a { min-height: 44px; }
   .landing-motion-root .landing-social-footer a { width: 44px; height: 44px; min-height: 44px; }
   .landing-motion-root .landing-payment-safety { padding: 13px; }
-  .landing-motion-root .landing-footer-wordmark { font-size: 19.5vw; }
+  .landing-motion-root .landing-footer-wordmark { width: min(100%, 420px); }
   .landing-motion-root .landing-footer-bottom { flex-wrap: wrap; gap: 6px 16px; }
 }
 @media (max-width: 400px) {

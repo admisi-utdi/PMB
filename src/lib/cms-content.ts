@@ -24,7 +24,7 @@ export type CmsContent={
 };
 
 export const DEFAULT_CMS:CmsContent={
- hero:{title:'',description:'',imageUrl:'/images/dita-hero.png',alumniCount:7500},
+ hero:{title:'',description:'',imageUrl:'/images/dita-hero.webp',alumniCount:7500},
  announcements:[],
  programs:PROGRAMS,
  pathways:[

@@ -271,6 +271,7 @@
   background: transparent;
   border-color: transparent;
   color: var(--color-on-primary);
+  box-shadow: none;
 }
 @media (max-width: 599px) {
   .app-shell.portal-calon .app-bottom-nav.sliding-pill-track .sliding-pill-indicator {

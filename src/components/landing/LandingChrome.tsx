@@ -66,7 +66,7 @@ export function LandingFooter(){
    <div><h2>Kampus</h2><Link prefetch={false} href="/#kehidupan-kampus">Kehidupan kampus</Link><a href="https://utdi.ac.id/">Situs UTDI</a><Link prefetch={false} href="/akakom-kini-utdi">AKAKOM kini UTDI</Link></div>
   </div>
   <PaymentSafetyNotice footer/>
-  <div className="landing-footer-wordmark" aria-hidden="true">UTDI</div>
+  <div className="landing-footer-wordmark" aria-hidden="true"><img src="/images/utdi-wordmark-white.webp" alt="" width={1200} height={479} loading="lazy"/></div>
   <div className="landing-footer-bottom"><span>© {new Date().getFullYear()} UTDI</span><span>Versi {process.env.NEXT_PUBLIC_PMB_VERSION} · build {process.env.NEXT_PUBLIC_PMB_BUILD || 'drive-ta-38'}</span></div>
  </footer>;
 }

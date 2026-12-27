@@ -12,7 +12,7 @@ export {RincianPaket,type Quote} from './PackageDetails';
 const rp=(n:number|null|undefined)=>n==null?'Menunggu asesmen':'Rp'+formatNominal(n);
 const hasilLabel:Record<string,string>={langsung:'Langsung berlaku',menunggu:'Menunggu hasil',lolos:'Jika lolos',tidak_lolos:'Jika tidak lolos'};
 const labelPaket=(p:Paket)=>p.jalur==='rpl'
- ? `${p.kategori_rpl==='internal'?'Dari UTDI':'Luar UTDI'}${p.kelas==='karyawan'?' · Kelas Karyawan':''} · SPP ${rp(p.biaya_berkala)}/${p.satuan_berkala}`
+ ? `${p.kategori_rpl==='internal'?'Dari UTDI':'Luar UTDI'} · Kelas ${p.kelas==='karyawan'?'Karyawan':'Reguler'} · SPP ${rp(p.biaya_berkala)}/${p.satuan_berkala}`
  : p.nama;
 
 export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,kelompok}:{konfigurasi:{id:string;status:string;tahun_akademik_mulai:number};prodi:{kode:string;nama:string;jenjang:string}[];halaman:'publik'|'calon';peran:string;akun:string;selesai:(pesan?:string)=>Promise<void>;kelompok?:string}){
@@ -32,10 +32,10 @@ export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,k
   setPaketId(current=>current===next?current:next);
  },[kelompok,kode,asalRpl,kelasRpl,gelombang,paket]);
  if(!paket.length)return null;
- return <section className="v2-panel paket-publik" id="paket-pmb"><div className="paket-admin-heading"><div><span className="paket-eyebrow">JALUR, KELAS & PEMBIAYAAN</span><h2>{kelompok?({'rpl':'RPL','karyawan':'Kelas Karyawan','kip':'KIP Kuliah','kerjasama':'Kerja sama'} as Record<string,string>)[kelompok]:'RPL, Karyawan, kerja sama, dan KIP'}</h2><p>{kelompok==='kip'?'Pilih program studi untuk melihat biaya dan persyaratan KIP Kuliah.':'Pilih program studi dan asal pendidikan. RPL S1 mengikuti kelas Karyawan; S2 tidak memakai pilihan kelas.'}</p>{kelompok==='kip'&&<div className="paket-kip-info"><strong>Siapa yang dapat mendaftar?</strong><span>KIP Kuliah ditujukan bagi lulusan SMA/SMK/MA sederajat tahun {konfigurasi.tahun_akademik_mulai}, {konfigurasi.tahun_akademik_mulai-1}, atau {konfigurasi.tahun_akademik_mulai-2}.</span><span>Jika dinyatakan lolos, pembiayaan mencakup IPI, SPP, dan SKS hingga maksimal 4 tahun sesuai ketentuan KIP Kuliah.</span></div>}</div></div>{galat&&<div className="v2-error" role="alert">{galat}</div>}{pesan&&<div className="v2-success">{pesan}</div>}{!gelombang&&<p>Belum ada gelombang aktif untuk paket ini.</p>}
+ return <section className="v2-panel paket-publik" id="paket-pmb"><div className="paket-admin-heading"><div><span className="paket-eyebrow">JALUR, KELAS & PEMBIAYAAN</span><h2>{kelompok?({'rpl':'RPL','karyawan':'Kelas Karyawan','kip':'KIP Kuliah','kerjasama':'Kerja sama'} as Record<string,string>)[kelompok]:'RPL, Karyawan, kerja sama, dan KIP'}</h2><p>{kelompok==='kip'?'Pilih program studi untuk melihat biaya dan persyaratan KIP Kuliah.':'Pilih program studi dan asal pendidikan. RPL S1 menyediakan kelas Reguler atau Karyawan dengan tarif SPP bulanan yang sama; S2 tidak memakai pilihan kelas.'}</p>{kelompok==='kip'&&<div className="paket-kip-info"><strong>Siapa yang dapat mendaftar?</strong><span>KIP Kuliah ditujukan bagi lulusan SMA/SMK/MA sederajat tahun {konfigurasi.tahun_akademik_mulai}, {konfigurasi.tahun_akademik_mulai-1}, atau {konfigurasi.tahun_akademik_mulai-2}.</span><span>Jika dinyatakan lolos, pembiayaan mencakup IPI, SPP, dan SKS hingga maksimal 4 tahun sesuai ketentuan KIP Kuliah.</span></div>}</div></div>{galat&&<div className="v2-error" role="alert">{galat}</div>}{pesan&&<div className="v2-success">{pesan}</div>}{!gelombang&&<p>Belum ada gelombang aktif untuk paket ini.</p>}
  <div className="v2-form">
   <label>{kelompok==='kip'?'Program studi pilihan 1':'Program studi'}
-   <select value={kode} onChange={e=>{setKode(e.target.value);setPaketId('');setAsalRpl('');setKelasRpl(prodi.find(p=>p.kode===e.target.value)?.jenjang==='S2'?'reguler':'karyawan');if(e.target.value===kodeProdi2)setKodeProdi2('')}}>
+   <select value={kode} onChange={e=>{setKode(e.target.value);setPaketId('');setAsalRpl('');setKelasRpl(prodi.find(p=>p.kode===e.target.value)?.jenjang==='S2'?'reguler':'');if(e.target.value===kodeProdi2)setKodeProdi2('')}}>
     <option value="">Pilih prodi</option>
     {prodi.filter(p=>paket.some(x=>x.kode_prodi===p.kode&&(!kelompok||x.kelompok===kelompok)&&x.aktif&&(x.gelombang_id===null||x.gelombang_id===gelombang)&&['langsung','menunggu'].includes(x.hasil))&&(kelompok!=='karyawan'||['IF','SI'].includes(p.kode))).map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}
    </select>
@@ -44,13 +44,16 @@ export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,k
    <select value={kodeProdi2} onChange={e=>setKodeProdi2(e.target.value)} disabled={!kode}><option value="">Pilih prodi kedua</option>{prodi.filter(p=>p.kode!==kode&&paket.some(x=>x.kode_prodi===p.kode&&x.kelompok==='kip'&&x.hasil==='menunggu'&&x.aktif&&(x.gelombang_id===null||x.gelombang_id===gelombang))).map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}</select>
   </label>:kelompok==='rpl'?<>
    <label>Asal pendidikan
-    <select value={asalRpl} disabled={!kode||!gelombang} onChange={e=>{setAsalRpl(e.target.value);setPaketId('')}}>
+    <select value={asalRpl} disabled={!kode||!gelombang} onChange={e=>{setAsalRpl(e.target.value);setKelasRpl(prodi.find(p=>p.kode===kode)?.jenjang==='S2'?'reguler':'');setPaketId('')}}>
      <option value="">Pilih asal pendidikan</option>
      <option value="internal" disabled={!asalTersedia.includes('internal')}>Dari UTDI</option>
      <option value="eksternal" disabled={!asalTersedia.includes('eksternal')}>Luar UTDI</option>
     </select>
    </label>
-   <p className="v2-note">{prodi.find(p=>p.kode===kode)?.jenjang==='S2'?'S2 tidak memakai pilihan kelas.':'RPL S1 menggunakan kelas Karyawan.'}</p>
+   {prodi.find(p=>p.kode===kode)?.jenjang==='S1'&&<label>Kelas
+    <select value={kelasRpl} disabled={!asalRpl} onChange={e=>{setKelasRpl(e.target.value);setPaketId('')}}><option value="">Pilih kelas</option><option value="reguler" disabled={!kelasTersedia.includes('reguler')}>Reguler</option><option value="karyawan" disabled={!kelasTersedia.includes('karyawan')}>Karyawan</option></select>
+   </label>}
+   <p className="v2-note">{prodi.find(p=>p.kode===kode)?.jenjang==='S2'?'S2 tidak memakai pilihan kelas.':'Kedua kelas RPL S1 memakai SPP bulanan tanpa IPI. Tiga bulan SPP dibayar pada tagihan awal; bulan berikutnya ditagih satu per satu.'}</p>
    {pilihanRpl.length>1&&<label>Pilihan biaya
     <select value={paketId} onChange={e=>setPaketId(e.target.value)}><option value="">Pilih biaya RPL</option>{pilihanRpl.map(p=><option key={p.id} value={p.id}>{labelPaket(p)}</option>)}</select>
    </label>}
@@ -59,8 +62,8 @@ export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,k
   </label>}
  </div>
  {kode&&prodi.find(p=>p.kode===kode)?.jenjang==='S1'&&kelompok!=='rpl'&&<div className="v2-form"><label>Dasar seleksi<select value={dasarSeleksi} onChange={e=>setDasarSeleksi(e.target.value)}><option value="">Pilih dasar seleksi</option>{opsiSeleksi.map(value=><option key={value} value={value}>{({rapor:'Rapor',utbk:'UTBK',tka:'TKA',prestasi:'Prestasi',tes:'Tes/seleksi'} as Record<string,string>)[value]??value}</option>)}</select></label></div>}
- {kelompok==='rpl'&&kode&&asalRpl&&!kelasTersedia.some(k=>k===kelasRpl)&&<p className="v2-note">RPL untuk pilihan ini belum dibuka. Admin dapat menambahkannya pada Pengaturan PMB → Paket Jalur.</p>}
- {kelompok==='karyawan'&&<p className="v2-note">Kelas Karyawan tanpa RPL tersedia untuk Informatika (IF) dan Sistem Informasi (SI). Untuk RPL S1, pilih jalur RPL dan asal pendidikan; kelas Karyawan ditetapkan otomatis.</p>}
+ {kelompok==='rpl'&&kode&&asalRpl&&kelasRpl&&!kelasTersedia.some(k=>k===kelasRpl)&&<p className="v2-note">RPL untuk pilihan ini belum dibuka. Admin dapat menambahkannya pada Pengaturan PMB → Paket Jalur.</p>}
+ {kelompok==='karyawan'&&<p className="v2-note">Kelas Karyawan tanpa RPL tersedia untuk Informatika (IF) dan Sistem Informasi (SI). Untuk RPL S1, pilih jalur RPL lalu tentukan asal pendidikan dan kelas.</p>}
 
  {harga&&<><RincianPaket harga={harga}/>{skenario.length>0&&<div className="paket-skenario"><h3>Kemungkinan setelah hasil keluar</h3>{skenario.map(s=><p key={s.paket_id}><b>{hasilLabel[s.hasil]??s.hasil}:</b> IPI {rp(s.ipi_awal)} sekali, biaya {rp(s.biaya_berkala)}/{s.satuan_berkala}. {s.hasil==='lolos'&&s.kelompok==='kip'?'Semua komponen Rp0.':''}</p>)}</div>}
  {halaman==='calon'&&peran==='calon'?(prodi.find(p=>p.kode===kode)?.jenjang==='S1'&&kelompok!=='rpl'&&!dasarSeleksi?<p className="v2-note">Pilih dasar seleksi untuk melanjutkan.</p>:<FormulirAwal key={`${kode}:${paketId}:${dasarSeleksi}`} konfigurasiId={konfigurasi.id} kodeProdi={kode} kodeProdi2={kelompok==='kip'?kodeProdi2:undefined} kelompok={kelompok} jenjang={prodi.find(p=>p.kode===kode)?.jenjang??'S1'} jalur={paket.find(p=>p.id===paketId)?.jalur??'non_rpl'} dasarSeleksi={dasarSeleksi||undefined} paketId={paketId} harga={harga} selesai={selesai}/>):<Link className="v2-primary" href={akun?(peran==='admin'?'/admin':peran==='operator'?'/operator':'/calon'):'/masuk'}>{akun?'Buka akun saya':'Masuk untuk mendaftar'}</Link>}</>}

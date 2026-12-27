@@ -1,5 +1,5 @@
 'use client';
-import {ArrowUpRight,Quote} from 'lucide-react';
+import {ArrowUpRight} from 'lucide-react';
 import {useCms} from './CmsProvider';
 import {safeCmsImage,safeCmsLink} from '@/lib/cms-content';
 
@@ -11,7 +11,7 @@ export function LandingTestimonials(){
    <div className="landing-testimonials-heading"><h2 id="testimonials-title">Belajar hari ini. <span>Melangkah berikutnya.</span></h2><p>Kenali pengalaman alumni saat membawa bekal kuliah ke bidang yang mereka tekuni.</p></div>
    <div className="landing-testimonials-grid">{cms.testimonials.map(alumni=><article key={alumni.id} className="landing-testimonial">
     <a className="landing-testimonial-link" href={safeCmsLink(alumni.sourceUrl)?alumni.sourceUrl:'#testimoni-alumni'} aria-label={`Baca sumber testimoni ${alumni.name}`}>
-     <Quote className="landing-testimonial-mark" size={28} strokeWidth={1.75} aria-hidden="true"/>
+     <span className="landing-testimonial-mark" aria-hidden="true">“</span>
      <span className="landing-testimonial-caption">Petikan testimoni</span>
      <blockquote cite={alumni.sourceUrl}><p>“{alumni.quoteExcerpt}”</p></blockquote>
      <p className="landing-testimonial-summary">{alumni.summary}</p>
