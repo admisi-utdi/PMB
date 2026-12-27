@@ -109,13 +109,16 @@
 /* One primary treatment for letter and next payment action. */
 .app-shell.portal-calon .pendaftaran-calon-actions .v2-primary,.app-shell.portal-calon .pendaftaran-berkas .pendaftaran-surat-utama{border-color:var(--button-primary-bg);background:var(--button-primary-bg);color:var(--button-primary-fg)}
 
-/* Keep paired candidate actions on one shared size scale. */
-.calon-next-actions{display:grid;grid-template-columns:repeat(2,minmax(0,200px));align-items:stretch;gap:10px}
-.calon-next-actions>button,.calon-next-actions>a{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:9px 14px;border-radius:9px;line-height:1.35;text-align:center;font-weight:700}
-.calon-next-actions>button.v2-primary,.calon-next-actions>a.v2-primary{border:1px solid var(--button-primary-bg);background:var(--button-primary-bg);color:var(--button-primary-fg)}
-.calon-payment-actions{display:grid;grid-template-columns:repeat(2,minmax(0,220px));align-items:stretch}
-.calon-payment-actions a{width:100%;min-height:44px}
-.app-shell .proses-pmb-table thead th{background:color-mix(in srgb,var(--color-primary) 18%,var(--color-surface));color:var(--color-on-surface);font-weight:800}
-.app-shell .proses-pmb-table thead th:first-child{background:color-mix(in srgb,var(--color-primary) 18%,var(--color-surface));border-radius:8px 0 0 8px}
+/* Keep the existing compact button scale and primary color. */
+.calon-next-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.app-shell.portal-calon .calon-next-actions>button,.app-shell.portal-calon .calon-next-actions>a{display:inline-flex;align-items:center;justify-content:center;flex:0 0 164px;width:164px;min-height:38px;padding:7px 12px;border-radius:9px;line-height:1.35;text-align:center;font-weight:700}
+.app-shell.portal-calon .calon-next-actions>.v2-primary,.calon-payment-actions .v2-primary{border-color:var(--color-primary-strong);background:var(--color-primary-strong);color:var(--color-on-primary)}
+.calon-payment-actions{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px}
+.calon-payment-actions a{flex:0 0 210px;width:210px;min-height:40px}
+/* A single blue family for the heading and alternating rows. */
+.app-shell .proses-pmb-table thead th,.app-shell .proses-pmb-table thead th:first-child{background:var(--color-primary-strong);color:var(--color-on-primary);font-weight:700}
+.app-shell .proses-pmb-table thead th:first-child{border-radius:8px 0 0 8px}
 .app-shell .proses-pmb-table thead th:last-child{border-radius:0 8px 8px 0}
-@media(max-width:640px){.calon-next-actions,.calon-payment-actions{grid-template-columns:1fr}}
+.app-shell .proses-pmb-table tbody tr:nth-child(even) :is(th,td){background:color-mix(in srgb,var(--color-primary) 5%,var(--color-surface))}
+@media(max-width:900px){.app-shell .proses-pmb-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--color-primary) 5%,var(--color-surface))}.app-shell .proses-pmb-table tbody tr:nth-child(even) :is(th,td){background:transparent}}
+@media(max-width:640px){.app-shell.portal-calon .calon-next-actions>button,.app-shell.portal-calon .calon-next-actions>a,.calon-payment-actions a{flex:1 1 100%;width:100%}}

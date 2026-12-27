@@ -3,7 +3,6 @@ import Link from 'next/link';
 import {useCms} from './CmsProvider';
 import {safeCmsImage} from '@/lib/cms-content';
 import {SocialLinks} from './SocialLinks';
-import AccreditationBadge from './AccreditationBadge';
 import {akhirGelombang,statusGelombang,tanggalWib as tanggalGelombang,type Gelombang} from '@/lib/landing-wave';
 
 type HeroConfig={
@@ -37,7 +36,7 @@ export function LandingHero({title,description,period,startsOn,endsOn,wave}:Hero
   <div className="landing-hero-inner">
    <div className="landing-hero-copy">
     <span className="landing-hero-eyebrow">{period??'PMB UTDI'} · {status}</span>
-    <span className="landing-hero-accreditation"><AccreditationBadge className="pmb-accreditation-badge"/></span>
+    <span className="landing-hero-accreditation"><img className="pmb-accreditation-badge" src="/images/accreditation-unggul.webp" alt="Akreditasi Unggul" width={512} height={512}/></span>
     <h1 id="landing-hero-title">{cms.hero.title||title||'Pahami pilihanmu. Simulasikan dulu.'}</h1>
     <p className="landing-hero-lead">{cms.hero.description||description||'Kenali jalur, biaya, dan langkah pendaftaran sebelum membuat akun.'}</p>
     <div className="landing-hero-actions">
