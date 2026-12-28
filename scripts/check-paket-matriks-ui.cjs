@@ -127,10 +127,30 @@ async function cWait(page){await page.waitForFunction(()=>document.querySelector
  const a=await buatHalaman(browser,width,'admin'),page=a.page;
  await page.goto(origin+'/admin');await page.getByRole('tab',{name:'Paket Jalur',exact:true}).click();
  const list=page.getByRole('region',{name:'Paket dari Matriks'});
+ await list.getByRole('combobox',{name:'Filter jalur masuk paket',exact:true}).selectOption('rpl');
+ await list.getByRole('combobox',{name:'Filter kelas paket',exact:true}).selectOption('karyawan');
+ await list.getByRole('combobox',{name:'Filter pembiayaan paket',exact:true}).selectOption('mandiri');
+ await list.getByRole('combobox',{name:'Filter skema bayar paket',exact:true}).selectOption('bulanan');
+ const filtered=list.locator('tbody tr');await filtered.first().waitFor();
+ for(const row of await filtered.all()){
+  const cells=await row.locator('td').allTextContents();
+  assert(cells[0].startsWith('RPL'));assert.equal(cells[1],'Malam (Karyawan)');
+  assert.equal(cells[2],'Mandiri');assert.equal(cells[3],'Bulanan');
+ }
+ await list.getByRole('combobox',{name:'Filter pembiayaan paket',exact:true}).selectOption('kip');
+ await list.getByText('Tidak ada kombinasi yang sesuai filter.',{exact:false}).waitFor();
+ assert.equal(await list.locator('tbody tr').count(),0);
+ await list.getByRole('button',{name:'Reset filter (4)',exact:true}).click();
+ await list.getByRole('button',{name:'Berikutnya',exact:true}).click();
+ await list.getByText('Halaman 2 dari',{exact:false}).waitFor();
+ await list.getByRole('combobox',{name:'Filter jalur masuk paket',exact:true}).selectOption('non_rpl');
+ await list.getByText('Halaman 1 dari',{exact:false}).waitFor();
+ await list.getByRole('button',{name:'Reset filter (1)',exact:true}).click();
  await list.getByRole('combobox',{name:'Program studi paket'}).selectOption('BD');
  await list.getByRole('combobox',{name:'Status biaya paket'}).selectOption('belum');
  await list.getByRole('button',{name:'Isi biaya',exact:true}).click();
  const edit=page.getByRole('region',{name:'Detail biaya paket'});
+ await page.waitForFunction(()=>Array.from(document.querySelectorAll('[role="tab"]')).some(t=>t.textContent==='Matriks pilihan'&&t.disabled));
  assert(await page.getByRole('tab',{name:'Matriks pilihan',exact:true}).isDisabled());
  await edit.getByRole('textbox',{name:'Total SPP sampai lulus',exact:true}).fill('12000000');
  await edit.getByRole('textbox',{name:'IPI sekali bayar',exact:true}).fill('2000000');
