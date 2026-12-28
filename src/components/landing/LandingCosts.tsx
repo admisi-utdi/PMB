@@ -7,62 +7,83 @@ import type {Harga,Tarif} from '../PmbV2';
 import type {Paket} from '../PengaturanPaket';
 import type {Quote} from '../PackageDetails';
 import {gelombangUtama,type Gelombang,type TarifGelombang} from '@/lib/landing-wave';
-import {labelRplPublik} from '@/lib/paket-label';
-import {labelKelasPmb} from '@/lib/kelas-pmb';
+
+
 import {PaymentSafetyNotice} from './PaymentSafetyNotice';
+import {PilihanPendaftaran} from '../PilihanPendaftaran';
+import {opsiPendaftaran,paketUntukPilihan,labelMetodeSeleksi,labelSkemaBayar,type JenjangPmb,type OpsiPendaftaran,type SkemaBayarPmb} from '@/lib/pilihan-pendaftaran';
 
 const rupiah=(value:number|null|undefined)=>value==null?'Belum ditetapkan':`Rp ${new Intl.NumberFormat('id-ID').format(value)}`;
 const labelPotongan=(value:string)=>value.replace(/(\d+(?:\.\d+)?)%/g,(_,number:string)=>`${new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(Number(number))}%`);
-const selections:Record<string,string>={rapor:'Rapor',prestasi:'Prestasi',utbk:'UTBK',tka:'TKA',tes:'Tes/Seleksi'};
+
 const methods:Record<string,string>={tatap_muka:'Tatap muka',smart_learning:'Smart Learning',hybrid:'Hybrid'};
 const categories:Record<string,string>={reguler:'Non-RPL · Reguler (kuliah pagi)',rpl:'RPL',karyawan:'Kelas Karyawan (kuliah malam)',kerjasama:'Kerja sama',kip:'KIP Kuliah'};
 const LandingPackageQuote=lazy(()=>import('./LandingPackageQuote'));
 const LandingCostHelp=lazy(()=>import('./LandingCostHelp'));
-type Props={konfigurasi:{id:string;nama:string;beasiswa?:string}|null;prodi:{kode:string;nama:string;jenjang:string}[];tarif:Tarif[];waves?:Gelombang[];overrides?:TarifGelombang[];maxDiscount?:number;loading:boolean};
+type Props={konfigurasi:{id:string;nama:string;beasiswa?:string;semester_masuk?:'ganjil'|'genap'}|null;prodi:{kode:string;nama:string;jenjang:string}[];tarif:Tarif[];waves?:Gelombang[];overrides?:TarifGelombang[];maxDiscount?:number;loading:boolean};
 
 export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxDiscount=0,loading}:Props){
  const db=useMemo(()=>createPublicDataClient(),[]);
  const [kode,setKode]=useState(''),[seleksi,setSeleksi]=useState(''),[cara,setCara]=useState(''),[alumni,setAlumni]=useState(false);
  const [preferred,setPreferred]=useState('reguler'),[preferredSelection,setPreferredSelection]=useState('');
- const [kategori,setKategori]=useState('reguler'),[packages,setPackages]=useState<Paket[]>([]),[wave,setWave]=useState<string|null>(null),[selected,setSelected]=useState('');
+ const [jenjang,setJenjang]=useState<JenjangPmb>('S1');
+ const [pilihan,setPilihan]=useState<OpsiPendaftaran|null>(null);
+ const [skemaBayar,setSkemaBayar]=useState<SkemaBayarPmb>('bulanan');
+ const [packages,setPackages]=useState<Paket[]>([]),[wave,setWave]=useState<string|null>(null),[selected,setSelected]=useState('');
+ const kategori=pilihan?.kelompok??'reguler';
  const [quote,setQuote]=useState<Quote|null>(null),[outcomes,setOutcomes]=useState<Quote[]>([]),[packageBusy,setPackageBusy]=useState(false),[packageError,setPackageError]=useState('');
  const [harga,setHarga]=useState<Harga|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0);
  const tersedia=tarif.filter(t=>t.dibuka);
  const aktif=tersedia.find(t=>t.kode_prodi===kode);
- const availablePackages=packages.filter(p=>(p.gelombang_id===null||p.gelombang_id===wave)&&['langsung','menunggu'].includes(p.hasil));
- const availableProdi=prodi.filter(p=>tersedia.some(t=>t.kode_prodi===p.kode)||availablePackages.some(x=>x.kode_prodi===p.kode));
- const choices=['reguler','rpl','karyawan','kerjasama','kip'];
- const categoryAvailable=(choice:string)=>choice==='reguler'?!!aktif:availablePackages.some(p=>p.kode_prodi===kode&&p.kelompok===choice);
- const packageChoices=availablePackages.filter(p=>p.kode_prodi===kode&&p.kelompok===kategori);
- const selectedProdi=prodi.find(p=>p.kode===kode);
- const selectedPackage=packageChoices.find(p=>p.id===selected);
- const effectiveSelected=kategori==='kip'?(packageChoices.find(p=>p.hasil==='menunggu')??packageChoices[0])?.id??'':selected;
- const labelPaket=(p:Paket)=>p.jalur==='rpl'?labelRplPublik(p.kategori_rpl,p.kelas,prodi.find(item=>item.kode===p.kode_prodi)?.jenjang):`${p.nama} · ${labelKelasPmb(p.kelas,prodi.find(item=>item.kode===p.kode_prodi)?.jenjang)}`;
+ const opsi=useMemo(()=>opsiPendaftaran(prodi,tarif,packages,wave,konfigurasi?.semester_masuk),[prodi,tarif,packages,wave,konfigurasi?.semester_masuk]);
+ const paketSesuai=new Set(paketUntukPilihan(opsi,pilihan).map(o=>o.paketId));
+ const packageChoices=packages.filter(p=>paketSesuai.has(p.id));
+ const selectedProdi=pilihan?.prodi;
+ const effectiveSelected=packageChoices.length===1?packageChoices[0].id:packageChoices.some(p=>p.id===selected)?selected:'';
+ const selectedPackage=packageChoices.find(p=>p.id===effectiveSelected);
+ const labelPaket=(p:Paket)=>p.jalur==='rpl'
+  ?p.kategori_rpl==='internal'?'Dari UTDI':'Luar UTDI'
+  :p.nama;
  useEffect(()=>{let alive=true;setPackages([]);setWave(null);if(!konfigurasi)return;
   void Promise.all([db.from('paket_biaya_pmb').select('*').eq('konfigurasi_id',konfigurasi.id).eq('aktif',true).order('nama'),db.rpc('gelombang_aktif_pmb',{p_konfigurasi:konfigurasi.id})]).then(([p,g])=>{if(!alive)return;if(p.error||g.error)throw Error('Paket biaya belum dapat dimuat.');setPackages(p.data??[]);setWave(g.data??null)}).catch(()=>{if(alive)setPackageError('Paket biaya belum dapat dimuat. Silakan coba lagi.')});
   return()=>{alive=false};
  },[db,konfigurasi?.id,retry]);
- useEffect(()=>{setKode('');setSeleksi('');setCara('');setAlumni(false);setHarga(null);setQuote(null);setKategori('reguler');setPreferred('reguler');setPreferredSelection('');setSelected('')},[konfigurasi?.id]);
- useEffect(()=>{const onPathway=(event:Event)=>{const detail=(event as CustomEvent<{pilihan:string;seleksi:string}>).detail;if(!detail)return;setKode('');setSeleksi('');setCara('');setAlumni(false);setHarga(null);setQuote(null);setOutcomes([]);setSelected('');setPackageError('');setError('');setPreferred(detail.pilihan);setPreferredSelection(detail.seleksi);setKategori(detail.pilihan)};window.addEventListener('pmb:pilih-jalur',onPathway);return()=>window.removeEventListener('pmb:pilih-jalur',onPathway)},[]);
+ useEffect(()=>{setKode('');setSeleksi('');setCara('');setAlumni(false);setHarga(null);setQuote(null);setPilihan(null);setJenjang('S1');setSkemaBayar('bulanan');setPreferred('reguler');setPreferredSelection('');setSelected('')},[konfigurasi?.id]);
+ useEffect(()=>{const onPathway=(event:Event)=>{const detail=(event as CustomEvent<{pilihan:string;seleksi:string}>).detail;if(!detail)return;setKode('');setSeleksi('');setCara('');setAlumni(false);setHarga(null);setQuote(null);setOutcomes([]);setSelected('');setPackageError('');setError('');setPilihan(null);setJenjang(detail.pilihan==='s2'?'S2':'S1');setSkemaBayar('bulanan');setPreferred(detail.pilihan);setPreferredSelection(detail.seleksi)};window.addEventListener('pmb:pilih-jalur',onPathway);return()=>window.removeEventListener('pmb:pilih-jalur',onPathway)},[]);
  useEffect(()=>{
   let alive=true;setHarga(null);setError('');setBusy(false);
-  if(!konfigurasi||kategori!=='reguler'||!aktif||!seleksi||!cara)return;
+  if(!konfigurasi||kategori!=='reguler'||!aktif||!cara||(selectedProdi?.jenjang!=='S2'&&!seleksi))return;
   setBusy(true);
-  void Promise.resolve(db.rpc('simulasi_potongan_spa',{p_konfigurasi:konfigurasi.id,p_prodi:kode,p_seleksi:seleksi,p_alumni:alumni})).then(({data,error})=>{
-   if(!alive)return;if(error||!data?.harga){setError('Perhitungan belum tersedia. Silakan coba lagi.');return}
-   setHarga({...data.harga,status_potongan:data.menunggu_verifikasi?'menunggu_verifikasi':undefined});
+  const s2=selectedProdi?.jenjang==='S2';
+  const simulasi=s2?db.rpc('hitung_biaya_s2',{p_konfigurasi:konfigurasi.id,p_prodi:kode,p_cara_bayar:skemaBayar,p_kategori:'umum'}):
+   db.rpc('simulasi_potongan_spa',{p_konfigurasi:konfigurasi.id,p_prodi:kode,p_seleksi:seleksi,p_alumni:alumni});
+  void Promise.resolve(simulasi).then(({data,error})=>{
+   if(!alive)return;if(error||!(s2?data:data?.harga)){setError('Perhitungan belum tersedia. Silakan coba lagi.');return}
+   setHarga(s2?data:{...data.harga,status_potongan:data.menunggu_verifikasi?'menunggu_verifikasi':undefined});
   }).catch(()=>{if(alive)setError('Koneksi terputus. Silakan coba lagi.')}).finally(()=>{if(alive)setBusy(false)});
   return()=>{alive=false};
- },[db,konfigurasi?.id,kode,seleksi,cara,alumni,aktif,kategori,retry]);
+ },[db,konfigurasi?.id,kode,seleksi,cara,alumni,aktif,kategori,retry,skemaBayar,selectedProdi?.jenjang]);
  useEffect(()=>{let alive=true;setQuote(null);setOutcomes([]);setPackageError('');setPackageBusy(false);if(!effectiveSelected||kategori==='reguler')return;
   setPackageBusy(true);const p=packages.find(p=>p.id===effectiveSelected);
   const requests=[effectiveSelected,...(p?.hasil==='menunggu'?packages.filter(x=>x.program===p.program&&x.kode_prodi===p.kode_prodi&&(x.gelombang_id===null||x.gelombang_id===wave)&&['lolos','tidak_lolos'].includes(x.hasil)).map(x=>x.id):[])];
   void Promise.all(requests.map(id=>db.rpc('hitung_paket_biaya_pmb',{p_paket:id,p_sks:null}))).then(results=>{if(!alive)return;if(results.some(r=>r.error||!r.data))throw Error('Biaya paket belum tersedia.');setQuote(results[0].data);setOutcomes(results.slice(1).map(r=>r.data))}).catch(()=>{if(alive)setPackageError('Biaya paket belum dapat dihitung. Silakan coba lagi.')}).finally(()=>{if(alive)setPackageBusy(false)});
   return()=>{alive=false};
  },[db,effectiveSelected,packages,wave,kategori,retry]);
- function pilih(value:string){const t=tersedia.find(t=>t.kode_prodi===value);const possible=availablePackages.some(p=>p.kode_prodi===value&&p.kelompok===preferred);setHarga(null);setQuote(null);setSelected('');setKode(value);setKategori(preferred!=='reguler'&&possible?preferred:t?'reguler':availablePackages.find(p=>p.kode_prodi===value)?.kelompok??'reguler');setSeleksi(t?.seleksi.includes(preferredSelection)?preferredSelection:t?.seleksi[0]??'');setCara(t?.cara_kuliah[0]??'');setAlumni(false)}
- function reset(){setKode('');setSeleksi('');setCara('');setAlumni(false);setKategori('reguler');setPreferred('reguler');setPreferredSelection('');setSelected('');setHarga(null);setQuote(null);setOutcomes([]);setError('');setPackageError('')}
+ function pilihOpsi(value:OpsiPendaftaran|null){
+  const t=tersedia.find(t=>t.kode_prodi===value?.prodi.kode);
+  setHarga(null);setQuote(null);setSelected('');setPilihan(value);setKode(value?.prodi.kode??'');
+  setSeleksi(t?.seleksi.includes(preferredSelection)?preferredSelection:t?.seleksi[0]??'');
+  setCara(t?.cara_kuliah[0]??'');setAlumni(false);setSkemaBayar('bulanan');
+ }
+ function pilihProdi(kode:string){
+  const tersedia=opsi.filter(o=>o.prodi.kode===kode);
+  pilihOpsi(tersedia.find(o=>o.kelompok===preferred)??tersedia[0]??null);
+ }
+ function reset(){
+  pilihOpsi(null);setJenjang('S1');setPreferred('reguler');setPreferredSelection('');
+  setOutcomes([]);setError('');setPackageError('');
+ }
  const row=(name:string,amount:number|null|undefined,key=name,total=false)=><div className={`landing-cost-line${total?' landing-cost-line--total':''}`} key={key}><span>{name}</span><strong>{rupiah(amount)}</strong></div>;
  const currentWave=gelombangUtama(waves);
  const ipiDasar=(t:Tarif)=>currentWave?overrides.find(o=>o.gelombang_id===currentWave.id&&o.kode_prodi===t.kode_prodi)?.ipi??t.ipi:t.ipi;
@@ -81,25 +102,38 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
    </div>
    <p className="landing-a11y-only" role="status" aria-atomic="true">{busy?'Menghitung biaya.':harga?`Hasil perhitungan diperbarui. Tagihan registrasi ${rupiah(harga.tagihan_pertama)}. Total semester pertama ${rupiah(harga.semester_1)}.`:''}</p>
    <div className="landing-cost-workspace"><div className="landing-cost-form" id="paket-pmb"><div className="landing-cost-form-head"><h3>Hitung sesuai pilihanmu</h3><button type="button" onClick={reset}>Mulai ulang</button></div><p>Pilih prodi untuk melihat biaya.</p>
-    <label htmlFor="sim-prodi">Program studi<select id="sim-prodi" value={kode} onChange={e=>pilih(e.target.value)}><option value="">Pilih program studi</option>{availableProdi.map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}</select></label>
-    {kode&&<Suspense fallback={null}><LandingCostHelp kind="program" code={kode} name={selectedProdi?.nama} jenjang={selectedProdi?.jenjang}/></Suspense>}
-    {kode&&aktif&&preferred!=='reguler'&&kategori==='reguler'&&!availablePackages.some(p=>p.kode_prodi===kode&&p.kelompok===preferred)&&<p className="landing-cost-unavailable" role="status">Paket {categories[preferred]} belum dibuka untuk prodi ini pada gelombang aktif. Simulasi {selectedProdi?.jenjang==='S2'?'Non-RPL S2':'Non-RPL kelas Reguler (pagi)'} ditampilkan sebagai pilihan lain.</p>}
-    {kode&&<div className="landing-cost-category"><label>Jalur atau paket biaya<select value={kategori} aria-describedby="landing-cost-category-help" onChange={e=>{setKategori(e.target.value);setPreferred(e.target.value);setSelected('');setQuote(null);setHarga(null);setSeleksi(aktif?.seleksi[0]??'');setAlumni(false)}}>{choices.filter(categoryAvailable).map(c=><option key={c} value={c}>{c==='reguler'&&selectedProdi?.jenjang==='S2'?'Non-RPL S2':categories[c]}</option>)}</select><small>Hanya pilihan aktif untuk prodi dan gelombang ini yang ditampilkan.</small></label><Suspense fallback={null}><LandingCostHelp kind="category" category={kategori} jenjang={selectedProdi?.jenjang}/></Suspense></div>}
-    {kategori==='reguler'&&aktif&&<>{selectedProdi?.jenjang!=='S2'&&<><label>Dasar seleksi<select value={seleksi} onChange={e=>{setHarga(null);setSeleksi(e.target.value)}}>{aktif.seleksi.map(s=><option key={s} value={s}>{selections[s]??s}</option>)}</select></label><Suspense fallback={null}><LandingCostHelp kind="selection" selection={seleksi}/></Suspense></>}
+    <PilihanPendaftaran opsi={opsi}
+     jenjang={opsi.length&&!opsi.some(o=>o.jenjang===jenjang)?opsi[0].jenjang:jenjang}
+     pilihan={pilihan}
+     ubahJenjang={value=>{setJenjang(value);setPreferred('reguler');setPreferredSelection('');pilihOpsi(null)}}
+     ubahProdi={pilihProdi}
+     ubahPilihan={value=>{setPreferred(value.kelompok);pilihOpsi(value)}}/>
+    {pilihan&&<Suspense fallback={null}><LandingCostHelp kind="category" category={kategori} jenjang={selectedProdi?.jenjang}/></Suspense>}
+    {kategori==='reguler'&&aktif&&<>{selectedProdi?.jenjang!=='S2'&&<><label>Dasar seleksi<select value={seleksi} onChange={e=>{setHarga(null);setSeleksi(e.target.value)}}>{aktif.seleksi.map(s=><option key={s} value={s}>{labelMetodeSeleksi[s]??s}</option>)}</select></label><Suspense fallback={null}><LandingCostHelp kind="selection" selection={seleksi}/></Suspense></>}
     <label>Cara belajar<select value={cara} onChange={e=>{setHarga(null);setCara(e.target.value)}}>{aktif.cara_kuliah.map(s=><option key={s} value={s}>{methods[s]??s}</option>)}</select></label><Suspense fallback={null}><LandingCostHelp kind="method" method={cara}/></Suspense>
-    <div className="landing-cost-notice"><strong>Pola pembayaran yang berlaku</strong><p>{prodi.find(p=>p.kode===kode)?.jenjang==='S2'?`SPP bulanan · ${aktif.bulan_semester_1} bulan pada semester 1`:`SPP semesteran · IPI ${aktif.angsuran_ipi.length} kali sesuai jadwal`}</p><small>Pilihan lunas atau pola lain tersedia jika ditetapkan kampus dalam paket biaya.</small></div>
-    <label className="landing-cost-check"><input type="checkbox" checked={alumni} onChange={e=>{setHarga(null);setAlumni(e.target.checked)}}/><span>Saya alumni, keluarga inti alumni, atau memiliki hubungan kekerabatan dengan alumni UTDI.</span></label><small>Hubungan dengan alumni perlu diverifikasi sebelum potongan ditetapkan.</small>{aktif.syarat&&<p>{aktif.syarat}</p>}</>}
-    {kategori!=='reguler'&&kategori!=='kip'&&kode&&<><label>{kategori==='rpl'?'Asal pendidikan dan kelas':`Pilih ${categories[kategori]}`}<select value={selected} onChange={e=>{setSelected(e.target.value)}}><option value="">{kategori==='rpl'?'Pilih asal pendidikan dan kelas':'Pilih paket'}</option>{packageChoices.map(p=><option key={p.id} value={p.id}>{labelPaket(p)}</option>)}</select></label>{selectedPackage&&<Suspense fallback={null}><LandingCostHelp kind="package" category={kategori} jenjang={selectedProdi?.jenjang} selectedPackage={selectedPackage}/></Suspense>}</>}
+    {selectedProdi?.jenjang==='S2'?<label>Skema pembayaran<select value={skemaBayar} onChange={e=>{setHarga(null);setSkemaBayar(e.target.value as SkemaBayarPmb)}}>
+     {Object.entries(labelSkemaBayar).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+    </select></label>:<>
+     <div className="landing-cost-notice"><strong>Skema pembayaran</strong><p>SPP semesteran · IPI {aktif.angsuran_ipi.length} kali sesuai jadwal.</p></div>
+     <label className="landing-cost-check"><input type="checkbox" checked={alumni} onChange={e=>{setHarga(null);setAlumni(e.target.checked)}}/><span>Saya alumni, keluarga inti alumni, atau memiliki hubungan kekerabatan dengan alumni UTDI.</span></label>
+     <small>Hubungan dengan alumni perlu diverifikasi sebelum potongan ditetapkan.</small>
+    </>}{aktif.syarat&&<p>{aktif.syarat}</p>}</>}
+    {kategori!=='reguler'&&packageChoices.length>1&&<label>{kategori==='rpl'?'Asal pendidikan RPL':'Paket biaya'}
+     <select value={selected} onChange={e=>{setQuote(null);setSelected(e.target.value)}}>
+      <option value="">{kategori==='rpl'?'Pilih asal pendidikan':'Pilih paket'}</option>
+      {packageChoices.map(p=><option key={p.id} value={p.id}>{labelPaket(p)}</option>)}
+     </select></label>}
+    {selectedPackage&&<Suspense fallback={null}><LandingCostHelp kind="package" category={kategori} jenjang={selectedProdi?.jenjang} selectedPackage={selectedPackage}/></Suspense>}
    </div><div className="landing-cost-result" aria-busy={busy||packageBusy}>
     {kategori!=='reguler'?(
      packageBusy?<div className="landing-cost-loading" role="status">Menghitung biaya paket…</div>:
      packageError?<p role="alert">{packageError} <button onClick={()=>setRetry(v=>v+1)}>Coba lagi</button></p>:
-     !quote?<p>{kode?kategori==='rpl'?'Pilih asal pendidikan dan kelas untuk melihat biaya RPL.':kategori==='kip'?'Memuat rincian KIP Kuliah.':'Pilih paket untuk melihat biaya sesuai prodi dan gelombang.':'Pilih prodi dan jenis paket untuk melihat rincian biaya.'}</p>:
+     !quote?<p>{kode?kategori==='rpl'?'Pilih asal pendidikan untuk melihat biaya RPL.':kategori==='kip'?'Memuat rincian KIP Kuliah.':'Pilih paket untuk melihat biaya sesuai prodi dan gelombang.':'Pilih program studi, jalur masuk, dan pembiayaan untuk melihat rincian biaya.'}</p>:
      <Suspense fallback={<div className="landing-cost-loading" role="status">Menyiapkan rincian paket…</div>}><LandingPackageQuote key={quote.paket_id} quote={quote} outcomes={outcomes} prodiName={selectedProdi?.nama} jenjang={selectedProdi?.jenjang} beasiswa={konfigurasi?.beasiswa}/></Suspense>):busy?<div className="landing-cost-loading" role="status">Menghitung biaya pilihanmu…</div>:error?<p role="alert">{error} <button onClick={()=>setRetry(v=>v+1)}>Coba lagi</button></p>:!harga?<p>Pilih prodi untuk melihat rincian biaya. Nilai yang belum ditetapkan tidak dianggap Rp0.</p>:<>
      {harga.gelombang_nama&&<p>Gelombang: <strong>{harga.gelombang_nama}</strong></p>}
-     {harga.ipi_awal!=null&&<div className="landing-cost-ipi-summary"><h3>Perhitungan IPI</h3>{row('IPI sebelum potongan',harga.ipi_awal)}{row(labelPotongan(harga.nama_potongan_khusus??harga.nama_potongan_umum??'Potongan IPI'),harga.potongan_ipi??0)}{row('IPI setelah potongan',harga.ipi_bersih)}<p>Hanya satu potongan IPI yang berlaku. Sistem menyarankan potongan terbesar yang memenuhi syarat; gelombang, seleksi, alumni, dan khusus tidak dijumlahkan. Nilai bersyarat menunggu verifikasi.</p></div>}
+     {selectedProdi?.jenjang!=='S2'&&harga.ipi_awal!=null&&<div className="landing-cost-ipi-summary"><h3>Perhitungan IPI</h3>{row('IPI sebelum potongan',harga.ipi_awal)}{row(labelPotongan(harga.nama_potongan_khusus??harga.nama_potongan_umum??'Potongan IPI'),harga.potongan_ipi??0)}{row('IPI setelah potongan',harga.ipi_bersih)}<p>Hanya satu potongan IPI yang berlaku. Sistem menyarankan potongan terbesar yang memenuhi syarat; gelombang, seleksi, alumni, dan khusus tidak dijumlahkan. Nilai bersyarat menunggu verifikasi.</p></div>}
      {harga.status_potongan==='menunggu_verifikasi'&&<p className="landing-cost-notice">Estimasi ini memakai potongan bersyarat. Nominal final mengikuti hasil verifikasi.</p>}
-     <div className="landing-cost-totals"><article><h3>Biaya pendaftaran</h3><strong>{rupiah(harga.biaya_daftar)}</strong><p>Jatuh tempo 7 hari setelah formulir dikirim.</p></article><article><h3>Tagihan registrasi</h3><strong>{rupiah(harga.tagihan_pertama)}</strong><p>IPI tahap 1 + SPP sesuai skema. Jatuh tempo 30 hari setelah diterima.</p></article><article><h3>Total semester pertama</h3><strong>{rupiah(harga.semester_1)}</strong><p>{prodi.find(p=>p.kode===kode)?.jenjang==='S2'?`Mencakup ${aktif?.bulan_semester_1??0} bulan SPP.`:`Mencakup ${harga.jadwal_ipi?.filter(a=>a.semester===1).length??0} kali angsuran IPI, SPP tetap, dan biaya SKS.`} Biaya daftar terpisah.</p></article></div>
+     <div className="landing-cost-totals"><article><h3>Biaya pendaftaran</h3><strong>{rupiah(harga.biaya_daftar)}</strong><p>Jatuh tempo 7 hari setelah formulir dikirim.</p></article><article><h3>Tagihan registrasi</h3><strong>{rupiah(harga.tagihan_pertama)}</strong><p>{selectedProdi?.jenjang==='S2'?'SPP sesuai skema pembayaran.':'IPI tahap 1 + SPP sesuai skema.'} Jatuh tempo 30 hari setelah diterima.</p></article><article><h3>Total semester pertama</h3><strong>{rupiah(harga.semester_1)}</strong><p>{prodi.find(p=>p.kode===kode)?.jenjang==='S2'?`Mencakup ${aktif?.bulan_semester_1??0} bulan SPP.`:`Mencakup ${harga.jadwal_ipi?.filter(a=>a.semester===1).length??0} kali angsuran IPI, SPP tetap, dan biaya SKS.`} Biaya daftar terpisah.</p></article></div>
      <details open><summary>Dari mana tagihan registrasi dihitung?</summary>{harga.rincian.filter(r=>r.pertama).map(r=>row(r.nama,r.nominal,r.kode))}{row('Total tagihan registrasi',harga.tagihan_pertama,'tagihan_registrasi',true)}</details>
      <details><summary>Perhitungan semester pertama</summary>{harga.rincian.map(r=>row(r.nama,r.nominal,r.kode))}{row('Total semester pertama',harga.semester_1,'total_semester_1',true)}</details>
      {!!harga.jadwal_ipi?.length&&<details><summary>Jadwal angsuran IPI</summary><ol className="landing-cost-installments">{harga.jadwal_ipi.map(a=><li key={a.urut}><span>Angsuran {a.urut} · semester {a.semester}<small>{a.persen}% IPI bersih{a.pertama?' · masuk tagihan pertama':''}</small></span><strong>{rupiah(a.nominal)}</strong></li>)}</ol><small>Jadwal ini khusus IPI. Tanggal jatuh tempo angsuran lanjutan mengikuti ketetapan kampus.</small></details>}
@@ -111,4 +145,3 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
   </>}
  </div></section>;
 }
-

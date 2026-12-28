@@ -16,49 +16,54 @@ const labelPaket=(p:Paket)=>p.jalur==='rpl'
  ? `${p.kategori_rpl==='internal'?'Dari UTDI':'Luar UTDI'} · Kelas ${labelKelasPmb(p.kelas)} · SPP ${rp(p.biaya_berkala)}/${p.satuan_berkala}`
  : p.nama;
 
-export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,kelompok}:{konfigurasi:{id:string;status:string;tahun_akademik_mulai:number};prodi:{kode:string;nama:string;jenjang:string}[];halaman:'publik'|'calon';peran:string;akun:string;selesai:(pesan?:string)=>Promise<void>;kelompok?:string}){
- const db=useMemo(()=>createPmbClient(),[]);const [paket,setPaket]=useState<Paket[]>([]),[gelombang,setGelombang]=useState<string|null>(null),[kode,setKode]=useState(''),[kodeProdi2,setKodeProdi2]=useState(''),[asalRpl,setAsalRpl]=useState(''),[kelasRpl,setKelasRpl]=useState(''),[dasarSeleksi,setDasarSeleksi]=useState(''),[opsiSeleksi,setOpsiSeleksi]=useState<string[]>([]),[paketId,setPaketId]=useState(''),[harga,setHarga]=useState<Quote|null>(null),[skenario,setSkenario]=useState<Quote[]>([]),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,kelompok,pilihan}:{konfigurasi:{id:string;status:string;tahun_akademik_mulai:number};prodi:{kode:string;nama:string;jenjang:string}[];halaman:'publik'|'calon';peran:string;akun:string;selesai:(pesan?:string)=>Promise<void>;kelompok?:string;pilihan?:{kode:string;kelas:'reguler'|'karyawan'|null;paketId:string[]}}){
+ const db=useMemo(()=>createPmbClient(),[]);const [paket,setPaket]=useState<Paket[]>([]),[gelombang,setGelombang]=useState<string|null>(null),[kode,setKode]=useState(pilihan?.kode??''),[kodeProdi2,setKodeProdi2]=useState(''),[asalRpl,setAsalRpl]=useState(''),[kelasRpl,setKelasRpl]=useState(pilihan?pilihan.kelas??'reguler':''),[dasarSeleksi,setDasarSeleksi]=useState(''),[opsiSeleksi,setOpsiSeleksi]=useState<string[]>([]),[paketId,setPaketId]=useState(''),[harga,setHarga]=useState<Quote|null>(null),[skenario,setSkenario]=useState<Quote[]>([]),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  useEffect(()=>{let aktif=true;void Promise.all([db.from('paket_biaya_pmb').select('*').eq('konfigurasi_id',konfigurasi.id).eq('aktif',true).order('nama'),db.rpc('gelombang_aktif_pmb',{p_konfigurasi:konfigurasi.id})]).then(([p,g])=>{if(!aktif)return;if(p.error||g.error){setGalat(p.error?.message??g.error?.message??'Gagal memuat paket');return}setPaket(p.data??[]);setGelombang(g.data??null)});return()=>{aktif=false}},[db,konfigurasi.id]);
  useEffect(()=>{if(kelompok!=='kip'||!kode||!gelombang)return;const cocok=paket.filter(p=>p.kode_prodi===kode&&p.kelompok==='kip'&&(p.gelombang_id===null||p.gelombang_id===gelombang)&&p.hasil==='menunggu');setPaketId(cocok.length===1?cocok[0].id:'');if(cocok.length>1)setGalat('Ada lebih dari satu program KIP aktif untuk prodi ini. Hubungi Admisi UTDI.');},[kelompok,kode,gelombang,paket]);
  useEffect(()=>{if(!kode||prodi.find(p=>p.kode===kode)?.jenjang!=='S1'){setOpsiSeleksi([]);setDasarSeleksi('');return}let aktif=true;void db.from('pengaturan_prodi').select('seleksi').eq('konfigurasi_id',konfigurasi.id).eq('kode_prodi',kode).maybeSingle().then(({data,error})=>{if(!aktif)return;if(error){setGalat(error.message);return}const opsi=(data?.seleksi??[]) as string[];setOpsiSeleksi(opsi);setDasarSeleksi(opsi[0]??'')});return()=>{aktif=false}},[db,konfigurasi.id,kode,prodi]);
  useEffect(()=>{setHarga(null);setSkenario([]);if(!paketId)return;let aktif=true;const p=paket.find(x=>x.id===paketId);void db.rpc('hitung_paket_biaya_pmb',{p_paket:paketId,p_sks:null}).then(async r=>{if(!aktif)return;if(r.error){setGalat(r.error.message);return}setHarga(r.data);if(p?.hasil==='menunggu'){const hasil=await Promise.all(paket.filter(x=>x.program===p.program&&x.kode_prodi===p.kode_prodi&&['lolos','tidak_lolos'].includes(x.hasil)).map(x=>db.rpc('hitung_paket_biaya_pmb',{p_paket:x.id,p_sks:null})));if(aktif)setSkenario(hasil.flatMap(x=>x.data?[x.data]:[]))}});return()=>{aktif=false}},[db,paketId,paket]);
- const tersedia=paket.filter(p=>p.kode_prodi===kode&&(!kelompok||p.kelompok===kelompok)&&(p.gelombang_id===null||p.gelombang_id===gelombang)&&['langsung','menunggu'].includes(p.hasil));
+ const tersedia=paket.filter(p=>p.kode_prodi===kode&&(!kelompok||p.kelompok===kelompok)&&(!pilihan||pilihan.paketId.includes(p.id))&&(p.gelombang_id===null||p.gelombang_id===gelombang)&&['langsung','menunggu'].includes(p.hasil));
  const asalTersedia=[...new Set(tersedia.filter(p=>p.kelompok==='rpl').map(p=>p.kategori_rpl).filter(Boolean))];
  const kelasTersedia=[...new Set(tersedia.filter(p=>p.kelompok==='rpl'&&p.kategori_rpl===asalRpl).map(p=>p.kelas))];
  const pilihanRpl=tersedia.filter(p=>p.kelompok==='rpl'&&p.kategori_rpl===asalRpl&&p.kelas===kelasRpl);
  useEffect(()=>{
   if(kelompok!=='rpl')return;
-  const cocok=paket.filter(p=>p.kode_prodi===kode&&p.kelompok==='rpl'&&p.kategori_rpl===asalRpl&&p.kelas===kelasRpl&&p.aktif&&(p.gelombang_id===null||p.gelombang_id===gelombang)&&['langsung','menunggu'].includes(p.hasil));
+  const cocok=paket.filter(p=>p.kode_prodi===kode&&p.kelompok==='rpl'&&p.kategori_rpl===asalRpl&&p.kelas===kelasRpl&&(!pilihan||pilihan.paketId.includes(p.id))&&p.aktif&&(p.gelombang_id===null||p.gelombang_id===gelombang)&&['langsung','menunggu'].includes(p.hasil));
   const next=cocok.length===1?cocok[0].id:'';
   setPaketId(current=>current===next?current:next);
- },[kelompok,kode,asalRpl,kelasRpl,gelombang,paket]);
+  },[kelompok,kode,asalRpl,kelasRpl,gelombang,paket,pilihan]);
+ useEffect(()=>{
+  if(!pilihan||kelompok==='rpl'||kelompok==='kip')return;
+  const tersedia=paket.filter(p=>pilihan.paketId.includes(p.id));
+  if(tersedia.length===1)setPaketId(tersedia[0].id);
+ },[pilihan,paket,kelompok]);
  if(!paket.length)return null;
- return <section className="v2-panel paket-publik" id="paket-pmb"><div className="paket-admin-heading"><div><span className="paket-eyebrow">JALUR, KELAS & PEMBIAYAAN</span><h2>{kelompok?({'rpl':'RPL','karyawan':'Kelas Karyawan','kip':'KIP Kuliah','kerjasama':'Kerja sama'} as Record<string,string>)[kelompok]:'RPL, Karyawan, kerja sama, dan KIP'}</h2><p>{kelompok==='kip'?'Pilih program studi untuk melihat biaya dan persyaratan KIP Kuliah.':'Pilih program studi dan asal pendidikan. Pada S1, Reguler kuliah pagi dan Karyawan kuliah malam. Keduanya tersedia untuk RPL sesuai prodi, dengan tarif SPP bulanan yang sama. S2 tidak memakai pilihan kelas.'}</p>{kelompok==='kip'&&<div className="paket-kip-info"><strong>Siapa yang dapat mendaftar?</strong><span><strong>Wajib terdaftar dalam DTSEN Desil 1–4.</strong> KIP Kuliah ditujukan bagi lulusan SMA/SMK/MA sederajat tahun {konfigurasi.tahun_akademik_mulai}, {konfigurasi.tahun_akademik_mulai-1}, atau {konfigurasi.tahun_akademik_mulai-2}.</span><span>Jika dinyatakan lolos, pembiayaan mencakup IPI, SPP, dan SKS hingga maksimal 4 tahun sesuai ketentuan KIP Kuliah.</span></div>}</div></div>{galat&&<div className="v2-error" role="alert">{galat}</div>}{pesan&&<div className="v2-success">{pesan}</div>}{!gelombang&&<p>Belum ada gelombang aktif untuk paket ini.</p>}
+ return <section className="v2-panel paket-publik" id="paket-pmb"><div className="paket-admin-heading"><div><span className="paket-eyebrow">JALUR, KELAS & PEMBIAYAAN</span><h2>{kelompok?({'rpl':'RPL','karyawan':'Kelas Karyawan','kip':'KIP Kuliah','kerjasama':'Kerja sama'} as Record<string,string>)[kelompok]:'RPL, Karyawan, kerja sama, dan KIP'}</h2><p>{kelompok==='kip'?'Pilih program studi untuk melihat biaya dan persyaratan KIP Kuliah.':kelompok==='rpl'?'Pilih asal pendidikan untuk melihat biaya dan syarat RPL.':'Periksa biaya dan persyaratan pilihanmu.'}</p>{kelompok==='kip'&&<div className="paket-kip-info"><strong>Siapa yang dapat mendaftar?</strong><span><strong>Wajib terdaftar dalam DTSEN Desil 1–4.</strong> KIP Kuliah ditujukan bagi lulusan SMA/SMK/MA sederajat tahun {konfigurasi.tahun_akademik_mulai}, {konfigurasi.tahun_akademik_mulai-1}, atau {konfigurasi.tahun_akademik_mulai-2}.</span><span>Jika dinyatakan lolos, pembiayaan mencakup IPI, SPP, dan SKS hingga maksimal 4 tahun sesuai ketentuan KIP Kuliah.</span></div>}</div></div>{galat&&<div className="v2-error" role="alert">{galat}</div>}{pesan&&<div className="v2-success">{pesan}</div>}{!gelombang&&<p>Belum ada gelombang aktif untuk paket ini.</p>}
  <div className="v2-form">
-  <label>{kelompok==='kip'?'Program studi pilihan 1':'Program studi'}
+  {!pilihan&&<label>{kelompok==='kip'?'Program studi pilihan 1':'Program studi'}
    <select value={kode} onChange={e=>{setKode(e.target.value);setPaketId('');setAsalRpl('');setKelasRpl(prodi.find(p=>p.kode===e.target.value)?.jenjang==='S2'?'reguler':'');if(e.target.value===kodeProdi2)setKodeProdi2('')}}>
     <option value="">Pilih prodi</option>
     {prodi.filter(p=>paket.some(x=>x.kode_prodi===p.kode&&(!kelompok||x.kelompok===kelompok)&&x.aktif&&(x.gelombang_id===null||x.gelombang_id===gelombang)&&['langsung','menunggu'].includes(x.hasil))&&(kelompok!=='karyawan'||['IF','SI'].includes(p.kode))).map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}
    </select>
-  </label>
+  </label>}
   {kelompok==='kip'?<label>Program studi pilihan 2 <span className="signup-wajib">*</span>
    <select value={kodeProdi2} onChange={e=>setKodeProdi2(e.target.value)} disabled={!kode}><option value="">Pilih prodi kedua</option>{prodi.filter(p=>p.kode!==kode&&paket.some(x=>x.kode_prodi===p.kode&&x.kelompok==='kip'&&x.hasil==='menunggu'&&x.aktif&&(x.gelombang_id===null||x.gelombang_id===gelombang))).map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}</select>
   </label>:kelompok==='rpl'?<>
    <label>Asal pendidikan
-    <select value={asalRpl} disabled={!kode||!gelombang} onChange={e=>{setAsalRpl(e.target.value);setKelasRpl(prodi.find(p=>p.kode===kode)?.jenjang==='S2'?'reguler':'');setPaketId('')}}>
+    <select value={asalRpl} disabled={!kode||!gelombang} onChange={e=>{setAsalRpl(e.target.value);if(!pilihan)setKelasRpl(prodi.find(p=>p.kode===kode)?.jenjang==='S2'?'reguler':'');setPaketId('')}}>
      <option value="">Pilih asal pendidikan</option>
      <option value="internal" disabled={!asalTersedia.includes('internal')}>Dari UTDI</option>
      <option value="eksternal" disabled={!asalTersedia.includes('eksternal')}>Luar UTDI</option>
     </select>
    </label>
-   {prodi.find(p=>p.kode===kode)?.jenjang==='S1'&&<label>Kelas
+   {!pilihan&&prodi.find(p=>p.kode===kode)?.jenjang==='S1'&&<label>Kelas kuliah
     <select value={kelasRpl} disabled={!asalRpl} onChange={e=>{setKelasRpl(e.target.value);setPaketId('')}}><option value="">Pilih kelas</option><option value="reguler" disabled={!kelasTersedia.includes('reguler')}>{KELAS_PMB.reguler}</option><option value="karyawan" disabled={!kelasTersedia.includes('karyawan')}>{KELAS_PMB.karyawan}</option></select>
    </label>}
    <p className="v2-note">{prodi.find(p=>p.kode===kode)?.jenjang==='S2'?'S2 tidak memakai pilihan kelas.':`${kelasRpl?deskripsiKelasPmb(kelasRpl)+' ':''}Kedua kelas RPL S1 memakai SPP bulanan tanpa IPI. Jumlah bulan pada tagihan awal mengikuti paket; bulan berikutnya ditagih satu per satu.`}</p>
    {pilihanRpl.length>1&&<label>Pilihan biaya
     <select value={paketId} onChange={e=>setPaketId(e.target.value)}><option value="">Pilih biaya RPL</option>{pilihanRpl.map(p=><option key={p.id} value={p.id}>{labelPaket(p)}</option>)}</select>
    </label>}
-  </>:<label>{kelompok==='karyawan'?'Pilihan kelas dan biaya':'Program yang tersedia'}
+  </>:pilihan&&tersedia.length===1?null:<label>Paket biaya
    <select value={paketId} disabled={!kode||!gelombang} onChange={e=>setPaketId(e.target.value)}><option value="">Pilih program</option>{tersedia.map(p=><option key={p.id} value={p.id}>{labelPaket(p)}</option>)}</select>
   </label>}
  </div>

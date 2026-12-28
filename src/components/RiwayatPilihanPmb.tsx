@@ -2,6 +2,7 @@
 
 import {useEffect, useMemo, useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
+import {labelKelasPmb} from '@/lib/kelas-pmb';
 
 type Koreksi = {
  id: string;
@@ -34,13 +35,16 @@ export function RiwayatPilihanPmb({pendaftaranId, prodi}:{pendaftaranId:string;p
  const berubahJalur = (r:Koreksi) => !!r.sebelum.jalur_masuk && !!r.sesudah.jalur_masuk && r.sebelum.jalur_masuk !== r.sesudah.jalur_masuk;
  const berubahProdi = (r:Koreksi) => !!r.sebelum.prodi && !!r.sesudah.prodi && r.sebelum.prodi !== r.sesudah.prodi;
  const labelJalur = (jalur:unknown) => jalur === 'rpl' ? 'RPL' : 'Non-RPL';
- const perubahan = riwayat.filter(r => berubahProdi(r) || berubahJalur(r));
+ const berubahKelas = (r:Koreksi) => !!r.sebelum.kelas && !!r.sesudah.kelas && r.sebelum.kelas !== r.sesudah.kelas;
+ const kelas = (r:Koreksi) => <>{labelKelasPmb(String(r.sebelum.kelas))} → {labelKelasPmb(String(r.sesudah.kelas))}</>;
+ const perubahan = riwayat.filter(r => berubahProdi(r) || berubahJalur(r) || berubahKelas(r));
  if (!perubahan.length) return null;
  return <section className="riwayat-pilihan-pmb" aria-label="Riwayat perubahan pendaftaran">
   <h3>Riwayat perubahan pendaftaran</h3>
   <ol>{perubahan.map(r => <li key={r.id}>
-   <strong>{berubahJalur(r)?<>Jalur {labelJalur(r.sebelum.jalur_masuk)} → {labelJalur(r.sesudah.jalur_masuk)}</>:<>{namaProdi(r.sebelum.prodi)} → {namaProdi(r.sesudah.prodi)}</>}</strong>
+   <strong>{berubahJalur(r)?<>Jalur {labelJalur(r.sebelum.jalur_masuk)} → {labelJalur(r.sesudah.jalur_masuk)}</>:<>{berubahProdi(r)?<>{namaProdi(r.sebelum.prodi)} → {namaProdi(r.sesudah.prodi)}</>:kelas(r)}</>}</strong>
    {berubahJalur(r)&&berubahProdi(r)&&<p>Program studi {namaProdi(r.sebelum.prodi)} → {namaProdi(r.sesudah.prodi)}</p>}
+   {berubahKelas(r)&&(berubahJalur(r)||berubahProdi(r))&&<p>{kelas(r)}</p>}
    <span>{new Date(r.dicatat_pada).toLocaleString('id-ID', {dateStyle:'medium',timeStyle:'short'})}</span>
    <p>Alasan: {r.alasan}</p>
   </li>)}</ol>

@@ -15,7 +15,7 @@ import {useCms,useCmsPreview} from './CmsProvider';
 import {safeCmsLink} from '@/lib/cms-content';
 import {gelombangUtama,statusGelombang,type Gelombang,type TarifGelombang} from '@/lib/landing-wave';
 const LandingAnnouncement=lazy(()=>import('./AnnouncementDialog').then(module=>({default:module.LandingAnnouncement})));
-type Period={id:string;status:string;nama:string;mulai:string;selesai:string;judul:string;deskripsi:string;syarat:string;beasiswa:string;setelah_daftar:string};
+type Period={id:string;status:string;nama:string;semester_masuk:'ganjil'|'genap';mulai:string;selesai:string;judul:string;deskripsi:string;syarat:string;beasiswa:string;setelah_daftar:string};
 type Prodi={kode:string;nama:string;jenjang:string};
 // Public-only entry: never bundle configuration editors or applicant management into the homepage.
 export function LandingPublic({introduction,stories}:{introduction:ReactNode;stories:ReactNode}){
@@ -31,7 +31,7 @@ export function LandingPublic({introduction,stories}:{introduction:ReactNode;sto
  const announcements=cms.announcements.filter(item=>item?.active&&(!item.startsOn||item.startsOn<=today)&&(!item.endsOn||item.endsOn>=today));
  const welcome=announcements.find(item=>item.popup&&typeof item.title==='string'&&item.title.trim()&&typeof item.id==='string'&&item.id);
  useEffect(()=>{let alive=true;setLoading(true);setError('');void (async()=>{
-  const [p,k]=await Promise.all([db.from('program_studi').select('kode,nama,jenjang').order('nama'),db.from('konfigurasi_pmb').select('id,status,nama,mulai,selesai,judul,deskripsi,syarat,beasiswa,setelah_daftar').eq('status','terbit').order('dibuat_pada',{ascending:false}).limit(1)]);
+  const [p,k]=await Promise.all([db.from('program_studi').select('kode,nama,jenjang').order('nama'),db.from('konfigurasi_pmb').select('id,status,nama,semester_masuk,mulai,selesai,judul,deskripsi,syarat,beasiswa,setelah_daftar').eq('status','terbit').order('dibuat_pada',{ascending:false}).limit(1)]);
   if(p.error||k.error)throw Error('Informasi PMB belum dapat dimuat. Silakan coba lagi atau hubungi admisi.');
   const published=k.data?.[0]??null;
   const [t,g,a]=published?await Promise.all([db.from('pengaturan_prodi').select('*').eq('konfigurasi_id',published.id),db.from('gelombang_pmb').select('id,konfigurasi_id,nama,mulai,selesai,aktif,potongan_ipi_persen').eq('konfigurasi_id',published.id).eq('aktif',true).order('mulai'),db.from('aturan_potongan_spa').select('jenis,nilai,aktif').eq('konfigurasi_id',published.id).eq('aktif',true)]):[{data:[],error:null},{data:[],error:null},{data:[],error:null}];

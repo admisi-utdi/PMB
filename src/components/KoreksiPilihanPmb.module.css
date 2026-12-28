@@ -1,0 +1,20 @@
+.lebar {
+  grid-column: 1 / -1;
+}
+
+.lebar.tindakan {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.lebar .pemeriksaan {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+}
+
+.pemeriksaan input {
+  flex: none;
+  width: auto;
+  margin-top: .2rem;
+}
