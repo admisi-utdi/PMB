@@ -1,4 +1,5 @@
 'use client';
+import {registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
 import {Eye, Plus} from 'lucide-react';
 import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
@@ -10,7 +11,7 @@ type Calon={kip:boolean;jalurAkademik:'rpl'|'non_rpl'|null;id:string;nomor:strin
 type Terbit={pendaftaran_id:string;nim:string;id_drive:string|null;diaktivasi_pada:string|null;wa_nim_status:string;wa_nim_galat:string|null;status_nim:string;dilepas_pada:string|null;alasan_pelepasan:string|null};
 const FILTER_KOSONG={cari:'',prodi:'',kelas:'',jalur:'',pembiayaan:''};
 
-type Tagihan={id:string;pendaftaran_id:string;jenis:string;nominal:number;status:string;pembayar:string};
+type Tagihan={urutan:number;id:string;pendaftaran_id:string;jenis:string;nominal:number;status:string;pembayar:string};
 
 export function PenerbitanNim(){
  const db=useMemo(()=>createPmbClient(),[]);
@@ -38,21 +39,21 @@ export function PenerbitanNim(){
    db.auth.getUser(),db.from('pendaftaran').select('id,nomor,nama,kode_prodi,paket_biaya_id,hasil_pembiayaan,rincian_biaya,kip:data_kip_pendaftaran(pendaftaran_id),awal:data_awal_pendaftaran(jalur_masuk)').eq('status','diterima').is('mundur_pada',null).order('diterima_pada',{ascending:false}),
    db.from('penerbitan_nim_pmb').select('pendaftaran_id,nim,id_drive,diaktivasi_pada,wa_nim_status,wa_nim_galat,status_nim,dilepas_pada,alasan_pelepasan'),
    db.from('program_studi').select('kode,nama,jenjang'),db.from('paket_biaya_pmb').select('id,kelas'),
-   db.from('tagihan').select('id,pendaftaran_id,jenis,nominal,status,pembayar').in('jenis',['pendaftaran','kuliah_pertama'])]);
+   db.from('tagihan').select('id,pendaftaran_id,jenis,urutan,nominal,status,pembayar').in('jenis',['pendaftaran','kuliah_pertama','ipi'])]);
   if(ep||en||et)throw Error(ep?.message??en?.message??et?.message??'Data NIM belum dapat dibaca.');
   const catatanNim=Object.fromEntries(((n??[]) as Terbit[]).map(x=>[x.pendaftaran_id,x]));
   const tagihan=(t??[]) as Tagihan[];
   const layak=(p??[]).map((x):Calon=>{
    const awal=Array.isArray(x.awal)?x.awal[0]:x.awal;
    const jalur=awal?.jalur_masuk;
-   return {...x,kip:Array.isArray(x.kip)?x.kip.length>0:!!x.kip,
+   return {...x,kip:x.hasil_pembiayaan!=='tidak_lolos'&&(Array.isArray(x.kip)?x.kip.length>0:!!x.kip),
     jalurAkademik:jalur==='rpl'||jalur==='non_rpl'?jalur:null};
   }).filter(x=>{
    const biaya=Number(x.rincian_biaya?.biaya_daftar??0);
    const daftar=tagihan.filter(b=>b.pendaftaran_id===x.id&&b.jenis==='pendaftaran'&&b.pembayar==='calon'&&b.nominal>0);
-   const kuliah=tagihan.filter(b=>b.pendaftaran_id===x.id&&b.jenis==='kuliah_pertama'&&b.pembayar==='calon'&&(b.nominal>0||x.rincian_biaya?.individual&&b.status==='lunas'));
+   const awal=tagihan.filter(b=>b.pendaftaran_id===x.id);
    return (biaya===0&&daftar.length===0||daftar.length>0&&daftar.every(b=>b.status==='lunas'))&&
-    (kuliah.length>0&&kuliah.every(b=>b.status==='lunas')||x.hasil_pembiayaan==='lolos'&&kuliah.length===0);
+    registrasiTerverifikasi(x,awal);
   });
   setCalon(layak);setTagihan(tagihan);setTerbit(catatanNim);
   setProdi(Object.fromEntries((pr??[]).map(x=>[x.kode,`${x.nama} - ${x.jenjang}`])));
@@ -79,7 +80,7 @@ export function PenerbitanNim(){
  const idDiHalaman=baris.map(x=>x.id).join(',');
  const tagihanRegistrasi=useMemo(()=>{
   const ids=new Set(idDiHalaman.split(','));
-  return tagihan.filter(t=>ids.has(t.pendaftaran_id)&&t.jenis==='kuliah_pertama'&&t.pembayar==='calon'&&t.nominal>0&&t.status==='lunas');
+  return tagihan.filter(t=>ids.has(t.pendaftaran_id)&&(t.jenis==='kuliah_pertama'||t.jenis==='ipi'&&t.urutan===1)&&t.pembayar==='calon'&&t.nominal>0&&t.status==='lunas');
  },[idDiHalaman,tagihan]);
  useEffect(()=>{
   setWaktuValidasi({});

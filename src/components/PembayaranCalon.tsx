@@ -1,4 +1,5 @@
 'use client';
+import {registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {createPmbClient} from '@/lib/supabase';
@@ -8,7 +9,7 @@ import {useAkunPortal} from './PortalShell';
 import {SkeletonLoader} from './SkeletonLoader';
 import {SuratPenerimaanButton} from './SuratPenerimaanButton';
 
-type Pendaftaran={id:string;nomor:string;nama:string;status:string;mundur_pada:string|null;hasil_pembiayaan:string|null;rincian_biaya:{kelompok?:string;verifikasi_tarif_kip?:string;individual?:{cara:string}}|null};
+type Pendaftaran={id:string;nomor:string;nama:string;status:string;mundur_pada:string|null;hasil_pembiayaan:string|null;rincian_biaya:{biaya_daftar?:number;kelompok?:string;verifikasi_tarif_kip?:string;individual?:{cara:string}}|null};
 type Tagihan={rincian?:{kode:string;nama?:string;nominal:number;pertama?:boolean}[];id:string;jenis:string;urutan:number;nominal:number;jatuh_tempo:string;status:string;nomor_keuangan:string|null;pembayar:string};
 const namaTagihan:Record<string,string>={pendaftaran:'Biaya pendaftaran',kuliah_pertama:'Tagihan registrasi',ipi:'Angsuran IPI',berkala:'Biaya kuliah berkala'};
 const rupiah=(nilai:number)=>`Rp ${new Intl.NumberFormat('id-ID').format(nilai)}`;
@@ -34,12 +35,11 @@ export function PembayaranCalon(){
  })().catch(e=>{if(hidup)setGalat(e instanceof Error?e.message:'Pembayaran belum dapat dibaca.')}).finally(()=>{if(hidup)setMuat(false)});return()=>{hidup=false}},[akun?.id,db]);
  const diterima=pendaftaran?.status==='diterima';
  const daftar=tagihan.filter(t=>t.jenis==='pendaftaran');
- const daftarLunas=daftar.every(t=>t.nominal<=0||t.status==='lunas');
+ const daftarLunas=(pendaftaran?.rincian_biaya?.biaya_daftar===0||daftar.some(t=>t.nominal>0))&&daftar.every(t=>t.nominal<=0||t.status==='lunas');
  const kipMenunggu=pendaftaran?.hasil_pembiayaan==='menunggu'&&pendaftaran.rincian_biaya?.kelompok==='kip';
  const verifikasiKip=kipMenunggu&&pendaftaran?.rincian_biaya?.verifikasi_tarif_kip==='menunggu';
  const terlihat=tagihan.filter(t=>t.jenis==='pendaftaran'||t.jenis==='ipi'||diterima);
- const registrasi=tagihan.filter(t=>t.jenis==='kuliah_pertama'&&(t.nominal>0||pendaftaran?.rincian_biaya?.individual&&t.status==='lunas')&&t.pembayar==='calon');
- const registrasiLunas=diterima&&(registrasi.length>0?registrasi.every(t=>t.status==='lunas'):pendaftaran?.hasil_pembiayaan==='lolos');
+ const registrasiLunas=diterima&&registrasiTerverifikasi(pendaftaran,tagihan);
  const statusPendaftaran=pendaftaran?.mundur_pada?'Mengundurkan diri':pendaftaran?.status==='ditolak'?'Tidak diterima':nimStatus?.aktif?'NIM aktif':nimStatus?.ada_pdf?'NIM terbit · menunggu aktivasi':registrasiLunas?'Registrasi lunas':verifikasiKip?'KIP tidak lolos · Menunggu verifikasi tarif':kipMenunggu?'Menunggu seleksi KIP':diterima?'Diterima · menunggu registrasi':daftarLunas?'Menunggu pemeriksaan':'Menunggu pembayaran pendaftaran';
  const tahap=pendaftaran?.mundur_pada||pendaftaran?.status==='ditolak'?'Buka Pendaftaran untuk membaca status dan arahan Admisi.':nimStatus?.aktif?'Bukti NIM tersedia di halaman Registrasi & NIM.':nimStatus?.ada_pdf?'Lengkapi data keluarga dan pendidikan untuk mengaktifkan NIM.':registrasiLunas?'Pembayaran registrasi selesai. Admisi sedang menyiapkan NIM.':verifikasiKip?'Admin sedang menetapkan tarif berdasarkan hasil verifikasi kedua.':kipMenunggu?'Biaya pendaftaran Rp0. Pantau hasil seleksi KIP di akun PMB.':diterima?'Anda diterima. Periksa tagihan registrasi untuk melanjutkan ke penerbitan NIM.':daftarLunas?'Biaya pendaftaran sudah lunas. Berkas dan keputusan penerimaan diproses Admisi.':'Selesaikan biaya pendaftaran terlebih dahulu. Setelah lunas, Admisi memeriksa berkas dan menetapkan keputusan.';
  return <main className="v2-main pembayaran-calon">
@@ -53,7 +53,7 @@ export function PembayaranCalon(){
    <section id="tagihan" className="v2-panel">
     <div className="calon-tagihan-heading"><div><h2>Daftar tagihan</h2><p>Biaya pendaftaran tetap tampil setelah lunas. Tagihan registrasi tersedia setelah Anda diterima.</p></div><Link href="/calon/biaya">{diterima?'Rincian pembiayaan':'Simulasi biaya'}</Link></div>
     {terlihat.length?<div className="calon-tagihan-list">{terlihat.map(t=>{
-     const bolehBayar=t.nominal>0&&t.pembayar==='calon'&&t.status!=='lunas'&&t.status!=='menunggu'&&(t.jenis==='pendaftaran'||t.jenis==='ipi'||(t.jenis==='kuliah_pertama'||t.jenis==='berkala'&&!!pendaftaran.rincian_biaya?.individual)&&diterima&&daftarLunas);
+     const bolehBayar=t.nominal>0&&t.pembayar==='calon'&&t.status!=='lunas'&&t.status!=='menunggu'&&(t.jenis==='pendaftaran'||t.jenis==='ipi'||(t.jenis==='kuliah_pertama'||t.jenis==='berkala')&&diterima&&daftarLunas);
      const terbuka=petunjuk===t.id;
      const waktuLunas=validasi[t.id];
      const status=t.nominal===0?'Tidak ditagihkan':t.status==='lunas'?'Lunas':t.status==='menunggu'?'Menunggu verifikasi':'Belum dibayar';

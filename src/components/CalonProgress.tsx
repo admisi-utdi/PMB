@@ -1,4 +1,5 @@
 'use client';
+import {registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
 
 import {useEffect,useMemo,useState} from 'react';
 import {usePathname} from 'next/navigation';
@@ -28,16 +29,15 @@ export function CalonProgress(){
   const registration=rows?.[0];
   if(!registration){if(active)setProgress({step:1,complete:false,status:'Belum mendaftar'});return}
   const [bills,letter,nim]=await Promise.all([
-   db.from('tagihan').select('jenis,nominal,status,pembayar').eq('pendaftaran_id',registration.id).in('jenis',['pendaftaran','kuliah_pertama']),
+   db.from('tagihan').select('jenis,urutan,nominal,status,pembayar').eq('pendaftaran_id',registration.id).in('jenis',['pendaftaran','kuliah_pertama','ipi']),
    db.from('surat_penerimaan_pmb').select('id_drive').eq('pendaftaran_id',registration.id).maybeSingle(),
    db.rpc('status_nim_pmb',{p_pendaftaran:registration.id})
   ]);
   if(bills.error||letter.error||nim.error)throw bills.error??letter.error??nim.error;
   const daftar=(bills.data??[]).filter(b=>b.jenis==='pendaftaran'&&Number(b.nominal)>0);
-  const kuliah=(bills.data??[]).filter(b=>b.jenis==='kuliah_pertama');
   const biayaDaftar=daftar.reduce((sum,b)=>sum+Number(b.nominal),0)||Number((registration.rincian_biaya as {biaya_daftar?:number}|null)?.biaya_daftar??0);
   const daftarLunas=biayaDaftar===0||daftar.length>0&&daftar.every(b=>b.status==='lunas');
-  const registrasiLunas=registration.status==='diterima'&&(kuliah.length>0&&kuliah.filter(b=>b.pembayar==='calon'&&Number(b.nominal)>0).every(b=>b.status==='lunas')||registration.hasil_pembiayaan==='lolos');
+  const registrasiLunas=registration.status==='diterima'&&registrasiTerverifikasi(registration,bills.data??[]);
   const stop=!!registration.mundur_pada||registration.status==='ditolak';
   const complete=!stop&&!!nim.data?.[0]?.aktif;
   const step=stop?3:complete||registrasiLunas||!!nim.data?.[0]?.ada_pdf?6:registration.status==='diterima'&&!!letter.data?.id_drive?5:registration.status==='diterima'?4:daftarLunas?3:2;

@@ -50,7 +50,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
   panel?.focus({preventScroll:true});
   panel?.scrollIntoView({block:'start'});
  },[pilih]);
- const relevan=baris.filter(t=>t.jenis==='pendaftaran'||t.pendaftaran?.status==='diterima');
+ const relevan=baris.filter(t=>t.jenis==='pendaftaran'||t.jenis==='ipi'||t.pendaftaran?.status==='diterima');
  const terlihat=relevan.filter(t=>filter==='semua'||t.nominal>0&&(filter==='belum'&&!t.nomor_keuangan||filter==='tercatat'&&!!t.nomor_keuangan||filter==='menunggu'&&t.status!=='lunas'||filter==='lunas'&&t.status==='lunas'));
  const kelompok=new Map<string,Baris[]>();
  const calonTerpilih=new Set(terlihat.map(t=>t.pendaftaran_id));
@@ -60,7 +60,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  const calonDetail=targetDetail?baris.find(t=>t.pendaftaran_id===targetDetail)?.pendaftaran:null;
  function tampilkanVerifikasi(t:Baris){
   return <div className="tagihan-verifikasi tagihan-verifikasi-ringkas" id="form-verifikasi-manual" role="region" aria-labelledby="judul-verifikasi-manual" tabIndex={-1}>
-   <div className="tagihan-verifikasi-heading"><div><h2 id="judul-verifikasi-manual">Verifikasi {t.jenis==='pendaftaran'?'biaya daftar':'biaya registrasi'} · {t.pendaftaran?.nomor}</h2><p>{t.pendaftaran?.nama} · {prodiNama.get(t.pendaftaran?.kode_prodi??'')??t.pendaftaran?.kode_prodi} · Rp{formatNominal(t.nominal)}</p></div><small>Isi setelah Keuangan UTDI mengonfirmasi pembayaran.</small></div>
+   <div className="tagihan-verifikasi-heading"><div><h2 id="judul-verifikasi-manual">Verifikasi {t.jenis==='kuliah_pertama'?'biaya registrasi':namaJenis[t.jenis]?.toLocaleLowerCase('id-ID')??t.jenis} · {t.pendaftaran?.nomor}</h2><p>{t.pendaftaran?.nama} · {prodiNama.get(t.pendaftaran?.kode_prodi??'')??t.pendaftaran?.kode_prodi} · Rp{formatNominal(t.nominal)}</p></div><small>Isi setelah Keuangan UTDI mengonfirmasi pembayaran.</small></div>
    {galatVerifikasi&&<p className="v2-error" role="alert">{galatVerifikasi}</p>}
    <div className="tagihan-verifikasi-grid">
     <label>Referensi dari Keuangan *<input value={form.referensi} maxLength={100} onChange={e=>setForm({...form,referensi:e.target.value})} placeholder="Nomor transaksi atau konfirmasi"/></label>
@@ -68,7 +68,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
     <label>Tanggal pembayaran *<input type="date" max={hariIni()} value={form.tanggal} onChange={e=>setForm({...form,tanggal:e.target.value})}/></label>
     <label className="tagihan-verifikasi-alasan">Alasan pembayaran dinyatakan sah *<textarea rows={2} value={form.catatan} maxLength={1000} minLength={10} onChange={e=>setForm({...form,catatan:e.target.value})} aria-describedby="petunjuk-alasan-verifikasi" placeholder="Contoh: Transfer dikonfirmasi Keuangan melalui mutasi rekening."/><small id="petunjuk-alasan-verifikasi">Minimal 10 karakter.</small></label>
    </div>
-   <div className="v2-toolbar"><button className="v2-primary" disabled={sibuk||form.catatan.trim().length<10} onClick={()=>mintaKonfirmasi(t)}>{t.jenis==='pendaftaran'?'Tandai biaya daftar lunas':'Tandai registrasi lunas'}</button><button disabled={sibuk} onClick={tutupVerifikasi}>Batal</button></div>
+   <div className="v2-toolbar"><button className="v2-primary" disabled={sibuk||form.catatan.trim().length<10} onClick={()=>mintaKonfirmasi(t)}>{t.jenis==='kuliah_pertama'?'Tandai registrasi lunas':`Tandai ${(namaJenis[t.jenis]??t.jenis).toLocaleLowerCase('id-ID')} lunas`}</button><button disabled={sibuk} onClick={tutupVerifikasi}>Batal</button></div>
   </div>
  }
  function tampilkanTagihan(t:Baris){
@@ -121,6 +121,6 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  {!terlihat.length&&<p>Tidak ada tagihan pada filter ini.</p>}
  </section>
  {koreksi&&<div className="tagihan-verifikasi"><label>Alasan koreksi verifikasi manual *<input value={alasan} maxLength={1000} onChange={e=>setAlasan(e.target.value)} placeholder="Minimal 10 karakter"/></label><button disabled={alasan.trim().length<10||sibuk} onClick={()=>void batalkan()}>Batalkan verifikasi dan simpan riwayat</button><button onClick={()=>setKoreksi(null)}>Tutup</button></div>}
- <ConfirmDialog open={!!konfirmasi} title={konfirmasi?.jenis==='pendaftaran'?'Verifikasi biaya pendaftaran?':'Verifikasi pembayaran registrasi?'} description={konfirmasi?`Keuangan mengonfirmasi Rp${formatNominal(konfirmasi.nominal)} dengan referensi ${form.referensi.trim()}. Pencatatan ini membuka tahap berikutnya sesuai jenis tagihan.`:''} confirmLabel="Ya, tandai lunas" busy={sibuk} onCancel={()=>setKonfirmasi(null)} onConfirm={()=>void verifikasi()}/>
+ <ConfirmDialog open={!!konfirmasi} title={konfirmasi?.jenis==='pendaftaran'?'Verifikasi biaya pendaftaran?':`Verifikasi pembayaran ${konfirmasi?.jenis==='kuliah_pertama'?'registrasi':(namaJenis[konfirmasi?.jenis??'']??'').toLocaleLowerCase('id-ID')}?`} description={konfirmasi?`Keuangan mengonfirmasi Rp${formatNominal(konfirmasi.nominal)} dengan referensi ${form.referensi.trim()}. Pencatatan ini membuka tahap berikutnya sesuai jenis tagihan.`:''} confirmLabel="Ya, tandai lunas" busy={sibuk} onCancel={()=>setKonfirmasi(null)} onConfirm={()=>void verifikasi()}/>
  </main>;
 }

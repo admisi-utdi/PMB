@@ -7,3 +7,17 @@ export function biayaDaftarTerverifikasi(pendaftaran:PendaftaranBiaya,tagihan:re
  const biayaDaftar=tagihan.filter(t=>t.pendaftaran_id===pendaftaran.id&&t.jenis==='pendaftaran');
  return (biaya===0||biayaDaftar.some(t=>t.nominal>0))&&biayaDaftar.every(t=>t.nominal<=0||t.status==='lunas');
 }
+
+type TagihanRegistrasi = {jenis:string; nominal:number; status:string; pembayar:string; urutan?:number};
+type PembiayaanRegistrasi = {hasil_pembiayaan?:string|null; rincian_biaya?:{individual?:unknown; tagihan_pertama?:number|null}|null};
+
+// Hanya tagihan awal yang menjadi syarat NIM. Angsuran semester berikutnya tetap berjalan sendiri.
+export function registrasiTerverifikasi(calon:PembiayaanRegistrasi, tagihan:readonly TagihanRegistrasi[]) {
+ if (calon.hasil_pembiayaan==='menunggu') return false;
+ const awal = tagihan.filter(t=>t.pembayar==='calon' && (t.jenis==='kuliah_pertama' || t.jenis==='ipi' && t.urutan===1));
+ if (awal.some(t=>t.nominal>0 && t.status!=='lunas')) return false;
+ if (calon.hasil_pembiayaan==='lolos') return true;
+ if (awal.some(t=>t.jenis==='kuliah_pertama' && (t.nominal>0 || calon.rincian_biaya?.individual && t.status==='lunas'))) return true;
+ const totalAwal = calon.rincian_biaya?.tagihan_pertama;
+ return !!totalAwal && totalAwal>0 && awal.some(t=>t.jenis==='ipi' && t.nominal===totalAwal);
+}
