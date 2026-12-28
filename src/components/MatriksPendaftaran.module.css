@@ -19,7 +19,7 @@
 @media(max-width:650px){
  .filters{grid-template-columns:1fr}.header{grid-template-columns:repeat(2,minmax(0,1fr))}.header label:last-child{grid-column:1/-1}
  .row{position:relative;grid-template-columns:minmax(0,1fr);gap:.2rem;padding:.65rem 4.8rem .65rem .75rem}
- .row span:before{content:attr(data-label) " Â· ";font-weight:600}
+ .row span:before{content:attr(data-label) " Ã‚Â· ";font-weight:600}
  .row .action{position:absolute;right:.5rem;top:.5rem;width:4rem}
  .action:before{content:"Buka";font-size:.8rem}
 }
@@ -30,3 +30,8 @@
 .matrix details label {display:inline-flex;align-items:center;gap:.4rem;min-height:2rem}
 .matrix details fieldset p {margin:0}
 .matrix details fieldset > div > div {display:flex;flex-wrap:wrap;gap:.4rem 1rem}
+
+.matrix .buttons, .matrix :global(.matriks-tombol-prodi) {display:flex;gap:.5rem;align-items:center}
+.matrix .buttons button, .matrix :global(.matriks-tombol-prodi button) {width:auto;min-width:5rem;flex:none}
+.matrix :global(.matriks-opsi-prodi) {display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin-top:.35rem}
+.matrix :global(.matriks-opsi-prodi label) {width:auto;flex:none;margin:0}

@@ -15,12 +15,12 @@ export const bagianPengaturan = [
  {id:'pratinjau',label:'Pratinjau Biaya',bantuan:'Pilih prodi untuk memeriksa simulasi biaya dari pengaturan yang sudah disimpan sebelum diterbitkan.'},
 ] as const;
 
-export function TabPengaturanPmb({aktif,pilih}:{aktif:string;pilih:(id:string)=>void}){
+export function TabPengaturanPmb({aktif,pilih,terkunci=false}:{aktif:string;pilih:(id:string)=>void;terkunci?:boolean}){
  const pill=useSlidingPill<HTMLDivElement>(aktif);
  return <>
  <div ref={pill.ref} className="v2-tabs v2-config-tabs sliding-pill-track" role="tablist" aria-label="Bagian pengaturan PMB" onKeyDown={pindahTabDenganKeyboard}>
   <span className="sliding-pill-indicator" style={pill.style} aria-hidden="true"/>
-  {bagianPengaturan.map(item=><button key={item.id} id={`tab-pmb-${item.id}`} type="button" role="tab" aria-selected={aktif===item.id} title={item.bantuan} aria-describedby={`bantuan-pmb-${item.id}`} aria-controls="panel-pengaturan-pmb" tabIndex={aktif===item.id?0:-1} className={aktif===item.id?'aktif':''} onClick={()=>pilih(item.id)}>{item.label}</button>)}
+  {bagianPengaturan.map(item=><button key={item.id} id={`tab-pmb-${item.id}`} type="button" disabled={terkunci&&aktif!==item.id} role="tab" aria-selected={aktif===item.id} title={item.bantuan} aria-describedby={`bantuan-pmb-${item.id}`} aria-controls="panel-pengaturan-pmb" tabIndex={aktif===item.id?0:-1} className={aktif===item.id?'aktif':''} onClick={()=>pilih(item.id)}>{item.label}</button>)}
  </div>
  {bagianPengaturan.map(item=><p key={item.id} id={`bantuan-pmb-${item.id}`} hidden={aktif!==item.id} className="v2-note">{item.bantuan}</p>)}
  </>;
