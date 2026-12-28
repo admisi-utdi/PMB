@@ -2,7 +2,7 @@
 import {labelTesBelumDibuka} from '@/lib/pilihan-pendaftaran';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
 import {useOrbitBusy} from '@/components/OrbitDot';
-import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
+import {useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import Link from 'next/link';
 import {FileCheck2,UploadCloud} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
@@ -11,7 +11,7 @@ import {ConfirmDialog} from './ConfirmDialog';
 import {unggahDriveBertahap} from '@/lib/berkas-calon';
 import {headerCalonPendaftaran,type AkunPendaftaranAdmin} from '@/lib/pendaftaran-admin';
 
-type Props={konfigurasiId:string;kodeProdi:string;kodeProdi2?:string;kelompok?:string;jenjang:string;jalur:'non_rpl'|'rpl';harga:unknown;dasarSeleksi?:string;caraKuliah?:string;paketId?:string;alumni?:boolean;caraBayarS2?:'bulanan'|'semesteran'|'lunas';klaimS2?:'umum'|'alumni'|'alumni_terbaik';pendaftaranAdmin?:AkunPendaftaranAdmin;selesai:(pesan?:string,id?:string)=>Promise<void>};
+type Props={simulasi:ReactNode;konfigurasiId:string;kodeProdi:string;kodeProdi2?:string;kelompok?:string;jenjang:string;jalur:'non_rpl'|'rpl';harga:unknown;dasarSeleksi?:string;caraKuliah?:string;paketId?:string;alumni?:boolean;caraBayarS2?:'bulanan'|'semesteran'|'lunas';klaimS2?:'umum'|'alumni'|'alumni_terbaik';pendaftaranAdmin?:AkunPendaftaranAdmin;selesai:(pesan?:string,id?:string)=>Promise<void>};
 type Sekolah={npsn:string;nama:string;bentuk:string;kabupaten:string;provinsi:string};
 type PerguruanTinggi={kode:string;nama:string;kabupaten:string;provinsi:string};
 type Syarat={id:string;jenis:string;nama:string;keterangan:string;format_berkas:string[];wajib:boolean;urutan:number};
@@ -22,7 +22,7 @@ const jurusanMenurutSekolah:Record<string,string[]>={
  'PKBM/PAKET C':['Umum / setara SMA','IPA / MIPA','IPS','Bahasa','Lainnya']
 };
 
-export function FormulirAwal({konfigurasiId,kodeProdi,kodeProdi2,kelompok,jenjang,jalur,harga,dasarSeleksi,caraKuliah,paketId,alumni=false,caraBayarS2,klaimS2,pendaftaranAdmin,selesai}:Props){
+export function FormulirAwal({simulasi,konfigurasiId,kodeProdi,kodeProdi2,kelompok,jenjang,jalur,harga,dasarSeleksi,caraKuliah,paketId,alumni=false,caraBayarS2,klaimS2,pendaftaranAdmin,selesai}:Props){
  const db=useMemo(()=>createPmbClient(),[]);
  const [email,setEmail]=useState(pendaftaranAdmin?.email??''),[nama,setNama]=useState(pendaftaranAdmin?.nama??''),[telepon,setTelepon]=useState(pendaftaranAdmin?.whatsapp??'');
  const [jenisIdentitas,setJenisIdentitas]=useState<'nik'|'paspor'>('nik'),[nomorIdentitas,setNomorIdentitas]=useState('');
@@ -96,7 +96,7 @@ export function FormulirAwal({konfigurasiId,kodeProdi,kodeProdi2,kelompok,jenjan
    let peringatan:string|undefined;
    if(driveAktif&&session){try{const res=await fetch('/api/berkas/rapikan',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:hasil.data})});if(!res.ok)peringatan='Pendaftaran berhasil. Penataan berkas Drive tertunda; petugas Admisi akan memeriksanya.'}catch{peringatan='Pendaftaran berhasil. Penataan berkas Drive tertunda; petugas Admisi akan memeriksanya.'}}await selesai(peringatan);
   }catch(error){if(lokasi.length){if(driveAktif){const {data:{session}}=await db.auth.getSession();if(session)await Promise.allSettled(lokasi.map(path=>fetch(`/api/berkas?lokasi=${encodeURIComponent(path)}`,{method:'DELETE',headers:{Authorization:`Bearer ${session.access_token}`,...(pendaftaranAdmin?{[headerCalonPendaftaran]:pendaftaranAdmin.id}:{})}})))}else await db.storage.from('berkas-pmb').remove(lokasi)}setGalat(error instanceof Error?error.message:'Pendaftaran belum dapat dikirim.')}finally{setSedangMengunggah(false);setSibuk(false)}}
- return <form className="v2-form pendaftaran-awal" noValidate onSubmit={e=>void kirim(e)}><ConfirmDialog open={!!pesanValidasi} alertOnly title="Periksa data pendaftaran" description={pesanValidasi} confirmLabel="Mengerti" onCancel={tutupValidasi} onConfirm={tutupValidasi}/><div className="pendaftaran-awal-judul"><h3>Tahap 2 · Data pribadi dan pendaftaran</h3><p>Pilihan prodi dan biaya di atas disimpan bersama data pribadi dan berkas saat formulir dikirim.</p></div>
+ return <form className="v2-form pendaftaran-awal" noValidate onSubmit={e=>void kirim(e)}><ConfirmDialog open={!!pesanValidasi} alertOnly title="Periksa data pendaftaran" description={pesanValidasi} confirmLabel="Mengerti" onCancel={tutupValidasi} onConfirm={tutupValidasi}/><div className="pendaftaran-awal-judul"><h3>Tahap 2 · Data pribadi dan pendaftaran</h3><p>Lengkapi data dan berkas, lalu periksa simulasi biaya sebelum mengirim pendaftaran.</p></div>
   <label>Nama lengkap sesuai ijazah<input required minLength={3} value={nama} onChange={e=>setNama(e.target.value)} autoComplete="name"/></label>
   <label>Nomor WhatsApp<input required type="tel" value={telepon} onChange={e=>setTelepon(e.target.value)} autoComplete="tel"/><small>Gunakan format internasional dengan tanda + dan kode negara.</small></label>
   <label>Email akun<input value={email} readOnly/><small>Riwayat pendaftaran dikirim ke email akun ini.</small></label>
@@ -122,6 +122,7 @@ export function FormulirAwal({konfigurasiId,kodeProdi,kodeProdi2,kelompok,jenjan
   <div className="pendaftaran-awal-lebar pendaftaran-syarat"><h3>Berkas sesuai pilihanmu</h3>{syaratMuat?<p>Memuat persyaratan…</p>:syarat.length===0?<p>Belum ada berkas yang diminta untuk pilihan ini.</p>:<div className="pendaftaran-syarat-grid">{syarat.map(item=><label className="pendaftaran-syarat-kartu" data-selected={!!berkas[item.jenis]} key={item.id}><span className="pendaftaran-syarat-nama">{item.nama} {item.wajib?<span className="signup-wajib">*</span>:<span className="pendaftaran-syarat-opsional">(jika sudah ada)</span>}</span><input className="pendaftaran-file-input" type="file" aria-label={`Unggah ${item.nama}`} accept={item.format_berkas.join(',')} onChange={e=>setBerkas(before=>({...before,[item.jenis]:e.target.files?.[0]??null}))}/><span className="pendaftaran-file-pilih">{berkas[item.jenis]?<FileCheck2 className="pendaftaran-file-terpilih" size={24} strokeWidth={1.6} aria-hidden="true"/>:<UploadCloud className="pendaftaran-file-awan" size={24} strokeWidth={1.6} aria-hidden="true"/>}<span>{berkas[item.jenis]?'Ganti berkas':'Pilih berkas'}</span><span className="pendaftaran-file-nama">{berkas[item.jenis]?.name??'Belum ada berkas dipilih'}</span></span><small>{item.keterangan} Maksimal 6 MB.</small></label>)}</div>}</div>
   {alumni&&<label className="pendaftaran-awal-lebar">NIM atau identitas alumni terkait <small>(boleh dikosongkan)</small><input minLength={3} value={identitasAlumni} onChange={e=>setIdentitasAlumni(e.target.value)}/></label>}
   <details className="pendaftaran-awal-lebar pendaftaran-awal-opsional"><summary>Informasi tambahan (opsional)</summary><div className="pendaftaran-awal-opsional-grid"><label>Tahu UTDI dari mana?<select value={sumber} onChange={e=>setSumber(e.target.value)}><option value="">Tidak diisi</option><option value="instagram">Instagram</option><option value="teman">Teman/keluarga</option><option value="guru_bk">Guru BK</option><option value="web">Web</option><option value="acara">Acara</option><option value="lainnya">Lainnya</option></select></label><label>Catatan atau pertanyaan<textarea maxLength={1000} value={catatan} onChange={e=>setCatatan(e.target.value)}/></label></div></details>
+  <section className="pendaftaran-awal-lebar" aria-label="Simulasi biaya"><h3>Simulasi biaya</h3>{simulasi}</section>
   <label className="v2-check pendaftaran-awal-lebar"><input required type="checkbox" checked={setuju} onChange={e=>setSetuju(e.target.checked)}/><span>{pendaftaranAdmin?'Calon menyetujui untuk dihubungi UTDI melalui WhatsApp dan email terkait pendaftaran.':'Saya bersedia dihubungi UTDI melalui WhatsApp dan email terkait pendaftaran.'} Baca <Link href="/privasi">informasi penggunaan data</Link>.</span></label>
   {galat&&<p className="v2-error pendaftaran-awal-lebar" role="alert">{galat}</p>}
   <button className="v2-primary pendaftaran-awal-lebar" type="submit" disabled={sibuk||!email||syaratMuat}>{sibuk?'Mengirim pendaftaran…':'Kirim Pendaftaran'}</button>

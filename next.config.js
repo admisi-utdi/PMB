@@ -10,6 +10,13 @@ const nextConfig = {
     NEXT_PUBLIC_PMB_VERSION: require('./package.json').version,
     NEXT_PUBLIC_PMB_BUILD: process.env.PMB_BUILD_LABEL ?? process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'lokal',
   },
+  async redirects() {
+    return [
+      {source:'/admin/potongan', destination:'/admin', permanent:true},
+      {source:'/admin/pemeriksaan', destination:'/admin/pendaftaran?tampilan=pemeriksaan', permanent:true},
+      {source:'/admin/status', destination:'/admin/pendaftaran?tampilan=status', permanent:true},
+    ];
+  },
   async headers() {
     return [
       {

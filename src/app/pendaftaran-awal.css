@@ -1,5 +1,5 @@
 :is(.v2,.app-shell) .pendaftaran-awal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin:20px 0 0;padding:20px;border:1px solid var(--line);border-radius:10px;background:#fff}
-:is(.v2,.app-shell) .pendaftaran-awal-judul,:is(.v2,.app-shell) .pendaftaran-awal-lebar{grid-column:1/-1}
+:is(.v2,.app-shell) .pendaftaran-awal-judul,:is(.v2,.app-shell) .pendaftaran-awal-lebar{grid-column:1/-1;min-width:0}
 :is(.v2,.app-shell) .pendaftaran-awal-judul h3{margin:0;font-size:18px}
 :is(.v2,.app-shell) .pendaftaran-awal-judul p{margin:4px 0 0;font-size:13px}
 :is(.v2,.app-shell) .pendaftaran-awal label{min-width:0;font-size:13px}
@@ -15,7 +15,7 @@
 :is(.v2,.app-shell) .pendaftaran-awal-opsional-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin-top:14px}
 :is(.v2,.app-shell) .pendaftaran-awal .v2-error{margin:0}
 :is(.v2,.app-shell) .pendaftaran-awal>button{justify-self:start}
-@media(max-width:700px){:is(.v2,.app-shell) .pendaftaran-awal,:is(.v2,.app-shell) .pendaftaran-awal-opsional-grid{grid-template-columns:1fr}:is(.v2,.app-shell) .pendaftaran-awal{padding:16px}:is(.v2,.app-shell) .pendaftaran-awal>button{width:100%}}
+@media(max-width:700px){:is(.v2,.app-shell) .pendaftaran-awal,:is(.v2,.app-shell) .pendaftaran-awal-opsional-grid{grid-template-columns:minmax(0,1fr)}:is(.v2,.app-shell) .pendaftaran-awal{padding:16px}:is(.v2,.app-shell) .pendaftaran-awal>button{width:100%}}
 :is(.v2,.app-shell) .pendaftaran-ringkas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:8px}
 :is(.v2,.app-shell) .pendaftaran-ringkas dt{font-size:11px;color:#53677a}
 :is(.v2,.app-shell) .pendaftaran-ringkas dd{margin:2px 0 0;overflow-wrap:anywhere;font-size:13px;font-weight:600}
@@ -125,6 +125,6 @@
 .app-shell.portal-calon .app-page .paket-publik .pendaftaran-awal label{font-size:13px}
 .app-shell.portal-calon .app-page .paket-publik .pendaftaran-awal-judul h3{font-size:16px}
 .app-shell.portal-calon .app-page .paket-kip-info{display:grid;gap:5px;margin-top:12px;padding:12px 14px;border:1px solid var(--color-border,#d9e3eb);border-left:3px solid var(--color-primary,#315b79);border-radius:10px;background:var(--color-primary-soft,#e8eff7);font-size:13px;line-height:1.5}
-@media(max-width:700px){.app-shell.portal-calon .app-page .paket-publik .pendaftaran-awal{grid-template-columns:1fr}}
+@media(max-width:700px){.app-shell.portal-calon .app-page .paket-publik .pendaftaran-awal{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.app-shell.portal-calon .app-page .paket-publik .pendaftaran-awal :is(input:not([type=checkbox]),select,textarea){font-size:16px}}
 
