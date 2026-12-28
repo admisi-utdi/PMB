@@ -177,7 +177,20 @@
 .proses-pmb-ringkas span{font-size:12px;font-weight:500}
 .proses-pmb-filter{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
 .proses-pmb-filter label:first-child{flex:1 1 260px}
-.proses-pmb-filter label:last-child{flex:0 1 240px}
+.proses-pmb-filter label:last-of-type{flex:0 1 240px}
+.portal-admin .proses-pmb-filter{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(9rem,15rem) max-content;
+}
+.portal-admin .proses-pmb-filter :is(input,select){
+  width:100%;
+  min-height:var(--portal-control-height,40px);
+}
+.proses-pmb-add{white-space:nowrap}
+@media(max-width:760px){
+  .portal-admin .proses-pmb-filter{grid-template-columns:minmax(0,1fr) max-content}
+  .portal-admin .proses-pmb-filter>label:first-child{grid-column:1/-1}
+}
 .proses-pmb-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .proses-pmb-actions a{display:inline-flex;padding:7px 10px;border:1px solid var(--color-border,#b7cad9);border-radius:7px;white-space:nowrap;font-weight:600}
 .proses-pmb-actions a:hover{background:var(--color-primary-soft,#e8eff7)}
