@@ -178,19 +178,21 @@
   border-color: var(--color-primary);
 }
 
-/* Manual payment verification expands inside the selected invoice cell. */
-.app-shell .tagihan-item .tagihan-verifikasi {
-  margin-top: 14px;
-  padding: 16px 0 0;
-  border: 0;
-  border-top: 1px solid var(--color-border);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+/* Keep each applicant's verification form with their billing row. */
+html[data-theme] .app-shell .app-page .tagihan-grup .tagihan-calon:nth-of-type(even) > tr:first-child:not(:hover) > :is(th,td) {
+  background: var(--portal-table-stripe);
 }
-.app-shell .tagihan-item .tagihan-verifikasi-grid { grid-template-columns: 1fr; gap: 12px; }
-.app-shell .tagihan-item .tagihan-verifikasi-grid :is(input,textarea) { min-width: 0; }
-.app-shell .tagihan-item .tagihan-verifikasi .v2-toolbar { align-items: center; flex-wrap: wrap; }
+.app-shell .app-page .tagihan-grup .tagihan-verifikasi-row > td { width: auto; padding: 0; }
+.app-shell .tagihan-verifikasi-row .tagihan-verifikasi-ringkas {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-primary-soft);
+  box-shadow: none;
+  scroll-margin-top: 76px;
+}
+.app-shell .tagihan-verifikasi-row .tagihan-verifikasi-grid :is(input,textarea) { min-width: 0; text-align: left; }
+.app-shell .tagihan-verifikasi-row .v2-toolbar { align-items: center; flex-wrap: wrap; }
 
 /* The blurred sticky header must not become a containing block for the mobile menu. */
 @media (max-width: 900px) {

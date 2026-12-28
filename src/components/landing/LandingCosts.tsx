@@ -98,20 +98,20 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
    <div className="landing-cost-glossary-grid">
     <article>
      <h4>IPI <span>Iuran Pengembangan Institusi</span></h4>
-     <p>Iuran pengembangan kampus yang ditetapkan satu kali bagi jalur yang mengenakan IPI. Jika skemanya memakai angsuran, pembayaran mengikuti jadwal angsuran IPI. Jika mendapat potongan IPI, total iuran yang dibayar berkurang.</p>
+     <p>Uang pengembangan kampus. Totalnya ditetapkan satu kali untuk masa studi pada jalur yang mengenakan IPI. Angsuran dan potongan mengikuti ketentuan jalur pendaftaran.</p>
     </article>
     <article>
      <h4>SPP <span>Sumbangan Pengembangan Pendidikan</span></h4>
-     <p>Biaya kuliah berkala. Pada S1 Reguler Non-RPL, <strong>SPP tetap</strong> ditetapkan per semester dan <strong>SPP variabel</strong> dihitung dari jumlah SKS. Pada paket bulanan, SPP mengikuti tarif dan jadwal paket.</p>
+     <p>Uang kuliah yang dibayar rutin, per bulan atau per semester sesuai program. Pada S1 Reguler Non-RPL, <strong>SPP tetap</strong> mengikuti tarif per semester dan <strong>SPP variabel</strong> mengikuti jumlah SKS yang kamu ambil.</p>
     </article>
     <article>
      <h4>SKS <span>Satuan Kredit Semester</span></h4>
-     <p>Bobot belajar tiap mata kuliah, misalnya 3 SKS. Pada simulasi, jumlah SKS semester pertama mengikuti paket prodi. Jumlah SKS semester berikutnya mengikuti rencana studi.</p>
+     <p>Satuan untuk mengukur porsi belajar di setiap mata kuliah, termasuk waktu kuliah dan tugas. Makin besar SKS sebuah mata kuliah, makin banyak waktu belajar yang perlu kamu siapkan setiap minggu.</p>
     </article>
    </div>
    <div className="landing-cost-sks-example">
     <h4>Contoh menghitung SPP variabel S1 Reguler</h4>
-    <p>Jika 6 mata kuliah masing-masing berbobot 3 SKS, totalnya <strong>18 SKS</strong>.</p>
+    <p>Jika kamu mengambil 6 mata kuliah dan masing-masing bernilai 3 SKS, total beban belajarmu <strong>18 SKS</strong> dalam satu semester.</p>
     <p className="landing-cost-sks-formula">18 SKS × Rp200.000 = <strong>Rp3.600.000</strong></p>
     <p>Ini ilustrasi SPP variabel. Rincian tagihan prodi dapat mencakup SPP tetap dan angsuran IPI sesuai pilihan pendaftaran.</p>
    </div>
