@@ -1,9 +1,11 @@
 import {bacaTeks} from '@/lib/server/request-security';
 import {adminDb} from '@/lib/server/pmb-auth';
 import {adminPendaftaran,calonPendaftaranAdmin} from '@/lib/server/pendaftaran-admin';
-import {rapikanBerkasCalon} from '@/lib/server/folder-calon';
+import {after} from 'next/server';
+import {jalankanAntreanDrive} from '@/lib/server/antrean-drive';
 
 export const runtime='nodejs';
+export const maxDuration=300;
 
 export async function POST(request:Request){
  const headers={'Cache-Control':'no-store'};
@@ -27,9 +29,8 @@ export async function POST(request:Request){
    const pesan=duplikat?'Calon sudah memiliki pendaftaran di periode ini. Buka Ringkasan proses.':error?.code==='P0001'?error.message:'Pendaftaran belum dapat disimpan.';
    return reply(duplikat?409:400,pesan);
   }
-  let pesan:string|undefined;
-  try{await rapikanBerkasCalon(id)}catch{pesan='Pendaftaran tersimpan. Penataan folder berkas tertunda.'}
-  return Response.json({id,pesan},{headers});
+  after(()=>jalankanAntreanDrive(id));
+  return Response.json({id,pesan:'Pendaftaran berhasil disimpan.'},{headers});
  }catch{
   return reply(503,'Pendaftaran belum dapat disimpan. Periksa Ringkasan proses sebelum mengirim ulang.');
  }

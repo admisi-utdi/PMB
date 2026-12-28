@@ -1,0 +1,26 @@
+import 'server-only';
+import {adminDb} from './pmb-auth';
+import {rapikanBerkasCalon} from './folder-calon';
+
+type Pekerjaan={pendaftaran_id:string;kunci:string;versi:number};
+
+/** Berkas tetap di Drive dengan ID yang sama; pekerja hanya menata nama dan folder. */
+export async function prosesAntreanDrive(pendaftaranId?:string){
+ const db=adminDb();
+ const {data,error}=await db.rpc('ambil_antrean_drive_pmb',{p_pendaftaran:pendaftaranId??null});
+ if(error)throw Error('Antrean Drive belum dapat diambil.');
+ const job=(data as Pekerjaan[]|null)?.[0];
+ if(!job)return;
+ let berhasil=false;
+ try{await rapikanBerkasCalon(job.pendaftaran_id);berhasil=true}
+ catch{console.warn('PMB_DRIVE',JSON.stringify({kategori:'penataan_dijadwalkan_ulang',pendaftaran:job.pendaftaran_id}))}
+ const hasil=await db.rpc('selesaikan_antrean_drive_pmb',{
+  p_pendaftaran:job.pendaftaran_id,p_kunci:job.kunci,p_versi:job.versi,p_berhasil:berhasil,
+ });
+ if(hasil.error||hasil.data!==true)throw Error('Status antrean Drive belum dapat dicatat; lease akan dicoba ulang.');
+}
+
+export async function jalankanAntreanDrive(pendaftaranId?:string){
+ try{await prosesAntreanDrive(pendaftaranId)}
+ catch{console.warn('PMB_DRIVE',JSON.stringify({kategori:'pekerja_tertunda',pendaftaran:pendaftaranId??null}))}
+}

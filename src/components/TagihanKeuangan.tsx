@@ -1,5 +1,5 @@
 'use client';
-import {formatTanggalId} from '@/lib/format-tanggal-id';
+import {formatTanggalId,tanggalHariIniWib} from '@/lib/format-tanggal-id';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
@@ -12,7 +12,7 @@ type Prodi={kode:string;nama:string;jenjang:string};
 type Form={referensi:string;konfirmator:string;tanggal:string;catatan:string};
 const namaJenis:Record<string,string>={pendaftaran:'Biaya daftar',kuliah_pertama:'Kuliah pertama',ipi:'IPI sekali',berkala:'SPP'};
 const namaStatus:Record<string,string>={belum_bayar:'Belum bayar',menunggu:'Menunggu konfirmasi',lunas:'Lunas',kedaluwarsa:'Lewat jatuh tempo'};
-const hariIni=()=>new Date().toLocaleDateString('sv-SE');
+const hariIni=tanggalHariIniWib;
 
 export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  const db=useMemo(()=>createPmbClient(),[]);
@@ -65,7 +65,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
    <div className="tagihan-verifikasi-grid">
     <label>Referensi dari Keuangan *<input value={form.referensi} maxLength={100} onChange={e=>setForm({...form,referensi:e.target.value})} placeholder="Nomor transaksi atau konfirmasi"/></label>
     <label>Nama petugas Keuangan yang mengonfirmasi *<input value={form.konfirmator} maxLength={120} onChange={e=>setForm({...form,konfirmator:e.target.value})}/></label>
-    <label>Tanggal pembayaran *<input type="date" max={hariIni()} value={form.tanggal} onChange={e=>setForm({...form,tanggal:e.target.value})}/></label>
+    <label>Tanggal pembayaran *<input type="date" aria-describedby="petunjuk-tanggal-bayar" max={hariIni()} value={form.tanggal} onChange={e=>setForm({...form,tanggal:e.target.value})}/><small id="petunjuk-tanggal-bayar">Tanggal mengikuti WIB.</small></label>
     <label className="tagihan-verifikasi-alasan">Alasan pembayaran dinyatakan sah *<textarea rows={2} value={form.catatan} maxLength={1000} minLength={10} onChange={e=>setForm({...form,catatan:e.target.value})} aria-describedby="petunjuk-alasan-verifikasi" placeholder="Contoh: Transfer dikonfirmasi Keuangan melalui mutasi rekening."/><small id="petunjuk-alasan-verifikasi">Minimal 10 karakter.</small></label>
    </div>
    <div className="v2-toolbar"><button className="v2-primary" disabled={sibuk||form.catatan.trim().length<10} onClick={()=>mintaKonfirmasi(t)}>{t.jenis==='kuliah_pertama'?'Tandai registrasi lunas':`Tandai ${(namaJenis[t.jenis]??t.jenis).toLocaleLowerCase('id-ID')} lunas`}</button><button disabled={sibuk} onClick={tutupVerifikasi}>Batal</button></div>
@@ -94,7 +94,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
   setPilih('');
   setGalatVerifikasi('');
  }
- function mintaKonfirmasi(t:Baris){if(form.referensi.trim().length<4||form.konfirmator.trim().length<3||!form.tanggal||form.catatan.trim().length<10){setGalatVerifikasi('Isi referensi, nama petugas Keuangan, tanggal pembayaran, dan alasan pengesahan minimal 10 karakter.');return}setGalatVerifikasi('');setKonfirmasi(t)}
+ function mintaKonfirmasi(t:Baris){if(form.referensi.trim().length<4||form.konfirmator.trim().length<3||!form.tanggal||form.catatan.trim().length<10){setGalatVerifikasi('Isi referensi, nama petugas Keuangan, tanggal pembayaran, dan alasan pengesahan minimal 10 karakter.');return}if(form.tanggal>hariIni()){setGalatVerifikasi('Tanggal pembayaran tidak boleh melewati hari ini (WIB).');return}setGalatVerifikasi('');setKonfirmasi(t)}
  async function verifikasi(){if(!konfirmasi)return;setSibuk(true);setGalatVerifikasi('');try{const {error}=await db.rpc('verifikasi_pembayaran_manual_pmb',{p_tagihan:konfirmasi.id,p_referensi:form.referensi.trim(),p_konfirmator:form.konfirmator.trim(),p_tanggal_bayar:form.tanggal,p_nominal:konfirmasi.nominal,p_catatan:form.catatan.trim()});if(error)throw Error(error.message);await muat();setPilih('');setPesan(konfirmasi.jenis==='pendaftaran'?'Biaya daftar lunas. Kembali ke detail calon untuk memulai pemeriksaan Admisi.':'Pembayaran tercatat lunas berdasarkan konfirmasi Keuangan.')}catch(e){setGalatVerifikasi(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKonfirmasi(null)}}
  async function batalkan(){if(!koreksi)return;setSibuk(true);setGalat('');try{const {error}=await db.rpc('batalkan_verifikasi_pembayaran_manual_pmb',{p_tagihan:koreksi.id,p_alasan:alasan.trim()});if(error)throw Error(error.message);await muat();setPesan('Verifikasi manual dibatalkan. Riwayat koreksi tersimpan.')}catch(e){setGalat(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKoreksi(null);setAlasan('')}}
  return <main className="v2-main"><div className="paket-admin-heading"><div><h1>Tagihan dan verifikasi Keuangan</h1><p>VA tetap dikelola Keuangan UTDI. Selama pemberitahuan VA belum terhubung, admin dan operator mencatat konfirmasi Keuangan secara manual.</p></div><button onClick={unduh} disabled={!terlihat.length}>Unduh CSV</button></div>

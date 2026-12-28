@@ -38,6 +38,7 @@ export function FormulirAwal({simulasi,konfigurasiId,kodeProdi,kodeProdi2,kelomp
  const [syarat,setSyarat]=useState<Syarat[]>([]),[syaratMuat,setSyaratMuat]=useState(true),[berkas,setBerkas]=useState<Record<string,File|null>>({});
  const [sumber,setSumber]=useState(''),[catatan,setCatatan]=useState(''),[identitasAlumni,setIdentitasAlumni]=useState('');
  const [sedangMengunggah,setSedangMengunggah]=useState(false);
+ const [terkirim,setTerkirim]=useState(false);
  const [setuju,setSetuju]=useState(false),[sibuk,setSibuk]=useOrbitBusy(sedangMengunggah?'Mengunggah dokumen…':'Menyimpan pendaftaran…'),[galat,setGalat]=useState('');
  const [pesanValidasi,setPesanValidasi]=useState('');
  const kolomTidakValid=useRef<HTMLElement|null>(null);
@@ -54,7 +55,11 @@ export function FormulirAwal({simulasi,konfigurasiId,kodeProdi,kodeProdi2,kelomp
  function pilihKampus(p:PerguruanTinggi){setAsal(p.nama);setKampusTerpilih(true);setKampus([])}
  function tutupValidasi(){setPesanValidasi('');requestAnimationFrame(()=>kolomTidakValid.current?.focus())}
  function gagalValidasi(pesan:string,kolom?:HTMLElement){kolomTidakValid.current=kolom??null;setPesanValidasi(pesan)}
- async function kirim(event:FormEvent<HTMLFormElement>){event.preventDefault();setGalat('');
+ async function selesaiTersimpan(pesan='Pendaftaran berhasil disimpan.',id?:string){
+  setTerkirim(true);setSibuk(false);
+  try{await selesai(pesan,id)}catch{setGalat('Pendaftaran sudah tersimpan. Muat ulang halaman untuk melihat rinciannya; tidak perlu mengirim ulang.')}
+ }
+ async function kirim(event:FormEvent<HTMLFormElement>){event.preventDefault();if(terkirim)return;setGalat('');
   if(dasarSeleksi==='tes'){gagalValidasi(labelTesBelumDibuka);return}
   const kolom=Array.from(event.currentTarget.elements).find(element=>(element instanceof HTMLInputElement||element instanceof HTMLSelectElement||element instanceof HTMLTextAreaElement)&&element.willValidate&&!element.checkValidity()) as (HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement|undefined);
   if(kolom){
@@ -90,13 +95,14 @@ export function FormulirAwal({simulasi,konfigurasiId,kodeProdi,kodeProdi2,kelomp
     const hasil=await res.json();
     if(!res.ok)throw Error(hasil.pesan??'Pendaftaran belum dapat disimpan.');
     lokasi.length=0;
-    await selesai(hasil.pesan,hasil.id);
+    await selesaiTersimpan(hasil.pesan,hasil.id);
     return;
    }
    const hasil=await db.rpc(kelompok==='kip'?'kirim_pendaftaran_kip':'kirim_pendaftaran_tahap2',{p_data:data,p_harga:harga});if(hasil.error)throw Error(hasil.error.message);lokasi.length=0;
    kabarkanPerkembanganCalon();
-   let peringatan:string|undefined;
-   if(driveAktif&&session){try{const res=await fetch('/api/berkas/rapikan',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:hasil.data})});if(!res.ok)peringatan='Pendaftaran berhasil. Penataan berkas Drive tertunda; petugas Admisi akan memeriksanya.'}catch{peringatan='Pendaftaran berhasil. Penataan berkas Drive tertunda; petugas Admisi akan memeriksanya.'}}await selesai(peringatan);
+   // Antrean sudah tersimpan oleh trigger; pemicu ini hanya mempercepat pekerjaan latar.
+   if(driveAktif&&session)void fetch('/api/berkas/rapikan',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:hasil.data})}).catch(()=>{});
+   await selesaiTersimpan();
   }catch(error){if(lokasi.length){if(driveAktif){const {data:{session}}=await db.auth.getSession();if(session)await Promise.allSettled(lokasi.map(path=>fetch(`/api/berkas?lokasi=${encodeURIComponent(path)}`,{method:'DELETE',headers:{Authorization:`Bearer ${session.access_token}`,...(pendaftaranAdmin?{[headerCalonPendaftaran]:pendaftaranAdmin.id}:{})}})))}else await db.storage.from('berkas-pmb').remove(lokasi)}setGalat(error instanceof Error?error.message:'Pendaftaran belum dapat dikirim.')}finally{setSedangMengunggah(false);setSibuk(false)}}
  return <form className="v2-form pendaftaran-awal" noValidate onSubmit={e=>void kirim(e)}><ConfirmDialog open={!!pesanValidasi} alertOnly title="Periksa data pendaftaran" description={pesanValidasi} confirmLabel="Mengerti" onCancel={tutupValidasi} onConfirm={tutupValidasi}/><div className="pendaftaran-awal-judul"><h3>Tahap 2 · Data pribadi dan pendaftaran</h3><p>Tanda * merah wajib diisi. Berkas “jika sudah ada” boleh menyusul.</p></div>
   <LabelIsian petunjuk="Sesuai ijazah atau dokumen kelulusan.">Nama lengkap sesuai ijazah<input required minLength={3} value={nama} onChange={e=>setNama(e.target.value)} autoComplete="name"/></LabelIsian>
@@ -126,7 +132,8 @@ export function FormulirAwal({simulasi,konfigurasiId,kodeProdi,kodeProdi2,kelomp
   <details className="pendaftaran-awal-lebar pendaftaran-awal-opsional"><summary>Informasi tambahan (opsional)</summary><div className="pendaftaran-awal-opsional-grid"><LabelIsian petunjuk="Opsional: sumber pertama kamu mengenal UTDI.">Tahu UTDI dari mana?<select value={sumber} onChange={e=>setSumber(e.target.value)}><option value="">Tidak diisi</option><option value="instagram">Instagram</option><option value="teman">Teman/keluarga</option><option value="guru_bk">Guru BK</option><option value="web">Web</option><option value="acara">Acara</option><option value="lainnya">Lainnya</option></select></LabelIsian><LabelIsian petunjuk="Opsional: pertanyaan untuk Admisi, maksimal 1.000 karakter.">Catatan atau pertanyaan<textarea maxLength={1000} value={catatan} onChange={e=>setCatatan(e.target.value)}/></LabelIsian></div></details>
   <section className="pendaftaran-awal-lebar" aria-label="Simulasi biaya"><h3>Simulasi biaya</h3>{simulasi}</section>
   <label className="v2-check pendaftaran-awal-lebar"><input required type="checkbox" checked={setuju} onChange={e=>setSetuju(e.target.checked)}/><span>{pendaftaranAdmin?'Calon menyetujui untuk dihubungi UTDI melalui WhatsApp dan email terkait pendaftaran.':'Saya bersedia dihubungi UTDI melalui WhatsApp dan email terkait pendaftaran.'} Baca <Link href="/privasi">informasi penggunaan data</Link>.</span></label>
+  {terkirim&&<p className="v2-success pendaftaran-awal-lebar" role="status">Pendaftaran berhasil disimpan.</p>}
   {galat&&<p className="v2-error pendaftaran-awal-lebar" role="alert">{galat}</p>}
-  <button className="v2-primary pendaftaran-awal-lebar" type="submit" disabled={sibuk||!email||syaratMuat}>{sibuk?'Mengirim pendaftaran…':'Kirim Pendaftaran'}</button>
+  <button className="v2-primary pendaftaran-awal-lebar" type="submit" disabled={terkirim||sibuk||!email||syaratMuat}>{terkirim?'Pendaftaran tersimpan':sibuk?'Mengirim pendaftaran…':'Kirim Pendaftaran'}</button>
  </form>;
 }
