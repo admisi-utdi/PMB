@@ -1,4 +1,5 @@
 'use client';
+import {labelTesBelumDibuka} from '@/lib/pilihan-pendaftaran';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import Link from 'next/link';
@@ -49,6 +50,7 @@ export function FormulirAwal({konfigurasiId,kodeProdi,kodeProdi2,kelompok,jenjan
  function tutupValidasi(){setPesanValidasi('');requestAnimationFrame(()=>kolomTidakValid.current?.focus())}
  function gagalValidasi(pesan:string,kolom?:HTMLElement){kolomTidakValid.current=kolom??null;setPesanValidasi(pesan)}
  async function kirim(event:FormEvent<HTMLFormElement>){event.preventDefault();setGalat('');
+  if(dasarSeleksi==='tes'){gagalValidasi(labelTesBelumDibuka);return}
   const kolom=Array.from(event.currentTarget.elements).find(element=>(element instanceof HTMLInputElement||element instanceof HTMLSelectElement||element instanceof HTMLTextAreaElement)&&element.willValidate&&!element.checkValidity()) as (HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement|undefined);
   if(kolom){
    const label=kolom.labels?.[0];

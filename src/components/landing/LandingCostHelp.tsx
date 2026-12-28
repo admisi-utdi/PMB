@@ -11,7 +11,7 @@ const categoryDescriptions:Record<string,string>={
  kerjasama:'Biaya dan pembayar mengikuti ketentuan kerja sama UTDI dengan mitra.',
  kip:'KIP Kuliah adalah pembiayaan yang menunggu seleksi, bukan dasar seleksi masuk.'
 };
-const selectionDescriptions:Record<string,string>={rapor:'Nilai rapor diperiksa sesuai syarat PMB.',prestasi:'Bukti prestasi diperiksa Admisi.',utbk:'Hasil UTBK diperiksa Admisi.',tka:'Hasil TKA diperiksa Admisi.',tes:'Ikuti tes sesuai ketentuan Admisi.'};
+const selectionDescriptions:Record<string,string>={rapor:'Nilai rapor diperiksa sesuai syarat PMB.',prestasi:'Bukti prestasi diperiksa Admisi.',utbk:'Hasil UTBK diperiksa Admisi.',tka:'Hasil TKA diperiksa Admisi.'};
 const methodDescriptions:Record<string,string>={tatap_muka:'Belajar di kampus sesuai jadwal prodi.',smart_learning:'Belajar dengan skema Smart Learning prodi.',hybrid:'Belajar di kampus dan daring sesuai jadwal prodi.'};
 
 export default function LandingCostHelp({kind,category,code,name,jenjang,selection,method,selectedPackage}:Props){

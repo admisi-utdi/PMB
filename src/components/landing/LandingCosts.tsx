@@ -11,7 +11,8 @@ import {gelombangUtama,type Gelombang,type TarifGelombang} from '@/lib/landing-w
 
 import {PaymentSafetyNotice} from './PaymentSafetyNotice';
 import {PilihanPendaftaran} from '../PilihanPendaftaran';
-import {opsiPendaftaran,paketUntukPilihan,labelMetodeSeleksi,labelSkemaBayar,labelRincianBiaya,type JenjangPmb,type OpsiPendaftaran,type SkemaBayarPmb} from '@/lib/pilihan-pendaftaran';
+import {PilihanDasarSeleksi} from '../PilihanDasarSeleksi';
+import {opsiPendaftaran,paketUntukPilihan,seleksiTerbuka,labelTesBelumDibuka,labelSkemaBayar,labelRincianBiaya,type JenjangPmb,type OpsiPendaftaran,type SkemaBayarPmb} from '@/lib/pilihan-pendaftaran';
 
 const rupiah=(value:number|null|undefined)=>value==null?'Belum ditetapkan':`Rp ${new Intl.NumberFormat('id-ID').format(value)}`;
 const labelPotongan=(value:string)=>value.replace(/(\d+(?:\.\d+)?)%/g,(_,number:string)=>`${new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(Number(number))}%`);
@@ -73,7 +74,8 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
  function pilihOpsi(value:OpsiPendaftaran|null){
   const t=tersedia.find(t=>t.kode_prodi===value?.prodi.kode);
   setHarga(null);setQuote(null);setSelected('');setPilihan(value);setKode(value?.prodi.kode??'');
-  setSeleksi(t?.seleksi.includes(preferredSelection)?preferredSelection:t?.seleksi[0]??'');
+  const dasar=seleksiTerbuka(t?.seleksi??[]);
+  setSeleksi(dasar.includes(preferredSelection)?preferredSelection:dasar[0]??'');
   setCara(t?.cara_kuliah[0]??'');setAlumni(false);setSkemaBayar('bulanan');
  }
  function pilihProdi(kode:string){
@@ -109,7 +111,7 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
      ubahProdi={pilihProdi}
      ubahPilihan={value=>{setPreferred(value.kelompok);pilihOpsi(value)}}/>
     {pilihan&&<Suspense fallback={null}><LandingCostHelp kind="category" category={kategori} jenjang={selectedProdi?.jenjang}/></Suspense>}
-    {kategori==='reguler'&&aktif&&<>{selectedProdi?.jenjang!=='S2'&&<><label>Dasar seleksi<select value={seleksi} onChange={e=>{setHarga(null);setSeleksi(e.target.value)}}>{aktif.seleksi.map(s=><option key={s} value={s}>{labelMetodeSeleksi[s]??s}</option>)}</select></label><Suspense fallback={null}><LandingCostHelp kind="selection" selection={seleksi}/></Suspense></>}
+    {kategori==='reguler'&&aktif&&<>{selectedProdi?.jenjang!=='S2'&&<><PilihanDasarSeleksi opsi={aktif.seleksi} nilai={seleksi} ubah={value=>{setHarga(null);setSeleksi(value)}}/>{seleksi&&<Suspense fallback={null}><LandingCostHelp kind="selection" selection={seleksi}/></Suspense>}</>}
     <label>Cara belajar<select value={cara} onChange={e=>{setHarga(null);setCara(e.target.value)}}>{aktif.cara_kuliah.map(s=><option key={s} value={s}>{methods[s]??s}</option>)}</select></label><Suspense fallback={null}><LandingCostHelp kind="method" method={cara}/></Suspense>
     {selectedProdi?.jenjang==='S2'?<label>Cara bayar<select value={skemaBayar} onChange={e=>{setHarga(null);setSkemaBayar(e.target.value as SkemaBayarPmb)}}>
      {Object.entries(labelSkemaBayar).map(([value,label])=><option key={value} value={value}>{label}</option>)}
@@ -123,13 +125,14 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
       <option value="">{kategori==='rpl'?'Pilih asal pendidikan':'Pilih paket'}</option>
       {packageChoices.map(p=><option key={p.id} value={p.id}>{labelPaket(p)}</option>)}
      </select></label>}
+    {kategori!=='reguler'&&kategori!=='rpl'&&selectedProdi?.jenjang==='S1'&&tarif.find(t=>t.kode_prodi===kode)?.seleksi.includes('tes')&&<small>{labelTesBelumDibuka}</small>}
     {selectedPackage&&<Suspense fallback={null}><LandingCostHelp kind="package" category={kategori} jenjang={selectedProdi?.jenjang} selectedPackage={selectedPackage}/></Suspense>}
    </div><div className="landing-cost-result" aria-busy={busy||packageBusy}>
     {kategori!=='reguler'?(
      packageBusy?<div className="landing-cost-loading" role="status">Menghitung biaya paket…</div>:
      packageError?<p role="alert">{packageError} <button onClick={()=>setRetry(v=>v+1)}>Coba lagi</button></p>:
      !quote?<p>{kode?kategori==='rpl'?'Pilih asal pendidikan untuk melihat biaya RPL.':kategori==='kip'?'Memuat rincian KIP Kuliah.':'Pilih paket untuk melihat biaya sesuai prodi dan gelombang.':'Pilih program studi, jalur masuk, dan pembiayaan untuk melihat rincian biaya.'}</p>:
-     <Suspense fallback={<div className="landing-cost-loading" role="status">Menyiapkan rincian paket…</div>}><LandingPackageQuote key={quote.paket_id} quote={quote} outcomes={outcomes} prodiName={selectedProdi?.nama} jenjang={selectedProdi?.jenjang} beasiswa={konfigurasi?.beasiswa}/></Suspense>):busy?<div className="landing-cost-loading" role="status">Menghitung biaya pilihanmu…</div>:error?<p role="alert">{error} <button onClick={()=>setRetry(v=>v+1)}>Coba lagi</button></p>:!harga?<p>Pilih prodi untuk melihat rincian biaya. Nilai yang belum ditetapkan tidak dianggap Rp0.</p>:<>
+     <Suspense fallback={<div className="landing-cost-loading" role="status">Menyiapkan rincian paket…</div>}><LandingPackageQuote key={quote.paket_id} quote={quote} outcomes={outcomes} prodiName={selectedProdi?.nama} jenjang={selectedProdi?.jenjang} beasiswa={konfigurasi?.beasiswa}/></Suspense>):busy?<div className="landing-cost-loading" role="status">Menghitung biaya pilihanmu…</div>:error?<p role="alert">{error} <button onClick={()=>setRetry(v=>v+1)}>Coba lagi</button></p>:!harga?<p>{selectedProdi?.jenjang==='S1'&&aktif&&!seleksi?'Simulasi tersedia setelah dasar seleksi dibuka.':'Pilih prodi untuk melihat rincian biaya. Nilai yang belum ditetapkan tidak dianggap Rp0.'}</p>:<>
      {harga.gelombang_nama&&<p>Gelombang: <strong>{harga.gelombang_nama}</strong></p>}
      {selectedProdi?.jenjang!=='S2'&&harga.ipi_awal!=null&&<div className="landing-cost-ipi-summary"><h3>Perhitungan IPI</h3>{row('IPI sebelum potongan',harga.ipi_awal)}{row(labelPotongan(harga.nama_potongan_khusus??harga.nama_potongan_umum??'Potongan IPI'),harga.potongan_ipi??0)}{row('IPI setelah potongan',harga.ipi_bersih)}<p>Hanya satu potongan IPI yang berlaku. Sistem menyarankan potongan terbesar yang memenuhi syarat; gelombang, seleksi, alumni, dan khusus tidak dijumlahkan. Nilai bersyarat menunggu verifikasi.</p></div>}
      {harga.status_potongan==='menunggu_verifikasi'&&<p className="landing-cost-notice">Estimasi ini memakai potongan bersyarat. Nominal final mengikuti hasil verifikasi.</p>}
