@@ -92,8 +92,30 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
  const anvullen=(kodeProdi:string)=>{const rates=packages.filter(p=>p.kode_prodi===kodeProdi&&p.kelompok==='rpl'&&p.anvullen_per_sks>0&&(p.gelombang_id===null||p.gelombang_id===currentWave?.id));return {internal:rates.find(p=>p.kategori_rpl==='internal')?.anvullen_per_sks,eksternal:rates.find(p=>p.kategori_rpl==='eksternal')?.anvullen_per_sks}};
  const sppBulanan=(t:Tarif)=>{if(t.kode_prodi==='MTI')return t.spp_bulanan;const rate=packages.find(p=>p.kode_prodi===t.kode_prodi&&p.kelompok==='karyawan'&&p.satuan_berkala==='bulan'&&p.hasil==='langsung');return rate?.biaya_berkala??null};
  return <section id="simulasi" tabIndex={-1} className="landing-costs" aria-labelledby="costs-title"><div className="landing-costs-inner">
-  <div className="landing-costs-heading"><h2 id="costs-title">Biaya kuliah <span>jelas sejak awal.</span></h2><p>Bandingkan biaya per prodi, lalu hitung sesuai pilihan pendaftaranmu. Biaya daftar dan tagihan saat diterima dibayar pada waktu berbeda.</p></div>
-  <div className="landing-cost-glossary" aria-label="Penjelasan istilah biaya kuliah"><h3>Baru mengenal biaya kuliah?</h3><div className="landing-cost-glossary-grid"><article><h4>IPI</h4><p>Biaya masuk sekali bayar; potongan dan angsuran mengikuti jalur serta periode.</p></article><article><h4>SPP</h4><p>Biaya kuliah berkala, per semester atau bulan sesuai program.</p></article><article><h4>SKS</h4><p>Satuan Kredit Semester mengukur beban belajar mata kuliah.</p></article></div><p className="landing-cost-sks-example"><strong>Contoh perhitungan SKS:</strong> 6 mata kuliah × 3 SKS = 18 SKS. Dengan tarif Rp200.000 per SKS, biaya variabelnya Rp3.600.000, ditambah SPP tetap dan komponen lain. Semester pertama mengikuti paket prodi; semester berikutnya melalui rencana studi.</p></div>
+  <div className="landing-costs-heading"><h2 id="costs-title">Biaya kuliah <span>jelas sejak awal.</span></h2><p>Bandingkan biaya per prodi, lalu gunakan simulasi sesuai pilihanmu. Jika dikenakan, biaya daftar ditagihkan setelah formulir dikirim. Tagihan registrasi terbit setelah kamu diterima, sesuai skema pembiayaan.</p></div>
+  <section className="landing-cost-glossary" aria-labelledby="cost-glossary-title">
+   <h3 id="cost-glossary-title">Kenali komponen biaya kuliah</h3>
+   <div className="landing-cost-glossary-grid">
+    <article>
+     <h4>IPI <span>Iuran Pengembangan Institusi</span></h4>
+     <p>Iuran pengembangan kampus yang ditetapkan satu kali bagi jalur yang mengenakan IPI. Jika skemanya memakai angsuran, pembayaran mengikuti jadwal angsuran IPI. Jika mendapat potongan IPI, total iuran yang dibayar berkurang.</p>
+    </article>
+    <article>
+     <h4>SPP <span>Sumbangan Pengembangan Pendidikan</span></h4>
+     <p>Biaya kuliah berkala. Pada S1 Reguler Non-RPL, <strong>SPP tetap</strong> ditetapkan per semester dan <strong>SPP variabel</strong> dihitung dari jumlah SKS. Pada paket bulanan, SPP mengikuti tarif dan jadwal paket.</p>
+    </article>
+    <article>
+     <h4>SKS <span>Satuan Kredit Semester</span></h4>
+     <p>Bobot belajar tiap mata kuliah, misalnya 3 SKS. Pada simulasi, jumlah SKS semester pertama mengikuti paket prodi. Jumlah SKS semester berikutnya mengikuti rencana studi.</p>
+    </article>
+   </div>
+   <div className="landing-cost-sks-example">
+    <h4>Contoh menghitung SPP variabel S1 Reguler</h4>
+    <p>Jika 6 mata kuliah masing-masing berbobot 3 SKS, totalnya <strong>18 SKS</strong>.</p>
+    <p className="landing-cost-sks-formula">18 SKS × Rp200.000 = <strong>Rp3.600.000</strong></p>
+    <p>Ini ilustrasi SPP variabel. Rincian tagihan prodi dapat mencakup SPP tetap dan angsuran IPI sesuai pilihan pendaftaran.</p>
+   </div>
+  </section>
   <PaymentSafetyNotice/>
   {loading?<div className="landing-cost-loading" role="status">Memuat periode dan tarif…</div>:!konfigurasi?<p className="landing-cost-notice">Tarif belum diumumkan. Simulasi akan tersedia setelah kampus menerbitkan periode dan biaya.</p>:<>
    <div className="landing-cost-overview"><h3>Komponen biaya per prodi</h3>

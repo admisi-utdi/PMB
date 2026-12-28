@@ -61,8 +61,10 @@
 .landing-cost-glossary h3{margin:0 0 14px;color:var(--color-primary-strong)}
 .landing-cost-glossary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .landing-cost-glossary-grid article{padding:15px;border:1px solid var(--color-border);border-radius:14px;background:var(--color-surface)}
-.landing-cost-glossary-grid h4{margin:0 0 6px;color:var(--color-primary-strong)}
-.landing-cost-glossary-grid p,.landing-cost-sks-example{margin:0;line-height:1.55}
-.landing-cost-sks-example{margin-top:14px;padding:14px;border-radius:12px;background:var(--color-surface-subtle,#eef4f8)}
+.landing-cost-glossary-grid h4,.landing-cost-sks-example h4{margin:0 0 6px;color:var(--color-primary-strong)}
+.landing-cost-glossary-grid h4 span{display:block;margin-top:3px;color:var(--color-on-surface);font-size:.9em;font-weight:700}
+.landing-cost-glossary-grid p,.landing-costs .landing-cost-sks-example p{margin:0;line-height:1.55}
+.landing-cost-sks-example{display:grid;gap:5px;margin-top:14px;padding:14px;border-radius:12px;background:var(--color-primary-soft)}
+.landing-costs .landing-cost-sks-formula{color:var(--color-on-surface);font-weight:700;font-variant-numeric:tabular-nums}
 @media(max-width:700px){.landing-cost-glossary-grid{grid-template-columns:1fr}}
 
