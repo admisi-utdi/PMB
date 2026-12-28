@@ -327,3 +327,8 @@ html[data-theme] .app-shell .app-page .tagihan-grup .tagihan-calon:nth-of-type(e
 @media (max-width: 600px) {
   .landing-motion-root .landing-back-to-top { display: inline-flex; }
 }
+
+/* Kontrol verifikasi sejajar tanpa ruang tambahan dari keterangan tanggal. */
+.app-shell .tagihan-verifikasi-grid{align-items:start}
+.app-shell .tagihan-verifikasi-grid>label{align-content:start}
+.app-shell .tagihan-verifikasi-grid>label>input{box-sizing:border-box;height:46px;min-height:46px}

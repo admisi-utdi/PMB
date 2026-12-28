@@ -65,7 +65,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
    <div className="tagihan-verifikasi-grid">
     <label>Referensi dari Keuangan *<input value={form.referensi} maxLength={100} onChange={e=>setForm({...form,referensi:e.target.value})} placeholder="Nomor transaksi atau konfirmasi"/></label>
     <label>Nama petugas Keuangan yang mengonfirmasi *<input value={form.konfirmator} maxLength={120} onChange={e=>setForm({...form,konfirmator:e.target.value})}/></label>
-    <label>Tanggal pembayaran *<input type="date" aria-describedby="petunjuk-tanggal-bayar" max={hariIni()} value={form.tanggal} onChange={e=>setForm({...form,tanggal:e.target.value})}/><small id="petunjuk-tanggal-bayar">Tanggal mengikuti WIB.</small></label>
+    <label>Tanggal pembayaran (WIB) *<input type="date" max={hariIni()} value={form.tanggal} onChange={e=>setForm({...form,tanggal:e.target.value})}/></label>
     <label className="tagihan-verifikasi-alasan">Alasan pembayaran dinyatakan sah *<textarea rows={2} value={form.catatan} maxLength={1000} minLength={10} onChange={e=>setForm({...form,catatan:e.target.value})} aria-describedby="petunjuk-alasan-verifikasi" placeholder="Contoh: Transfer dikonfirmasi Keuangan melalui mutasi rekening."/><small id="petunjuk-alasan-verifikasi">Minimal 10 karakter.</small></label>
    </div>
    <div className="v2-toolbar"><button className="v2-primary" disabled={sibuk||form.catatan.trim().length<10} onClick={()=>mintaKonfirmasi(t)}>{t.jenis==='kuliah_pertama'?'Tandai registrasi lunas':`Tandai ${(namaJenis[t.jenis]??t.jenis).toLocaleLowerCase('id-ID')} lunas`}</button><button disabled={sibuk} onClick={tutupVerifikasi}>Batal</button></div>
