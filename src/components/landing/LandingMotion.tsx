@@ -7,6 +7,31 @@ const targets='[class$="-heading"], .landing-finder form, .landing-registration-
 /** Progressive enhancement: content is visible even without JS/observer support. */
 export function LandingMotion({children}:{children:ReactNode}){
  const root=useRef<HTMLDivElement>(null);
+ const progress=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  const bar=progress.current;if(!bar)return;
+  let frame=0;
+  const update=()=>{
+   frame=0;
+   const doc=document.documentElement;
+   const length=doc.scrollHeight-doc.clientHeight;
+   const ratio=length>0?Math.min(1,Math.max(0,window.scrollY/length)):0;
+   bar.style.transform=`scaleX(${ratio})`;
+  };
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(update)};
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('resize',schedule);
+  window.addEventListener('pageshow',schedule);
+  // CMS data, images and expanded accordions can change the document height.
+  const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(schedule):null;
+  observer?.observe(document.documentElement);
+  if(document.body)observer?.observe(document.body);
+  schedule();
+  return()=>{
+   window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);
+   window.removeEventListener('pageshow',schedule);observer?.disconnect();if(frame)cancelAnimationFrame(frame);
+  };
+ },[]);
  useEffect(()=>{
   const element=root.current;
   if(!element||!('IntersectionObserver' in window))return;
@@ -45,5 +70,5 @@ export function LandingMotion({children}:{children:ReactNode}){
   element.addEventListener('focusin',focus);
   return()=>{observer.disconnect();changes.disconnect();preference.removeEventListener('change',reduce);element.removeEventListener('focusin',focus)};
  },[]);
- return <div ref={root} className="landing-motion-root">{children}</div>;
+ return <div ref={root} className="landing-motion-root"><div className="landing-scroll-progress" aria-hidden="true"><div ref={progress}/></div>{children}</div>;
 }

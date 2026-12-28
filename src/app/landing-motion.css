@@ -21,3 +21,8 @@
 @media(max-width:600px){.landing-motion-root .landing-registration .lp-stepper{padding-top:0;padding-left:16px}.landing-motion-root .landing-registration .lp-stepper::before{inset:0 auto 0 0;width:3px;height:auto;transform-origin:top}.landing-motion-root .lp-stepper.landing-motion-enter::before{animation-name:landing-progress-vertical}}
 @keyframes landing-progress-vertical{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}.landing-motion-root *,.landing-motion-root *::before,.landing-motion-root *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.landing-motion-root .landing-motion-enter{opacity:1;transform:none}.landing-motion-root :is(.lp-card[data-interactive],.landing-testimonial):hover{transform:none}}
+
+/* Reading progress: transform only, no smoothing delay or layout changes. */
+.landing-scroll-progress{position:fixed;inset:0 0 auto;height:3px;z-index:90;pointer-events:none;background:var(--color-primary-soft)}
+.landing-scroll-progress>div{width:100%;height:100%;background:var(--color-accent-strong);transform:scaleX(0);transform-origin:left;transition:none}
+@media print{.landing-scroll-progress{display:none}}
