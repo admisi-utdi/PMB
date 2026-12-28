@@ -31,12 +31,16 @@ export function RiwayatPilihanPmb({pendaftaranId, prodi}:{pendaftaranId:string;p
  }, [db, pendaftaranId]);
  const namaProdi = (kode:unknown) => prodi.find(p => p.kode === kode)?.nama ?? String(kode??'Belum dipilih');
  if (galat) return <p className="v2-note" role="status">{galat}</p>;
- const perubahan = riwayat.filter(r => r.sebelum.prodi !== r.sesudah.prodi && r.sebelum.prodi && r.sesudah.prodi);
+ const berubahJalur = (r:Koreksi) => !!r.sebelum.jalur_masuk && !!r.sesudah.jalur_masuk && r.sebelum.jalur_masuk !== r.sesudah.jalur_masuk;
+ const berubahProdi = (r:Koreksi) => !!r.sebelum.prodi && !!r.sesudah.prodi && r.sebelum.prodi !== r.sesudah.prodi;
+ const labelJalur = (jalur:unknown) => jalur === 'rpl' ? 'RPL' : 'Non-RPL';
+ const perubahan = riwayat.filter(r => berubahProdi(r) || berubahJalur(r));
  if (!perubahan.length) return null;
- return <section className="riwayat-pilihan-pmb" aria-label="Riwayat perubahan program studi">
-  <h3>Riwayat perubahan program studi</h3>
+ return <section className="riwayat-pilihan-pmb" aria-label="Riwayat perubahan pendaftaran">
+  <h3>Riwayat perubahan pendaftaran</h3>
   <ol>{perubahan.map(r => <li key={r.id}>
-   <strong>{namaProdi(r.sebelum.prodi)} → {namaProdi(r.sesudah.prodi)}</strong>
+   <strong>{berubahJalur(r)?<>Jalur {labelJalur(r.sebelum.jalur_masuk)} → {labelJalur(r.sesudah.jalur_masuk)}</>:<>{namaProdi(r.sebelum.prodi)} → {namaProdi(r.sesudah.prodi)}</>}</strong>
+   {berubahJalur(r)&&berubahProdi(r)&&<p>Program studi {namaProdi(r.sebelum.prodi)} → {namaProdi(r.sesudah.prodi)}</p>}
    <span>{new Date(r.dicatat_pada).toLocaleString('id-ID', {dateStyle:'medium',timeStyle:'short'})}</span>
    <p>Alasan: {r.alasan}</p>
   </li>)}</ol>
