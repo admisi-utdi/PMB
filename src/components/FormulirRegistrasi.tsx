@@ -1,5 +1,6 @@
 'use client';
 import {useOrbitBusy} from '@/components/OrbitDot';
+import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import Link from 'next/link';
 import {createPmbClient} from '@/lib/supabase';
@@ -177,6 +178,7 @@ export function FormulirRegistrasi(){
   const hasil=await res.json();
   if(!res.ok||!hasil.aktif)throw Error(hasil.pesan??'NIM belum dapat diaktivasi.');
   setNimAktif(true);setEmailAktivasi(hasil.email);
+  kabarkanPerkembanganCalon();
  }
  async function aktivasi(){
   if(!terpilih||sibuk||!nimAktif&&!bolehAktivasi)return;

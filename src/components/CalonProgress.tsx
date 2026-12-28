@@ -4,6 +4,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {usePathname} from 'next/navigation';
 import {createPmbClient} from '@/lib/supabase';
 import {useAkunPortal} from './PortalShell';
+import {PERKEMBANGAN_CALON_BERUBAH} from '@/lib/perkembangan-calon';
 
 const stages=['Daftar','Bayar pendaftaran','Pemeriksaan','Diterima','Bayar registrasi','NIM aktif'];
 type Progress={step:number;complete:boolean;status:string};
@@ -11,6 +12,16 @@ type Progress={step:number;complete:boolean;status:string};
 export function CalonProgress(){
  const akun=useAkunPortal(),path=usePathname(),db=useMemo(()=>createPmbClient(),[]);
  const [progress,setProgress]=useState<Progress|null>(null),[error,setError]=useState(false);
+ const [versi,setVersi]=useState(0);
+ useEffect(()=>{
+  const perbarui=()=>setVersi(n=>n+1);
+  window.addEventListener(PERKEMBANGAN_CALON_BERUBAH,perbarui);
+  window.addEventListener('focus',perbarui);
+  return()=>{
+   window.removeEventListener(PERKEMBANGAN_CALON_BERUBAH,perbarui);
+   window.removeEventListener('focus',perbarui);
+  };
+ },[]);
  useEffect(()=>{if(!akun?.id)return;let active=true;setError(false);void (async()=>{
   const {data:rows,error:registrationError}=await db.from('pendaftaran').select('id,status,mundur_pada,rincian_biaya,hasil_pembiayaan').eq('pengguna_id',akun.id).order('dikirim_pada',{ascending:false}).limit(1);
   if(registrationError)throw registrationError;
@@ -31,11 +42,11 @@ export function CalonProgress(){
   const complete=!stop&&!!nim.data?.[0]?.aktif;
   const step=stop?3:complete||registrasiLunas||!!nim.data?.[0]?.ada_pdf?6:registration.status==='diterima'&&!!letter.data?.id_drive?5:registration.status==='diterima'?4:daftarLunas?3:2;
   if(active)setProgress({step,complete,status:stop?registration.mundur_pada?'Mengundurkan diri':'Tidak diterima':complete?'Selesai':`Tahap ${step} dari 6`});
- })().catch(()=>{if(active)setError(true)});return()=>{active=false}},[akun?.id,db,path]);
+ })().catch(()=>{if(active)setError(true)});return()=>{active=false}},[akun?.id,db,path,versi]);
  if(error)return <div className="calon-progress-shell" role="status">Perkembangan pendaftaran belum dapat dimuat. Buka Beranda untuk melihat status terbaru.</div>;
  if(!progress)return <div className="calon-progress-shell" role="status">Memuat perkembangan pendaftaran…</div>;
  return <section className="calon-progress-shell" aria-label="Perkembangan pendaftaran">
-  <div className="calon-progress-heading"><strong>Perkembangan pendaftaran</strong><span>{progress.status}</span></div>
+  <div className="calon-progress-heading"><strong>Perkembangan pendaftaran</strong><span aria-live="polite">{progress.status}</span></div>
   <ol className="calon-progress-track" aria-label={`Tahap ${progress.step} dari 6`}>
    {stages.map((label,index)=>{const number=index+1,done=number<progress.step||number===6&&progress.complete,current=number===progress.step&&!progress.complete;
     return <li key={label} className={done?'selesai':current?'aktif':''} aria-current={current?'step':undefined}><span className="calon-progress-number">{number}</span><span className="calon-progress-label">{number===6&&!progress.complete?'Aktivasi NIM':label}</span></li>})}
