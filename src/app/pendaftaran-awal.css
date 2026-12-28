@@ -128,3 +128,8 @@
 @media(max-width:700px){.app-shell.portal-calon .app-page .paket-publik .pendaftaran-awal{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.app-shell.portal-calon .app-page .paket-publik .pendaftaran-awal :is(input:not([type=checkbox]),select,textarea){font-size:16px}}
 
+
+/* Petunjuk pencarian dan aksi manual berbagi satu baris jika ruang cukup. */
+:is(.v2,.app-shell) .pendaftaran-sekolah-bantuan{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin-top:5px}
+:is(.v2,.app-shell) .pendaftaran-sekolah-bantuan small{flex:1 1 240px;margin:0;font-size:12px;line-height:1.6;color:var(--color-on-surface-muted,#53677a)}
+:is(.v2,.app-shell) .pendaftaran-sekolah-bantuan .pendaftaran-manual{flex:0 0 auto;margin-top:0;white-space:nowrap}
