@@ -9,7 +9,6 @@ export const bagianPengaturan = [
  {id:'angsuran',label:'Angsuran IPI S1',bantuan:'Bagi IPI S1 ke beberapa semester dan pilih komponen yang ditagih pertama kali setelah calon diterima.'},
  {id:'paket',label:'Paket Jalur',bantuan:'Lengkapi biaya kombinasi yang dicentang di Matriks; prodi, jalur, kelas, pembiayaan, dan skema bayar mengikuti Matriks.'},
  {id:'potongan',label:'Potongan',bantuan:'Atur potongan IPI S1 serta potongan alumni, lulusan terbaik, dan pembayaran sekaligus untuk S2, termasuk yang boleh digabung.'},
- {id:'beasiswa',label:'Informasi KIP',bantuan:'Tulis panduan KIP untuk calon. Jika naskah KIP di Kelola Konten Web diterbitkan, naskah itu yang tampil.'},
  {id:'informasi',label:'Periode & Gelombang',bantuan:'Atur tahun akademik, semester masuk, tanggal buka dan tutup, serta potongan IPI tiap gelombang.'},
  {id:'syarat',label:'Persyaratan Berkas',bantuan:'Tentukan dokumen yang harus diunggah calon sesuai pilihan pendaftarannya.'},
  {id:'pratinjau',label:'Pratinjau Biaya',bantuan:'Pilih prodi untuk memeriksa simulasi biaya dari pengaturan yang sudah disimpan sebelum diterbitkan.'},
