@@ -12,7 +12,7 @@ export function PilihanDasarSeleksi({opsi,nilai,ubah}:Props){
  const adaTes=opsi.includes('tes');
 
  return <div>
-  <LabelIsian petunjuk={nilai==='rapor'?'Seleksi menggunakan nilai rapor, yaitu laporan nilai dari sekolah. Siapkan halaman rapor sesuai persyaratan berkas di bawah.':nilai==='utbk'?'Seleksi menggunakan hasil Ujian Tulis Berbasis Komputer (UTBK). Pilih jika kamu memiliki dokumen hasil UTBK yang diminta.':nilai==='tka'?'Seleksi menggunakan hasil Tes Kemampuan Akademik (TKA). Siapkan dokumen hasil TKA milikmu sesuai persyaratan.':nilai==='prestasi'?'Seleksi menggunakan bukti prestasi. Siapkan sertifikat atau dokumen pencapaian sesuai persyaratan di bawah.':'Pilih dasar penilaian untuk pengajuanmu: Rapor (nilai sekolah), UTBK, TKA, atau Prestasi sesuai yang tersedia. Tes Seleksi belum dapat dipilih.'}>Dasar seleksi
+  <LabelIsian petunjuk={nilai==='rapor'?'Seleksi berdasarkan nilai rapor sekolah.':nilai==='utbk'?'Gunakan hasil Ujian Tulis Berbasis Komputer (UTBK).':nilai==='tka'?'Gunakan hasil Tes Kemampuan Akademik (TKA).':nilai==='prestasi'?'Gunakan sertifikat atau bukti prestasi.':'Pilih dasar penilaian sesuai bukti yang kamu miliki.'}>Dasar seleksi
    <select value={tersedia.includes(nilai)?nilai:''} disabled={tersedia.length===0} aria-describedby={adaTes?catatanId:undefined} onChange={event=>{
     const pilihan=event.currentTarget.value;
     if(pilihan!==nilai&&tersedia.includes(pilihan))ubah(pilihan);
