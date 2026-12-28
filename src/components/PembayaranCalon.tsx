@@ -8,7 +8,7 @@ import {useAkunPortal} from './PortalShell';
 import {SkeletonLoader} from './SkeletonLoader';
 import {SuratPenerimaanButton} from './SuratPenerimaanButton';
 
-type Pendaftaran={id:string;nomor:string;nama:string;status:string;mundur_pada:string|null;hasil_pembiayaan:string|null};
+type Pendaftaran={id:string;nomor:string;nama:string;status:string;mundur_pada:string|null;hasil_pembiayaan:string|null;rincian_biaya:{kelompok?:string}|null};
 type Tagihan={id:string;jenis:string;urutan:number;nominal:number;jatuh_tempo:string;status:string;nomor_keuangan:string|null;pembayar:string};
 const namaTagihan:Record<string,string>={pendaftaran:'Biaya pendaftaran',kuliah_pertama:'Tagihan registrasi',ipi:'Angsuran IPI',berkala:'Biaya kuliah berkala'};
 const rupiah=(nilai:number)=>`Rp ${new Intl.NumberFormat('id-ID').format(nilai)}`;
@@ -19,7 +19,7 @@ export function PembayaranCalon(){
  const [nimStatus,setNimStatus]=useState<{aktif:boolean;ada_pdf:boolean}|null>(null);
  const [pendaftaran,setPendaftaran]=useState<Pendaftaran|null>(null),[tagihan,setTagihan]=useState<Tagihan[]>([]),[surat,setSurat]=useState(false),[petunjuk,setPetunjuk]=useState(''),[muat,setMuat]=useState(true),[galat,setGalat]=useState('');
  useEffect(()=>{if(!akun?.id)return;let hidup=true;void(async()=>{
-  const {data,error}=await db.from('pendaftaran').select('id,nomor,nama,status,mundur_pada,hasil_pembiayaan').eq('pengguna_id',akun.id).order('dikirim_pada',{ascending:false}).limit(1);
+  const {data,error}=await db.from('pendaftaran').select('id,nomor,nama,status,mundur_pada,hasil_pembiayaan,rincian_biaya').eq('pengguna_id',akun.id).order('dikirim_pada',{ascending:false}).limit(1);
   if(error)throw error;
   const p=(data?.[0]??null) as Pendaftaran|null;
   if(!p){if(hidup)setPendaftaran(null);return}
@@ -34,12 +34,13 @@ export function PembayaranCalon(){
  })().catch(e=>{if(hidup)setGalat(e instanceof Error?e.message:'Pembayaran belum dapat dibaca.')}).finally(()=>{if(hidup)setMuat(false)});return()=>{hidup=false}},[akun?.id,db]);
  const diterima=pendaftaran?.status==='diterima';
  const daftar=tagihan.filter(t=>t.jenis==='pendaftaran');
- const daftarLunas=daftar.length===0||daftar.every(t=>t.status==='lunas');
+ const daftarLunas=daftar.every(t=>t.nominal<=0||t.status==='lunas');
+ const kipMenunggu=pendaftaran?.hasil_pembiayaan==='menunggu'&&pendaftaran.rincian_biaya?.kelompok==='kip';
  const terlihat=tagihan.filter(t=>t.jenis==='pendaftaran'||diterima);
  const registrasi=tagihan.filter(t=>t.jenis==='kuliah_pertama'&&t.nominal>0&&t.pembayar==='calon');
  const registrasiLunas=diterima&&(registrasi.length>0?registrasi.every(t=>t.status==='lunas'):pendaftaran?.hasil_pembiayaan==='lolos');
- const statusPendaftaran=pendaftaran?.mundur_pada?'Mengundurkan diri':pendaftaran?.status==='ditolak'?'Tidak diterima':nimStatus?.aktif?'NIM aktif':nimStatus?.ada_pdf?'NIM terbit · menunggu aktivasi':registrasiLunas?'Registrasi lunas':diterima?'Diterima · menunggu registrasi':daftarLunas?'Menunggu pemeriksaan':'Menunggu pembayaran pendaftaran';
- const tahap=pendaftaran?.mundur_pada||pendaftaran?.status==='ditolak'?'Buka Pendaftaran untuk membaca status dan arahan Admisi.':nimStatus?.aktif?'Bukti NIM tersedia di halaman Registrasi & NIM.':nimStatus?.ada_pdf?'Lengkapi data keluarga dan pendidikan untuk mengaktifkan NIM.':registrasiLunas?'Pembayaran registrasi selesai. Admisi sedang menyiapkan NIM.':diterima?'Anda diterima. Periksa tagihan registrasi untuk melanjutkan ke penerbitan NIM.':daftarLunas?'Biaya pendaftaran sudah lunas. Berkas dan keputusan penerimaan diproses Admisi.':'Selesaikan biaya pendaftaran terlebih dahulu. Setelah lunas, Admisi memeriksa berkas dan menetapkan keputusan.';
+ const statusPendaftaran=pendaftaran?.mundur_pada?'Mengundurkan diri':pendaftaran?.status==='ditolak'?'Tidak diterima':nimStatus?.aktif?'NIM aktif':nimStatus?.ada_pdf?'NIM terbit · menunggu aktivasi':registrasiLunas?'Registrasi lunas':kipMenunggu?'Menunggu seleksi KIP':diterima?'Diterima · menunggu registrasi':daftarLunas?'Menunggu pemeriksaan':'Menunggu pembayaran pendaftaran';
+ const tahap=pendaftaran?.mundur_pada||pendaftaran?.status==='ditolak'?'Buka Pendaftaran untuk membaca status dan arahan Admisi.':nimStatus?.aktif?'Bukti NIM tersedia di halaman Registrasi & NIM.':nimStatus?.ada_pdf?'Lengkapi data keluarga dan pendidikan untuk mengaktifkan NIM.':registrasiLunas?'Pembayaran registrasi selesai. Admisi sedang menyiapkan NIM.':kipMenunggu?'Biaya pendaftaran Rp0. Pantau hasil seleksi KIP di akun PMB.':diterima?'Anda diterima. Periksa tagihan registrasi untuk melanjutkan ke penerbitan NIM.':daftarLunas?'Biaya pendaftaran sudah lunas. Berkas dan keputusan penerimaan diproses Admisi.':'Selesaikan biaya pendaftaran terlebih dahulu. Setelah lunas, Admisi memeriksa berkas dan menetapkan keputusan.';
  return <main className="v2-main pembayaran-calon">
   <h1>Tagihan saya</h1>
   {galat&&<p className="v2-error" role="alert">{galat}</p>}
@@ -54,13 +55,13 @@ export function PembayaranCalon(){
      const bolehBayar=t.nominal>0&&t.pembayar==='calon'&&t.status!=='lunas'&&t.status!=='menunggu'&&(t.jenis==='pendaftaran'||t.jenis==='kuliah_pertama'&&diterima&&daftarLunas);
      const terbuka=petunjuk===t.id;
      const waktuLunas=validasi[t.id];
-     const status=t.status==='lunas'?'Lunas':t.status==='menunggu'?'Menunggu verifikasi':'Belum dibayar';
+     const status=t.nominal===0?'Tidak ditagihkan':t.status==='lunas'?'Lunas':t.status==='menunggu'?'Menunggu verifikasi':'Belum dibayar';
      return <article key={t.id} className="calon-tagihan-item">
-      <div className="calon-tagihan-summary"><div><strong>{namaTagihan[t.jenis]??t.jenis}{t.urutan>1?` ${t.urutan}`:''}</strong><span className={`calon-tagihan-status ${t.status==='lunas'?'is-paid':t.status==='menunggu'?'is-waiting':'is-unpaid'}`}>{status}</span></div><b>{rupiah(t.nominal)}</b></div>
-      <div className="calon-tagihan-row"><small>{t.status==='lunas'?<>Validasi lunas · {waktuLunas?<time dateTime={waktuLunas}>{formatTanggalWaktuId(waktuLunas)} WIB</time>:'Waktu validasi tidak tercatat'}</>:<>Jatuh tempo {formatTanggalId(t.jatuh_tempo)}</>}</small><button type="button" aria-expanded={terbuka} aria-controls={`rincian-${t.id}`} onClick={()=>setPetunjuk(terbuka?'':t.id)}>{terbuka?'Tutup rincian':bolehBayar?'Lihat rincian dan cara bayar':'Lihat rincian'}</button></div>
-      {terbuka&&<div id={`rincian-${t.id}`} className="calon-tagihan-detail">{t.status==='lunas'&&<p>Jatuh tempo {formatTanggalId(t.jatuh_tempo)}</p>}<p>{t.nomor_keuangan?<>Nomor VA / pembayaran: <b>{t.nomor_keuangan}</b></>:'Nomor VA belum tercatat pada tagihan ini.'}</p>{bolehBayar?<div className="petunjuk-pembayaran" role="region" aria-label={`Cara membayar ${namaTagihan[t.jenis]??t.jenis}`}><h3>Cara membayar</h3><p>Jika VA tersedia di portal pembayaran UTDI, selesaikan transaksi di sana. Setelah membayar, kembali ke halaman ini untuk memeriksa apakah Keuangan sudah mencatat status Lunas.</p><p>Alternatifnya, transfer ke <b>BNI 0030436213</b> atas nama <b>UNIVERSITAS TEKNOLOGI DIGITAL INDONESIA</b>.</p><p>Untuk transfer bank, kirim bukti ke WhatsApp Admisi <b>{ADMISSION_CONTACT.phone}</b>. Verifikasi manual dilakukan pada hari kerja.</p><div className="calon-payment-actions"><a className="v2-primary" href="https://pmb.utdi.ac.id" target="_blank" rel="noopener noreferrer">Buka portal pembayaran UTDI</a><a className="pembayaran-wa" href={ADMISSION_CONTACT.paymentWhatsappHref} target="_blank" rel="noopener noreferrer">Konfirmasi transfer via WhatsApp</a></div></div>:<p className="calon-tagihan-note">{t.status==='lunas'?'Pembayaran sudah tercatat lunas.':t.status==='menunggu'?'Pembayaran sedang menunggu verifikasi Keuangan.':'Hubungi Keuangan UTDI bila tagihan ini perlu diklarifikasi.'}</p>}</div>}
+      <div className="calon-tagihan-summary"><div><strong>{namaTagihan[t.jenis]??t.jenis}{t.urutan>1?` ${t.urutan}`:''}</strong><span className={`calon-tagihan-status ${t.nominal===0||t.status==='lunas'?'is-paid':t.status==='menunggu'?'is-waiting':'is-unpaid'}`}>{status}</span></div><b>{rupiah(t.nominal)}</b></div>
+      <div className="calon-tagihan-row"><small>{t.nominal===0?'Tidak ada pembayaran yang perlu dilakukan.':t.status==='lunas'?<>Validasi lunas · {waktuLunas?<time dateTime={waktuLunas}>{formatTanggalWaktuId(waktuLunas)} WIB</time>:'Waktu validasi tidak tercatat'}</>:<>Jatuh tempo {formatTanggalId(t.jatuh_tempo)}</>}</small><button type="button" aria-expanded={terbuka} aria-controls={`rincian-${t.id}`} onClick={()=>setPetunjuk(terbuka?'':t.id)}>{terbuka?'Tutup rincian':bolehBayar?'Lihat rincian dan cara bayar':'Lihat rincian'}</button></div>
+      {terbuka&&<div id={`rincian-${t.id}`} className="calon-tagihan-detail">{t.status==='lunas'&&<p>Jatuh tempo {formatTanggalId(t.jatuh_tempo)}</p>}<p>{t.nominal===0?'Tidak ada nomor pembayaran untuk tagihan Rp0.':t.nomor_keuangan?<>Nomor VA / pembayaran: <b>{t.nomor_keuangan}</b></>:'Nomor VA belum tercatat pada tagihan ini.'}</p>{bolehBayar?<div className="petunjuk-pembayaran" role="region" aria-label={`Cara membayar ${namaTagihan[t.jenis]??t.jenis}`}><h3>Cara membayar</h3><p>Jika VA tersedia di portal pembayaran UTDI, selesaikan transaksi di sana. Setelah membayar, kembali ke halaman ini untuk memeriksa apakah Keuangan sudah mencatat status Lunas.</p><p>Alternatifnya, transfer ke <b>BNI 0030436213</b> atas nama <b>UNIVERSITAS TEKNOLOGI DIGITAL INDONESIA</b>.</p><p>Untuk transfer bank, kirim bukti ke WhatsApp Admisi <b>{ADMISSION_CONTACT.phone}</b>. Verifikasi manual dilakukan pada hari kerja.</p><div className="calon-payment-actions"><a className="v2-primary" href="https://pmb.utdi.ac.id" target="_blank" rel="noopener noreferrer">Buka portal pembayaran UTDI</a><a className="pembayaran-wa" href={ADMISSION_CONTACT.paymentWhatsappHref} target="_blank" rel="noopener noreferrer">Konfirmasi transfer via WhatsApp</a></div></div>:<p className="calon-tagihan-note">{t.nominal===0?'Tagihan ini tidak memerlukan pembayaran.':t.status==='lunas'?'Pembayaran sudah tercatat lunas.':t.status==='menunggu'?'Pembayaran sedang menunggu verifikasi Keuangan.':'Hubungi Keuangan UTDI bila tagihan ini perlu diklarifikasi.'}</p>}</div>}
      </article>
-    })}</div>:<p>Tagihan sedang disiapkan Keuangan UTDI.</p>}
+    })}</div>:<p>{kipMenunggu?'Biaya pendaftaran tidak ditagihkan selama pengajuan KIP.':'Tagihan sedang disiapkan Keuangan UTDI.'}</p>}
    </section>
   </>}
  </main>;

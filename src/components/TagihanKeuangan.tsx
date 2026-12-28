@@ -45,7 +45,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  useEffect(()=>{void muat().catch(e=>setGalat(e.message))},[db]);
  useEffect(()=>{if(pilih)document.getElementById('form-verifikasi-manual')?.scrollIntoView({behavior:'smooth',block:'start'})},[pilih]);
  const relevan=baris.filter(t=>t.jenis==='pendaftaran'||t.pendaftaran?.status==='diterima');
- const terlihat=relevan.filter(t=>filter==='semua'||filter==='belum'&&!t.nomor_keuangan||filter==='tercatat'&&!!t.nomor_keuangan||filter==='menunggu'&&t.status!=='lunas'||filter==='lunas'&&t.status==='lunas');
+ const terlihat=relevan.filter(t=>filter==='semua'||t.nominal>0&&(filter==='belum'&&!t.nomor_keuangan||filter==='tercatat'&&!!t.nomor_keuangan||filter==='menunggu'&&t.status!=='lunas'||filter==='lunas'&&t.status==='lunas'));
  const kelompok=new Map<string,Baris[]>();
  const calonTerpilih=new Set(terlihat.map(t=>t.pendaftaran_id));
  for(const tagihan of relevan.filter(t=>calonTerpilih.has(t.pendaftaran_id))){const isi=kelompok.get(tagihan.pendaftaran_id)??[];isi.push(tagihan);kelompok.set(tagihan.pendaftaran_id,isi)}
@@ -70,8 +70,8 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
   return <div className="tagihan-item" key={t.id}>
    {!['pendaftaran','kuliah_pertama'].includes(t.jenis)&&<strong>{namaJenis[t.jenis]??t.jenis}{t.jenis==='berkala'?' '+t.urutan:''}</strong>}
    <b className="tagihan-nominal">Rp{formatNominal(t.nominal)}</b>
-   <span>Jatuh tempo {formatTanggalId(t.jatuh_tempo)}</span>
-   <span>{namaStatus[t.status]??t.status}{t.pembayar!=='calon'?' · '+t.pembayar:''}</span>
+   {t.nominal>0&&<span>Jatuh tempo {formatTanggalId(t.jatuh_tempo)}</span>}
+   <span>{t.nominal===0?'Tidak ditagihkan':namaStatus[t.status]??t.status}{t.pembayar!=='calon'?' · '+t.pembayar:''}</span>
    {t.nomor_keuangan&&<small>VA / referensi: {t.nomor_keuangan}</small>}
    {t.status==='lunas'&&a?.tindakan==='verifikasi_manual'&&<small>Manual · {formatTanggalId(a.tanggal_bayar)} · Ref. {a.nomor_referensi_keuangan}<br/>Alasan: {a.catatan}</small>}
    <div className="tagihan-actions"><button onClick={()=>void salin(t)}>Salin JSON</button>{t.status!=='lunas'&&t.nominal>0&&t.pembayar==='calon'&&pilih!==t.id&&<button className="v2-primary" onClick={()=>mulai(t)}>Verifikasi manual</button>}{peran==='admin'&&t.status==='lunas'&&a?.tindakan==='verifikasi_manual'&&<button onClick={()=>{setKoreksi(t);setAlasan('')}}>Koreksi</button>}</div>

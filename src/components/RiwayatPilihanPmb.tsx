@@ -37,13 +37,14 @@ export function RiwayatPilihanPmb({pendaftaranId, prodi}:{pendaftaranId:string;p
  const labelJalur = (jalur:unknown) => jalur === 'rpl' ? 'RPL' : 'Non-RPL';
  const berubahKelas = (r:Koreksi) => !!r.sebelum.kelas && !!r.sesudah.kelas && r.sebelum.kelas !== r.sesudah.kelas;
  const kelas = (r:Koreksi) => <>{labelKelasPmb(String(r.sebelum.kelas))} → {labelKelasPmb(String(r.sesudah.kelas))}</>;
- const perubahan = riwayat.filter(r => berubahProdi(r) || berubahJalur(r) || berubahKelas(r));
+ const berubahPembiayaan = (r:Koreksi) => !!r.sebelum.pembiayaan && !!r.sesudah.pembiayaan && r.sebelum.pembiayaan !== r.sesudah.pembiayaan;
+ const perubahan = riwayat.filter(r => berubahProdi(r) || berubahJalur(r) || berubahKelas(r) || berubahPembiayaan(r));
  if (!perubahan.length) return null;
  return <section className="riwayat-pilihan-pmb" aria-label="Riwayat perubahan pendaftaran">
   <h3>Riwayat perubahan pendaftaran</h3>
   <ol>{perubahan.map(r => <li key={r.id}>
-   <strong>{berubahJalur(r)?<>Jalur {labelJalur(r.sebelum.jalur_masuk)} → {labelJalur(r.sesudah.jalur_masuk)}</>:<>{berubahProdi(r)?<>{namaProdi(r.sebelum.prodi)} → {namaProdi(r.sesudah.prodi)}</>:kelas(r)}</>}</strong>
-   {berubahJalur(r)&&berubahProdi(r)&&<p>Program studi {namaProdi(r.sebelum.prodi)} → {namaProdi(r.sesudah.prodi)}</p>}
+   <strong>{berubahPembiayaan(r)?<>Pembiayaan {String(r.sebelum.pembiayaan)} → {String(r.sesudah.pembiayaan)}</>:berubahJalur(r)?<>Jalur {labelJalur(r.sebelum.jalur_masuk)} → {labelJalur(r.sesudah.jalur_masuk)}</>:<>{berubahProdi(r)?<>{namaProdi(r.sebelum.prodi)} → {namaProdi(r.sesudah.prodi)}</>:kelas(r)}</>}</strong>
+   {(berubahJalur(r)||berubahPembiayaan(r))&&berubahProdi(r)&&<p>Program studi {namaProdi(r.sebelum.prodi)} → {namaProdi(r.sesudah.prodi)}</p>}
    {berubahKelas(r)&&(berubahJalur(r)||berubahProdi(r))&&<p>{kelas(r)}</p>}
    <span>{new Date(r.dicatat_pada).toLocaleString('id-ID', {dateStyle:'medium',timeStyle:'short'})}</span>
    <p>Alasan: {r.alasan}</p>
