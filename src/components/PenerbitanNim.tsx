@@ -6,7 +6,7 @@ import {useOrbitBusy} from '@/components/OrbitDot';
 import {formatTanggalWaktuId} from '@/lib/format-tanggal-id';
 import {labelKelasPmb} from '@/lib/kelas-pmb';
 
-type Calon={kip:boolean;jalurAkademik:'rpl'|'non_rpl'|null;id:string;nomor:string;nama:string;kode_prodi:string;paket_biaya_id:string|null;hasil_pembiayaan:string|null;rincian_biaya:{biaya_daftar?:number}|null};
+type Calon={kip:boolean;jalurAkademik:'rpl'|'non_rpl'|null;id:string;nomor:string;nama:string;kode_prodi:string;paket_biaya_id:string|null;hasil_pembiayaan:string|null;rincian_biaya:{biaya_daftar?:number;individual?:unknown}|null};
 type Terbit={pendaftaran_id:string;nim:string;id_drive:string|null;diaktivasi_pada:string|null;wa_nim_status:string;wa_nim_galat:string|null;status_nim:string;dilepas_pada:string|null;alasan_pelepasan:string|null};
 const FILTER_KOSONG={cari:'',prodi:'',kelas:'',jalur:'',pembiayaan:''};
 
@@ -50,7 +50,7 @@ export function PenerbitanNim(){
   }).filter(x=>{
    const biaya=Number(x.rincian_biaya?.biaya_daftar??0);
    const daftar=tagihan.filter(b=>b.pendaftaran_id===x.id&&b.jenis==='pendaftaran'&&b.pembayar==='calon'&&b.nominal>0);
-   const kuliah=tagihan.filter(b=>b.pendaftaran_id===x.id&&b.jenis==='kuliah_pertama'&&b.pembayar==='calon'&&b.nominal>0);
+   const kuliah=tagihan.filter(b=>b.pendaftaran_id===x.id&&b.jenis==='kuliah_pertama'&&b.pembayar==='calon'&&(b.nominal>0||x.rincian_biaya?.individual&&b.status==='lunas'));
    return (biaya===0&&daftar.length===0||daftar.length>0&&daftar.every(b=>b.status==='lunas'))&&
     (kuliah.length>0&&kuliah.every(b=>b.status==='lunas')||x.hasil_pembiayaan==='lolos'&&kuliah.length===0);
   });
