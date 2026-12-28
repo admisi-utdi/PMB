@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {InputRupiah,formatNominal} from './InputRupiah';
 import styles from './TarifIndividual.module.css';
@@ -35,10 +35,12 @@ async function bacaPdf(file:File){
  });
 }
 
-export function AdminTarifIndividual({id,plan,diterima,periodeTerakhir,selesai}:{id:string;plan?:Ketetapan;diterima:boolean;periodeTerakhir:number;selesai:()=>Promise<void>}){
+export function AdminTarifIndividual({id,plan,diterima,periodeTerakhir,selesai,normalAwal,onEditingChange}:{normalAwal:number;onEditingChange:(value:boolean)=>void;id:string;plan?:Ketetapan;diterima:boolean;periodeTerakhir:number;selesai:()=>Promise<void>}){
  const [db]=useState(createPmbClient),[cara,setCara]=useState<Cara>('bulanan'),[tiga,setTiga]=useState(true);
  const [items,setItems]=useState<Komponen[]>([{nama:'IPI',basis:'sekali',nominal:0},{nama:'SPP',basis:'semester',nominal:0},{nama:'Biaya SKS',basis:'semester',nominal:0},{nama:'Dana kemahasiswaan',basis:'sekali',nominal:0}]);
  const [file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[pesan,setPesan]=useState(''),[konfirmasi,setKonfirmasi]=useState(false);
+ const [khusus,setKhusus]=useState(false),[alasan,setAlasan]=useState('');
+ useEffect(()=>{onEditingChange(khusus&&!plan);},[khusus,plan,onEditingChange]);
  const [setujuNol,setSetujuNol]=useState(false);
  const jumlah=cara==='bulanan'&&tiga?3:1;
  const efektif=items.map(item=>({...item,nama:item.nama.trim(),basis:cara==='sekaligus'?'sekali' as const:item.basis}));
@@ -47,10 +49,11 @@ export function AdminTarifIndividual({id,plan,diterima,periodeTerakhir,selesai}:
  function ubah(index:number,patch:Partial<Komponen>){setItems(old=>old.map((item,i)=>i===index?{...item,...patch}:item))}
  async function aksi(fn:()=>Promise<void>){if(busy)return;setBusy(true);setPesan('');setError('');try{await fn()}catch(e){setError(e instanceof Error?e.message:'Perubahan gagal disimpan.')}finally{setBusy(false)}}
  async function simpan(){
+  if(alasan.trim().length<10)throw Error('Isi alasan sesuai memo, minimal 10 karakter.');
   if(!file)throw Error('Unggah memo pendukung terlebih dahulu.');
   if(!efektif.length||efektif.some(x=>!x.nama||x.nominal>9999999999))throw Error('Periksa nama dan nominal setiap komponen.');
   if(new Set(efektif.map(x=>x.nama.toLowerCase())).size!==efektif.length)throw Error('Nama komponen harus berbeda.');
-  const {error}=await db.rpc('tetapkan_tarif_individual',{p_id:id,p_cara:cara,p_tiga_bulan:cara==='bulanan'&&tiga,p_komponen:efektif,p_memo:await bacaPdf(file)});
+  const {error}=await db.rpc('tetapkan_biaya_khusus_calon',{p_alasan:alasan.trim(),p_id:id,p_cara:cara,p_tiga_bulan:cara==='bulanan'&&tiga,p_komponen:efektif,p_memo:await bacaPdf(file)});
   if(error)throw Error(error.message);await selesai();setPesan('Ketetapan dan memo tersimpan.');
  }
  async function unduh(){
@@ -58,7 +61,11 @@ export function AdminTarifIndividual({id,plan,diterima,periodeTerakhir,selesai}:
   const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'application/pdf'}));
   const a=document.createElement('a');a.href=url;a.download='Memo-biaya-'+id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
  }
- return <details className={styles.panel}><summary>{plan?'Kelola ketetapan dan memo':'Tetapkan biaya khusus per calon'}</summary>
+ return <section className={styles.panel} aria-label="Biaya calon">
+  <h3>{plan?'Biaya khusus calon':'Penetapan biaya calon'}</h3>
+  {!plan&&<><p>Biaya normal mengikuti rincian di atas. Tagihan registrasi pertama: <strong>{rupiah(normalAwal)}</strong>.</p>
+  <label className="v2-check"><input type="checkbox" checked={khusus} disabled={busy} onChange={e=>setKhusus(e.target.checked)}/>Biaya khusus</label>
+  {khusus&&<p>Isi biaya sesuai memo Rektor atau Yayasan UTDI. Simpan ketetapan sebelum menetapkan calon diterima. Hapus centang untuk tetap memakai biaya normal.</p>}</>}
   {plan?<div className="v2-toolbar"><button disabled={busy} onClick={()=>void aksi(unduh)}>Unduh memo PDF</button>
    {diterima&&!plan.lulus_pada&&<>{plan.cara!=='sekaligus'&&plan.komponen.some(x=>x.basis==='semester'&&x.nominal>0)&&<button disabled={busy} onClick={()=>void aksi(async()=>{
     const {error}=await db.rpc('tagih_periode_individual',{p_id:id,p_periode:berikutnya});if(error)throw Error(error.message);await selesai();setPesan('Tagihan tersimpan.');
@@ -66,20 +73,22 @@ export function AdminTarifIndividual({id,plan,diterima,periodeTerakhir,selesai}:
    {konfirmasi?<><p>Catat kelulusan dan akhiri penagihan berikutnya untuk calon ini?</p><button disabled={busy} onClick={()=>void aksi(async()=>{
     const {error}=await db.rpc('selesaikan_tarif_individual',{p_id:id});if(error)throw Error(error.message);await selesai();setKonfirmasi(false);
    })}>Ya, catat kelulusan</button><button disabled={busy} onClick={()=>setKonfirmasi(false)}>Batal</button></>:<button disabled={busy} onClick={()=>setKonfirmasi(true)}>Catat kelulusan</button>}</>}
-  </div>:<fieldset disabled={busy} className={styles.form}><legend>Tarif sesuai memo</legend>
+  </div>:khusus?<fieldset disabled={busy} className={styles.form}><legend>Tarif sesuai memo</legend>
    <p>Ketetapan berlaku untuk calon ini sampai lulus. Biaya pendaftaran tetap mengikuti tagihan awal.</p>
    <label>Cara bayar<select value={cara} onChange={e=>setCara(e.target.value as Cara)}>{Object.entries(caraLabel).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    {cara==='bulanan'&&<label className="v2-check"><input type="checkbox" checked={tiga} onChange={e=>setTiga(e.target.checked)}/>Tagih 3 bulan pada awal registrasi</label>}
+   {cara==='bulanan'&&<small>{tiga?'Tagihan awal mencakup 3 bulan.':'Tagihan awal cukup 1 bulan; sisanya ditagih bulanan.'}</small>}
    <p>{cara==='sekaligus'?'Masukkan total tiap komponen untuk seluruh masa studi.':cara==='bulanan'?'Biaya per semester dibagi 6. Contoh SPP Rp600.000 per semester menjadi Rp100.000 per bulan.':'Komponen per semester ditagih setiap semester. Komponen sekali bayar masuk tagihan pertama.'}</p>
    {items.map((item,i)=><div key={i} className={styles.row}><label>Komponen<input aria-label={'Nama komponen '+(i+1)} maxLength={80} value={item.nama} onChange={e=>ubah(i,{nama:e.target.value})}/></label>
     <label>Dasar nominal<select disabled={cara==='sekaligus'} value={efektif[i].basis} onChange={e=>ubah(i,{basis:e.target.value as Basis})}><option value="sekali">Sekali bayar</option><option value="semester">Per semester</option></select></label>
     <label>Nominal (Rp)<InputRupiah label={'Nominal '+(item.nama||'komponen '+(i+1))} nilai={item.nominal} ubah={n=>ubah(i,{nominal:n??0})}/></label><button aria-label={'Hapus komponen '+(i+1)} onClick={()=>setItems(old=>old.filter((_,j)=>j!==i))}>Hapus</button></div>)}
    <div><button disabled={items.length>=20} onClick={()=>setItems(old=>[...old,{nama:'',nominal:0,basis:'sekali'}])}>Tambah komponen</button></div>
+   <label>Alasan biaya khusus *<textarea maxLength={2000} value={alasan} onChange={e=>setAlasan(e.target.value)} placeholder="Dasar keputusan dan nomor/tanggal memo Rektor atau Yayasan UTDI"/></label>
    <label>Memo pendukung (PDF, maksimal 2 MB)<input type="file" accept="application/pdf,.pdf" onChange={e=>setFile(e.target.files?.[0]??null)}/></label>
    <strong>Tagihan pertama{cara==='bulanan'?' ('+jumlah+' bulan)':''} · {rupiah(total)}</strong>
    {total===0&&<label className="v2-check"><input type="checkbox" checked={setujuNol} onChange={e=>setSetujuNol(e.target.checked)}/>Memo menetapkan tagihan pertama Rp0</label>}
-   <div><button className="v2-primary" disabled={!file||!items.length||total===0&&!setujuNol} onClick={()=>void aksi(simpan)}>Simpan ketetapan dan memo</button></div>
-  </fieldset>}
+   <div><button className="v2-primary" disabled={!file||alasan.trim().length<10||!items.length||total===0&&!setujuNol} onClick={()=>void aksi(simpan)}>Simpan ketetapan dan memo</button></div>
+  </fieldset>:null}
   {error&&<p role="alert" className="v2-error">{error}</p>}{pesan&&<p role="status">{pesan}</p>}
- </details>;
+ </section>;
 }

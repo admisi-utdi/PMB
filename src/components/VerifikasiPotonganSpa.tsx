@@ -38,7 +38,7 @@ export function VerifikasiPotonganSpa({calon,selesai,admin=false}:{calon:Calon;s
    {pilihanCatatan==='lainnya'&&<label>Jelaskan hasil pemeriksaan<input value={catatan} maxLength={1000} onChange={e=>setCatatan(e.target.value)} placeholder="Tuliskan dokumen yang diperiksa dan alasan keputusan"/></label>}
    <div className="v2-editor-actions"><button className="v2-primary" type="button" disabled={sibuk||catatanFinal.length<5} onClick={()=>void simpan()}>{tersimpan?'Simpan koreksi':'Simpan verifikasi'}</button>{tersimpan&&<button type="button" disabled={sibuk} onClick={batal}>Batal</button>}</div>
   </>}
-  {admin&&<p className="v2-note">Perlu mengganti nominal potongan untuk calon ini? Buka <a href="/admin/keputusan-potongan">Kelola Calon → Keputusan potongan</a> setelah verifikasi.</p>}
+  {admin&&<p className="v2-note">Perlu mengganti nominal potongan untuk calon ini? Centang Biaya khusus pada detail calon ini, lalu isi nominal sesuai memo.</p>}
   {galat&&<p className="v2-error" role="alert">{galat}</p>}{pesan&&<p className="v2-success" role="status">{pesan}</p>}
  </div>;
 }
