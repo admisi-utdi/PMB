@@ -54,7 +54,7 @@ export function DashboardCalon(){
   localStorage.setItem(kunciPemberitahuan,statusPemberitahuan);
   setStatusBaru(false);
  }
- const arahan=!p?{judul:'Lanjutkan pendaftaran',isi:'Pilih jalur dan program studi, lalu lengkapi data pribadi serta berkas.',url:'/calon/pendaftaran',aksi:'Mulai pendaftaran'}:
+ const arahan=!p?{judul:akun?.nama?.trim()?`Selamat datang, ${akun.nama.trim()}!`:'Selamat datang!',isi:'Akun PMB Anda sudah siap. Mulai perjalanan kuliah di Universitas Teknologi Digital Indonesia (UTDI) dengan memilih jalur masuk dan program studi, lalu lengkapi data pribadi serta dokumen persyaratan.',url:'/calon/pendaftaran',aksi:'Mulai pendaftaran'}:
   p.mundur_pada?{judul:'Pendaftaran telah ditutup',isi:'Pengunduran diri telah dicatat oleh Admisi. Hubungi Admisi jika ada pertanyaan.',url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
   p.status==='ditolak'?{judul:'Pendaftaran belum diterima',isi:'Buka pendaftaran untuk membaca keputusan dan arahan Admisi.',url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
   ringkasan?.nimAktif?{judul:'NIM sudah aktif',isi:'Selamat bergabung di UTDI! Nomor dan bukti registrasi dapat dibuka dari akun ini.',url:'/calon/nim',aksi:'Lihat bukti NIM'}:
