@@ -1,3 +1,6 @@
+import {kuotaUnggah} from '@/lib/server/request-security';
+import {periksaBerkas} from '@/lib/server/validasi-berkas';
+import {bacaJson} from '@/lib/server/request-security';
 import {NextResponse} from 'next/server';
 import {adminDb,session} from '@/lib/server/pmb-auth';
 
@@ -23,7 +26,7 @@ export async function POST(request:Request){
  if(!s)return gagal('Silakan masuk kembali.',401);
  const {data:admin}=await s.db.rpc('admin_pmb');
  if(admin!==true)return gagal('Perubahan pembiayaan KIP hanya dapat dilakukan Admin.',403);
- const body:unknown=await request.json().catch(()=>null);
+ const body:unknown=await bacaJson(request).catch(()=>null);
  if(!objek(body))return gagal('Permintaan koreksi tidak valid.');
  const tindakan=teks(body.tindakan),pendaftaranId=teks(body.pendaftaran_id),paketId=teks(body.paket_id);
  const seleksi=teks(body.dasar_seleksi);
@@ -77,6 +80,7 @@ export async function POST(request:Request){
    ukuran<1||ukuran>maksimum||!aturan.some(x=>x.jenis===jenis&&x.format_berkas.includes(mime))){
    return gagal('Format atau ukuran berkas tidak sesuai dengan syarat KIP.');
   }
+  await kuotaUnggah(s.user.id,ukuran);
   const lokasi=folder+jenis+'/'+crypto.randomUUID()+'.'+ekstensi[mime];
   const {data,error}=await penyimpanan.createSignedUploadUrl(lokasi,{upsert:false});
   if(error||!data)return gagal('Izin unggah berkas KIP belum dapat dibuat.',502);
@@ -106,6 +110,7 @@ export async function POST(request:Request){
    !isiCocok(Buffer.from(await data.slice(0,8).arrayBuffer()),mime)){
    return gagal('Isi atau format berkas tidak sesuai dengan syarat KIP.');
   }
+  try{const clean=await periksaBerkas(new Uint8Array(await data.arrayBuffer()),mime);if(mime!=='application/pdf'){const {error}=await penyimpanan.update(lokasi,clean,{contentType:mime});if(error)return gagal('Dokumen belum dapat diproses.',502)}}catch{return gagal('Dokumen memuat format atau konten yang tidak diizinkan.')}
   lampiran.push({jenis,lokasi,nama});jenisDipakai.add(jenis);
  }
  const {error}=await layanan.rpc('koreksi_pembiayaan_kip_pmb',{

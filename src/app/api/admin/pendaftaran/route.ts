@@ -1,3 +1,4 @@
+import {bacaTeks} from '@/lib/server/request-security';
 import {adminDb} from '@/lib/server/pmb-auth';
 import {adminPendaftaran,calonPendaftaranAdmin} from '@/lib/server/pendaftaran-admin';
 import {rapikanBerkasCalon} from '@/lib/server/folder-calon';
@@ -9,7 +10,7 @@ export async function POST(request:Request){
  const reply=(status:number,pesan:string)=>Response.json({pesan},{status,headers});
  const admin=await adminPendaftaran(request);
  if(!admin)return reply(403,'Hanya Admin aktif yang dapat menambah pendaftar.');
- const raw=await request.text();
+ const raw=await bacaTeks(request);
  if(raw.length>32000)return reply(413,'Data pendaftaran terlalu besar.');
  let input;
  try{input=JSON.parse(raw)}catch{return reply(400,'Data pendaftaran tidak valid.')}

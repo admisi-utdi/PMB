@@ -33,10 +33,11 @@ export async function unggahBerkasCalon(db:Klien,file:File,jenis:string,pendafta
   if(!res.ok||typeof data.lokasi!=='string')throw Error(data.pesan??'Berkas belum dapat diunggah.');
   return {jenis,lokasi:data.lokasi,nama};
  }
- const lokasi=[session.user.id,jenis,crypto.randomUUID()+'.'+ext].join('/');
- const {error}=await db.storage.from('berkas-pmb').upload(lokasi,file,{contentType:file.type});
- if(error)throw Error('Berkas belum dapat diunggah.');
- return {jenis,lokasi,nama};
+ const form=new FormData();form.append('berkas',file,nama);form.append('jenis',jenis);
+ if(pendaftaranId)form.append('pendaftaran_id',pendaftaranId);
+ const res=await fetch('/api/berkas',{method:'POST',headers:{Authorization:'Bearer '+session.access_token},body:form});
+ const hasil=await res.json();if(!res.ok||typeof hasil.lokasi!=='string')throw Error(hasil.pesan??'Berkas belum dapat diunggah.');
+ return {jenis,lokasi:hasil.lokasi,nama};
 }
 
 export async function hapusUnggahanCalon(db:Klien,unggahan:UnggahanCalon[]){

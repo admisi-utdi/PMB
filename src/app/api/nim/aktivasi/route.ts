@@ -1,3 +1,5 @@
+import {galatPublik} from '@/lib/server/request-security';
+import {bacaJson} from '@/lib/server/request-security';
 import {NextResponse} from 'next/server';
 import nodemailer from 'nodemailer';
 import {bingkaiEmailPmb} from '@/lib/server/email-layout';
@@ -9,7 +11,7 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function POST(request:Request){
  const akun=await session(request);
  if(!akun)return NextResponse.json({pesan:'Silakan masuk kembali.'},{status:401});
- const id=(await request.json().catch(()=>null))?.pendaftaran_id;
+ const id=(await bacaJson(request).catch(()=>null))?.pendaftaran_id;
  if(typeof id!=='string'||!uuid.test(id))return NextResponse.json({pesan:'Pendaftaran tidak valid.'},{status:400});
  const {data:milikAkun}=await akun.db.from('pendaftaran').select('id')
   .eq('id',id).eq('pengguna_id',akun.user.id).eq('status','diterima').is('mundur_pada',null).maybeSingle();
@@ -18,21 +20,21 @@ export async function POST(request:Request){
  if(status.error)return NextResponse.json({pesan:'Pendaftaran tidak tersedia.'},{status:403});
  if(!status.data?.[0]?.aktif){
   const aktivasi=await akun.db.rpc('aktivasi_nim_pmb',{p_pendaftaran:id});
-  if(aktivasi.error)return NextResponse.json({pesan:aktivasi.error.message},{status:409});
+  if(aktivasi.error)return NextResponse.json({pesan:aktivasi.error.code==='P0001'?aktivasi.error.message:galatPublik('nim_activation_failed')},{status:409});
  }
  // Read through the signed-in session before using the server role to claim delivery.
  const {data:nim}=await akun.db.from('penerbitan_nim_pmb')
-  .select('nim,email_aktivasi_status').eq('pendaftaran_id',id).eq('status_nim','berlaku').maybeSingle();
+  .select('nim,email_aktivasi_status,email_aktivasi_dicoba_pada').eq('pendaftaran_id',id).eq('status_nim','berlaku').maybeSingle();
  if(!nim)return NextResponse.json({aktif:true,email:'gagal'});
- if(nim.email_aktivasi_status==='terkirim'||nim.email_aktivasi_status==='mengirim'){
+ if(nim.email_aktivasi_status==='terkirim'||nim.email_aktivasi_status==='mengirim'&&Date.now()-new Date(nim.email_aktivasi_dicoba_pada??0).getTime()<300000){
   return NextResponse.json({aktif:true,email:nim.email_aktivasi_status});
  }
  const {PMB_SMTP_HOST:host,PMB_SMTP_PORT:port,PMB_SMTP_USER:user,PMB_SMTP_APP_PASSWORD:pass}=process.env;
  if(!host||!port||!user||!pass)return NextResponse.json({aktif:true,email:'gagal'});
  const db=adminDb();
- const claim=await db.from('penerbitan_nim_pmb').update({email_aktivasi_status:'mengirim'})
+ const claim=await db.from('penerbitan_nim_pmb').update({email_aktivasi_status:'mengirim',email_aktivasi_dicoba_pada:new Date().toISOString()})
   .eq('pendaftaran_id',id).eq('status_nim','berlaku').not('diaktivasi_pada','is',null)
-  .in('email_aktivasi_status',['belum_dikirim','gagal']).select('pendaftaran_id').maybeSingle();
+  .or(`email_aktivasi_status.in.(belum_dikirim,gagal),and(email_aktivasi_status.eq.mengirim,email_aktivasi_dicoba_pada.lt.${new Date(Date.now()-300000).toISOString()}),and(email_aktivasi_status.eq.mengirim,email_aktivasi_dicoba_pada.is.null)`).select('pendaftaran_id').maybeSingle();
  if(claim.error)return NextResponse.json({aktif:true,email:'gagal'});
  if(!claim.data)return NextResponse.json({aktif:true,email:'mengirim'});
  try{

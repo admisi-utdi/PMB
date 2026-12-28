@@ -1,3 +1,4 @@
+import {bacaTeks} from '@/lib/server/request-security';
 import {createHmac, timingSafeEqual} from 'node:crypto';
 
 export const runtime='nodejs';
@@ -22,7 +23,7 @@ export async function POST(request:Request){
  const signature=request.headers.get('x-hub-signature-256');
  if(!secret||!signature?.startsWith('sha256='))return new Response('Forbidden',{status:403,headers:noCache});
 
- const body=await request.text();
+ const body=await bacaTeks(request,1000000);
  if(body.length>1_000_000)return new Response('Payload too large',{status:413,headers:noCache});
  const expected=createHmac('sha256',secret).update(body).digest();
  const received=Buffer.from(signature.slice(7),'hex');

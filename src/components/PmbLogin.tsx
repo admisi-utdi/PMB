@@ -13,9 +13,10 @@ export function PmbLogin(){
   event.preventDefault();if(!db||busy)return;setBusy(true);setError('');
   try{
    const result=await db.auth.signInWithPassword({email:email.trim(),password});
-   if(result.error)throw result.error;
+   if(result.error)throw Error('Email atau kata sandi belum sesuai, atau permintaan dibatasi. Coba lagi beberapa saat.');
    const {data:profile,error:roleError}=await db.from('pengguna').select('peran,aktif').eq('id',result.data.user.id).single();
-   if(roleError)throw roleError;
+   if(roleError){await db.auth.signOut();throw Error('Akun belum dapat diperiksa. Silakan masuk kembali.')}
+   setPassword('');
    if(!profile?.aktif){await db.auth.signOut();throw Error('Akses akun dinonaktifkan. Hubungi admin PMB.')}
    window.location.assign(profile.peran==='admin'?'/admin':profile.peran==='operator'?'/operator':'/calon');
   }catch(cause){setError(cause instanceof Error?cause.message:'Akun belum dapat diakses. Coba lagi.')}

@@ -1,3 +1,5 @@
+import {galatPublik} from '@/lib/server/request-security';
+import {bacaJson} from '@/lib/server/request-security';
 import {NextResponse} from 'next/server';
 import {adminDb,session} from '@/lib/server/pmb-auth';
 
@@ -11,7 +13,7 @@ export async function POST(request:Request){
  if(petugasError||!petugas?.aktif||petugas.peran!=='admin')return NextResponse.json({pesan:'Hanya admin yang dapat menghapus akun calon.'},{status:403});
  const origin=request.headers.get('origin');
  if(origin&&origin!==new URL(request.url).origin)return NextResponse.json({pesan:'Permintaan tidak valid.'},{status:403});
- const body=await request.json().catch(()=>null);
+ const body=await bacaJson(request).catch(()=>null);
  const id=body?.id, email=body?.email;
  if(typeof id!=='string'||!uuid.test(id)||typeof email!=='string'||email.length>320)return NextResponse.json({pesan:'Data akun tidak valid.'},{status:400});
  if(id===s.user.id)return NextResponse.json({pesan:'Akun sendiri tidak dapat dihapus.'},{status:400});
@@ -32,6 +34,6 @@ export async function POST(request:Request){
   const {error}=await db.auth.admin.deleteUser(id);
   if(error)throw Error(error.message);
   return NextResponse.json({pesan:`Akun ${calon.nama} berhasil dihapus.`});
- }catch(error){return NextResponse.json({pesan:error instanceof Error?error.message:'Akun belum dapat dihapus.'},{status:503})}
+ }catch(error){return NextResponse.json({pesan:galatPublik('delete_account_failed')},{status:503})}
 }
 

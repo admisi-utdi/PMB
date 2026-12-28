@@ -5,7 +5,7 @@ const ts=require('typescript');
 function load(file,mocks,extra={}){
  const module={exports:{}};
  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- vm.runInNewContext(code,{module,exports:module.exports,require:n=>{if(n in mocks)return mocks[n];throw Error('Unexpected dependency '+n)},Buffer,Response,Request,URL,URLSearchParams,crypto:require('node:crypto').webcrypto,process:{env:{}},...extra});
+ vm.runInNewContext(code,{module,exports:module.exports,require:n=>{if(n in mocks)return mocks[n];throw Error('Unexpected dependency '+n)},Buffer,Response,Request,URL,URLSearchParams,AbortSignal,crypto:require('node:crypto').webcrypto,process:{env:{}},...extra});
  return module.exports;
 }
 (async()=>{
@@ -28,6 +28,8 @@ function load(file,mocks,extra={}){
  mode='fail';await assert.rejects(()=>drive.simpanPdfDriveDenganId('reserved_drive_id_12345',Buffer.from('PDF'),'memo.pdf','folder_calon_123456'));
  let role='none',meta={id:null,tersimpan:null},saves=0,driveFails=false,uploads=[];
  const route=load('src/app/api/admin/memo-khusus/route.ts',{
+  '@/lib/server/request-security':{bacaJson:r=>r.json(),galatPublik:()=> 'Sinkronisasi memo gagal.'},
+  '@/lib/server/validasi-berkas':{periksaBerkas:async b=>b},
   'next/server':{NextResponse:{json:(x,o)=>Response.json(x,o)}},
   '@/lib/server/pmb-auth':{
    session:async()=>role==='none'?null:{db:{rpc:async(name)=>name==='admin_pmb'?{data:role==='admin'}:{data:Buffer.from('%PDF-1.4\n%%EOF').toString('base64')}}},

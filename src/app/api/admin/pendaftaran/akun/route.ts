@@ -1,3 +1,4 @@
+import {bacaJson} from '@/lib/server/request-security';
 import {adminDb} from '@/lib/server/pmb-auth';
 import {adminPendaftaran,calonPendaftaranAdmin} from '@/lib/server/pendaftaran-admin';
 
@@ -7,7 +8,7 @@ export async function POST(request:Request){
  const headers={'Cache-Control':'no-store'};
  const reply=(status:number,pesan:string)=>Response.json({pesan},{status,headers});
  if(!await adminPendaftaran(request))return reply(403,'Hanya Admin aktif yang dapat menambah pendaftar.');
- const input=await request.json().catch(()=>null);
+ const input=await bacaJson(request).catch(()=>null);
  if(!input||typeof input.email!=='string'||typeof input.nama!=='string'||typeof input.whatsapp!=='string')return reply(400,'Isi nama, email, dan nomor WhatsApp calon.');
  const email=input.email.trim().toLowerCase(),nama=input.nama.trim(),whatsapp=input.whatsapp.trim();
  const jenisKelamin=input.jenisKelamin;

@@ -1,3 +1,4 @@
+import {bacaTeks} from '@/lib/server/request-security';
 import {createHmac} from 'node:crypto';
 import nodemailer from 'nodemailer';
 import {adminDb} from '@/lib/server/pmb-auth';
@@ -26,7 +27,7 @@ export async function POST(request:Request){
  if(Number(request.headers.get('content-length')??0)>5000)return Response.json({pesan:'Data terlalu besar.'},{status:413,headers});
  let input:Record<string,unknown>;
  try{
-  const mentah=await request.text();
+  const mentah=await bacaTeks(request);
   if(mentah.length>5000)return Response.json({pesan:'Data terlalu besar.'},{status:413,headers});
   const data:unknown=JSON.parse(mentah);
   if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid payload');

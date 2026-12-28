@@ -1,3 +1,5 @@
+import {galatPublik} from '@/lib/server/request-security';
+import {bacaJson} from '@/lib/server/request-security';
 import {NextResponse} from 'next/server';
 import {petugas,session} from '@/lib/server/pmb-auth';
 import {ambilDrive} from '@/lib/server/drive';
@@ -9,10 +11,10 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request:Request){
  const s=await petugas(request);if(!s)return NextResponse.json({pesan:'Hanya petugas PMB.'},{status:403});
- const body=await request.json().catch(()=>null);const id=body?.pendaftaran_id;
+ const body=await bacaJson(request).catch(()=>null);const id=body?.pendaftaran_id;
  if(typeof id!=='string'||!uuid.test(id))return NextResponse.json({pesan:'ID pendaftaran tidak valid.'},{status:400});
  try{return NextResponse.json(await prosesSuratPenerimaan(id,body?.perbarui_pdf===true))}
- catch(error){const pesan=error instanceof Error?error.message:'Surat belum berhasil diproses.';return NextResponse.json({pesan},{status:pesan.includes('menunggu pelunasan')?409:503})}
+ catch(error){const pesan=galatPublik('acceptance_letter_failed');return NextResponse.json({pesan},{status:pesan.includes('menunggu pelunasan')?409:503})}
 }
 
 export async function GET(request:Request){

@@ -15,7 +15,14 @@ export async function session(request:Request){
  if(!token||!url()||!publicKey())return null;
  const db=createClient(url(),publicKey(),{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:`Bearer ${token}`}}});
  const {data:{user},error}=await db.auth.getUser(token);
- return error||!user?null:{user,db};
+ if(error||!user)return null;
+ const {data:profile,error:profileError}=await db.from('pengguna').select('peran,aktif').eq('id',user.id).maybeSingle();
+ if(profileError||!profile?.aktif){console.warn('PMB_SECURITY',JSON.stringify({kategori:'inactive_or_missing_profile',actor:user.id}));return null;}
+ if(['admin','operator'].includes(profile.peran)){
+  const {data:allowed,error:mfaError}=await db.rpc('sesi_petugas_aman_pmb');
+  if(mfaError||allowed!==true){console.warn('PMB_SECURITY',JSON.stringify({kategori:'mfa_required',actor:user.id}));return null;}
+ }
+ return {user,db};
 }
 
 export async function petugas(request:Request){
