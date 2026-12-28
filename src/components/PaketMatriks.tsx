@@ -24,7 +24,7 @@ export default function PaketMatriks({id,prodi,paket,pilih}:{id:string;prodi:Pro
  const db=useMemo(()=>createPmbClient(),[]);
  const [waves,setWaves]=useState<GelombangPaket[]>([]),[matrix,setMatrix]=useState<Record<string,BarisMatriks[]>>({});
  const [wave,setWave]=useState(''),[kode,setKode]=useState(''),[status,setStatus]=useState('dibuka');
- const [filter,setFilter]=useState(filterKosong);
+ const [filter,setFilter]=useState(filterKosong),[biaya,setBiaya]=useState('');
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[page,setPage]=useState(1);
  useEffect(()=>{
   let live=true;setLoading(true);setError('');
@@ -51,15 +51,17 @@ export default function PaketMatriks({id,prodi,paket,pilih}:{id:string;prodi:Pro
      .sort((a,b)=>Number(b.aktif)-Number(a.aktif)||Number(!!b.gelombang_id)-Number(!!a.gelombang_id));
     const sumber=tarif.filter(r=>r.kunci===baris.kunci);
     const dasar=sumber.some(r=>!r.paket_id);
+    const punyaBiaya=dasar||cocok.length>0;
+    if(biaya==='sudah'&&!punyaBiaya||biaya==='belum'&&punyaBiaya)return [];
     const dipilih=!(g.kombinasi_tutup??[]).includes(baris.kunci)&&((g.kombinasi_diminta??[]).includes(baris.kunci)||sumber.some(r=>r.buka));
     if(!dipilih&&!sumber.length&&!cocok.length)return [];
     const siap=sumber.length>0;
     if(status==='dibuka'&&!dipilih||status==='belum'&&(!dipilih||siap)||status==='ditutup'&&dipilih)return [];
     return [{baris,gelombang:g,paket:cocok[0],dasar,prodi:p,dipilih,siap}];
    }));
- },[waves,wave,matrix,prodi,paket,kode,status,filter]);
- useEffect(()=>setPage(1),[wave,kode,status,filter]);
- const jumlahFilter=Object.values(filter).filter(Boolean).length;
+ },[waves,wave,matrix,prodi,paket,kode,status,filter,biaya]);
+ useEffect(()=>setPage(1),[wave,kode,status,filter,biaya]);
+ const jumlahFilter=Object.values(filter).filter(Boolean).length+Number(!!biaya);
  const total=Math.max(1,Math.ceil(hasil.length/10)),halaman=Math.min(page,total);
  return <section className={styles.section} aria-label="Paket dari Matriks">
   <p>Kombinasi mengikuti Matriks yang sudah disimpan. Pilih <strong>Isi biaya</strong> untuk melengkapi tarif, atau <strong>Lihat biaya</strong> untuk memeriksa tarif yang tersedia.</p>
@@ -71,13 +73,15 @@ export default function PaketMatriks({id,prodi,paket,pilih}:{id:string;prodi:Pro
   {loading?<p role="status">Memuat kombinasi Matriks…</p>:error?<p className="v2-error" role="alert">{error}</p>:<>
    <div className={styles.summary}>
     <p role="status">{hasil.length} kombinasi · Halaman {halaman} dari {total}</p>
-    {jumlahFilter>0&&<button type="button" onClick={()=>setFilter(filterKosong)}>Reset filter ({jumlahFilter})</button>}
+    {jumlahFilter>0&&<button type="button" onClick={()=>{setFilter(filterKosong);setBiaya('')}}>Reset filter ({jumlahFilter})</button>}
    </div>
    <div className={styles.tableScroll} role="region" aria-label="Daftar biaya kombinasi" tabIndex={0}>
     <table className={styles.table}>
      <thead><tr>{['Program studi','Jalur masuk','Kelas','Pembiayaan','Skema bayar','Status biaya','Aksi'].map(j=><th key={j} scope="col">{j}{filterKolom.filter(f=>f.label===j).map(f=><select key={f.key} aria-label={`Filter ${f.label.toLowerCase()} paket`} value={filter[f.key]} onChange={e=>setFilter(v=>({...v,[f.key]:e.target.value}))}>
       <option value="">Semua</option>{f.opsi.map(v=><option key={v} value={v}>{v==='-'?'Tidak dibedakan (S2)':labelMatriks[v]}</option>)}
-     </select>)}</th>)}</tr></thead>
+     </select>)}{j==='Status biaya'&&<select aria-label="Filter ketersediaan biaya paket" value={biaya} onChange={e=>setBiaya(e.target.value)}>
+      <option value="">Semua biaya</option><option value="sudah">Sudah punya biaya</option><option value="belum">Belum punya biaya</option>
+     </select>}</th>)}</tr></thead>
      <tbody>{hasil.slice((halaman-1)*10,halaman*10).map(r=><tr key={r.baris.kunci}>
       <th scope="row">{r.prodi.jenjang} {r.prodi.nama}</th>
       <td>{labelMatriks[r.baris.jalur]}{r.baris.asal!=='-'&&<small>{labelMatriks[r.baris.asal]}</small>}</td>

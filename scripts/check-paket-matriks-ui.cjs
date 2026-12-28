@@ -127,6 +127,16 @@ async function cWait(page){await page.waitForFunction(()=>document.querySelector
  const a=await buatHalaman(browser,width,'admin'),page=a.page;
  await page.goto(origin+'/admin');await page.getByRole('tab',{name:'Paket Jalur',exact:true}).click();
  const list=page.getByRole('region',{name:'Paket dari Matriks'});
+ const availability=list.getByRole('combobox',{name:'Filter ketersediaan biaya paket'});
+ await availability.selectOption('belum');
+ await list.getByRole('button',{name:'Isi biaya',exact:true}).first().waitFor();
+ assert.equal(await list.getByRole('button',{name:'Lihat biaya',exact:true}).count(),0);
+ await availability.selectOption('sudah');
+ await list.getByRole('button',{name:'Lihat biaya',exact:true}).first().waitFor();
+ assert.equal(await list.getByRole('button',{name:'Isi biaya',exact:true}).count(),0);
+ await list.getByRole('button',{name:'Reset filter (1)',exact:true}).click();
+ assert.equal(await availability.inputValue(),'');
+
  await list.getByRole('combobox',{name:'Filter jalur masuk paket',exact:true}).selectOption('rpl');
  await list.getByRole('combobox',{name:'Filter kelas paket',exact:true}).selectOption('karyawan');
  await list.getByRole('combobox',{name:'Filter pembiayaan paket',exact:true}).selectOption('mandiri');
