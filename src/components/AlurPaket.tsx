@@ -1,4 +1,5 @@
 'use client';
+import {LabelIsian} from './LabelIsian';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
@@ -47,32 +48,32 @@ export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,k
  </>;
  return <section className="v2-panel paket-publik" id="paket-pmb"><div className="paket-admin-heading"><div><span className="paket-eyebrow">JALUR, KELAS & PEMBIAYAAN</span><h2>{kelompok?({'mandiri':'Mandiri','rpl':'RPL','karyawan':'Kelas Karyawan','kip':'KIP Kuliah','kerjasama':'Kerja sama'} as Record<string,string>)[kelompok]:'RPL, Karyawan, kerja sama, dan KIP'}</h2><p>{kelompok==='kip'?'Pilih program studi untuk melihat biaya dan persyaratan KIP Kuliah.':kelompok==='rpl'?'Pilih asal pendidikan untuk melihat biaya dan syarat RPL.':'Periksa biaya dan persyaratan pilihanmu.'}</p>{kelompok==='kip'&&<div className="paket-kip-info"><strong>Siapa yang dapat mendaftar?</strong><span><strong>Wajib terdaftar dalam DTSEN Desil 1–4.</strong> KIP Kuliah ditujukan bagi lulusan SMA/SMK/MA sederajat tahun {konfigurasi.tahun_akademik_mulai}, {konfigurasi.tahun_akademik_mulai-1}, atau {konfigurasi.tahun_akademik_mulai-2}.</span><span>Jika dinyatakan lolos, pembiayaan mencakup IPI, SPP, dan SKS hingga maksimal 4 tahun sesuai ketentuan KIP Kuliah.</span></div>}</div></div>{galat&&<div className="v2-error" role="alert">{galat}</div>}{pesan&&<div className="v2-success">{pesan}</div>}{!gelombang&&<p>Belum ada gelombang aktif untuk paket ini.</p>}
  <div className="v2-form">
-  {!pilihan&&<label>{kelompok==='kip'?'Program studi pilihan 1':'Program studi'}
+  {!pilihan&&<LabelIsian petunjuk="Pilih jurusan tujuan di UTDI. Untuk KIP, ini menjadi program studi pilihan utama.">{kelompok==='kip'?'Program studi pilihan 1':'Program studi'}
    <select value={kode} onChange={e=>{setKode(e.target.value);setPaketId('');setAsalRpl('');setKelasRpl(prodi.find(p=>p.kode===e.target.value)?.jenjang==='S2'?'reguler':'');if(e.target.value===kodeProdi2)setKodeProdi2('')}}>
     <option value="">Pilih prodi</option>
     {prodi.filter(p=>paket.some(x=>x.kode_prodi===p.kode&&(!kelompok||x.kelompok===kelompok)&&x.aktif&&(x.gelombang_id===null||x.gelombang_id===gelombang)&&['langsung','menunggu'].includes(x.hasil))).map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}
    </select>
-  </label>}
-  {kelompok==='kip'?<><label>Program studi pilihan 2 <span className="signup-wajib">*</span>
+  </LabelIsian>}
+  {kelompok==='kip'?<><LabelIsian petunjuk="Pilih jurusan alternatif untuk pengajuan KIP Kuliah. Harus berbeda dari pilihan pertama.">Program studi pilihan 2 <span className="signup-wajib">*</span>
    <select value={kodeProdi2} onChange={e=>setKodeProdi2(e.target.value)} disabled={!kode}><option value="">Pilih prodi kedua</option>{prodi.filter(p=>p.kode!==kode&&(!pilihan||pilihan.prodiKip.includes(p.kode))&&paket.some(x=>x.kode_prodi===p.kode&&x.kelompok==='kip'&&x.hasil==='menunggu'&&x.aktif&&(x.gelombang_id===null||x.gelombang_id===gelombang))).map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}</select>
-  </label>{tersedia.length>1&&<label>Pilihan KIP<select value={paketId} onChange={e=>setPaketId(e.target.value)}><option value="">Pilih biaya KIP</option>{tersedia.map(p=><option key={p.id} value={p.id}>{labelPaket(p)}</option>)}</select></label>}</>:kelompok==='rpl'?<>
-   <label>Asal pendidikan
+  </LabelIsian>{tersedia.length>1&&<LabelIsian petunjuk="Pilih paket pengajuan KIP yang tersedia. Periksa persyaratan dan kemungkinan biaya setelah hasil seleksi pada simulasi.">Pilihan KIP<select value={paketId} onChange={e=>setPaketId(e.target.value)}><option value="">Pilih biaya KIP</option>{tersedia.map(p=><option key={p.id} value={p.id}>{labelPaket(p)}</option>)}</select></LabelIsian>}</>:kelompok==='rpl'?<>
+   <LabelIsian petunjuk="Untuk RPL, pilih Dari UTDI jika pendidikan sebelumnya dari UTDI, atau Luar UTDI jika dari kampus lain. Pilihan ini menentukan paket dan persyaratan asesmen.">Asal pendidikan
     <select value={asalRpl} disabled={!kode||!gelombang} onChange={e=>{setAsalRpl(e.target.value);if(!pilihan)setKelasRpl(prodi.find(p=>p.kode===kode)?.jenjang==='S2'?'reguler':'');setPaketId('')}}>
      <option value="">Pilih asal pendidikan</option>
      <option value="internal" disabled={!asalTersedia.includes('internal')}>Dari UTDI</option>
      <option value="eksternal" disabled={!asalTersedia.includes('eksternal')}>Luar UTDI</option>
     </select>
-   </label>
-   {!pilihan&&prodi.find(p=>p.kode===kode)?.jenjang==='S1'&&<label>Kelas kuliah
+   </LabelIsian>
+   {!pilihan&&prodi.find(p=>p.kode===kode)?.jenjang==='S1'&&<LabelIsian petunjuk="Pilih kelas Pagi/Reguler atau Karyawan (malam) sesuai waktu kuliah yang kamu butuhkan. Pilihan mengikuti kelas yang dibuka prodi; ini berbeda dari pembiayaan.">Kelas kuliah
     <select value={kelasRpl} disabled={!asalRpl} onChange={e=>{setKelasRpl(e.target.value);setPaketId('')}}><option value="">Pilih kelas</option><option value="reguler" disabled={!kelasTersedia.includes('reguler')}>{KELAS_PMB.reguler}</option><option value="karyawan" disabled={!kelasTersedia.includes('karyawan')}>{KELAS_PMB.karyawan}</option></select>
-   </label>}
+   </LabelIsian>}
    <p className="v2-note">{prodi.find(p=>p.kode===kode)?.jenjang==='S2'?'S2 tidak memakai pilihan kelas.':`${kelasRpl?deskripsiKelasPmb(kelasRpl)+' ':''}RPL tanpa IPI. Skema pembayaran dan jumlah bulan pada tagihan awal mengikuti paket yang dipilih.`}</p>
-   {pilihanRpl.length>1&&<label>Pilihan biaya
+   {pilihanRpl.length>1&&<LabelIsian petunjuk="Pilih skema pembayaran RPL yang tersedia. Bulanan dibayar per bulan, Semesteran per semester, dan Sekaligus dalam satu pembayaran sesuai rincian paket. Periksa tagihan awal pada simulasi.">Pilihan biaya
     <select value={paketId} onChange={e=>setPaketId(e.target.value)}><option value="">Pilih biaya RPL</option>{pilihanRpl.map(p=><option key={p.id} value={p.id}>{labelPaket(p)}</option>)}</select>
-   </label>}
-  </>:pilihan&&tersedia.length===1?null:<label>Paket biaya
+   </LabelIsian>}
+  </>:pilihan&&tersedia.length===1?null:<LabelIsian petunjuk="Pilih paket sesuai kebutuhanmu. Perhatikan skema pembayaran, komponen biaya, dan syaratnya pada simulasi di bawah.">Paket biaya
    <select value={paketId} disabled={!kode||!gelombang} onChange={e=>setPaketId(e.target.value)}><option value="">Pilih program</option>{tersedia.map(p=><option key={p.id} value={p.id}>{labelPaket(p)}</option>)}</select>
-  </label>}
+  </LabelIsian>}
  </div>
  {kode&&prodi.find(p=>p.kode===kode)?.jenjang==='S1'&&!rpl&&<div className="v2-form"><PilihanDasarSeleksi opsi={opsiSeleksi} nilai={dasarSeleksi} ubah={setDasarSeleksi}/></div>}
  {kelompok==='rpl'&&kode&&asalRpl&&kelasRpl&&!kelasTersedia.some(k=>k===kelasRpl)&&<p className="v2-note">RPL untuk pilihan ini belum dibuka. Admin dapat menambahkannya pada Pengaturan PMB → Paket Jalur.</p>}
