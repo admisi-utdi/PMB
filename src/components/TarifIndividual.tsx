@@ -35,7 +35,7 @@ async function bacaPdf(file:File){
  });
 }
 
-export function AdminTarifIndividual({id,plan,diterima,periodeTerakhir,selesai,normalAwal,onEditingChange}:{normalAwal:number;onEditingChange:(value:boolean)=>void;id:string;plan?:Ketetapan;diterima:boolean;periodeTerakhir:number;selesai:()=>Promise<void>}){
+export function AdminTarifIndividual({id,nomor,plan,diterima,periodeTerakhir,selesai,normalAwal,onEditingChange}:{normalAwal:number;nomor:string;onEditingChange:(value:boolean)=>void;id:string;plan?:Ketetapan;diterima:boolean;periodeTerakhir:number;selesai:()=>Promise<void>}){
  const [db]=useState(createPmbClient),[cara,setCara]=useState<Cara>('bulanan'),[tiga,setTiga]=useState(true);
  const [items,setItems]=useState<Komponen[]>([{nama:'IPI',basis:'sekali',nominal:0},{nama:'SPP',basis:'semester',nominal:0},{nama:'Biaya SKS',basis:'semester',nominal:0},{nama:'Dana kemahasiswaan',basis:'sekali',nominal:0}]);
  const [file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[pesan,setPesan]=useState(''),[konfirmasi,setKonfirmasi]=useState(false);
@@ -54,19 +54,30 @@ export function AdminTarifIndividual({id,plan,diterima,periodeTerakhir,selesai,n
   if(!efektif.length||efektif.some(x=>!x.nama||x.nominal>9999999999))throw Error('Periksa nama dan nominal setiap komponen.');
   if(new Set(efektif.map(x=>x.nama.toLowerCase())).size!==efektif.length)throw Error('Nama komponen harus berbeda.');
   const {error}=await db.rpc('tetapkan_biaya_khusus_calon',{p_alasan:alasan.trim(),p_id:id,p_cara:cara,p_tiga_bulan:cara==='bulanan'&&tiga,p_komponen:efektif,p_memo:await bacaPdf(file)});
-  if(error)throw Error(error.message);await selesai();setPesan('Ketetapan dan memo tersimpan.');
+  if(error)throw Error(error.message);
+  // The ketetapan is already committed. Refresh even if Drive needs a retry.
+  await selesai();
+  try{await sinkronMemo()}catch(e){throw Error('Ketetapan tersimpan. '+(e instanceof Error?e.message:'Memo belum tersalin ke Drive.')+' Klik Sinkronkan memo ke Drive untuk mencoba lagi.')}
+ }
+ async function sinkronMemo(){
+  const {data:{session}}=await db.auth.getSession();
+  if(!session)throw Error('Silakan masuk kembali.');
+  const response=await fetch('/api/admin/memo-khusus',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({pendaftaran_id:id})});
+  const result=await response.json();
+  if(!response.ok)throw Error(result.pesan??'Memo belum tersalin ke Drive.');
+  setPesan(`Memo tersimpan di folder calon sebagai ${nomor} - MEMO KHUSUS.pdf.`);
  }
  async function unduh(){
   const {data,error}=await db.rpc('memo_tarif_individual',{p_id:id});if(error||!data)throw Error(error?.message??'Memo tidak ditemukan.');
   const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'application/pdf'}));
-  const a=document.createElement('a');a.href=url;a.download='Memo-biaya-'+id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  const a=document.createElement('a');a.href=url;a.download=nomor+' - MEMO KHUSUS.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
  }
  return <section className={styles.panel} aria-label="Biaya calon">
   <h3>{plan?'Biaya khusus calon':'Penetapan biaya calon'}</h3>
   {!plan&&<><p>Biaya normal mengikuti rincian di atas. Tagihan registrasi pertama: <strong>{rupiah(normalAwal)}</strong>.</p>
   <label className="v2-check"><input type="checkbox" checked={khusus} disabled={busy} onChange={e=>setKhusus(e.target.checked)}/>Biaya khusus</label>
   {khusus&&<p>Isi biaya sesuai memo Rektor atau Yayasan UTDI. Simpan ketetapan sebelum menetapkan calon diterima. Hapus centang untuk tetap memakai biaya normal.</p>}</>}
-  {plan?<div className="v2-toolbar"><button disabled={busy} onClick={()=>void aksi(unduh)}>Unduh memo PDF</button>
+  {plan?<div className="v2-toolbar"><button disabled={busy} onClick={()=>void aksi(unduh)}>Unduh memo PDF</button><button disabled={busy} onClick={()=>void aksi(sinkronMemo)}>Sinkronkan memo ke Drive</button>
    {diterima&&!plan.lulus_pada&&<>{plan.cara!=='sekaligus'&&plan.komponen.some(x=>x.basis==='semester'&&x.nominal>0)&&<button disabled={busy} onClick={()=>void aksi(async()=>{
     const {error}=await db.rpc('tagih_periode_individual',{p_id:id,p_periode:berikutnya});if(error)throw Error(error.message);await selesai();setPesan('Tagihan tersimpan.');
    })}>Terbitkan tagihan {periodeLabel(plan.cara,berikutnya).toLowerCase()}</button>}
@@ -85,6 +96,7 @@ export function AdminTarifIndividual({id,plan,diterima,periodeTerakhir,selesai,n
    <div><button disabled={items.length>=20} onClick={()=>setItems(old=>[...old,{nama:'',nominal:0,basis:'sekali'}])}>Tambah komponen</button></div>
    <label>Alasan biaya khusus *<textarea maxLength={2000} value={alasan} onChange={e=>setAlasan(e.target.value)} placeholder="Dasar keputusan dan nomor/tanggal memo Rektor atau Yayasan UTDI"/></label>
    <label>Memo pendukung (PDF, maksimal 2 MB)<input type="file" accept="application/pdf,.pdf" onChange={e=>setFile(e.target.files?.[0]??null)}/></label>
+   <small>Alasan dicatat dalam riwayat calon. Memo disimpan di folder induk calon dengan nama {nomor} - MEMO KHUSUS.pdf.</small>
    <strong>Tagihan pertama{cara==='bulanan'?' ('+jumlah+' bulan)':''} · {rupiah(total)}</strong>
    {total===0&&<label className="v2-check"><input type="checkbox" checked={setujuNol} onChange={e=>setSetujuNol(e.target.checked)}/>Memo menetapkan tagihan pertama Rp0</label>}
    <div><button className="v2-primary" disabled={!file||alasan.trim().length<10||!items.length||total===0&&!setujuNol} onClick={()=>void aksi(simpan)}>Simpan ketetapan dan memo</button></div>

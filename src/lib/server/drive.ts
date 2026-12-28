@@ -86,3 +86,28 @@ export async function hapusDrive(id:string){
  const res=await fetch(`${root}/${encodeURIComponent(id)}`,{method:'DELETE',headers:{Authorization:`Bearer ${access}`},cache:'no-store'});
  if(!res.ok&&res.status!==404)throw Error('Berkas sementara Google Drive tidak dapat dihapus.');
 }
+
+// Pre-generated IDs make retries use the same PDF, including after a lost response.
+export async function buatIdDrive(){
+ const access=await token();
+ const res=await fetch(`${root}/generateIds?count=1&space=drive&type=files`,{headers:{Authorization:`Bearer ${access}`},cache:'no-store'});
+ const data=await res.json();
+ if(!res.ok||!data.ids?.[0])throw Error('ID memo Drive belum dapat disiapkan.');
+ return data.ids[0] as string;
+}
+
+export async function simpanPdfDriveDenganId(id:string,bytes:Uint8Array,nama:string,parent:string){
+ if(!/^[\w-]{15,128}$/.test(id))throw Error('ID memo tidak valid.');
+ const access=await token(),boundary='pmb_'+crypto.randomUUID();
+ const body=Buffer.concat([
+  Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({id,name:nama,mimeType:'application/pdf',parents:[parent]})}\r\n--${boundary}\r\nContent-Type: application/pdf\r\n\r\n`),
+  Buffer.from(bytes),Buffer.from(`\r\n--${boundary}--\r\n`)
+ ]);
+ const res=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{
+  method:'POST',headers:{Authorization:`Bearer ${access}`,'Content-Type':`multipart/related; boundary=${boundary}`},body,cache:'no-store'
+ });
+ if(res.status===409){
+  await gantiIsiDrive(id,bytes,'application/pdf');
+  await pindahDanNamaiDrive(id,nama,parent);
+ }else if(!res.ok)throw Error('Memo belum dapat disimpan ke folder calon di Google Drive.');
+}

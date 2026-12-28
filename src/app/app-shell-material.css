@@ -113,3 +113,6 @@
 .tema-jadwal-list p { margin: 4px 0 0; }
 .tema-jadwal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .tema-jadwal :is(.tema-jadwal-hint,.tema-jadwal-form-actions) { grid-column: 1 / -1; }
+
+.app-shell .tarif-gelombang ol{list-style:decimal;padding-left:1.5rem;margin-block:12px}
+.app-shell .tarif-gelombang li+li{margin-top:6px}
