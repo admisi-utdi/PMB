@@ -14,16 +14,12 @@
 .calon-next-actions>a:not(.v2-primary),.pendaftaran-calon-actions>a:not(.v2-primary){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 14px;border:1px solid var(--color-primary);border-radius:9px;color:var(--color-primary-strong);font-weight:700;text-align:center}
 .pendaftaran-status{padding:9px 12px;border-radius:9px;background:var(--color-primary-soft);color:var(--color-primary-strong)}
 .app-shell.portal-calon .pendaftaran-berkas .pendaftaran-surat-utama{order:1;flex-basis:100%;max-width:360px;margin-top:8px;background:var(--button-primary-bg);color:var(--button-primary-fg);border-color:var(--button-primary-bg)}
-.app-shell .proses-pmb .v2-scroll{overflow:visible}
-.app-shell .proses-pmb-table{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0 6px;font-size:11px}
+.app-shell .proses-pmb-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:12px}
+.proses-pmb-row:focus-visible{outline-offset:-2px}
 .app-shell .proses-pmb-table th,.app-shell .proses-pmb-table td{min-width:0;padding:9px 5px;border:0;text-align:left;line-height:1.35;overflow-wrap:anywhere;word-break:normal}
 .app-shell .proses-pmb-table th:first-child{position:static;width:8%;min-width:0;background:transparent}
 .app-shell .proses-pmb-table th:last-child{width:11%}
 .app-shell .proses-pmb-table thead th{background:transparent;color:var(--color-on-surface-muted);font-size:10px}
-.app-shell .proses-pmb-table tbody th,.app-shell .proses-pmb-table tbody td,.app-shell .proses-pmb-table tbody tr:nth-child(even) td{background:var(--color-surface)}
-.app-shell .proses-pmb-table tbody th{border-radius:9px 0 0 9px}
-.app-shell .proses-pmb-table tbody td:last-child{border-radius:0 9px 9px 0}
-.app-shell .proses-pmb-table tbody tr{box-shadow:0 1px 5px rgb(0 0 0 / .08)}
 .app-shell .proses-pmb-detail-link{white-space:normal;text-align:center}
 .app-shell .tagihan-grup{width:100%;min-width:0;table-layout:fixed}
 .app-shell .tagihan-grup th:first-child{width:27%;min-width:0}
@@ -56,11 +52,6 @@
 .native-validation-host{position:fixed;inset:0;width:0;height:0;min-height:0;padding:0;pointer-events:none}
 .native-validation-host .pmb-confirm-dialog{pointer-events:auto}
 
-/* Compact process rows remain readable without table grid lines. */
-.app-shell .proses-pmb-table{font-size:12px}
-.app-shell .proses-pmb-table tbody tr:nth-child(even) :is(th,td){background:color-mix(in srgb,var(--color-primary) 7%,var(--color-surface))}
-.app-shell .proses-pmb-table tbody tr:hover :is(th,td){background:var(--color-primary-soft)}
-
 /* Document and next-step actions use consistent columns and heights. */
 .app-shell.portal-calon .pendaftaran-table-item .pendaftaran-berkas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:10px}
 .app-shell.portal-calon .pendaftaran-berkas>b{grid-column:1/-1;margin:0}
@@ -69,10 +60,6 @@
 .app-shell.portal-calon .pendaftaran-calon-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .app-shell.portal-calon .pendaftaran-calon-actions>a{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:9px 14px;text-align:center}
 
-@media(max-width:900px){
- .app-shell .proses-pmb-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--color-primary) 7%,var(--color-surface))}
- .app-shell .proses-pmb-table tbody tr:nth-child(even) :is(th,td){background:transparent}
-}
 @media(max-width:640px){
  .app-shell.portal-calon .pendaftaran-table-item .pendaftaran-berkas,.app-shell.portal-calon .pendaftaran-calon-actions{grid-template-columns:1fr}
 }
@@ -115,12 +102,4 @@
 .app-shell.portal-calon .calon-next-actions>.v2-primary,.calon-payment-actions .v2-primary{border-color:var(--color-surface-inverse);background:var(--color-surface-inverse);color:var(--color-on-surface-inverse)}
 .calon-payment-actions{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px}
 .calon-payment-actions a{flex:0 0 210px;width:210px;min-height:40px}
-/* Header, first column and zebra rows share the same active-theme palette. */
-[data-theme] .app-shell .v2-scroll .proses-pmb-table thead th{background:var(--color-primary);color:var(--color-on-primary);font-weight:700}
-.app-shell .proses-pmb-table thead th:first-child{border-radius:8px 0 0 8px}
-.app-shell .proses-pmb-table thead th:last-child{border-radius:0 8px 8px 0}
-[data-theme] .app-shell .proses-pmb-table tbody tr:nth-child(odd) :is(th,td){background:var(--color-surface)}
-[data-theme] .app-shell .proses-pmb-table tbody tr:nth-child(even) :is(th,td){background:color-mix(in srgb,var(--color-primary) 8%,var(--color-surface))}
-[data-theme] .app-shell .v2-scroll .proses-pmb-table tbody tr:hover :is(th,td){background:color-mix(in srgb,var(--color-primary) 12%,var(--color-surface))}
-@media(max-width:900px){[data-theme] .app-shell .proses-pmb-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--color-primary) 8%,var(--color-surface))}[data-theme] .app-shell .proses-pmb-table tbody tr:nth-child(n) :is(th,td){background:transparent}[data-theme] .app-shell .v2-scroll .proses-pmb-table tbody tr:hover{background:color-mix(in srgb,var(--color-primary) 12%,var(--color-surface))}[data-theme] .app-shell .v2-scroll .proses-pmb-table tbody tr:hover :is(th,td){background:transparent}}
 @media(max-width:640px){.app-shell.portal-calon .calon-next-actions{grid-template-columns:1fr}.app-shell.portal-calon .calon-next-actions>:is(button,a){height:44px;min-height:44px}.calon-payment-actions a{flex:1 1 100%;width:100%}}
