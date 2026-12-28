@@ -58,11 +58,20 @@ export default function PaketMatriks({id,prodi,paket,pilih}:{id:string;prodi:Pro
   </div>
   {loading?<p role="status">Memuat kombinasi Matriks…</p>:error?<p className="v2-error" role="alert">{error}</p>:<>
    <p role="status">{hasil.length} kombinasi · Halaman {halaman} dari {total}</p>
-   <div className={styles.list}>{hasil.slice((halaman-1)*10,halaman*10).map(r=><article key={r.baris.kunci} className={styles.row}>
-    <div className={styles.heading}><strong>{r.prodi.jenjang} {r.prodi.nama}</strong><span>{r.dipilih?'Dicentang':'Ditutup'} · {r.dasar?'Tarif Prodi':r.siap?'Biaya aktif':r.paket?'Biaya belum aktif':'Belum diisi'}</span></div>
-    <dl>{([['Jalur masuk',labelMatriks[r.baris.jalur]+(r.baris.asal==='-'?'':' · '+labelMatriks[r.baris.asal])],['Kelas',labelMatriks[r.baris.kelas]],['Pembiayaan',labelMatriks[r.baris.dana]],['Skema bayar',labelMatriks[r.baris.bayar]]] as const).map(([judul,nilai])=><div key={judul}><dt>{judul}</dt><dd>{nilai}</dd></div>)}</dl>
-    <button type="button" disabled={!r.dipilih&&!r.paket&&!r.dasar} onClick={()=>pilih(r)}>{r.dasar||r.paket?'Lihat biaya':'Isi biaya'}</button>
-   </article>)}</div>
+   <div className={styles.tableScroll} role="region" aria-label="Daftar biaya kombinasi" tabIndex={0}>
+    <table className={styles.table}>
+     <thead><tr>{['Program studi','Jalur masuk','Kelas','Pembiayaan','Skema bayar','Status biaya','Aksi'].map(j=><th key={j} scope="col">{j}</th>)}</tr></thead>
+     <tbody>{hasil.slice((halaman-1)*10,halaman*10).map(r=><tr key={r.baris.kunci}>
+      <th scope="row">{r.prodi.jenjang} {r.prodi.nama}</th>
+      <td>{labelMatriks[r.baris.jalur]}{r.baris.asal!=='-'&&<small>{labelMatriks[r.baris.asal]}</small>}</td>
+      <td>{labelMatriks[r.baris.kelas]}</td>
+      <td>{labelMatriks[r.baris.dana]}</td>
+      <td>{labelMatriks[r.baris.bayar]}</td>
+      <td>{r.dasar?'Tarif Prodi':r.siap?'Biaya aktif':r.paket?'Biaya belum aktif':'Belum diisi'}<small>{r.dipilih?'Dicentang':'Ditutup'}</small></td>
+      <td><button type="button" disabled={!r.dipilih&&!r.paket&&!r.dasar} onClick={()=>pilih(r)}>{r.dasar||r.paket?'Lihat biaya':'Isi biaya'}</button></td>
+     </tr>)}</tbody>
+    </table>
+   </div>
    {!hasil.length&&<p>Belum ada kombinasi pada filter ini. Centang dan simpan pilihan di Matriks terlebih dahulu.</p>}
    {total>1&&<div className={styles.pagination}><button disabled={halaman===1} onClick={()=>setPage(halaman-1)}>Sebelumnya</button><button disabled={halaman===total} onClick={()=>setPage(halaman+1)}>Berikutnya</button></div>}
   </>}

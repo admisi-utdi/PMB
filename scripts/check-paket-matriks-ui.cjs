@@ -151,11 +151,13 @@ async function cWait(page){await page.waitForFunction(()=>document.querySelector
  assert.equal(a.panggilan.filter(([n])=>n==='simpan_paket_biaya_pmb').length,1);
  await edit.getByRole('button',{name:'Tutup',exact:true}).click();
  await list.getByRole('combobox',{name:'Status biaya paket'}).selectOption('dibuka');
- assert.equal(await list.locator('article').filter({hasText:'Sekaligus'}).count(),1);
+ assert.equal(await list.locator('tbody tr').filter({hasText:'Sekaligus'}).count(),1);
  assert.equal(await list.getByRole('button',{name:'Isi biaya',exact:true}).count(),0);
  await page.screenshot({path:(process.env.PMB_QA_ARTIFACTS||'../')+'/qa-paket-matriks-'+width+'.png',fullPage:true});
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- const base=list.locator('article').filter({hasText:'Tarif Prodi'}).first();
+ const rows=list.locator('tbody tr');
+ if(width>800){for(const row of await rows.all()){assert((await row.boundingBox()).height<85,'Compact package row');}}
+ const base=list.locator('tbody tr').filter({hasText:'Tarif Prodi'}).first();
  await base.getByRole('button',{name:'Lihat biaya'}).click();
  await page.getByRole('heading',{name:'Tarif per program studi',exact:true}).waitFor();
  await page.getByRole('tab',{name:'Pratinjau Biaya',exact:true}).click();
