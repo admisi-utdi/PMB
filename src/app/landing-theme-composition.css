@@ -81,21 +81,24 @@
 .tema-preview[data-theme="dies-natalis"] .tema-preview-outline { color: var(--color-on-primary); }
 .tema-preview[data-theme="dies-natalis"] .tema-preview-outline { border-color: var(--color-on-primary); }
 
-/* Heritage Clay decoration: the supplied SVG already contains its 12% fade. */
+/* Theme-aware hero decoration: the supplied SVG already contains its 12% fade. */
 @supports (mask-image: url("/patterns/PMB-UTDI-DIGITAL-KAWUNG-HERO.svg")) or (-webkit-mask-image: url("/patterns/PMB-UTDI-DIGITAL-KAWUNG-HERO.svg")) {
- [data-theme="heritage-clay"] .landing-hero {position:relative;isolation:isolate;}
- [data-theme="heritage-clay"] .landing-hero::before {
+ [data-theme] .landing-hero {position:relative;isolation:isolate;}
+ [data-theme] .landing-hero::before {
   content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background-color:var(--hero-pattern-color);
+  background-color:var(--hero-pattern-color,var(--color-on-surface-inverse));
   -webkit-mask:url("/patterns/PMB-UTDI-DIGITAL-KAWUNG-HERO.svg") center / 100% 100% no-repeat;
   mask:url("/patterns/PMB-UTDI-DIGITAL-KAWUNG-HERO.svg") center / 100% 100% no-repeat;
  }
- [data-theme="heritage-clay"] .landing-hero-inner {position:relative;z-index:1;}
+ [data-theme] .landing-hero-inner {position:relative;z-index:1;}
 }
 [data-theme="heritage-clay"] :is(.landing-hero-float,.tema-preview-card) {background:var(--color-surface);color:var(--color-on-surface);}
 [data-theme="heritage-clay"] .landing-hero :is(a,button):focus-visible {outline-color:var(--color-on-surface-inverse);}
 
 /* Avoid compressing the fixed-width SVG petals on narrow screens. */
 @media(max-width:600px){
- [data-theme="heritage-clay"] .landing-hero::before {display:none;}
+ [data-theme] .landing-hero::before {display:none;}
 }
+
+/* Dies uses an orange hero, so its pattern follows the dark foreground. */
+[data-theme="dies-natalis"] .landing-hero {--hero-pattern-color:var(--color-on-primary);}
