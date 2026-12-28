@@ -4,8 +4,7 @@ import {pindahTabDenganKeyboard} from '@/lib/tab-keyboard';
 import {useSlidingPill} from './useSlidingPill';
 
 export const bagianPengaturan = [
- {id:'matriks',label:'Matriks pilihan',bantuan:'Buka atau tutup kombinasi jalur, kelas, pembiayaan, dan cara bayar per prodi untuk satu atau semua gelombang.'},
- {id:'ketersediaan',label:'Ketersediaan Prodi',bantuan:'Tentukan prodi yang menerima pendaftar pada periode ini, metode seleksi S1, dan cara kuliah yang tersedia.'},
+ {id:'matriks',label:'Matriks pilihan',bantuan:'Atur prodi untuk satu periode, lalu buka kombinasi jalur, kelas, pembiayaan, dan cara bayar per gelombang.'},
  {id:'biaya',label:'Tarif Prodi',bantuan:'Isi tarif dasar S1 reguler dan S2, termasuk biaya daftar dan komponen kuliah sesuai jenjang.'},
  {id:'angsuran',label:'Angsuran IPI S1',bantuan:'Bagi IPI S1 ke beberapa semester dan pilih komponen yang ditagih pertama kali setelah calon diterima.'},
  {id:'paket',label:'Paket Jalur',bantuan:'Atur tarif, cara bayar, dan dana kemahasiswaan untuk paket seperti RPL, kelas karyawan, atau KIP.'},

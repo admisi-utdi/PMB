@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useMemo,useState} from 'react';
+import {type ReactNode,useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import styles from './MatriksPendaftaran.module.css';
 
@@ -31,10 +31,19 @@ function Check({values,title,disabled,onChange}:{values:boolean[];title:string;d
   ref={input=>{if(input)input.indeterminate=!checked&&values.some(Boolean)}} onChange={e=>onChange(e.target.checked)}/>;
 }
 
-export default function MatriksPendaftaran({id,prodi}:{id:string;prodi:Prodi[]}){
+type Props={
+ id:string;
+ prodi:Prodi[];
+ aktifEdit:string|null;
+ terkunci:boolean;
+ tersedia:string;
+ pengaturan:(program:Prodi)=>ReactNode;
+};
+
+export default function MatriksPendaftaran({id,prodi,aktifEdit,terkunci,tersedia,pengaturan}:Props){
  const db=useMemo(()=>createPmbClient(),[]);
  const [waves,setWaves]=useState<Gelombang[]>([]),[wave,setWave]=useState(''),[kode,setKode]=useState('');
- const [states,setStates]=useState<WaveState[]>([]),[all,setAll]=useState(false);
+ const [states,setStates]=useState<WaveState[]>([]),[all,setAll]=useState(true);
  const [loaded,setLoaded]=useState(''),[saving,setSaving]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState('');
  useEffect(()=>{
   let live=true;
@@ -58,13 +67,13 @@ export default function MatriksPendaftaran({id,prodi}:{id:string;prodi:Prodi[]})
    if(live){setStates(data);setLoaded(wave)}
   }).catch(e=>{if(live)setError(e.message)});
   return()=>{live=false};
- },[wave,waves,db]);
- const program=prodi.find(p=>p.kode===kode)??prodi[0];
+ },[wave,waves,db,tersedia]);
+ const program=prodi.find(p=>p.kode===(aktifEdit??kode))??prodi[0];
  const available=states.flatMap(s=>s.rows).filter(r=>r.kode===program?.kode);
  const keys=new Set(available.map(r=>r.kunci));
  const visible=program?kemungkinan(program,available).filter(r=>all||keys.has(r.kunci)||states.some(s=>s.requested.includes(r.kunci))):[];
  async function update(key:string,open:boolean,isMethod=false){
-  if(saving||loaded!==wave)return;
+  if(terkunci||saving||loaded!==wave)return;
   setSaving(true);setError('');setStatus('');
   try{
    const args={p_kunci:key,p_buka:open,p_metode:isMethod};
@@ -79,19 +88,23 @@ export default function MatriksPendaftaran({id,prodi}:{id:string;prodi:Prodi[]})
  return <div className={styles.matrix}>
   <h2>Matriks pilihan pendaftaran</h2>
   <div className={styles.filters}><label>Terapkan ke gelombang<select value={wave} disabled={saving} onChange={e=>setWave(e.target.value)}>{waves.map(g=><option key={g.id} value={g.id}>{g.nama}</option>)}{waves.length>0&&<option value="semua">Semua gelombang</option>}</select></label>
-  <label>Program studi<select value={program?.kode??''} disabled={saving} onChange={e=>setKode(e.target.value)}>{prodi.map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}</select></label></div>
+  <label>Program studi<select value={program?.kode??''} disabled={saving||!!aktifEdit} onChange={e=>setKode(e.target.value)}>{prodi.map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}</select></label></div>
+  {program&&pengaturan(program)}
   {error&&<p role="alert" className="v2-error">{error}</p>}
-  {loaded===wave&&wave?<><fieldset><legend>Metode seleksi bersama</legend>
-   <p>Berlaku untuk semua paket S1 Non-RPL di gelombang pilihan, sesuai metode yang tersedia di prodi.</p>
-   <div className={styles.methods}>{Object.entries(metode).map(([key,title])=><label key={key}><Check values={states.map(s=>!s.blocked.includes(key))} title={title} disabled={saving} onChange={open=>void update(key,open,true)}/>{title}</label>)}
-   <label><input type="checkbox" disabled/>Tes Seleksi · Belum dibuka</label></div></fieldset>
+  {loaded===wave&&wave?<>
+   {terkunci&&<small>Perubahan gelombang terkunci selama penyuntingan atau saat melihat arsip.</small>}
+   {program?.jenjang==='S1'&&<fieldset><legend>Seleksi bersama untuk gelombang pilihan</legend>
+   <p>Berlaku untuk semua prodi S1 Non-RPL yang menerima metode ini. Centang gelombang langsung tersimpan.</p>
+   <div className={styles.methods}>{Object.entries(metode).map(([key,title])=><label key={key}><Check values={states.map(s=>!s.blocked.includes(key))} title={title} disabled={saving||terkunci} onChange={open=>void update(key,open,true)}/>{title}</label>)}
+   <label><input type="checkbox" disabled/>Tes Seleksi · Belum dibuka</label></div></fieldset>}
    <label className={styles.check}><input type="checkbox" checked={all} onChange={e=>setAll(e.target.checked)}/>Tampilkan juga kombinasi tanpa tarif aktif</label>
+   {all&&<small>Kombinasi yang menunggu tarif baru bisa dipilih calon setelah tarif dasar atau paket yang sesuai aktif.</small>}
    {wave==='semua'&&<small>Tanda minus berarti pilihan hanya dibuka di sebagian gelombang.</small>}
    <div className={styles.list}><div aria-hidden="true" className={styles.header}><b>Jalur masuk</b><b>Kelas</b><b>Pembiayaan</b><b>Skema bayar</b><b>Buka</b></div>
     {visible.map(r=><div className={styles.row} key={r.kunci}>
      <div><strong>{label[r.jalur]}</strong>{r.asal!=='-'&&<small>{label[r.asal]}</small>}</div>
      <span data-label="Kelas">{label[r.kelas]}</span><span data-label="Pembiayaan">{label[r.dana]}</span><span data-label="Skema bayar">{label[r.bayar]}</span>
-     <div className={styles.action}><Check title={'Buka '+[r.jalur,r.kelas,r.asal,r.dana,r.bayar].filter(x=>x!=='-').map(x=>label[x]).join(' · ')} disabled={saving}
+     <div className={styles.action}><Check title={'Buka '+[r.jalur,r.kelas,r.asal,r.dana,r.bayar].filter(x=>x!=='-').map(x=>label[x]).join(' · ')} disabled={saving||terkunci}
       values={states.map(s=>s.rows.find(x=>x.kunci===r.kunci)?.buka??s.requested.includes(r.kunci))} onChange={open=>void update(r.kunci,open)}/>
       {!keys.has(r.kunci)&&<small>Menunggu tarif aktif</small>}</div>
     </div>)}</div>{!visible.length&&<p>Belum ada tarif aktif untuk prodi ini pada gelombang pilihan.</p>}
