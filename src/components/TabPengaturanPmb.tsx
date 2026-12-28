@@ -4,6 +4,7 @@ import {pindahTabDenganKeyboard} from '@/lib/tab-keyboard';
 import {useSlidingPill} from './useSlidingPill';
 
 export const bagianPengaturan = [
+ {id:'matriks',label:'Matriks pilihan'},
  {id:'ketersediaan',label:'Ketersediaan Prodi'},
  {id:'biaya',label:'Tarif Prodi'},
  {id:'angsuran',label:'Angsuran IPI S1'},

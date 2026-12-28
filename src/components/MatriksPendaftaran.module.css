@@ -1,0 +1,17 @@
+.matrix {display:grid;gap:1rem;min-width:0}
+.filters,.list .row,.list .header {display:grid;gap:.65rem;align-items:center}
+.filters {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.filters label {display:grid;gap:.3rem}
+.matrix fieldset {border:1px solid var(--color-border);border-radius:.6rem;padding:.65rem 1rem}
+.matrix fieldset label,.check {display:inline-flex;align-items:center;gap:.4rem;margin-right:1rem}
+.matrix input[type=checkbox] {width:1rem;height:1rem;min-height:0}
+.list {border:1px solid var(--color-border);border-radius:.6rem;overflow:hidden}
+.list .row,.list .header {grid-template-columns:1.2fr 1fr 1fr minmax(6rem,.65fr);padding:.45rem .75rem}
+.header {background:var(--color-primary);color:var(--color-on-primary)}
+.row:nth-child(odd) {background:var(--portal-table-stripe)}
+.row small {display:block}
+.row button {min-width:5rem}
+.row button[aria-pressed=true] {background:var(--color-primary);color:var(--color-on-primary)}
+@media(max-width:650px){.list .header{display:none}.list .row{grid-template-columns:1fr auto}.list .row>div{grid-column:1;grid-row:1}.list .row>span{grid-column:1}.list .row>.action{grid-column:2;grid-row:1/4}.filters{grid-template-columns:1fr}}
+
+

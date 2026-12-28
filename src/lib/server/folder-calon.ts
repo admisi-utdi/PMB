@@ -18,6 +18,18 @@ export async function pastikanFolderCalon(pendaftaranId:string){
  return {id,nomor:p.nomor as string};
 }
 
+const labelTahapTiga:Record<string,string>={
+ pas_foto:'Pas foto',kartu_keluarga:'Kartu Keluarga',surat_bebas_narkoba:'Surat Keterangan Bebas Narkoba'
+};
+export async function tujuanUnggahRegistrasi(pendaftaranId:unknown,pemilik:string,jenis:string,ext:string){
+ if(typeof pendaftaranId!=='string'||!Object.hasOwn(labelTahapTiga,jenis))throw Error('Dokumen registrasi tidak valid.');
+ const {data,error}=await adminDb().from('pendaftaran').select('id').eq('id',pendaftaranId)
+  .eq('pengguna_id',pemilik).eq('status','diterima').is('mundur_pada',null).maybeSingle();
+ if(error||!data)throw Error('Pendaftaran untuk unggahan ini tidak ditemukan.');
+ const folder=await pastikanFolderCalon(data.id);
+ return {parent:folder.id,nama:`${folder.nomor} - ${labelTahapTiga[jenis]}.${ext}`};
+}
+
 export async function rapikanBerkasCalon(pendaftaranId:string){
  const db=adminDb();const folder=await pastikanFolderCalon(pendaftaranId);
  const [{data:berkas,error},{data:awal}]=await Promise.all([
@@ -31,7 +43,7 @@ export async function rapikanBerkasCalon(pendaftaranId:string){
   const {data:unggahan}=await db.from('unggahan_drive_pmb').select('id_drive,mime').eq('lokasi_berkas',item.lokasi_berkas).eq('pendaftaran_id',pendaftaranId).maybeSingle();
   if(!unggahan)throw Error(`Catatan Drive untuk ${item.jenis} belum ditemukan.`);
   const ext=unggahan.mime==='application/pdf'?'pdf':unggahan.mime==='image/png'?'png':'jpg';
-  const nama=`${folder.nomor} - ${namaDriveAman(labels.get(item.jenis)??item.jenis.replaceAll('_',' '))}.${ext}`;
+  const nama=`${folder.nomor} - ${namaDriveAman(labels.get(item.jenis)??labelTahapTiga[item.jenis]??item.jenis.replaceAll('_',' '))}.${ext}`;
   await pindahDanNamaiDrive(unggahan.id_drive,nama,folder.id);
  }
  return folder;

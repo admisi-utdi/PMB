@@ -4,6 +4,8 @@ import {hapusDrive,mulaiUnggahDrive,unggahPotonganDrive} from '@/lib/server/driv
 import {headerCalonPendaftaran} from '@/lib/pendaftaran-admin';
 import {calonPendaftaranAdmin} from '@/lib/server/pendaftaran-admin';
 
+import {tujuanUnggahRegistrasi} from '@/lib/server/folder-calon';
+
 export const runtime='nodejs';
 const jenisValid=/^[a-z][a-z0-9_]{1,49}$/;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,7 +24,9 @@ export async function POST(request:Request){
   const db=adminDb();
   if(target&&!await calonPendaftaranAdmin(db,target))return NextResponse.json({pesan:'Akun calon belum siap untuk unggah berkas.'},{status:409});
   const pemilik=target??s.user.id;
-  const id=crypto.randomUUID();const url=await mulaiUnggahDrive(`${pemilik}_${data.jenis}_${id}.${extension[data.mime]}`,data.mime,data.ukuran);
+  const id=crypto.randomUUID();
+  const tujuan=data.pendaftaran_id?await tujuanUnggahRegistrasi(data.pendaftaran_id,pemilik,data.jenis,extension[data.mime]):null;
+  const url=await mulaiUnggahDrive(tujuan?.nama??`${pemilik}_${data.jenis}_${id}.${extension[data.mime]}`,data.mime,data.ukuran,tujuan?.parent);
   const {error}=await db.from('sesi_unggah_drive_pmb').insert({id,pengguna_id:pemilik,pengunggah_admin_id:target?s.user.id:null,jenis:data.jenis,mime:data.mime,nama_asli:data.nama,ukuran:data.ukuran,url_sesi:url});
   if(error)throw Error('Sesi unggah tidak dapat dicatat.');
   return NextResponse.json({id,ukuranPotongan:1048576},{headers:{'Cache-Control':'no-store'}});

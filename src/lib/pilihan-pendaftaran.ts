@@ -13,7 +13,7 @@ export type OpsiPendaftaran={
 };
 
 export const labelJalurPmb:Record<JalurPmb,string>={non_rpl:'Non-RPL',rpl:'RPL'};
-export const labelPembiayaanPmb:Record<PembiayaanPmb,string>={mandiri:'Mandiri',kip:'KIP Kuliah',kerjasama:'Kerja sama'};
+export const labelPembiayaanPmb:Record<PembiayaanPmb,string>={mandiri:'Mandiri',kip:'KIP Kuliah',kerjasama:'Beasiswa Subsidi'};
 export const labelMetodeSeleksi:Record<string,string>={rapor:'Rapor',utbk:'UTBK',tka:'TKA',prestasi:'Prestasi',tes:'Tes/Seleksi'};
 export const labelTesBelumDibuka='Tes Seleksi · Belum dibuka';
 

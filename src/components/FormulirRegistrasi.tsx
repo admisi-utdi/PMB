@@ -150,7 +150,7 @@ export function FormulirRegistrasi(){
    if(s1){
     for(const item of dokumenTahap3){
      const file=fileBaru[item.jenis];
-     if(file&&!berkas[item.jenis])unggahan.push(await unggahBerkasCalon(db,file,item.jenis));
+     if(file&&!berkas[item.jenis])unggahan.push(await unggahBerkasCalon(db,file,item.jenis,terpilih.id));
     }
    }
    const hasil=await db.rpc('simpan_registrasi_lanjutan',{p_pendaftaran:terpilih.id,p_data:{...data,berkas_registrasi:unggahan}});

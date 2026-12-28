@@ -3,6 +3,8 @@ import {adminDb,session} from '@/lib/server/pmb-auth';
 import {ambilDrive,hapusDrive,unggahDrive} from '@/lib/server/drive';
 import {headerCalonPendaftaran} from '@/lib/pendaftaran-admin';
 
+import {tujuanUnggahRegistrasi} from '@/lib/server/folder-calon';
+
 export const runtime='nodejs';
 const types:Record<string,string>={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
 function cocokIsi(bytes:Uint8Array,mime:string){return mime==='application/pdf'?Buffer.from(bytes.subarray(0,5)).toString()==='%PDF-':mime==='image/jpeg'?bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff:mime==='image/png'?Buffer.from(bytes.subarray(0,8)).equals(Buffer.from([137,80,78,71,13,10,26,10])):false}
@@ -18,7 +20,9 @@ export async function POST(request:Request){
    return NextResponse.json({pesan:'Jenis, format, atau ukuran berkas tidak sesuai.'},{status:400});
   const bytes=new Uint8Array(await file.arrayBuffer());
   if(!cocokIsi(bytes,file.type))return NextResponse.json({pesan:'Isi berkas tidak cocok dengan format PDF/JPG/PNG.'},{status:400});
-  fileId=await unggahDrive(bytes,`${s.user.id}_${jenis}_${crypto.randomUUID()}.${types[file.type]}`,file.type);
+  const id=form.get('pendaftaran_id');
+  const tujuan=id?await tujuanUnggahRegistrasi(id,s.user.id,jenis,types[file.type]):null;
+  fileId=await unggahDrive(bytes,tujuan?.nama??`${s.user.id}_${jenis}_${crypto.randomUUID()}.${types[file.type]}`,file.type,tujuan?.parent);
   const lokasi=`${s.user.id}/drive/${fileId}`;
   const {error}=await adminDb().from('unggahan_drive_pmb').insert({pengguna_id:s.user.id,lokasi_berkas:lokasi,id_drive:fileId,jenis,mime:file.type,nama_asli:file.name.slice(0,180)});
   if(error)throw Error('Catatan unggahan tidak dapat disimpan.');
