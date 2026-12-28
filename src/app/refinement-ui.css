@@ -62,7 +62,6 @@
   .landing-motion-root .landing-faculty-intro { grid-template-columns: 1fr; gap: 12px; }
 }
 
-.landing-motion-root .landing-hero { background: var(--color-surface-inverse); }
 .landing-motion-root .landing-hero-inner { gap: 18px; padding-bottom: 48px; }
 .landing-motion-root .landing-hero-scene { width: min(100%, 940px); min-height: 420px; }
 .landing-motion-root .landing-hero-visual {

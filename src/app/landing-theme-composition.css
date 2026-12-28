@@ -28,10 +28,33 @@
 [data-theme="ramadan"] .landing-registration .landing-registration-heading h2 span { border-color: var(--color-accent-light); }
 
 /* Dies Natalis: orange is a broad surface, navy carries all text on it. */
-[data-theme="dies-natalis"] .landing-hero { background: var(--color-primary); color: var(--color-on-primary); }
-[data-theme="dies-natalis"] .landing-hero :is(.landing-hero-eyebrow,h1,.landing-hero-lead,.landing-hero-proof,.landing-hero-proof strong,.landing-hero-actions .landing-hero-status) { color: var(--color-on-primary); }
+[data-theme="dies-natalis"] :is(.landing-hero, .landing-contact) {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+[data-theme="dies-natalis"] .landing-hero :is(.landing-hero-eyebrow, h1, .landing-hero-lead, .landing-hero-proof, .landing-hero-proof strong, .landing-hero-actions .landing-hero-status, .landing-social-hero),
+[data-theme="dies-natalis"] .landing-hero-actions .landing-hero-secondary {
+  color: var(--color-on-primary);
+}
 [data-theme="dies-natalis"] .landing-hero .landing-hero-visual { background: var(--color-primary); }
-[data-theme="dies-natalis"] .landing-hero-actions .landing-hero-secondary { border-color: var(--color-on-primary); color: var(--color-on-primary); }
+[data-theme="dies-natalis"] .landing-hero .landing-hero-eyebrow {
+  background: color-mix(in srgb, var(--color-on-primary) 7%, transparent);
+  border-color: color-mix(in srgb, var(--color-on-primary) 28%, transparent);
+}
+[data-theme="dies-natalis"] .landing-hero-actions .landing-hero-secondary { border-color: currentColor; }
+[data-theme="dies-natalis"] .landing-hero-actions .landing-hero-primary:hover {
+  background: var(--color-accent-strong);
+  color: var(--button-primary-fg);
+}
+[data-theme="dies-natalis"] .landing-motion-root .landing-contact-invite {
+  border-bottom-color: color-mix(in srgb, var(--color-on-primary) 28%, transparent);
+}
+[data-theme="dies-natalis"] .landing-motion-root .landing-contact :is(.landing-contact-secondary, .landing-contact-primary:disabled) {
+  color: var(--color-on-primary);
+  border-color: currentColor;
+}
+[data-theme="dies-natalis"] .landing-motion-root .landing-contact :is(.landing-contact-status, .landing-contact-info li span) { opacity: 1; }
+[data-theme="dies-natalis"] .landing-contact :is(a, button, iframe):focus-visible { outline-color: var(--color-on-primary); }
 [data-theme="dies-natalis"] .landing-trust { background: var(--color-surface-inverse); color: var(--color-on-surface-inverse); }
 [data-theme="dies-natalis"] .landing-trust .lp-stat :is(strong,span) { color: var(--color-on-surface-inverse); }
 [data-theme="dies-natalis"] :is(.landing-pathways,.landing-scholarships,.landing-registration,.landing-campus) { background: var(--color-primary); color: var(--color-on-primary); }
