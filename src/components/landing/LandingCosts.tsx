@@ -9,6 +9,7 @@ import type {Quote} from '../PackageDetails';
 import {gelombangUtama,type Gelombang,type TarifGelombang} from '@/lib/landing-wave';
 
 
+import type {BarisMatriks} from '@/lib/matriks-pilihan';
 import {PaymentSafetyNotice} from './PaymentSafetyNotice';
 import {PilihanPendaftaran} from '../PilihanPendaftaran';
 import {PilihanDasarSeleksi} from '../PilihanDasarSeleksi';
@@ -18,7 +19,7 @@ const rupiah=(value:number|null|undefined)=>value==null?'Belum ditetapkan':`Rp $
 const labelPotongan=(value:string)=>value.replace(/(\d+(?:\.\d+)?)%/g,(_,number:string)=>`${new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(Number(number))}%`);
 
 const methods:Record<string,string>={tatap_muka:'Tatap muka',smart_learning:'Smart Learning',hybrid:'Hybrid'};
-const categories:Record<string,string>={reguler:'Non-RPL · Reguler (kuliah pagi)',rpl:'RPL',karyawan:'Kelas Karyawan (kuliah malam)',kerjasama:'Kerja sama',kip:'KIP Kuliah'};
+const categories:Record<string,string>={mandiri:'Mandiri',reguler:'Non-RPL · Reguler (kuliah pagi)',rpl:'RPL',karyawan:'Kelas Karyawan (kuliah malam)',kerjasama:'Kerja sama',kip:'KIP Kuliah'};
 const LandingPackageQuote=lazy(()=>import('./LandingPackageQuote'));
 const LandingCostHelp=lazy(()=>import('./LandingCostHelp'));
 type Props={konfigurasi:{id:string;nama:string;beasiswa?:string;semester_masuk?:'ganjil'|'genap'}|null;prodi:{kode:string;nama:string;jenjang:string}[];tarif:Tarif[];waves?:Gelombang[];overrides?:TarifGelombang[];maxDiscount?:number;loading:boolean};
@@ -31,23 +32,32 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
  const [pilihan,setPilihan]=useState<OpsiPendaftaran|null>(null);
  const [skemaBayar,setSkemaBayar]=useState<SkemaBayarPmb>('bulanan');
  const [packages,setPackages]=useState<Paket[]>([]),[wave,setWave]=useState<string|null>(null),[selected,setSelected]=useState('');
+ const [matriks,setMatriks]=useState<BarisMatriks[]>([]),[metodeTutup,setMetodeTutup]=useState<string[]>([]);
  const kategori=pilihan?.kelompok??'reguler';
  const [quote,setQuote]=useState<Quote|null>(null),[outcomes,setOutcomes]=useState<Quote[]>([]),[packageBusy,setPackageBusy]=useState(false),[packageError,setPackageError]=useState('');
  const [harga,setHarga]=useState<Harga|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0);
  const tersedia=tarif.filter(t=>t.dibuka);
  const aktif=tersedia.find(t=>t.kode_prodi===kode);
- const opsi=useMemo(()=>opsiPendaftaran(prodi,tarif,packages,wave,konfigurasi?.semester_masuk),[prodi,tarif,packages,wave,konfigurasi?.semester_masuk]);
+ const opsi=useMemo(()=>opsiPendaftaran(prodi,tarif,packages,wave,konfigurasi?.semester_masuk).filter(o=>matriks.some(r=>r.buka&&r.kode===o.prodi.kode&&r.paket_id===o.paketId)),[prodi,tarif,packages,wave,konfigurasi?.semester_masuk,matriks]);
+ const skemaS2=matriks.filter(r=>r.kode===kode&&r.paket_id===null&&r.buka).map(r=>r.bayar);
+
  const paketSesuai=new Set(paketUntukPilihan(opsi,pilihan).map(o=>o.paketId));
  const packageChoices=packages.filter(p=>paketSesuai.has(p.id));
  const selectedProdi=pilihan?.prodi;
+ useEffect(()=>{if(selectedProdi?.jenjang==='S2'&&skemaS2.length&&!skemaS2.includes(skemaBayar))setSkemaBayar(skemaS2[0] as SkemaBayarPmb)},[kode,matriks,skemaBayar,selectedProdi?.jenjang]);
  const effectiveSelected=packageChoices.length===1?packageChoices[0].id:packageChoices.some(p=>p.id===selected)?selected:'';
  const selectedPackage=packageChoices.find(p=>p.id===effectiveSelected);
  const labelPaket=(p:Paket)=>p.jalur==='rpl'
-  ?p.kategori_rpl==='internal'?'Dari UTDI':'Luar UTDI'
+  ?`${p.kategori_rpl==='internal'?'Dari UTDI':'Luar UTDI'} · ${p.satuan_berkala==='sekali'?'Sekaligus':p.satuan_berkala==='bulan'?'Bulanan':'Semesteran'}`
   :p.nama;
- useEffect(()=>{let alive=true;setPackages([]);setWave(null);if(!konfigurasi)return;
-  void Promise.all([db.from('paket_biaya_pmb').select('*').eq('konfigurasi_id',konfigurasi.id).eq('aktif',true).order('nama'),db.rpc('gelombang_aktif_pmb',{p_konfigurasi:konfigurasi.id})]).then(([p,g])=>{if(!alive)return;if(p.error||g.error)throw Error('Paket biaya belum dapat dimuat.');setPackages(p.data??[]);setWave(g.data??null)}).catch(()=>{if(alive)setPackageError('Paket biaya belum dapat dimuat. Silakan coba lagi.')});
+ useEffect(()=>{let alive=true;setPackages([]);setMatriks([]);setMetodeTutup([]);setWave(null);if(!konfigurasi)return;
+  void Promise.all([db.from('paket_biaya_pmb').select('*').eq('konfigurasi_id',konfigurasi.id).eq('aktif',true).order('nama'),db.rpc('gelombang_aktif_pmb',{p_konfigurasi:konfigurasi.id})]).then(async([p,g])=>{if(!alive)return;if(p.error||g.error)throw Error('Paket biaya belum dapat dimuat.');
+ if(!g.data){setWave(null);setPackages([]);setMatriks([]);return}
+ const [m,w]=await Promise.all([db.rpc('matriks_pilihan_pmb',{p_gelombang:g.data}),db.from('gelombang_pmb').select('seleksi_tutup').eq('id',g.data).maybeSingle()]);
+ if(!alive)return;if(m.error||w.error)throw Error('Pilihan Matriks belum dapat dimuat.');
+ setMatriks(m.data??[]);setMetodeTutup(w.data?.seleksi_tutup??[]);setPackages(p.data??[]);setWave(g.data);
+ }).catch(()=>{if(alive)setPackageError('Paket biaya belum dapat dimuat. Silakan coba lagi.')});
   return()=>{alive=false};
  },[db,konfigurasi?.id,retry]);
  useEffect(()=>{setKode('');setSeleksi('');setCara('');setAlumni(false);setHarga(null);setQuote(null);setPilihan(null);setJenjang('S1');setSkemaBayar('bulanan');setPreferred('reguler');setPreferredSelection('');setSelected('')},[konfigurasi?.id]);
@@ -74,7 +84,7 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
  function pilihOpsi(value:OpsiPendaftaran|null){
   const t=tersedia.find(t=>t.kode_prodi===value?.prodi.kode);
   setHarga(null);setQuote(null);setSelected('');setPilihan(value);setKode(value?.prodi.kode??'');
-  const dasar=seleksiTerbuka(t?.seleksi??[]);
+  const dasar=seleksiTerbuka((t?.seleksi??[]).filter(s=>!metodeTutup.includes(s)));
   setSeleksi(dasar.includes(preferredSelection)?preferredSelection:dasar[0]??'');
   setCara(t?.cara_kuliah[0]??'');setAlumni(false);setSkemaBayar('bulanan');
  }
@@ -133,10 +143,10 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
      ubahProdi={pilihProdi}
      ubahPilihan={value=>{setPreferred(value.kelompok);pilihOpsi(value)}}/>
     {pilihan&&<Suspense fallback={null}><LandingCostHelp kind="category" category={kategori} jenjang={selectedProdi?.jenjang}/></Suspense>}
-    {kategori==='reguler'&&aktif&&<>{selectedProdi?.jenjang!=='S2'&&<><PilihanDasarSeleksi opsi={aktif.seleksi} nilai={seleksi} ubah={value=>{setHarga(null);setSeleksi(value)}}/>{seleksi&&<Suspense fallback={null}><LandingCostHelp kind="selection" selection={seleksi}/></Suspense>}</>}
+    {kategori==='reguler'&&aktif&&<>{selectedProdi?.jenjang!=='S2'&&<><PilihanDasarSeleksi opsi={aktif.seleksi.filter(s=>!metodeTutup.includes(s))} nilai={seleksi} ubah={value=>{setHarga(null);setSeleksi(value)}}/>{seleksi&&<Suspense fallback={null}><LandingCostHelp kind="selection" selection={seleksi}/></Suspense>}</>}
     <label>Cara belajar<select value={cara} onChange={e=>{setHarga(null);setCara(e.target.value)}}>{aktif.cara_kuliah.map(s=><option key={s} value={s}>{methods[s]??s}</option>)}</select></label><Suspense fallback={null}><LandingCostHelp kind="method" method={cara}/></Suspense>
     {selectedProdi?.jenjang==='S2'?<label>Cara bayar<select value={skemaBayar} onChange={e=>{setHarga(null);setSkemaBayar(e.target.value as SkemaBayarPmb)}}>
-     {Object.entries(labelSkemaBayar).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+     {Object.entries(labelSkemaBayar).filter(([value])=>skemaS2.includes(value)).map(([value,label])=><option key={value} value={value}>{label}</option>)}
     </select></label>:<>
      <div className="landing-cost-notice"><strong>Cara bayar SPP</strong><p>Semesteran · IPI {aktif.angsuran_ipi.length} kali sesuai jadwal.</p></div>
      <label className="landing-cost-check"><input type="checkbox" checked={alumni} onChange={e=>{setHarga(null);setAlumni(e.target.checked)}}/><span>Saya alumni, keluarga inti alumni, atau memiliki hubungan kekerabatan dengan alumni UTDI.</span></label>

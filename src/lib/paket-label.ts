@@ -1,6 +1,7 @@
 import {labelKelasPmb} from './kelas-pmb';
 
 export function labelKomponenPaket(kode:string,nama:string,satuan:string){
+ if(kode.startsWith('berkala')&&satuan==='sekali')return 'SPP sekaligus sampai lulus';
  if(kode==='anvullen'&&nama.includes('?'))return 'Anvullen / SKS (jumlah menunggu asesmen)';
  return kode.startsWith('berkala')?(satuan==='bulan'&&nama.startsWith('SPP ')?nama:`SPP per ${satuan}`):nama;
 }

@@ -1,0 +1,71 @@
+'use client';
+
+import {useEffect,useMemo,useState} from 'react';
+import {createPmbClient} from '@/lib/supabase';
+import {kemungkinanMatriks,labelMatriks,type BarisMatriks,type ProdiMatriks} from '@/lib/matriks-pilihan';
+import type {Paket} from './PengaturanPaket';
+import styles from './PaketBelumTarif.module.css';
+
+export type GelombangPaket={id:string;nama:string;kombinasi_diminta:string[];kombinasi_tutup:string[]};
+export function kunciPaket(p:Paket,jenjang:string){
+ return [p.kode_prodi,p.jalur,jenjang==='S2'?'-':p.kelas,p.kelompok==='kip'?'kip':p.kelompok==='kerjasama'?'kerjasama':'mandiri',p.kategori_rpl??'-',p.kelompok==='kip'?'hasil':({bulan:'bulanan',semester:'semesteran',sekali:'lunas',tahun:'tahunan'} as const)[p.satuan_berkala]].join('|');
+}
+export type PilihanBiayaMatriks={baris:BarisMatriks;gelombang:GelombangPaket;paket?:Paket;dasar:boolean};
+export default function PaketMatriks({id,prodi,paket,pilih}:{id:string;prodi:ProdiMatriks[];paket:Paket[];pilih:(r:PilihanBiayaMatriks)=>void}){
+ const db=useMemo(()=>createPmbClient(),[]);
+ const [waves,setWaves]=useState<GelombangPaket[]>([]),[matrix,setMatrix]=useState<Record<string,BarisMatriks[]>>({});
+ const [wave,setWave]=useState(''),[kode,setKode]=useState(''),[status,setStatus]=useState('dibuka');
+ const [loading,setLoading]=useState(true),[error,setError]=useState(''),[page,setPage]=useState(1);
+ useEffect(()=>{
+  let live=true;setLoading(true);setError('');
+  void (async()=>{
+   const g=await db.from('gelombang_pmb').select('id,nama,kombinasi_diminta,kombinasi_tutup').eq('konfigurasi_id',id).order('mulai');
+   if(g.error)throw Error(g.error.message);
+   const rows:GelombangPaket[]=g.data??[];
+   const m=await Promise.all(rows.map(async w=>{
+    const r=await db.rpc('matriks_pilihan_pmb',{p_gelombang:w.id});if(r.error)throw Error(r.error.message);
+    return [w.id,r.data??[]] as const;
+   }));
+   if(live){setWaves(rows);setMatrix(Object.fromEntries(m));setWave(v=>rows.some(w=>w.id===v)?v:rows[0]?.id??'')}
+  })().catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setLoading(false)});
+  return()=>{live=false};
+ },[id,db,paket]);
+ const hasil=useMemo(()=>{
+  const g=waves.find(w=>w.id===wave);if(!g)return [];
+  const tarif=matrix[g.id]??[];
+  return prodi.filter(p=>!kode||p.kode===kode).flatMap(p=>
+   kemungkinanMatriks(p,tarif.filter(r=>r.kode===p.kode)).flatMap(baris=>{
+    const cocok=paket.filter(s=>s.kode_prodi===p.kode&&(s.gelombang_id===null||s.gelombang_id===g.id)&&
+     (s.kelompok==='kip'?s.hasil==='menunggu':s.hasil==='langsung')&&kunciPaket(s,p.jenjang)===baris.kunci)
+     .sort((a,b)=>Number(b.aktif)-Number(a.aktif)||Number(!!b.gelombang_id)-Number(!!a.gelombang_id));
+    const sumber=tarif.filter(r=>r.kunci===baris.kunci);
+    const dasar=sumber.some(r=>!r.paket_id);
+    const dipilih=!(g.kombinasi_tutup??[]).includes(baris.kunci)&&((g.kombinasi_diminta??[]).includes(baris.kunci)||sumber.some(r=>r.buka));
+    if(!dipilih&&!sumber.length&&!cocok.length)return [];
+    const siap=sumber.length>0;
+    if(status==='dibuka'&&!dipilih||status==='belum'&&(!dipilih||siap)||status==='ditutup'&&dipilih)return [];
+    return [{baris,gelombang:g,paket:cocok[0],dasar,prodi:p,dipilih,siap}];
+   }));
+ },[waves,wave,matrix,prodi,paket,kode,status]);
+ useEffect(()=>setPage(1),[wave,kode,status]);
+ const total=Math.max(1,Math.ceil(hasil.length/10)),halaman=Math.min(page,total);
+ return <section className={styles.section} aria-label="Paket dari Matriks">
+  <p>Kombinasi mengikuti Matriks yang sudah disimpan. Pilih <strong>Isi biaya</strong> untuk melengkapi tarif, atau <strong>Lihat biaya</strong> untuk memeriksa tarif yang tersedia.</p>
+  <div className={styles.filters}>
+   <label>Gelombang<select aria-label="Gelombang paket" value={wave} onChange={e=>setWave(e.target.value)}>{waves.map(w=><option key={w.id} value={w.id}>{w.nama}</option>)}</select></label>
+   <label>Program studi<select aria-label="Program studi paket" value={kode} onChange={e=>setKode(e.target.value)}><option value="">Semua prodi</option>{prodi.map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}</select></label>
+   <label>Status biaya<select aria-label="Status biaya paket" value={status} onChange={e=>setStatus(e.target.value)}><option value="dibuka">Dicentang di Matriks</option><option value="belum">Dicentang · belum ada tarif aktif</option><option value="ditutup">Ditutup di Matriks</option><option value="semua">Semua yang sudah diatur</option></select></label>
+  </div>
+  {loading?<p role="status">Memuat kombinasi Matriks…</p>:error?<p className="v2-error" role="alert">{error}</p>:<>
+   <p role="status">{hasil.length} kombinasi · Halaman {halaman} dari {total}</p>
+   <div className={styles.list}>{hasil.slice((halaman-1)*10,halaman*10).map(r=><article key={r.baris.kunci} className={styles.row}>
+    <div className={styles.heading}><strong>{r.prodi.jenjang} {r.prodi.nama}</strong><span>{r.dipilih?'Dicentang':'Ditutup'} · {r.dasar?'Tarif Prodi':r.siap?'Biaya aktif':r.paket?'Biaya belum aktif':'Belum diisi'}</span></div>
+    <dl>{([['Jalur masuk',labelMatriks[r.baris.jalur]+(r.baris.asal==='-'?'':' · '+labelMatriks[r.baris.asal])],['Kelas',labelMatriks[r.baris.kelas]],['Pembiayaan',labelMatriks[r.baris.dana]],['Skema bayar',labelMatriks[r.baris.bayar]]] as const).map(([judul,nilai])=><div key={judul}><dt>{judul}</dt><dd>{nilai}</dd></div>)}</dl>
+    <button type="button" disabled={!r.dipilih&&!r.paket&&!r.dasar} onClick={()=>pilih(r)}>{r.dasar||r.paket?'Lihat biaya':'Isi biaya'}</button>
+   </article>)}</div>
+   {!hasil.length&&<p>Belum ada kombinasi pada filter ini. Centang dan simpan pilihan di Matriks terlebih dahulu.</p>}
+   {total>1&&<div className={styles.pagination}><button disabled={halaman===1} onClick={()=>setPage(halaman-1)}>Sebelumnya</button><button disabled={halaman===total} onClick={()=>setPage(halaman+1)}>Berikutnya</button></div>}
+  </>}
+ </section>;
+}
+

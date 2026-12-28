@@ -1,0 +1,184 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const origin=process.env.PMB_QA_URL||'http://127.0.0.1:3282';
+const fixture='https://rxmbmnpcqvulyivkqtgi.supabase.co';
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const period={id:id(1),nama:'PMB Pengujian',status:'rancangan',semester_masuk:'ganjil',mulai:'2025-01-01',selesai:'2030-12-30',tahun_akademik_mulai:2027};
+const gelombang={id:id(2),konfigurasi_id:period.id,nama:'Gelombang awal',aktif:true,mulai:'2025-01-01',selesai:'2030-12-30',potongan_ipi_persen:0};
+const prodi=[{kode:'IF',nama:'Informatika',jenjang:'S1'},{kode:'BD',nama:'Bisnis Digital',jenjang:'S1'},{kode:'MR',nama:'Manajemen Ritel',jenjang:'S1'},{kode:'MTI',nama:'Teknologi Informasi',jenjang:'S2'}];
+const tarif=prodi.map(p=>({konfigurasi_id:period.id,kode_prodi:p.kode,dibuka:true,seleksi:['rapor','tka','tes'],cara_kuliah:['tatap_muka'],biaya_daftar:100000,ipi:2000000,spp_tetap:1000000,tarif_sks:150000,sks_semester_1:18,spp_bulanan:650000,bulan_semester_1:6,lama_bulan:24,angsuran_ipi:[{persen:100,semester:1}],tagihan_pertama:['ipi_1']}));
+const paket=(n,kode,kelompok,kelas,hasil='langsung',kategori=null)=>({id:id(n),konfigurasi_id:period.id,kode_prodi:kode,
+ nama:kelompok==='rpl'?'RPL '+kategori:kelompok==='karyawan'?'Kelas Karyawan':'KIP '+hasil,kelompok,program:kelompok==='kip'?'KIP':'',
+ jalur:kelompok==='rpl'?'rpl':'non_rpl',kategori_rpl:kategori,kelas,hasil,aktif:true,gelombang_id:null,cara_kuliah:'tatap_muka',
+ pembayar:hasil==='lolos'?'program':'calon',sumber_pembiayaan:kelompok==='kip'&&hasil!=='tidak_lolos'?'KIP Kuliah':'mandiri',
+ ipi_saat_daftar:false,tunggu_hasil:hasil==='menunggu',biaya_daftar:kelompok==='rpl'?350000:kelompok==='kip'?0:100000,
+ ipi:0,kemahasiswaan:0,anvullen_per_sks:0,biaya_berkala:650000,satuan_berkala:'bulan',bulan_awal:3,syarat:''});
+const paketAktif=[paket(10,'IF','karyawan','karyawan'),paket(11,'IF','rpl','reguler','langsung','internal'),
+ paket(12,'IF','rpl','karyawan','langsung','internal'),paket(13,'IF','kip','reguler','menunggu'),
+ paket(14,'IF','kip','reguler','lolos'),paket(15,'IF','kip','reguler','tidak_lolos'),
+ paket(16,'BD','kip','reguler','menunggu'),paket(17,'MTI','rpl','reguler','langsung','eksternal')];
+const wave2={...gelombang,id:id(3),nama:'Gelombang 2'};
+const closed=new Map(),methods=new Map();
+function matrix(w){
+ const rows=[];
+ for(const p of prodi)for(const b of p.jenjang==='S2'?['bulanan','semesteran','lunas']:['semesteran']){
+  const r={kode:p.kode,jalur:'non_rpl',kelas:p.jenjang==='S1'?'reguler':'-',dana:'mandiri',asal:'-',bayar:b,paket_id:null};
+  r.kunci=[r.kode,r.jalur,r.kelas,r.dana,r.asal,b].join('|'); r.buka=!closed.get(w+r.kunci);rows.push(r);
+ }
+ return rows.concat(paketAktif.filter(x=>x.aktif&&(!x.gelombang_id||x.gelombang_id===w)&&['langsung','menunggu'].includes(x.hasil)).map(x=>{
+ const r={kode:x.kode_prodi,paket_id:x.id,buka:true,bayar:x.kelompok==='kip'?'hasil':({bulan:'bulanan',semester:'semesteran',sekali:'lunas'})[x.satuan_berkala],jalur:x.jalur,kelas:x.kode_prodi==='MTI'?'-':x.kelas,dana:x.kelompok==='kip'?'kip':x.kelompok==='kerjasama'?'kerjasama':'mandiri',asal:x.kategori_rpl??'-'};
+ r.kunci=[r.kode,r.jalur,r.kelas,r.dana,r.asal,r.bayar].join('|');return r;
+ }));
+
+}
+const quote={biaya_daftar:100000,tagihan_pertama:3500000,semester_1:3500000,proyeksi_studi:null,rincian:[{kode:'spp_tetap',nama:'SPP tetap',nominal:3500000,pertama:true}],jadwal_ipi:[]};
+const fixtureToken=(id)=>{
+ const head=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url');
+ const claims=Buffer.from(JSON.stringify({sub:id,aud:'authenticated',role:'authenticated',exp:4102444800})).toString('base64url');
+ return head+'.'+claims+'.fixture';
+};
+async function buatHalaman(browser,width,role,{tersimpan=false}={}){
+ const mobile=width<500;
+ const ctx=await browser.newContext({viewport:{width,height:mobile?844:1000},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
+ const pengguna={id:role==='admin'?id(91):id(92),email:'uji@fixture.invalid',nama:'Akun Uji',peran:role,aktif:true,app_metadata:{},user_metadata:{full_name:'Akun Uji'},aud:'authenticated',created_at:'2025-01-01T00:00:00Z'};
+ if(role){
+  const gotrue={access_token:fixtureToken(pengguna.id),refresh_token:'fixture-only',expires_at:4102444800,expires_in:86400,token_type:'bearer',user:pengguna};
+  await ctx.addCookies([{name:'sb-rxmbmnpcqvulyivkqtgi-auth-token',value:'base64-'+Buffer.from(JSON.stringify(gotrue)).toString('base64url'),url:origin}]);
+ }
+ const daftar=[{id:id(30),pengguna_id:id(92),konfigurasi_id:period.id,nomor:'QA-001',nama:'Pendaftar QA S2',telepon:'+62812345678',asal_sekolah:'Kampus Uji',kode_prodi:'MTI',status:tersimpan?'diterima':'dikirim',dasar_seleksi:'seleksi_s2',cara_kuliah:'tatap_muka',paket_biaya_id:null,cara_bayar_s2:'lunas',klaim_biaya_s2:'umum',rincian_biaya:simulasiS2('lunas'),hasil_pembiayaan:'langsung',gelombang_id:gelombang.id}];
+ const riwayat=[],panggilan=[];
+ const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*','content-type':'application/json'};
+ await ctx.route(fixture+'/**',async route=>{
+  const req=route.request(),url=new URL(req.url());
+  if(req.method()==='OPTIONS'){await route.fulfill({status:204,headers:cors});return}
+  const ident=url.pathname.split('/').at(-1);
+  const body=req.method()==='POST'?(req.postDataJSON()??{}):{};
+  let value=[];
+  if(url.pathname.startsWith('/auth/'))value=pengguna;
+  else if(url.pathname.includes('/rpc/')){
+   panggilan.push([ident,body]);
+   switch(ident){
+    case 'simpan_paket_biaya_pmb':{
+ const {kunci_matriks,sebelum,...p}=body.p_data;const idx=paketAktif.findIndex(x=>x.id===p.id);
+ p.id=p.id||id(800+paketAktif.length);if(idx<0)paketAktif.push(p);else paketAktif[idx]=p;value=p.id;break;
+}
+case 'matriks_pilihan_pmb':value=matrix(body.p_gelombang);break;
+    case 'atur_matriks_semua_pmb': for(const g of [gelombang,wave2]) (body.p_metode?methods:closed).set(g.id+body.p_kunci,!body.p_buka);value=null;break;
+    case 'atur_matriks_pmb':
+     if(body.p_metode)methods.set(body.p_gelombang+body.p_kunci,!body.p_buka);
+     else closed.set(body.p_gelombang+body.p_kunci,!body.p_buka);
+     value=null;break;
+    case 'gelombang_aktif_pmb':value=gelombang.id;break;
+    case 'hitung_biaya_pmb':value=quote;break;
+    case 'hitung_biaya_s2':value=simulasiS2(body.p_cara_bayar);break;
+    case 'tetapkan_kategori_biaya_s2':daftar[0].cara_bayar_s2=body.p_cara_bayar;daftar[0].rincian_biaya=simulasiS2(body.p_cara_bayar);daftar[0].verifikasi_biaya_s2=true;value=null;break;
+    case 'waktu_validasi_tagihan_calon_pmb':value=[{tagihan_id:id(32),divalidasi_pada:'2026-12-28T08:00:00Z'}];break;
+    case 'simulasi_potongan_spa':value={harga:quote,opsi:[]};break;
+    case 'hitung_paket_biaya_pmb':{
+     const p=paketAktif.find(x=>x.id===body.p_paket);
+     value={...quote,...p,paket_id:p.id,nama_paket:p.nama,ipi_awal:0,ipi_bersih:0,menunggu_hasil:p.hasil==='menunggu',menunggu_asesmen:p.jalur==='rpl'};
+     break;
+    }
+    case 'persyaratan_untuk_pilihan_klaim':
+     value=body.p_paket===id(10)?[{id:id(41),jenis:'surat_kerja',nama:'Surat keterangan kerja',wajib:true,format_berkas:['application/pdf'],keterangan:'Unggah surat kerja'}]:
+      [{id:id(40),jenis:'rapor',nama:'Rapor',wajib:true,format_berkas:['application/pdf'],keterangan:'Unggah rapor'}];break;
+    case 'koreksi_jalur_pmb':{
+     const sebelumnya=daftar[0].paket_biaya_id?'karyawan':'reguler';
+     const sesudah=body.p_paket?'karyawan':'reguler';
+     daftar[0].paket_biaya_id=body.p_paket;
+     daftar[0].rincian_biaya={...quote,kelas:sesudah,jalur:'non_rpl'};
+     riwayat.push({id:id(60+riwayat.length),sebelum:{jalur_masuk:'non_rpl',kelas:sebelumnya,prodi:'IF'},sesudah:{jalur_masuk:'non_rpl',kelas:sesudah,prodi:'IF'},alasan:body.p_alasan,dicatat_pada:'2026-12-28T08:00:00Z'});
+     value=null;
+     break;
+    }
+    default:value=[];
+   }
+  }else{
+   const tables={program_studi:prodi,konfigurasi_pmb:[period],pengaturan_prodi:tarif,gelombang_pmb:[gelombang,wave2].map(w=>({...w,kombinasi_diminta:w.id===gelombang.id?['BD|non_rpl|reguler|mandiri|-|lunas','BD|non_rpl|reguler|mandiri|-|semesteran']:[],kombinasi_tutup:[],seleksi_tutup:methods.get(w.id+"rapor")?["rapor"]:[]})),paket_biaya_pmb:paketAktif,
+    pendaftaran:role==='admin'||role==='operator'||tersimpan?daftar:[],pengguna:[pengguna],aturan_biaya_s2:[{konfigurasi_id:period.id,kode_prodi:'MTI',bulan_awal:3,potongan_alumni:1000000,potongan_terbaik_persen:40,potongan_lunas:1500000,potongan_lunas_gabung_alumni:true,potongan_terbaik_gabung_alumni:false,potongan_lunas_gabung_terbaik:true}],
+    tagihan:role==='admin'||role==='operator'||tersimpan?[{id:id(32),pendaftaran_id:daftar[0].id,jenis:'pendaftaran',status:'lunas',nominal:100000,jatuh_tempo:'2027-01-15',pembayar:'calon',urutan:1},{id:id(33),pendaftaran_id:daftar[0].id,jenis:'kuliah_pertama',status:'belum_bayar',nominal:15600000,jatuh_tempo:'2027-02-01',pembayar:'calon',urutan:1}]:[],
+    data_awal_pendaftaran:[],berkas_pendaftaran:role==='admin'?[{id:id(42),pendaftaran_id:daftar[0].id,jenis:'rapor',lokasi_berkas:'fixture/rapor.pdf',nama_asli:'rapor.pdf'}]:[],
+    koreksi_pilihan_pmb:riwayat};
+   value=tables[ident]??[];
+   if(ident==='gelombang_pmb'&&url.searchParams.has('id'))value=value.filter(x=>x.id===url.searchParams.get('id').slice(3));
+   if(ident==='pengaturan_prodi'&&url.searchParams.get('kode_prodi')?.startsWith('eq.'))value=value.filter(x=>x.kode_prodi===url.searchParams.get('kode_prodi').slice(3));
+   if(ident==='paket_biaya_pmb'&&url.searchParams.get('kode_prodi')?.startsWith('eq.'))value=value.filter(x=>x.kode_prodi===url.searchParams.get('kode_prodi').slice(3));
+   if(ident==='paket_biaya_pmb'&&url.searchParams.get('id')?.startsWith('eq.'))value=value.filter(x=>x.id===url.searchParams.get('id').slice(3));
+   if(req.headers().accept?.includes('vnd.pgrst.object'))value=value[0]??null;
+  }
+  await route.fulfill({status:200,headers:cors,body:JSON.stringify(value)});
+ });
+ const page=await ctx.newPage();
+ page.setDefaultTimeout(13000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ return {ctx,page,panggilan,errors};
+}
+const field=(where,name)=>where.getByRole('combobox',{name,exact:true});
+
+function simulasiS2(cara){return {...quote,skema_s2:true,cara_bayar_s2:cara,rincian:[],jadwal_s2:[]}}
+async function cWait(page){await page.waitForFunction(()=>document.querySelector('[aria-label="Total SPP sampai lulus"]').value.replace(/\D/g,'')==='12000000')}
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+ const initial=structuredClone(paketAktif);
+ try{for(const width of [390,1440]){
+ closed.clear();
+ paketAktif.splice(0,paketAktif.length,...structuredClone(initial));
+ const a=await buatHalaman(browser,width,'admin'),page=a.page;
+ await page.goto(origin+'/admin');await page.getByRole('tab',{name:'Paket Jalur',exact:true}).click();
+ const list=page.getByRole('region',{name:'Paket dari Matriks'});
+ await list.getByRole('combobox',{name:'Program studi paket'}).selectOption('BD');
+ await list.getByRole('combobox',{name:'Status biaya paket'}).selectOption('belum');
+ await list.getByRole('button',{name:'Isi biaya',exact:true}).click();
+ const edit=page.getByRole('region',{name:'Detail biaya paket'});
+ assert(await page.getByRole('tab',{name:'Matriks pilihan',exact:true}).isDisabled());
+ await edit.getByRole('textbox',{name:'Total SPP sampai lulus',exact:true}).fill('12000000');
+ await edit.getByRole('textbox',{name:'IPI sekali bayar',exact:true}).fill('2000000');
+ await edit.getByText('Dana kemahasiswaan sudah termasuk dalam IPI, sehingga tidak ditambahkan sebagai tagihan terpisah.').waitFor();
+ assert.equal(await edit.getByRole('combobox',{name:'Kelas kuliah',exact:true}).count(),0);
+ await edit.getByRole('checkbox',{name:'Biaya siap digunakan'}).check();
+ assert(await edit.getByRole('button',{name:'Simpan biaya',exact:true}).isDisabled());
+ await edit.getByRole('checkbox',{name:'Saya sudah memeriksa nominal',exact:false}).check();
+ await edit.getByRole('button',{name:'Simpan biaya',exact:true}).click();
+ await edit.getByRole('button',{name:'Edit biaya',exact:true}).waitFor();
+ assert(await edit.getByRole('textbox',{name:'Total SPP sampai lulus',exact:true}).isDisabled());
+ const saved=paketAktif.find(x=>x.kelompok==='mandiri');assert(saved);assert.equal(saved.satuan_berkala,'sekali');assert.equal(saved.gelombang_id,gelombang.id);
+ const call=a.panggilan.find(([n])=>n==='simpan_paket_biaya_pmb');assert.equal(call[1].p_data.kunci_matriks,'BD|non_rpl|reguler|mandiri|-|lunas');assert.equal(call[1].p_data.kemahasiswaan,0);
+ await edit.getByRole('button',{name:'Edit biaya',exact:true}).click();
+ await edit.getByRole('textbox',{name:'Total SPP sampai lulus',exact:true}).fill('9999999');
+ await edit.getByRole('button',{name:'Batal',exact:true}).click();
+ await cWait(page);
+ assert.equal(a.panggilan.filter(([n])=>n==='simpan_paket_biaya_pmb').length,1);
+ await edit.getByRole('button',{name:'Tutup',exact:true}).click();
+ await list.getByRole('combobox',{name:'Status biaya paket'}).selectOption('dibuka');
+ assert.equal(await list.locator('article').filter({hasText:'Sekaligus'}).count(),1);
+ assert.equal(await list.getByRole('button',{name:'Isi biaya',exact:true}).count(),0);
+ await page.screenshot({path:(process.env.PMB_QA_ARTIFACTS||'../')+'/qa-paket-matriks-'+width+'.png',fullPage:true});
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ const base=list.locator('article').filter({hasText:'Tarif Prodi'}).first();
+ await base.getByRole('button',{name:'Lihat biaya'}).click();
+ await page.getByRole('heading',{name:'Tarif per program studi',exact:true}).waitFor();
+ await page.getByRole('tab',{name:'Pratinjau Biaya',exact:true}).click();
+ const preview=page.getByRole('region',{name:'Pratinjau paket dari Matriks'});
+ await preview.getByRole('combobox',{name:'Paket pratinjau'}).selectOption(saved.id);
+ await preview.getByText('Sekaligus sampai lulus',{exact:true}).waitFor();
+ assert.deepEqual(a.errors,[]);await a.ctx.close();
+ const c=await buatHalaman(browser,width,'calon');
+ await c.page.goto(origin+'/calon/pendaftaran');
+ await c.page.getByRole('combobox',{name:'Program studi',exact:true}).selectOption('BD');
+ await c.page.getByRole('combobox',{name:'Pilihan biaya',exact:true}).selectOption('mandiri');
+ await c.page.getByText('Sekaligus sampai lulus',{exact:true}).waitFor();
+ assert(await c.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ assert.deepEqual(c.errors,[]);await c.ctx.close();
+ closed.set(gelombang.id+'BD|non_rpl|reguler|mandiri|-|semesteran',true);
+ const landing=await buatHalaman(browser,width,null);await landing.page.goto(origin+'/');
+ const form=landing.page.locator('.landing-cost-form').first();
+ await form.scrollIntoViewIfNeeded();
+ await form.getByRole('combobox',{name:'Program studi',exact:true}).selectOption('BD');
+ await form.getByRole('combobox',{name:'Pembiayaan',exact:true}).selectOption('mandiri');
+ await landing.page.getByText('Sekaligus sampai lulus.',{exact:true}).waitFor();
+ assert.equal(await form.getByRole('combobox',{name:'Pilihan biaya',exact:true}).count(),0);
+ assert.deepEqual(landing.errors,[]);await landing.ctx.close();
+ console.log(width,'PASS admin: matriks -> biaya -> simpan/lock/edit/cancel; calon Mandiri Sekaligus; no page overflow');
+ }}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -17,6 +17,7 @@ export function PilihanPendaftaran({opsi,jenjang,pilihan,ubahJenjang,ubahProdi,u
  const daftarKelas=[...new Set(padaJalur.map(o=>o.kelas))].filter(x=>x!==null);
  const padaKelas=padaJalur.filter(o=>o.kelas===pilihan?.kelas);
  const daftarPembiayaan=[...new Set(padaKelas.map(o=>o.pembiayaan))];
+ const sumberBiaya=[...new Map(padaKelas.filter(o=>o.pembiayaan===pilihan?.pembiayaan).map(o=>[o.kelompok,o])).values()];
 
  return <>
   <label>Jenjang<select value={jenjang} onChange={e=>ubahJenjang(e.target.value as JenjangPmb)}>
@@ -42,6 +43,7 @@ export function PilihanPendaftaran({opsi,jenjang,pilihan,ubahJenjang,ubahProdi,u
     const tujuan=padaKelas.find(o=>o.pembiayaan===e.target.value);
     if(tujuan)ubahPilihan(tujuan);
    }}>{daftarPembiayaan.map(p=><option key={p} value={p}>{labelPembiayaanPmb[p]}</option>)}</select></label>
+   {sumberBiaya.length>1&&<label>Pilihan biaya<select value={pilihan.kelompok} onChange={e=>{const o=sumberBiaya.find(o=>o.kelompok===e.target.value);if(o)ubahPilihan(o)}}>{sumberBiaya.map(o=><option key={o.kelompok} value={o.kelompok}>{o.kelompok==='reguler'?'Tarif dasar prodi · Semesteran':'Paket biaya · pilihan pembayaran lain'}</option>)}</select></label>}
   </>}
  </>;
 }
