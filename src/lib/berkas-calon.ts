@@ -1,4 +1,5 @@
 import type {createPmbClient} from './supabase';
+import {headerCalonPendaftaran} from './pendaftaran-admin';
 
 type Klien = ReturnType<typeof createPmbClient>;
 export type UnggahanCalon = {jenis:string;lokasi:string;nama:string};
@@ -47,8 +48,8 @@ export async function hapusUnggahanCalon(db:Klien,unggahan:UnggahanCalon[]){
   await db.storage.from('berkas-pmb').remove(unggahan.map(item=>item.lokasi));
  }
 }
-export async function unggahDriveBertahap(file:File,jenis:string,token:string){
- const headers={Authorization:`Bearer ${token}`};
+export async function unggahDriveBertahap(file:File,jenis:string,token:string,calonAdminId?:string){
+ const headers={Authorization:`Bearer ${token}`,...(calonAdminId?{[headerCalonPendaftaran]:calonAdminId}:{})};
  const start=await fetch('/api/berkas/sesi',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({nama:file.name,jenis,mime:file.type,ukuran:file.size})});
  const sesi=await start.json();if(!start.ok)throw Error(sesi.pesan??'Sesi unggah berkas gagal dibuat.');
  let offset=0;

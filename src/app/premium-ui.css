@@ -308,6 +308,25 @@
   font-weight: 700;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  :is(.v2,.app-shell) .pendaftaran-file-awan {
+    transition: transform 180ms ease-out;
+  }
+
+  :is(.v2,.app-shell) .pendaftaran-syarat-kartu:is(:hover,:focus-within) .pendaftaran-file-awan {
+    transform: translateY(-4px);
+  }
+
+  :is(.v2,.app-shell) .pendaftaran-file-terpilih {
+    animation: pendaftaran-file-terpilih 240ms ease-out both;
+  }
+}
+
+@keyframes pendaftaran-file-terpilih {
+  from { opacity: 0; transform: translateY(4px) scale(0.85); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 /* Keep native date/time semantics, format, limits and browser calendar controls. */
 :is(.v2,.app-shell) :is(input[type=date],input[type=datetime-local],input[type=time]) {
   min-height: 46px;

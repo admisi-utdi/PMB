@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import {adminDb,session} from '@/lib/server/pmb-auth';
 import {ambilDrive,hapusDrive,unggahDrive} from '@/lib/server/drive';
+import {headerCalonPendaftaran} from '@/lib/pendaftaran-admin';
 
 export const runtime='nodejs';
 const types:Record<string,string>={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
@@ -39,10 +40,18 @@ export async function GET(request:Request){
 
 export async function DELETE(request:Request){
  const s=await session(request);if(!s)return NextResponse.json({pesan:'Silakan masuk kembali.'},{status:401});
+ const target=request.headers.get(headerCalonPendaftaran);
+ if(target){
+  const {data:pengguna}=await s.db.from('pengguna').select('peran,aktif').eq('id',s.user.id).maybeSingle();
+  if(pengguna?.peran!=='admin'||!pengguna.aktif)return NextResponse.json({pesan:'Anda tidak memiliki akses untuk membatalkan unggahan.'},{status:403});
+ }
+ const pemilik=target??s.user.id;
  const lokasi=new URL(request.url).searchParams.get('lokasi');
- if(!lokasi?.startsWith(`${s.user.id}/drive/`))return NextResponse.json({pesan:'Lokasi tidak valid.'},{status:400});
- const db=adminDb();const {data}=await db.from('unggahan_drive_pmb').select('id_drive').eq('pengguna_id',s.user.id).eq('lokasi_berkas',lokasi).is('pendaftaran_id',null).single();
+ if(!lokasi?.startsWith(`${pemilik}/drive/`))return NextResponse.json({pesan:'Lokasi tidak valid.'},{status:400});
+ const db=adminDb();
+ const unggahan=db.from('unggahan_drive_pmb').delete().eq('pengguna_id',pemilik).eq('lokasi_berkas',lokasi).is('pendaftaran_id',null);
+ const {data}=await (target?unggahan.eq('pengunggah_admin_id',s.user.id):unggahan.is('pengunggah_admin_id',null)).select('id_drive').maybeSingle();
  if(!data)return NextResponse.json({pesan:'Berkas tidak dapat dibatalkan.'},{status:409});
- await hapusDrive(data.id_drive);await db.from('unggahan_drive_pmb').delete().eq('lokasi_berkas',lokasi).is('pendaftaran_id',null);
+ try{await hapusDrive(data.id_drive)}catch{return NextResponse.json({pesan:'Berkas lepas dari pendaftaran, tetapi penghapusan dari Drive tertunda.'},{status:502})}
  return NextResponse.json({berhasil:true});
 }
