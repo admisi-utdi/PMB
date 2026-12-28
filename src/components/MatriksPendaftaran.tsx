@@ -23,20 +23,25 @@ function kemungkinan(prodi:Prodi,tersedia:BarisMatriks[]){
  return [...map.values()];
 }
 
+type WaveState={rows:BarisMatriks[];blocked:string[];requested:string[]};
+
+function Check({values,title,disabled,onChange}:{values:boolean[];title:string;disabled:boolean;onChange:(value:boolean)=>void}){
+ const checked=values.length>0&&values.every(Boolean);
+ return <input type="checkbox" aria-label={title} disabled={disabled} checked={checked}
+  ref={input=>{if(input)input.indeterminate=!checked&&values.some(Boolean)}} onChange={e=>onChange(e.target.checked)}/>;
+}
+
 export default function MatriksPendaftaran({id,prodi}:{id:string;prodi:Prodi[]}){
  const db=useMemo(()=>createPmbClient(),[]);
  const [waves,setWaves]=useState<Gelombang[]>([]),[wave,setWave]=useState(''),[kode,setKode]=useState('');
- const [rows,setRows]=useState<BarisMatriks[]>([]),[blocked,setBlocked]=useState<string[]>([]);
- const [requested,setRequested]=useState<string[]>([]);
- const [all,setAll]=useState(false),[loaded,setLoaded]=useState(''),[saving,setSaving]=useState(false);
- const [error,setError]=useState(''),[status,setStatus]=useState('');
+ const [states,setStates]=useState<WaveState[]>([]),[all,setAll]=useState(false);
+ const [loaded,setLoaded]=useState(''),[saving,setSaving]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState('');
  useEffect(()=>{
   let live=true;
   Promise.all([db.from('gelombang_pmb').select('id,nama').eq('konfigurasi_id',id).order('mulai'),db.rpc('gelombang_aktif_pmb',{p_konfigurasi:id})]).then(([g,active])=>{
    if(!live)return;
    if(g.error){setError('Gelombang belum dapat dimuat.');return}
-   const list=g.data??[];
-   setWaves(list);setWave(list.find(x=>x.id===active.data)?.id??list[0]?.id??'');
+   const list=g.data??[];setWaves(list);setWave(list.find(x=>x.id===active.data)?.id??list[0]?.id??'');
   });
   return()=>{live=false};
  },[id,db]);
@@ -44,46 +49,52 @@ export default function MatriksPendaftaran({id,prodi}:{id:string;prodi:Prodi[]})
   if(!wave)return;
   let live=true;
   setLoaded('');setError('');setStatus('');
-  Promise.all([db.rpc('matriks_pilihan_pmb',{p_gelombang:wave}),db.from('gelombang_pmb').select('seleksi_tutup,kombinasi_diminta').eq('id',wave).single()]).then(([m,g])=>{
-   if(!live)return;
-   if(m.error||g.error){setError('Matriks belum dapat dimuat.');return}
-   setRows(m.data??[]);setBlocked(g.data.seleksi_tutup);setRequested(g.data.kombinasi_diminta??[]);setLoaded(wave);
-  });
+  async function read(g:Gelombang):Promise<WaveState>{
+   const [m,s]=await Promise.all([db.rpc('matriks_pilihan_pmb',{p_gelombang:g.id}),db.from('gelombang_pmb').select('seleksi_tutup,kombinasi_diminta').eq('id',g.id).single()]);
+   if(m.error||s.error)throw Error('Matriks belum dapat dimuat.');
+   return {rows:m.data??[],blocked:s.data.seleksi_tutup??[],requested:s.data.kombinasi_diminta??[]};
+  }
+  Promise.all(waves.filter(g=>wave==='semua'||g.id===wave).map(read)).then(data=>{
+   if(live){setStates(data);setLoaded(wave)}
+  }).catch(e=>{if(live)setError(e.message)});
   return()=>{live=false};
- },[wave,db]);
+ },[wave,waves,db]);
  const program=prodi.find(p=>p.kode===kode)??prodi[0];
- const available=rows.filter(r=>r.kode===program?.kode);
+ const available=states.flatMap(s=>s.rows).filter(r=>r.kode===program?.kode);
  const keys=new Set(available.map(r=>r.kunci));
- const visible=program?kemungkinan(program,available).filter(r=>all||keys.has(r.kunci)||requested.includes(r.kunci)):[];
+ const visible=program?kemungkinan(program,available).filter(r=>all||keys.has(r.kunci)||states.some(s=>s.requested.includes(r.kunci))):[];
  async function update(key:string,open:boolean,isMethod=false){
   if(saving||loaded!==wave)return;
   setSaving(true);setError('');setStatus('');
   try{
-   const {error}=await db.rpc('atur_matriks_pmb',{p_gelombang:wave,p_kunci:key,p_buka:open,p_metode:isMethod});
-   if(error)throw Error(error.message);
-   if(isMethod)setBlocked(old=>open?old.filter(v=>v!==key):[...old,key]);
-   else {setRequested(old=>open?[...new Set([...old,key])]:old.filter(k=>k!==key));setRows(old=>old.map(r=>r.kunci===key?{...r,buka:open}:r))}
-   setStatus('Perubahan tersimpan.');
+   const args={p_kunci:key,p_buka:open,p_metode:isMethod};
+   const result=wave==='semua'?await db.rpc('atur_matriks_semua_pmb',{...args,p_konfigurasi:id}):await db.rpc('atur_matriks_pmb',{...args,p_gelombang:wave});
+   if(result.error)throw Error(result.error.message);
+   setStates(old=>old.map(s=>isMethod?{...s,blocked:open?s.blocked.filter(v=>v!==key):[...s.blocked,key]}:
+    {...s,requested:open?[...new Set([...s.requested,key])]:s.requested.filter(v=>v!==key),rows:s.rows.map(r=>r.kunci===key?{...r,buka:open}:r)}));
+   setStatus(wave==='semua'?'Tersimpan untuk semua gelombang.':'Perubahan tersimpan.');
   }catch(e){setError(e instanceof Error?e.message:'Perubahan gagal disimpan.')}
   finally{setSaving(false)}
  }
  return <div className={styles.matrix}>
   <h2>Matriks pilihan pendaftaran</h2>
-  <div className={styles.filters}><label>Gelombang<select value={wave} disabled={saving} onChange={e=>setWave(e.target.value)}>{waves.map(g=><option key={g.id} value={g.id}>{g.nama}</option>)}</select></label>
+  <div className={styles.filters}><label>Terapkan ke gelombang<select value={wave} disabled={saving} onChange={e=>setWave(e.target.value)}>{waves.map(g=><option key={g.id} value={g.id}>{g.nama}</option>)}{waves.length>0&&<option value="semua">Semua gelombang</option>}</select></label>
   <label>Program studi<select value={program?.kode??''} disabled={saving} onChange={e=>setKode(e.target.value)}>{prodi.map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}</select></label></div>
   {error&&<p role="alert" className="v2-error">{error}</p>}
   {loaded===wave&&wave?<><fieldset><legend>Metode seleksi bersama</legend>
-   <p>Berlaku untuk semua paket S1 Non-RPL pada gelombang ini, sesuai metode yang tersedia di prodi.</p>
-   {Object.entries(metode).map(([key,title])=><label key={key}><input type="checkbox" disabled={saving} checked={!blocked.includes(key)} onChange={e=>void update(key,e.target.checked,true)}/>{title}</label>)}
-   <span>Tes Seleksi · Belum dibuka</span></fieldset>
+   <p>Berlaku untuk semua paket S1 Non-RPL di gelombang pilihan, sesuai metode yang tersedia di prodi.</p>
+   <div className={styles.methods}>{Object.entries(metode).map(([key,title])=><label key={key}><Check values={states.map(s=>!s.blocked.includes(key))} title={title} disabled={saving} onChange={open=>void update(key,open,true)}/>{title}</label>)}
+   <label><input type="checkbox" disabled/>Tes Seleksi · Belum dibuka</label></div></fieldset>
    <label className={styles.check}><input type="checkbox" checked={all} onChange={e=>setAll(e.target.checked)}/>Tampilkan juga kombinasi tanpa tarif aktif</label>
-   <div className={styles.list}><div aria-hidden="true" className={styles.header}><b>Jalur dan kelas</b><b>Pembiayaan</b><b>Skema bayar</b><b>Status</b></div>
-    {visible.map(r=>{const ready=keys.has(r.kunci),open=ready?r.buka:requested.includes(r.kunci);return <div className={styles.row} key={r.kunci}>
-     <div><strong>{label[r.jalur]}</strong><small>{[r.kelas,r.asal].filter(x=>x!=='-').map(x=>label[x]).join(' · ')}</small></div>
-     <span>{label[r.dana]}</span><span>{label[r.bayar]}</span>
-     <div className={styles.action}><button type="button" disabled={saving} aria-pressed={open} aria-label={`${open?'Tutup':'Buka'} ${[r.jalur,r.kelas,r.asal,r.dana,r.bayar].filter(x=>x!=='-').map(x=>label[x]).join(' · ')}`} onClick={()=>void update(r.kunci,!open)}>{open?'Buka':'Tutup'}</button>{!ready&&<small>{open?'Menunggu tarif aktif':'Belum ada tarif aktif'}</small>}</div>
-    </div>})}
-   </div>{!visible.length&&<p>Belum ada tarif aktif untuk prodi ini pada gelombang yang dipilih.</p>}
+   {wave==='semua'&&<small>Tanda minus berarti pilihan hanya dibuka di sebagian gelombang.</small>}
+   <div className={styles.list}><div aria-hidden="true" className={styles.header}><b>Jalur masuk</b><b>Kelas</b><b>Pembiayaan</b><b>Skema bayar</b><b>Buka</b></div>
+    {visible.map(r=><div className={styles.row} key={r.kunci}>
+     <div><strong>{label[r.jalur]}</strong>{r.asal!=='-'&&<small>{label[r.asal]}</small>}</div>
+     <span data-label="Kelas">{label[r.kelas]}</span><span data-label="Pembiayaan">{label[r.dana]}</span><span data-label="Skema bayar">{label[r.bayar]}</span>
+     <div className={styles.action}><Check title={'Buka '+[r.jalur,r.kelas,r.asal,r.dana,r.bayar].filter(x=>x!=='-').map(x=>label[x]).join(' · ')} disabled={saving}
+      values={states.map(s=>s.rows.find(x=>x.kunci===r.kunci)?.buka??s.requested.includes(r.kunci))} onChange={open=>void update(r.kunci,open)}/>
+      {!keys.has(r.kunci)&&<small>Menunggu tarif aktif</small>}</div>
+    </div>)}</div>{!visible.length&&<p>Belum ada tarif aktif untuk prodi ini pada gelombang pilihan.</p>}
   </>:!error&&<p>{wave?'Memuat matriks…':'Pilih atau siapkan gelombang di Periode & Gelombang.'}</p>}
   <span role="status">{status}</span>
  </div>
