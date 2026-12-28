@@ -18,6 +18,10 @@ export const labelMetodeSeleksi:Record<string,string>={rapor:'Rapor',utbk:'UTBK'
 export const labelSkemaBayar={bulanan:'Bulanan',semesteran:'Semesteran',lunas:'Sekaligus'} as const;
 export type SkemaBayarPmb=keyof typeof labelSkemaBayar;
 
+export function labelRincianBiaya(kode:string,nama:string){
+ return kode==='s2_lunas'?nama.replace(/ · lunas$/i,` · ${labelSkemaBayar.lunas}`):nama;
+}
+
 export function opsiPendaftaran(prodi:Prodi[],tarif:Tarif[],paket:Paket[],gelombang:string|null,semester?:string){
  const opsi:OpsiPendaftaran[]=[];
  for(const program of prodi){

@@ -46,7 +46,7 @@ export function PengaturanBiayaS2({konfigurasi,prodi,bagian='potongan'}:{bagian?
 
  return <section className="aturan-s2-admin">
   <h2>{bagian==='potongan'?'Potongan S2':'Pembayaran awal S2'}</h2>
-  <p>{bagian==='potongan'?'Atur nominal potongan dan pasangan manfaat yang boleh digabung. Potongan terbaik dihitung dari sisa biaya setelah potongan alumni jika keduanya digabung. Potongan lunas diberikan terakhir.':'Atur jumlah bulan yang dibayar sekaligus pada tagihan awal untuk pilihan bulanan.'}</p>
+  <p>{bagian==='potongan'?'Atur nominal potongan dan pasangan manfaat yang boleh digabung. Potongan terbaik dihitung dari sisa biaya setelah potongan alumni jika keduanya digabung. Potongan pembayaran sekaligus diberikan terakhir.':'Atur jumlah bulan yang dibayar sekaligus pada tagihan awal untuk pilihan bulanan.'}</p>
   {galat&&<p className="v2-error" role="alert">{galat}</p>}
   {pesan&&<p className="v2-success" role="status">{pesan}</p>}
   {bagian==='pembayaran'?<div className="v2-scroll"><table><thead><tr><th>Program studi</th><th>Bulan dibayar di awal</th><th>Tindakan</th></tr></thead><tbody>{tersedia.map(r=><tr key={r.kode_prodi}><th>{prodi.find(p=>p.kode===r.kode_prodi)?.nama}</th><td>{edit?.kode_prodi===r.kode_prodi?<input aria-label="Jumlah bulan dibayar di awal" type="number" min="1" max="12" value={edit.bulan_awal} onChange={e=>setEdit({...edit,bulan_awal:Number(e.target.value)})}/>:r.bulan_awal+' bulan'}</td><td>{edit?.kode_prodi===r.kode_prodi?<div className="v2-row-actions"><button disabled={sibuk} onClick={()=>void simpan()}>Simpan</button><button disabled={sibuk} onClick={()=>setEdit(null)}>Batal</button></div>:<button disabled={sibuk||konfigurasi.status!=='rancangan'} onClick={()=>setEdit({...r})}>Edit</button>}</td></tr>)}</tbody></table></div>:<div className="aturan-s2-daftar">{tersedia.map(r=>{
@@ -57,13 +57,13 @@ export function PengaturanBiayaS2({konfigurasi,prodi,bagian='potongan'}:{bagian?
     <div className="aturan-s2-nilai">
      <label>Alumni UTDI (Rp){aktif?<InputRupiah label="Potongan alumni S2" nilai={edit.potongan_alumni} ubah={v=>setEdit({...edit,potongan_alumni:v??0})}/>:<strong>{uang(r.potongan_alumni)}</strong>}</label>
      <label>Lulusan terbaik (%){aktif?<input aria-label="Potongan lulusan terbaik persen" type="number" min="0" max="100" step="0.01" value={edit.potongan_terbaik_persen} onChange={e=>setEdit({...edit,potongan_terbaik_persen:Number(e.target.value)})}/>:<strong>{r.potongan_terbaik_persen}%</strong>}</label>
-     <label>Bayar lunas (Rp){aktif?<InputRupiah label="Potongan S2 jika bayar lunas" nilai={edit.potongan_lunas} ubah={v=>setEdit({...edit,potongan_lunas:v??0})}/>:<strong>{uang(r.potongan_lunas)}</strong>}</label>
+     <label>Pembayaran sekaligus (Rp){aktif?<InputRupiah label="Potongan S2 untuk pembayaran sekaligus" nilai={edit.potongan_lunas} ubah={v=>setEdit({...edit,potongan_lunas:v??0})}/>:<strong>{uang(r.potongan_lunas)}</strong>}</label>
     </div>
     <h4>Kombinasi yang diizinkan</h4>
     <div className="aturan-s2-kombinasi">
      <label className="v2-check"><input type="checkbox" disabled={!aktif} checked={nilai.potongan_terbaik_gabung_alumni} onChange={e=>aktif&&setEdit({...edit,potongan_terbaik_gabung_alumni:e.target.checked})}/><span>Alumni + lulusan terbaik</span></label>
-     <label className="v2-check"><input type="checkbox" disabled={!aktif} checked={nilai.potongan_lunas_gabung_alumni} onChange={e=>aktif&&setEdit({...edit,potongan_lunas_gabung_alumni:e.target.checked})}/><span>Alumni + bayar lunas</span></label>
-     <label className="v2-check"><input type="checkbox" disabled={!aktif} checked={nilai.potongan_lunas_gabung_terbaik} onChange={e=>aktif&&setEdit({...edit,potongan_lunas_gabung_terbaik:e.target.checked})}/><span>Lulusan terbaik + bayar lunas</span></label>
+     <label className="v2-check"><input type="checkbox" disabled={!aktif} checked={nilai.potongan_lunas_gabung_alumni} onChange={e=>aktif&&setEdit({...edit,potongan_lunas_gabung_alumni:e.target.checked})}/><span>Alumni + pembayaran sekaligus</span></label>
+     <label className="v2-check"><input type="checkbox" disabled={!aktif} checked={nilai.potongan_lunas_gabung_terbaik} onChange={e=>aktif&&setEdit({...edit,potongan_lunas_gabung_terbaik:e.target.checked})}/><span>Lulusan terbaik + pembayaran sekaligus</span></label>
     </div>
     <small>Ketiganya digabung hanya jika semua pasangan di atas diizinkan. Total potongan tidak dapat melebihi biaya kuliah.</small>
     <div className="v2-row-actions">{aktif?<><button disabled={sibuk} onClick={()=>void simpan()}>Simpan</button><button disabled={sibuk} onClick={()=>setEdit(null)}>Batal</button></>:<button disabled={sibuk||konfigurasi.status!=='rancangan'} onClick={()=>setEdit({...r})}>Edit potongan</button>}</div>
