@@ -1,4 +1,5 @@
 'use client';
+import {PasFotoCalon} from './PasFotoCalon';
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {createPmbClient} from '@/lib/supabase';
@@ -88,7 +89,7 @@ export function DashboardCalon(){
 
    </section>
    {p&&<>
-    <article className="v2-panel calon-home-meta">
+    <article className="v2-panel calon-home-meta"><PasFotoCalon pendaftaranId={p.id}/>
      {nimAktif&&ringkasan.nomorNim?<><small>NIM</small><strong className="calon-home-nim">{ringkasan.nomorNim}</strong><small>Program studi</small><span className="calon-home-prodi">{ringkasan.prodi}</span></>:<><small>No. pendaftaran</small><strong>{p.nomor}</strong><span>{ringkasan.prodi}</span></>}
     </article>
     <article className="v2-panel"><small>Penerimaan</small><h3>{p.mundur_pada?'Ditutup':p.status==='ditolak'?'Tidak diterima':selesai?'Diterima':'Dalam proses'}</h3><Link href="/calon/pendaftaran">{ringkasan.suratTersedia?'Pendaftaran dan surat':'Lihat pendaftaran'}</Link></article>

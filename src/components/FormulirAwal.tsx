@@ -6,6 +6,7 @@ import {UploadCloud} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
 import {PilihanWilayah,type NilaiWilayah} from './PilihanWilayah';
 import {ConfirmDialog} from './ConfirmDialog';
+import {unggahDriveBertahap} from '@/lib/berkas-calon';
 
 type Props={konfigurasiId:string;kodeProdi:string;kodeProdi2?:string;kelompok?:string;jenjang:string;jalur:'non_rpl'|'rpl';harga:unknown;dasarSeleksi?:string;caraKuliah?:string;paketId?:string;alumni?:boolean;caraBayarS2?:'bulanan'|'semesteran'|'lunas';klaimS2?:'umum'|'alumni'|'alumni_terbaik';selesai:(pesan?:string)=>Promise<void>};
 type Sekolah={npsn:string;nama:string;bentuk:string;kabupaten:string;provinsi:string};
@@ -17,15 +18,6 @@ const jurusanMenurutSekolah:Record<string,string[]>={
  MA:['Umum / tanpa peminatan','IPA / MIPA','IPS','Bahasa','Keagamaan','Lainnya'],
  'PKBM/PAKET C':['Umum / setara SMA','IPA / MIPA','IPS','Bahasa','Lainnya']
 };
-
-async function unggahDriveBertahap(file:File,jenis:string,token:string){
- const headers={Authorization:`Bearer ${token}`};
- const start=await fetch('/api/berkas/sesi',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({nama:file.name,jenis,mime:file.type,ukuran:file.size})});
- const sesi=await start.json();if(!start.ok)throw Error(sesi.pesan??'Sesi unggah berkas gagal dibuat.');
- let offset=0;
- while(offset<file.size){const part=file.slice(offset,Math.min(offset+sesi.ukuranPotongan,file.size));const res=await fetch(`/api/berkas/sesi?id=${encodeURIComponent(sesi.id)}`,{method:'PUT',headers:{...headers,'Content-Type':'application/octet-stream','X-Upload-Offset':String(offset)},body:part});const result=await res.json();if(!res.ok)throw Error(result.pesan??'Unggah berkas terputus.');if(result.selesai)return {lokasi:result.lokasi,nama:file.name};if(result.berikutnya<=offset)throw Error('Unggah berkas tidak bergerak.');offset=result.berikutnya}
- throw Error('Unggah berkas belum selesai.');
-}
 
 export function FormulirAwal({konfigurasiId,kodeProdi,kodeProdi2,kelompok,jenjang,jalur,harga,dasarSeleksi,caraKuliah,paketId,alumni=false,caraBayarS2,klaimS2,selesai}:Props){
  const db=useMemo(()=>createPmbClient(),[]);

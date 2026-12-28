@@ -1,4 +1,5 @@
 'use client';
+import {PasFotoCalon} from './PasFotoCalon';
 import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
@@ -58,4 +59,4 @@ export function PortalShell({area,children}:{area:PeranPortal;children:ReactNode
   <NativeValidationDialog/>
  </div>
 }
-export function AkunPortal(){const akun=useAkunPortal();return <main className="v2-main"><h1>Akun saya</h1><section className="v2-panel"><dl className="portal-account"><dt>Nama</dt><dd>{akun?.nama||'Belum diisi'}</dd><dt>Email</dt><dd>{akun?.email}</dd><dt>Peran</dt><dd>{akun?.peran}</dd><dt>Akses</dt><dd>{akun?.aktif?'Aktif':'Nonaktif'}</dd></dl><p>Peran dan akses akun dikelola oleh admin PMB.</p></section></main>}
+export function AkunPortal(){const akun=useAkunPortal();return <main className="v2-main"><h1>Akun saya</h1><section className="v2-panel">{akun?.peran==='calon'&&<PasFotoCalon penggunaId={akun.id}/>}<dl className="portal-account"><dt>Nama</dt><dd>{akun?.nama||'Belum diisi'}</dd><dt>Email</dt><dd>{akun?.email}</dd><dt>Peran</dt><dd>{akun?.peran}</dd><dt>Akses</dt><dd>{akun?.aktif?'Aktif':'Nonaktif'}</dd></dl><p>Peran dan akses akun dikelola oleh admin PMB.</p></section></main>}

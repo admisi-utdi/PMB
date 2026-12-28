@@ -1,0 +1,57 @@
+import type {createPmbClient} from './supabase';
+
+type Klien = ReturnType<typeof createPmbClient>;
+export type UnggahanCalon = {jenis:string;lokasi:string;nama:string};
+
+export const dokumenTahap3 = [
+ {jenis:'pas_foto',nama:'Pas foto',format:['image/jpeg','image/png'],petunjuk:'JPG atau PNG. Foto wajah terbaru dengan latar polos.'},
+ {jenis:'kartu_keluarga',nama:'Kartu Keluarga',format:['application/pdf','image/jpeg','image/png'],petunjuk:'PDF, JPG, atau PNG. Pastikan seluruh data terbaca.'},
+ {jenis:'surat_bebas_narkoba',nama:'Surat Keterangan Bebas Narkoba',format:['application/pdf','image/jpeg','image/png'],petunjuk:'PDF, JPG, atau PNG. Pastikan surat terbaca dengan jelas.'},
+];
+const ekstensi:Record<string,string>={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
+const driveAktif=process.env.NEXT_PUBLIC_DRIVE_UPLOAD_ENABLED==='true';
+
+export async function unggahBerkasCalon(db:Klien,file:File,jenis:string):Promise<UnggahanCalon>{
+ const {data:{session}}=await db.auth.getSession();
+ if(!session)throw Error('Sesi berakhir. Silakan masuk kembali.');
+ const ext=ekstensi[file.type];
+ if(!ext||file.size<1||file.size>6291456)throw Error('Format berkas tidak sesuai atau ukuran melebihi 6 MB.');
+ const nama=file.name.slice(0,180);
+ if(driveAktif){
+  if(file.size>3*1024*1024){
+   const aman=file.name===nama?file:new File([file],nama,{type:file.type});
+   const data=await unggahDriveBertahap(aman,jenis,session.access_token);
+   return {jenis,...data};
+  }
+  const form=new FormData();
+  form.append('berkas',file,nama);
+  form.append('jenis',jenis);
+  const res=await fetch('/api/berkas',{method:'POST',headers:{Authorization:'Bearer '+session.access_token},body:form});
+  const data=await res.json();
+  if(!res.ok||typeof data.lokasi!=='string')throw Error(data.pesan??'Berkas belum dapat diunggah.');
+  return {jenis,lokasi:data.lokasi,nama};
+ }
+ const lokasi=[session.user.id,jenis,crypto.randomUUID()+'.'+ext].join('/');
+ const {error}=await db.storage.from('berkas-pmb').upload(lokasi,file,{contentType:file.type});
+ if(error)throw Error('Berkas belum dapat diunggah.');
+ return {jenis,lokasi,nama};
+}
+
+export async function hapusUnggahanCalon(db:Klien,unggahan:UnggahanCalon[]){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session)return;
+ if(driveAktif){
+  await Promise.allSettled(unggahan.map(({lokasi})=>fetch('/api/berkas?lokasi='+encodeURIComponent(lokasi),
+   {method:'DELETE',headers:{Authorization:'Bearer '+session.access_token}})));
+ }else{
+  await db.storage.from('berkas-pmb').remove(unggahan.map(item=>item.lokasi));
+ }
+}
+export async function unggahDriveBertahap(file:File,jenis:string,token:string){
+ const headers={Authorization:`Bearer ${token}`};
+ const start=await fetch('/api/berkas/sesi',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({nama:file.name,jenis,mime:file.type,ukuran:file.size})});
+ const sesi=await start.json();if(!start.ok)throw Error(sesi.pesan??'Sesi unggah berkas gagal dibuat.');
+ let offset=0;
+ while(offset<file.size){const part=file.slice(offset,Math.min(offset+sesi.ukuranPotongan,file.size));const res=await fetch(`/api/berkas/sesi?id=${encodeURIComponent(sesi.id)}`,{method:'PUT',headers:{...headers,'Content-Type':'application/octet-stream','X-Upload-Offset':String(offset)},body:part});const result=await res.json();if(!res.ok)throw Error(result.pesan??'Unggah berkas terputus.');if(result.selesai)return {lokasi:result.lokasi,nama:file.name};if(result.berikutnya<=offset)throw Error('Unggah berkas tidak bergerak.');offset=result.berikutnya}
+ throw Error('Unggah berkas belum selesai.');
+}
