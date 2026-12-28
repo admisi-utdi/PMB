@@ -1,4 +1,4 @@
-export type ThemeId = 'nordic-blue' | 'fresh-digital' | 'utdi' | 'hut-ri' | 'ramadan' | 'dies-natalis' | 'akhir-tahun' | 'festive-lilac';
+export type ThemeId = 'nordic-blue' | 'fresh-digital' | 'utdi' | 'hut-ri' | 'ramadan' | 'dies-natalis' | 'akhir-tahun' | 'festive-lilac' | 'heritage-clay';
 
 export interface ThemeDefinition {
   id: ThemeId;
@@ -14,6 +14,7 @@ export interface ThemeDefinition {
 export const DEFAULT_THEME: ThemeId = 'utdi';
 
 export const THEMES: ThemeDefinition[] = [
+  {id:'heritage-clay',label:'Heritage Clay',description:'Porcelain hangat, Deep Earth, dan Terracotta Clay dengan Digital Kawung pada hero.'},
   {id:'fresh-digital',label:'Fresh Digital',description:'Navy dan lime, segar, modern, dan mudah dibaca.'},
   {id:'nordic-blue',label:'Nordic Blue',description:'Biru fjord, biru es, dan tombol steel.'},
   {
