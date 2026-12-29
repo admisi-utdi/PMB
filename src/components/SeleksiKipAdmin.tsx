@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useMemo,useRef,useState} from 'react';
+import {Check,Eye,Save} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
 import {BerkasTahap3Admin} from './BerkasTahap3';
 import {useOrbitBusy} from './OrbitDot';
@@ -177,10 +178,13 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai}:{db:Klien;calon:Calon;tah
   const [sibuk,setSibuk]=useOrbitBusy('Menyimpan seleksi KIP…'),[galat,setGalat]=useState('');
   const [alasanMundur,setAlasanMundur]=useState('');
   const nama=c.nama||'Nama belum tersedia';
+  const labelAksi=(edit?'Simpan':'Edit')+' seleksi '+nama;
+  const cocok=c.status_portal==='cocok';
+  const statusCocok=cocok?'Cocok dengan data Kementerian':c.status_portal==='belum_pmb'?'Belum PMB UTDI':'Belum cocok di Kementerian';
   const terkunci=(!c.id&&c.status_portal==='periksa')||!!c.ditetapkan_pada||!!c.mundur_pada||c.pmb_mundur||(!!c.id&&!c.bisa_dicalonkan);
   const blokir=sibuk||terkunci;
   const sudahWawancara=c.hasil_wawancara!=='belum';
-  const bolehCalon=c.status_portal==='cocok'&&nilai!==''&&hasil==='lulus'&&!blokir;
+  const bolehCalon=cocok&&nilai!==''&&hasil==='lulus'&&!blokir;
   const adaPerubahan=jenis!==(c.jenis_kip??'')||nilai!==String(c.nilai_tpa??'')||jadwal!==keWib(c.jadwal_wawancara)
     ||hasil!==c.hasil_wawancara||catatan!==(c.catatan??'')||!!prodi||tetapkan;
   function buka(target:typeof panel){setPanel(panel===target?null:target);setGalat('');}
@@ -210,8 +214,16 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai}:{db:Klien;calon:Calon;tah
   return <>
     <tr data-sedang-edit={edit}>
       <td data-label="No. PMB">{c.nomor||'—'}{c.status_portal==='belum_pmb'&&<small>Belum PMB UTDI</small>}</td>
-      <th data-label="Nama calon" scope="row">{nama}{c.status_portal==='cocok'&&<small><strong>Cocok</strong></small>}{c.status_portal==='belum'&&<small>Belum cocok di Kementerian</small>}
-        {c.status_portal==='periksa'&&<small>Periksa NIK ganda</small>}</th>
+      <th data-label="Nama calon" scope="row">
+        <span className="kip-nama">
+          <span>{nama}</span>
+          {c.status_portal!=='periksa'&&<span className="kip-centang" data-cocok={cocok}
+            role="img" aria-label={statusCocok} title={statusCocok}>
+            <Check size={14} strokeWidth={3} aria-hidden="true"/>
+          </span>}
+        </span>
+        {c.status_portal==='periksa'&&<small>Periksa NIK ganda</small>}
+      </th>
       <td data-label="NIK">{c.nik||'—'}</td><td data-label="NIM">{c.nim||'—'}</td>
       <td data-label="Desil">{c.desil||'—'}</td><td data-label="Kartu KIP">{c.kartu_kip||'—'}</td>
       <td data-label="Jenis KIP">{!edit?(jenis==='reguler'?'Reguler':jenis==='aspirasi'?'Aspirasi':'—'):<select aria-label={'Jenis KIP '+nama} value={jenis} disabled={blokir} onChange={e=>setJenis(e.target.value)}>
@@ -229,8 +241,12 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai}:{db:Klien;calon:Calon;tah
             .map(k=><option key={k} value={k}>Calonkan · {namaProdi(k)}</option>)}</select>}</td>
       <td data-label="Penetapan">{c.ditetapkan_pada?'Ditetapkan':!edit?'—':<select aria-label={'Penetapan '+nama} title={c.dicalonkan_pada?'Periksa berkas pencalonan sebelum menetapkan.':'Calonkan dahulu sebelum menetapkan.'} disabled={blokir||!c.dicalonkan_pada||!c.berkas_siap}
         value={tetapkan?'ya':''} onChange={e=>setTetapkan(e.target.value==='ya')}><option value="">—</option><option value="ya">Tetapkan</option></select>}</td>
-      <td data-label="Aksi"><button type="button" disabled={blokir||!!prodi&&!bolehCalon}
-        onClick={()=>{if(edit)void simpan('baris');else setEdit(true)}}>{edit?'Simpan':'Edit'}</button></td>
+      <td data-label="Aksi">
+        <button type="button" className={edit?'kip-aksi v2-primary':'kip-aksi'} disabled={blokir||!!prodi&&!bolehCalon}
+          aria-label={labelAksi} title={labelAksi} onClick={()=>{if(edit)void simpan('baris');else setEdit(true)}}>
+          {edit?<Save size={17} aria-hidden="true"/>:<Eye size={17} aria-hidden="true"/>}
+        </button>
+      </td>
     </tr>
     {(panel||galat)&&<tr><td colSpan={12} className="portal-table-wide">
       {galat&&<p role="alert" className="v2-error">{galat}</p>}
