@@ -33,3 +33,13 @@
 }
 
 .app-shell .kip-seleksi-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+.app-shell .kip-antrean small { display: block; font-weight: 400; }
+.app-shell .kip-antrean :is(input,select) { width: 100%; }
+@media (min-width: 769px) {
+  .app-shell .kip-antrean-scroll { max-width: 100%; overflow-x: auto; }
+  html[data-theme] .app-shell .app-page table.kip-antrean { min-width: 78rem; table-layout: auto; }
+  .app-shell .kip-antrean td:nth-child(3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .app-shell .kip-antrean td:nth-child(7) { min-width: 6.5rem; }
+  .app-shell .kip-antrean td:nth-child(8) { min-width: 5.5rem; }
+}

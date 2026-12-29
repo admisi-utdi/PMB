@@ -7,7 +7,7 @@ import {formatTanggalWaktuId} from '@/lib/format-tanggal-id';
 import {BerkasTahap3Calon} from './BerkasTahap3';
 
 type Seleksi={id:string;portal_cocok:boolean;nilai_tpa:number|null;jadwal_wawancara:string|null;hasil_wawancara:string|null;
-  prodi_dicalonkan:string|null;dicalonkan:boolean;mundur:boolean;bisa_unggah:boolean};
+  prodi_dicalonkan:string|null;dicalonkan:boolean;ditetapkan?:boolean;mundur:boolean;bisa_unggah:boolean};
 const hasilWawancara:Record<string,string>={belum:'Belum wawancara',pending:'Menunggu hasil',lulus:'Lulus',tidak_lulus:'Tidak lulus'};
 
 export function SeleksiKipCalon(){
@@ -33,6 +33,7 @@ export function SeleksiKipCalon(){
       {seleksi.nilai_tpa!==null&&<p>Nilai TPA · <strong>{seleksi.nilai_tpa}</strong></p>}
       {seleksi.hasil_wawancara&&<p>Wawancara · {hasilWawancara[seleksi.hasil_wawancara]}</p>}
       {seleksi.mundur?<p><strong>Pencalonan KIP ditutup karena mengundurkan diri.</strong></p>:
+        seleksi.ditetapkan?<p><strong>Ditetapkan · {seleksi.prodi_dicalonkan}</strong></p>:
         seleksi.dicalonkan?<p><strong>Dicalonkan · {seleksi.prodi_dicalonkan}</strong>{seleksi.bisa_unggah&&' Lengkapi dokumen Khusus KIP di bawah ini.'}</p>:
         <p>Unggahan berkas lanjutan tersedia setelah Anda dicalonkan.</p>}
       {galat&&<p className="v2-error" role="alert">{galat}</p>}

@@ -89,6 +89,8 @@ export async function bacaEksporKip(bytes: Buffer, nama: string) {
     throw Error('Kolom identitas muncul lebih dari satu kali.');
   }
   const namaSiswa = kolom('nama siswa','nama'), nisn = kolom('nisn');
+  const kartu = kolom('no kip','nomor kartu kip','no kartu kip');
+  const isiKolom = (value:unknown) => typeof value==='number' && Number.isSafeInteger(value) ? String(value) : teks(value);
   const desil = kolom('desil dtsen','desil','desil p3ke'), prodi1 = kolom('pilihan prodi 1'), prodi2 = kolom('pilihan prodi 2');
 
   // Ekspor Kementerian menulis nomor pendaftaran sebagai lima kelompok digit.
@@ -103,7 +105,8 @@ export async function bacaEksporKip(bytes: Buffer, nama: string) {
     nomor_kip:nomorPendaftaran(row[nomor]),
     nama:teks(row[namaSiswa])?.slice(0,150),
     nisn:(typeof row[nisn]==='number'&&Number.isSafeInteger(row[nisn])?String(row[nisn]):teks(row[nisn]))?.slice(0,25),
-    desil:teks(row[desil])?.slice(0,80),
+    kartu_kip:isiKolom(row[kartu])?.slice(0,80),
+    desil:isiKolom(row[desil])?.slice(0,80),
     prodi_1:teks(row[prodi1])?.slice(0,150),
     prodi_2:teks(row[prodi2])?.slice(0,150),
   }] : []);
