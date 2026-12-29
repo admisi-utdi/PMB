@@ -26,7 +26,7 @@ export function SeleksiKipCalon(){
   return <div id="seleksi-kip">
     <section className="v2-panel" aria-label="Perkembangan seleksi KIP">
       <h2>Seleksi KIP Kuliah</h2>
-      {seleksi.portal_cocok?<p>Data KIP Kementerian <strong>sudah cocok</strong>.</p>:
+      {seleksi.portal_cocok?<p>NIK Anda <strong>sudah cocok</strong> dengan data KIP Kementerian.</p>:
        <p>Data KIP Kementerian belum cocok. Pastikan Anda sudah mendaftar di portal KIP Kementerian.</p>}
       {seleksi.jadwal_wawancara&&<p>Jadwal wawancara · <strong>{formatTanggalWaktuId(seleksi.jadwal_wawancara)}</strong></p>}
       {seleksi.nilai_tpa!==null&&<p>Nilai TPA · <strong>{seleksi.nilai_tpa}</strong></p>}

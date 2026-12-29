@@ -1,7 +1,7 @@
 import {formatNominal} from './InputRupiah';
 import {labelKomponenPaket} from '@/lib/paket-label';
 
-export type Quote={verifikasi_tarif_kip?:string;paket_id:string;gelombang_id:string;nama_paket:string;kelompok:string;program:string;hasil:string;jalur:string;kategori_rpl:string|null;kelas:string;biaya_daftar:number;ipi_awal:number;kemahasiswaan:number;anvullen_per_sks:number;sks_anvullen:number|null;biaya_berkala:number;satuan_berkala:string;bulan_awal?:number;tagihan_pertama:number|null;rincian:{kode:string;nama:string;nominal:number|null}[];menunggu_asesmen:boolean;menunggu_hasil:boolean;pembayar:string};
+export type Quote={prodi_tarif_kip?:string;verifikasi_tarif_kip?:string;paket_id:string;gelombang_id:string;nama_paket:string;kelompok:string;program:string;hasil:string;jalur:string;kategori_rpl:string|null;kelas:string;biaya_daftar:number;ipi_awal:number;kemahasiswaan:number;anvullen_per_sks:number;sks_anvullen:number|null;biaya_berkala:number;satuan_berkala:string;bulan_awal?:number;tagihan_pertama:number|null;rincian:{kode:string;nama:string;nominal:number|null}[];menunggu_asesmen:boolean;menunggu_hasil:boolean;pembayar:string};
 const rp=(n:number|null|undefined)=>n==null?'Menunggu asesmen':'Rp'+formatNominal(n);
 
 export function RincianPaket({harga}:{harga:Quote}){

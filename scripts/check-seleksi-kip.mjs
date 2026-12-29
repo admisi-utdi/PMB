@@ -36,7 +36,7 @@ try{
  await db.exec("create function public.admin_pmb() returns boolean language sql as 'select auth.uid()=''"+admin+"''::uuid';");
  await db.exec("create function public.calon_pmb_aktif() returns boolean language sql as 'select auth.uid() in (''"+pemilik+"''::uuid,''"+lain+"''::uuid)';");
  await db.exec('create table public.pengguna(id uuid primary key);create table public.data_kip_pendaftaran(pendaftaran_id uuid primary key,kode_prodi_2 text);');
- await db.exec('create table public.data_awal_pendaftaran(pendaftaran_id uuid primary key,jenis_identitas text,nomor_identitas text);');
+ await db.exec('create table public.data_awal_pendaftaran(pendaftaran_id uuid primary key,jenis_identitas text,nomor_identitas text,pembiayaan_diminati text);');
  await db.exec('create table if not exists public.unggahan_drive_pmb(pengguna_id uuid,lokasi_berkas text,pendaftaran_id uuid,jenis text,mime text,nama_asli text,pengunggah_admin_id uuid);');
  await db.exec('create table if not exists public.berkas_pendaftaran(id uuid primary key default gen_random_uuid(),pendaftaran_id uuid,jenis text,nama_asli text,lokasi_berkas text,unique(pendaftaran_id,jenis)); create table storage.objects(bucket_id text,name text,metadata jsonb);');
  await db.exec('create table public.persyaratan_pmb(id uuid primary key default gen_random_uuid(),konfigurasi_id uuid,tahap integer not null default 2 check(tahap in (2,3)),jenis text,nama text,keterangan text default \'\',jenjang text,jalur text,kelompok text,dasar_seleksi text,kode_prodi text,paket_id uuid,klaim_s2 text,format_berkas text[] default array[\'application/pdf\'],wajib boolean default true,aktif boolean default true,urutan integer,kelas text);');
@@ -53,6 +53,13 @@ try{
  await db.exec(readFileSync('supabase/migrations/20261229213000_antrean_terpadu_kip.sql','utf8'));
  await db.exec(readFileSync('supabase/migrations/20261229220000_dua_tabel_seleksi_kip.sql','utf8'));
  await db.exec(readFileSync('supabase/migrations/20261229230941_rekap_pencalonan_kip_pmb.sql','utf8'));
+ await db.exec("create table public.riwayat_pendaftaran(pendaftaran_id uuid,status text,petugas_id uuid,catatan text)");
+ await db.exec(`create function public.petugas_pmb() returns boolean language sql as $$select true$$;
+ create view public.tagihan_aktif_pmb as select * from public.tagihan;
+ create function public.hitung_paket_biaya_pmb(p uuid,sks integer) returns jsonb language sql as $$
+ select jsonb_build_object('biaya_daftar',biaya_daftar,'gelombang_id',gelombang_id,'tagihan_pertama',biaya_berkala)
+ from public.paket_biaya_pmb where id=p$$;`);
+ await db.exec(readFileSync('supabase/migrations/20261229233817_kecocokan_prodi_web_kip.sql','utf8'));
  const rekap=async(tahun=2027)=>(await q('select public.rekap_pencalonan_kip_pmb($1) h',[tahun])).rows[0].h;
  const kelompok=async(cari='',offsetPmb=0,offsetImpor=0)=>(await q('select daftar_pencocokan_kip_pmb(2027,$1,$2,$3) h',[cari,offsetPmb,offsetImpor])).rows[0].h;
  await db.exec('create trigger salin_persyaratan_pmb after insert on public.konfigurasi_pmb for each row execute function public.salin_persyaratan_pmb()');
@@ -143,7 +150,64 @@ try{
  await assert.rejects(impor(baris,true),/Admin/);
  await masuk(admin);
  assert.deepEqual(await rekap(),[]);
- const calonkan=await seleksi('SI',tpa);
+ // Kedua pilihan harus sesuai dengan urutan Web KIP.
+ const filterProdi=async(f,offset=0)=>(await q("select daftar_pencocokan_kip_pmb(2027,'',$1,0,$2) h",[offset,f])).rows[0].h;
+ const sesuaikan=(pilihan,web,rev=tpa,tujuan=null)=>q('select sesuaikan_prodi_kip_pmb($1,$2,$3,$4,$5,$6)',[registrasi,rev,nomor,pilihan,web,tujuan]);
+ const ekspor=(a,b)=>impor([{...baris[0],prodi_1:a,prodi_2:b}],true);
+ await assert.rejects(seleksi('SI',tpa),/Web KIP/);
+ assert.equal((await filterProdi('periksa')).pmb.length,1);
+ await ekspor('Tidak diketahui','S1 Informatika');
+ assert.equal((await filterProdi('periksa')).pmb.length,1);
+ await ekspor('SI','S1 Sistem Informasi');
+ await assert.rejects(seleksi('SI',tpa),/Web KIP/);
+ await ekspor('S1 Sistem Informasi','S-1 Informatika');
+ assert.equal((await filterProdi('berbeda')).pmb.length,1);
+ assert.equal((await filterProdi('cocok')).pmb.length,0);
+ await assert.rejects(seleksi('SI',tpa),/Web KIP/);
+ await db.exec('reset role');
+ await q("insert into program_studi(kode,nama,jenjang) values('TK','Teknik Komputer','S1')");
+ await q("insert into paket_biaya_pmb(id,konfigurasi_id,kode_prodi,nama,kelompok,program,hasil,jalur,tunggu_hasil) values($1,$2,'IF','KIP','kip','KIP','menunggu','non_rpl',true)",[id(50),versi]);
+ await q("insert into paket_biaya_pmb(id,konfigurasi_id,kode_prodi,nama,kelompok,program,hasil,jalur,biaya_berkala) values($1,$3,'IF','KIP','kip','KIP','lolos','non_rpl',0),($2,$3,'IF','KIP','kip','KIP','tidak_lolos','non_rpl',500000)",[id(51),id(52),versi]);
+ await q("update pendaftaran set paket_biaya_id=$1,rincian_biaya=jsonb_build_object('kelompok','kip','biaya_daftar',75000) where id=$2",[id(50),registrasi]);
+ const pmb=['IF','SI'],web=['TK','SI'];
+ await masuk(pemilik);
+ await assert.rejects(sesuaikan(pmb,web),/Admin/);
+ await masuk(null,'anon');
+ await assert.rejects(sesuaikan(pmb,web),/permission denied/);
+ await masuk(admin);
+ await ekspor(' S1   TEKNIK KOMPUTER ','sistem informasi');
+ await assert.rejects(sesuaikan(pmb,['SI','IF']),/berubah/);
+ await assert.rejects(sesuaikan(pmb,web,null),/berubah/);
+ await assert.rejects(sesuaikan(pmb,web,tpa,'SI'),/pencalonan/);
+ await assert.rejects(q("select simpan_seleksi_kip_pmb($1,$2,99,null,'lulus','','SI')",[registrasi,tpa]),/Web KIP/);
+ await sesuaikan(pmb,web);
+ await assert.rejects(sesuaikan(pmb,web),/berubah/);
+ const cocok=(await filterProdi('cocok')).pmb[0];
+ assert.deepEqual([cocok.kode_prodi,cocok.kode_prodi_2,cocok.hasil_wawancara,cocok.nilai_tpa,cocok.catatan],['TK','SI','lulus',79.25,'Catatan uji']);
+ assert.equal((await filterProdi('berbeda')).pmb.length,0);
+ assert.equal((await filterProdi('berbeda')).impor.length,3);
+ await db.exec('reset role');
+ assert.equal((await q("select rincian_biaya->>'biaya_daftar' n from pendaftaran where id=$1",[registrasi])).rows[0].n,'75000');
+ assert.equal((await q("select petugas_id from riwayat_pendaftaran where pendaftaran_id=$1",[registrasi])).rows[0].petugas_id,admin);
+ await db.exec('begin');
+ await masuk(admin);
+ await q("select public.tetapkan_hasil_paket($1,'tidak_lolos',null,'Uji subsidi')",[registrasi]);
+ await q("select public.verifikasi_tarif_kip($1,'subsidi','Diverifikasi')",[registrasi]);
+ await db.exec('reset role');
+ assert.deepEqual((await q("select kode_prodi,paket_biaya_id,rincian_biaya->>'biaya_daftar' daftar from pendaftaran where id=$1",[registrasi])).rows[0],
+   {kode_prodi:'TK',paket_biaya_id:id(52),daftar:'75000'});
+ await db.exec('rollback');
+ await masuk(admin);
+ await ekspor('Teknik Komputer','S1 Sistem Informasi');
+ await assert.rejects(seleksi('IF',cocok.revisi),/prodi pilihan/);
+ let calonkan=await seleksi('SI',cocok.revisi);
+ await ekspor('Teknik Komputer','Informatika');
+ await assert.rejects(q("select tetapkan_seleksi_kip($1,$2,'aspirasi',79.25,null,'lulus','Uji')",[registrasi,calonkan]),/Periksa berkas|Web KIP/);
+ await assert.rejects(sesuaikan(web,['TK','IF'],calonkan),/Tinjau/);
+ await assert.rejects(sesuaikan(web,['TK','IF'],calonkan,'SI'),/Tinjau/);
+ await ekspor('Informatika','Sistem Informasi');
+ await sesuaikan(web,pmb,calonkan,'SI');
+ calonkan=(await filterProdi('cocok')).pmb[0].revisi;
  await db.exec('reset role');
  const terima=()=>q("update public.pendaftaran set status='diterima' where id=$1",[registrasi]);
  const lolosKip=()=>q("update public.pendaftaran set hasil_pembiayaan='lolos' where id=$1",[registrasi]);
@@ -197,12 +261,23 @@ try{
  await q("update persyaratan_pmb set aktif=false where tahap=4 and jenis<>$1",[jenis]);
  await q("update pmb_private.kip_periksa_berkas_pmb set status='sesuai' where berkas_id=$1",[berkas.berkas_id]);
  await masuk(admin);
+ await db.exec('savepoint sebelum_impor');
+ await ekspor('Teknik Komputer','Sistem Informasi');
+ await assert.rejects(tetapkan(),/Web KIP/);
+ await db.exec('rollback to sebelum_impor');
  await tetapkan();
+ await db.exec('savepoint sesudah_penetapan');
+ await assert.rejects(sesuaikan(pmb,web,calonkan,'SI'),/ditutup/);
+ await db.exec('rollback to sesudah_penetapan');
+ assert.equal((await filterProdi('cocok')).pmb[0].kode_prodi,'IF');
  assert((await daftar())[0].ditetapkan_pada);
  assert.deepEqual((await rekap()).map(c=>[c.status,c.prodi_dicalonkan]),[['ditetapkan','SI']]);
  await db.exec('reset role');
+ assert.equal((await q('select kode_prodi from public.pendaftaran where id=$1',[registrasi])).rows[0].kode_prodi,'SI');
  assert.equal((await q('select status from public.pendaftaran where id=$1',[registrasi])).rows[0].status,'dikirim');
- await lolosKip();
+ await q("select public.tetapkan_hasil_paket($1,'lolos',$2,'Hasil sesuai penetapan')",[registrasi,id(51)]);
+ assert.deepEqual((await q("select kode_prodi,paket_biaya_id,rincian_biaya->>'biaya_daftar' daftar from pendaftaran where id=$1",[registrasi])).rows[0],
+   {kode_prodi:'SI',paket_biaya_id:id(51),daftar:'75000'});
  await terima();
  assert.equal((await q('select status from public.pendaftaran where id=$1',[registrasi])).rows[0].status,'diterima');
  await masuk(pemilik);
@@ -221,11 +296,6 @@ try{
  assert.equal((await q('select count(*)::int n from tagihan')).rows[0].n,0);
  // Pengajuan dengan biaya nol atau berbayar mengikuti nominal paket saat formulir dikirim.
  await db.exec(`create function pmb_private.calon_aktif(uuid) returns boolean language sql as $$select true$$;
- create function public.petugas_pmb() returns boolean language sql as $$select true$$;
- create table public.riwayat_pendaftaran(pendaftaran_id uuid,status text,petugas_id uuid,catatan text);
- create view public.tagihan_aktif_pmb as select * from public.tagihan;
- create function public.hitung_paket_biaya_pmb(p uuid,sks integer) returns jsonb language sql as $$
- select jsonb_build_object('biaya_daftar',biaya_daftar,'gelombang_id',gelombang_id) from public.paket_biaya_pmb where id=p$$;
  alter table public.pendaftaran alter column kelompok_periode_id set default gen_random_uuid();`);
  await q("update konfigurasi_pmb set mulai=current_date-1,selesai=current_date+1 where id=$1",[versi]);
  const buatPaket=async(hasil,biaya)=>(await q("insert into paket_biaya_pmb(konfigurasi_id,kode_prodi,nama,kelompok,program,hasil,jalur,biaya_daftar,tunggu_hasil) values($1,'IF','Uji','kip','KIP',$2,'non_rpl',$3,$2='menunggu') returning id",[versi,hasil,biaya])).rows[0].id;
