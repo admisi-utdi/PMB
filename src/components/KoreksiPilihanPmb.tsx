@@ -177,7 +177,7 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,selesai}:{ca
   bisaPindah?'':labelKelasPmb(p.kelas,awal?.jenjang)
  ].filter(Boolean).join(' · ');
  const batal=()=>{setTerbuka(false);setGalat('')};
- return <section className="v2-verifikasi">
+ return <section className={`v2-verifikasi ${styles.koreksi}`}>
   <h3>{setelahDiterima?'Koreksi setelah diterima · Admin':'Koreksi data pendaftaran'}</h3>
   <p>{setelahDiterima?'Koreksi nama, prodi, atau jalur melalui pratinjau. Pembayaran dialihkan ke tagihan baru; transaksi asli tetap tersimpan. Surat diterbitkan ulang setelah koreksi.':'Perubahan dapat dilakukan sebelum keputusan penerimaan. Alasan perubahan disimpan dalam riwayat.'}</p>
   {!terbuka?<button type="button" onClick={()=>{setPratinjau(null);setSetujuPengalihan(false);setSksKoreksi('');buka()}}>{setelahDiterima?'Koreksi penerimaan':'Koreksi data'}</button>:<div className="v2-form">
@@ -225,12 +225,12 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,selesai}:{ca
      </label>
     </div>}
    {setelahDiterima&&pilihanBerubah&&jalur==='rpl'&&<label>SKS Anvullen hasil asesmen<input type="number" min="0" max="60" value={sksKoreksi} onChange={e=>setSksKoreksi(e.target.value)}/><small>Isi hasil asesmen Admin, termasuk 0 jika tidak ada.</small></label>}
-   {setelahDiterima&&pilihanBerubah&&<label className={`v2-check ${styles.lebar}`}><input type="checkbox" checked={validasiBerkas} onChange={e=>setValidasiBerkas(e.target.checked)}/> Saya sudah memeriksa kelayakan, berkas, dan hasil seleksi tujuan.</label>}
+   {setelahDiterima&&pilihanBerubah&&<label className={`v2-check ${styles.lebar} ${styles.centang}`}><input type="checkbox" checked={validasiBerkas} onChange={e=>setValidasiBerkas(e.target.checked)}/><span>Saya sudah memeriksa kelayakan, berkas, dan hasil seleksi tujuan.</span></label>}
    <label className={styles.lebar}>Alasan koreksi <span className="signup-wajib">*</span><textarea value={alasan} minLength={10} maxLength={1000}
     onChange={e=>setAlasan(e.target.value)} placeholder="Jelaskan alasan perubahan dan hasil pemeriksaan berkas."/></label>
    {setelahDiterima&&pratinjau&&<div className={`${styles.lebar} ${styles.preview}`} role="region" aria-label="Pratinjau koreksi penerimaan">
     <h4>Pratinjau koreksi penerimaan</h4><p>{calon.nama} → {nama.trim()} · {prodi.find(p=>p.kode===calon.kode_prodi)?.nama} → {prodi.find(p=>p.kode===kode)?.nama}</p>
-    {pratinjau.berubah_pilihan&&<><dl>{pratinjau.tagihan.map(t=><div key={t.jenis}><dt>{t.jenis==='pendaftaran'?'Biaya daftar':'Registrasi'}</dt><dd>{uang.format(t.nominal)} · pengalihan {uang.format(t.kredit_pengalihan)} · sisa {uang.format(Math.max(0,t.nominal-t.kredit_pengalihan))}</dd></div>)}</dl><p>Pembayaran tersedia: <strong>{uang.format(pratinjau.tersedia)}</strong> · Dialihkan: <strong>{uang.format(pratinjau.dialihkan)}</strong></p><p>Kekurangan: <strong>{uang.format(pratinjau.kekurangan)}</strong> · Kelebihan untuk keputusan Keuangan: <strong>{uang.format(pratinjau.kelebihan)}</strong></p><label className="v2-check"><input type="checkbox" checked={setujuPengalihan} onChange={e=>setSetujuPengalihan(e.target.checked)}/> Saya sudah merekonsiliasi dengan Keuangan dan memastikan nomor pembayaran lama dinonaktifkan jika ada. Ini pengalihan pencatatan, bukan refund tunai.</label></>}
+    {pratinjau.berubah_pilihan&&<><dl>{pratinjau.tagihan.map(t=><div key={t.jenis}><dt>{t.jenis==='pendaftaran'?'Biaya daftar':'Registrasi'}</dt><dd>{uang.format(t.nominal)} · pengalihan {uang.format(t.kredit_pengalihan)} · sisa {uang.format(Math.max(0,t.nominal-t.kredit_pengalihan))}</dd></div>)}</dl><p>Pembayaran tersedia: <strong>{uang.format(pratinjau.tersedia)}</strong> · Dialihkan: <strong>{uang.format(pratinjau.dialihkan)}</strong></p><p>Kekurangan: <strong>{uang.format(pratinjau.kekurangan)}</strong> · Kelebihan untuk keputusan Keuangan: <strong>{uang.format(pratinjau.kelebihan)}</strong></p><label className={`v2-check ${styles.centang}`}><input type="checkbox" checked={setujuPengalihan} onChange={e=>setSetujuPengalihan(e.target.checked)}/><span>Saya sudah merekonsiliasi dengan Keuangan dan memastikan nomor pembayaran lama dinonaktifkan jika ada. Ini pengalihan pencatatan, bukan refund tunai.</span></label></>}
     {pratinjau.nim_lama&&<p>NIM {pratinjau.nim_lama} → {pratinjau.nim_baru}. Bukti lama diganti; aktivasi ulang diperlukan bila nomor berubah.</p>}
     <button type="button" className="v2-primary" disabled={sibuk||pratinjau.berubah_pilihan&&!setujuPengalihan} onClick={()=>void simpan()}>Simpan koreksi dan terbitkan ulang</button>
    </div>}

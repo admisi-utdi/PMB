@@ -9,16 +9,33 @@
 
 .lebar .pemeriksaan {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: .6rem;
 }
 
 .pemeriksaan input {
   flex: none;
   width: auto;
-  margin-top: .2rem;
+  margin: 0;
 }
+
+.koreksi label.centang {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.koreksi label.centang > input[type=checkbox] {
+  flex: 0 0 auto;
+  margin: 0;
+  align-self: center;
+}
+
+.koreksi label.centang > span { min-width: 0; }
+
+.preview label.centang { margin-block: 16px; }
 
 .riwayat { overflow-wrap: anywhere; }
 
-.preview{padding:14px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-primary-soft);min-width:0}.preview h4{margin:0 0 8px}.preview dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;padding:5px 0}.preview dd{margin:0}.preview :global(.v2-check){margin-block:12px;align-items:flex-start}
+.preview{padding:14px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-primary-soft);min-width:0}.preview h4{margin:0 0 8px}.preview dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;padding:5px 0}.preview dd{margin:0}
