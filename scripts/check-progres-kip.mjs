@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import {menggunakanProgresKip,progresKip,tahapKip} from '../src/lib/progres-kip.ts';
+
+const p={id:'a',status:'dikirim',hasil_pembiayaan:'menunggu',rincian_biaya:{kelompok:'kip'}};
+const seleksi={id:p.id,portal_cocok:true,nilai_tpa:0,hasil_wawancara:'lulus'};
+const calon={...seleksi,dicalonkan:true,bisa_unggah:true};
+const wajib={wajib:true,status:'belum_unggah',berkas_id:null};
+const opsional={...wajib,wajib:false};
+const sesuai={...wajib,berkas_id:'ktp',status:'sesuai'};
+const sosial=[{...wajib,prioritas_kip:1},{...sesuai,prioritas_kip:2,berkas_id:'sktm'}];
+const progres=(s,berkas=[])=>progresKip(p,true,undefined,s,berkas);
+
+assert.equal(tahapKip.length,7);
+assert(menggunakanProgresKip(p));
+assert(!menggunakanProgresKip({...p,rincian_biaya:{kelompok:'beasiswa'}}));
+for(const tarif of ['normal','subsidi']){
+ const rincian_biaya={kelompok:tarif==='subsidi'?'kip':undefined,verifikasi_tarif_kip:tarif};
+ assert(!menggunakanProgresKip({...p,hasil_pembiayaan:'tidak_lolos',rincian_biaya}));
+}
+assert.equal(progresKip(p,false,undefined,null,[]).step,1);
+assert.equal(progres(null).step,2);
+assert.equal(progres({...calon,id:'b',ditetapkan:true}).step,2);
+assert.match(progres({...seleksi,nilai_tpa:null}).pesan,/TPA/);
+assert.match(progres({...seleksi,hasil_wawancara:'belum'}).pesan,/jadwal wawancara/);
+assert.match(progres({...seleksi,hasil_wawancara:'pending'}).pesan,/hasil wawancara/);
+assert.match(progres({...seleksi,portal_cocok:false}).pesan,/pencocokan/);
+assert.match(progres(seleksi).pesan,/keputusan pencalonan/);
+assert.equal(progres(calon,[wajib]).step,3);
+assert.match(progres(calon,[opsional]).pesan,/penetapan/);
+assert.equal(progres(calon,[sesuai,wajib]).step,4);
+assert.match(progres(calon,[sesuai,wajib]).pesan,/Lengkapi/);
+assert.match(progres(calon,[sesuai,sosial[0]]).pesan,/Lengkapi/);
+assert.match(progres(calon,[sesuai,...sosial,opsional]).pesan,/penetapan/);
+for(const status of ['menunggu','perbaiki']){
+ const tambahan={...opsional,berkas_id:'prestasi',status};
+ assert.match(progres(calon,[sesuai,...sosial,tambahan]).pesan,status==='menunggu'?/pemeriksaan/:/Perbaiki/);
+}
+assert.equal(progres({...calon,ditetapkan:true}).step,5);
+const lolos={...p,hasil_pembiayaan:'lolos'};
+assert.equal(progresKip(lolos,true,undefined,null,[]).step,5);
+const diterima={...lolos,status:'diterima'};
+assert.equal(progresKip(diterima,true,undefined,null,[]).step,6);
+assert.equal(progresKip(diterima,true,{terbit:true,aktif:false},null,[]).step,7);
+assert(progresKip(diterima,true,{terbit:true,aktif:true},null,[]).complete);
+assert.equal(progres({...calon,mundur:true}).status,'Mengundurkan diri');
+assert.equal(progresKip({...p,status:'ditolak'},true,undefined,calon,[]).status,'Tidak diterima');
+const verifikasi={...p,rincian_biaya:{kelompok:'kip',verifikasi_tarif_kip:'menunggu'}};
+assert.match(progresKip(verifikasi,true,undefined,calon,[]).pesan,/verifikasi tarif/);
+console.log('OK: progres seleksi KIP, berkas, keputusan, aktivasi NIM dan peralihan ke Mandiri.');

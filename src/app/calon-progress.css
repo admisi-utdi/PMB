@@ -15,6 +15,9 @@
 .calon-progress-track li.aktif .calon-progress-number{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
 .calon-progress-track li.aktif .calon-progress-label{font-weight:800;color:var(--color-on-surface)}
 .calon-progress-label{max-width:110px;overflow-wrap:anywhere}
+.progres-kip .calon-progress-track{grid-template-columns:repeat(7,minmax(0,1fr))}
+.progres-kip-ringkas{display:none}
+.progres-kip-pesan{margin-top:8px;text-align:center;font-size:13px;line-height:1.4;font-weight:600}
 @media(max-width:599px){
  .calon-progress-shell{padding:10px 12px 12px}
  .calon-progress-heading{margin-bottom:9px;font-size:11px}
@@ -22,5 +25,9 @@
  .calon-progress-track li{font-size:10px}
  .calon-progress-number{width:26px;height:26px}
  .calon-progress-track li:not(:last-child)::after{top:12px;left:calc(50% + 14px);width:calc(100% - 28px)}
+ .progres-kip-pesan{font-size:12px}
+ .progres-kip .calon-progress-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+ .progres-kip .calon-progress-heading strong:first-child{display:none}
+ .progres-kip-ringkas{display:block}
  .app-shell.portal-calon .v2-footer{display:none}
 }

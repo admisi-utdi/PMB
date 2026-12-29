@@ -4,10 +4,9 @@ import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {bacaBerkasTahap3,type BerkasTahap3} from '@/lib/berkas-calon';
 import {formatTanggalWaktuId} from '@/lib/format-tanggal-id';
+import type {SeleksiKipCalon as Seleksi} from '@/lib/progres-kip';
 import {BerkasTahap3Calon} from './BerkasTahap3';
 
-type Seleksi={id:string;portal_cocok:boolean;nilai_tpa:number|null;jadwal_wawancara:string|null;hasil_wawancara:string|null;
-  prodi_dicalonkan:string|null;dicalonkan:boolean;ditetapkan?:boolean;mundur:boolean;bisa_unggah:boolean};
 const hasilWawancara:Record<string,string>={belum:'Belum wawancara',pending:'Menunggu hasil',lulus:'Lulus',tidak_lulus:'Tidak lulus'};
 
 export function SeleksiKipCalon(){

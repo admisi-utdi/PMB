@@ -3,6 +3,7 @@
 import {useEffect,useState} from 'react';
 import {bacaBerkasTahap3,hapusUnggahanCalon,statusBerkasTahap3,unggahBerkasCalon,type BerkasTahap3 as Berkas,type UnggahanCalon} from '@/lib/berkas-calon';
 import type {createPmbClient} from '@/lib/supabase';
+import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
 import styles from './BerkasTahap3.module.css';
 
 type Klien=ReturnType<typeof createPmbClient>;
@@ -83,6 +84,7 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
    tersimpan=true;
    setFile(sebelum=>({...sebelum,[berkas.jenis]:undefined}));
    ubahData(await bacaBerkasTahap3(db,id,kip));
+   if(kip)kabarkanPerkembanganCalon();
    setPesan('Berkas dikirim. Admin akan memeriksanya.');
   }catch(e){
    if(!tersimpan&&unggahan)await hapusUnggahanCalon(db,[unggahan]).catch(()=>{});
