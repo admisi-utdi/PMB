@@ -12,7 +12,7 @@ type Calon={kip:boolean;jalurAkademik:'rpl'|'non_rpl'|null;id:string;nomor:strin
 type Terbit={pendaftaran_id:string;nim:string;id_drive:string|null;diaktivasi_pada:string|null;wa_nim_status:string;wa_nim_galat:string|null;status_nim:string;dilepas_pada:string|null;alasan_pelepasan:string|null};
 const FILTER_KOSONG={cari:'',prodi:'',kelas:'',jalur:'',pembiayaan:''};
 
-type Tagihan={urutan:number;id:string;pendaftaran_id:string;jenis:string;nominal:number;status:string;pembayar:string};
+type Tagihan={divalidasi_pada?:string|null;urutan:number;id:string;pendaftaran_id:string;jenis:string;nominal:number;status:string;pembayar:string};
 
 export function PenerbitanNim(){
  const db=useMemo(()=>createPmbClient(),[]);
@@ -31,6 +31,7 @@ export function PenerbitanNim(){
   setHalaman(0);
  }
  const [waktuValidasi,setWaktuValidasi]=useState<Record<string,string>>({});
+ const [siap,setSiap]=useState(false),tujuanDibuka=useRef(false);
  const panel=useRef<HTMLDialogElement>(null),permintaan=useRef(0);
  const pemicu=useRef<HTMLButtonElement|null>(null);
  const [pilih,setPilih]=useState(''),[saran,setSaran]=useState(''),[catatan,setCatatan]=useState(''),[konfirmasi,setKonfirmasi]=useState(false),[alasan,setAlasan]=useState(''),[konfirmasiLepas,setKonfirmasiLepas]=useState(false);
@@ -40,7 +41,7 @@ export function PenerbitanNim(){
    db.auth.getUser(),db.from('pendaftaran').select('id,nomor,nama,kode_prodi,paket_biaya_id,hasil_pembiayaan,rincian_biaya,kip:data_kip_pendaftaran(pendaftaran_id),awal:data_awal_pendaftaran(jalur_masuk)').eq('status','diterima').is('mundur_pada',null).order('diterima_pada',{ascending:false}),
    db.from('penerbitan_nim_pmb').select('pendaftaran_id,nim,id_drive,diaktivasi_pada,wa_nim_status,wa_nim_galat,status_nim,dilepas_pada,alasan_pelepasan'),
    db.from('program_studi').select('kode,nama,jenjang'),db.from('paket_biaya_pmb').select('id,kelas'),
-   db.from('tagihan').select('id,pendaftaran_id,jenis,urutan,nominal,status,pembayar').in('jenis',['pendaftaran','kuliah_pertama','ipi'])]);
+   db.from('tagihan').select('id,pendaftaran_id,jenis,urutan,nominal,status,pembayar,divalidasi_pada').in('jenis',['pendaftaran','kuliah_pertama','ipi'])]);
   if(ep||en||et)throw Error(ep?.message??en?.message??et?.message??'Data NIM belum dapat dibaca.');
   const catatanNim=Object.fromEntries(((n??[]) as Terbit[]).map(x=>[x.pendaftaran_id,x]));
   const tagihan=(t??[]) as Tagihan[];
@@ -56,13 +57,13 @@ export function PenerbitanNim(){
    return (biaya===0&&daftar.length===0||daftar.length>0&&daftar.every(b=>b.status==='lunas'))&&
     registrasiTerverifikasi(x,awal);
   });
-  setCalon(layak);setTagihan(tagihan);setTerbit(catatanNim);
+  setSiap(true);setCalon(layak);setTagihan(tagihan);setTerbit(catatanNim);
   setProdi(Object.fromEntries((pr??[]).map(x=>[x.kode,`${x.nama} - ${x.jenjang}`])));
   setJenjang(Object.fromEntries((pr??[]).map(x=>[x.kode,x.jenjang])));
   setKelas(Object.fromEntries((pk??[]).map(x=>[x.id,x.kelas])));
   if(user){const {data:a}=await db.from('pengguna').select('peran').eq('id',user.id).maybeSingle();setAdmin(a?.peran==='admin')}
  }
- useEffect(()=>{void muat().catch(e=>setGalat(e instanceof Error?e.message:'Data belum tersedia.'))},[db]);
+ useEffect(()=>{const baca=()=>void muat().catch(e=>setGalat(e instanceof Error?e.message:'Data belum tersedia.'));baca();window.addEventListener('pmb:muat-halaman',baca);return()=>window.removeEventListener('pmb:muat-halaman',baca)},[db]);
  function kelasCalon(x:Calon){
   if(jenjang[x.kode_prodi]==='S2')return 'tanpa_kelas';
   return x.paket_biaya_id&&kelas[x.paket_biaya_id]==='karyawan'?'karyawan':'reguler';
@@ -102,7 +103,7 @@ export function PenerbitanNim(){
  },[db,tagihanRegistrasi]);
  function statusRegistrasi(id:string){
   const dibayar=tagihanRegistrasi.filter(t=>t.pendaftaran_id===id);
-  const waktu=dibayar.map(t=>waktuValidasi[t.id]);
+  const waktu=dibayar.map(t=>t.divalidasi_pada??waktuValidasi[t.id]);
   const lengkap=waktu.length>0&&waktu.every(Boolean);
   return <><strong className="nim-status">{dibayar.length?'Lunas':'Ditanggung'}</strong>
    {dibayar.length>0&&<small>{lengkap?formatTanggalWaktuId(waktu.sort().at(-1))+' WIB':'Waktu validasi tidak tercatat'}</small>}</>;
@@ -113,16 +114,24 @@ export function PenerbitanNim(){
   pemicu.current?.focus();
  }
  async function token(){const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Silakan masuk kembali.');return session.access_token}
- async function buka(id:string, tombol:HTMLButtonElement){
+ async function buka(id:string, tombol:HTMLButtonElement|null){
   pemicu.current=tombol;
   const giliran=++permintaan.current;
   setPilih(id);panel.current?.showModal();setSaran('');setGalat('');setPesan('');setCatatan('');setAlasan('');setKonfirmasi(false);setKonfirmasiLepas(false);
   if(terbit[id])return;
   try{const res=await fetch(`/api/nim?pendaftaran_id=${encodeURIComponent(id)}`,{method:'PUT',headers:{Authorization:`Bearer ${await token()}`}});const body=await res.json();if(!res.ok)throw Error(body.pesan??'Saran NIM belum tersedia.');if(giliran===permintaan.current)setSaran(body.nim)}catch(e){if(giliran===permintaan.current)setGalat(e instanceof Error?e.message:'Saran NIM belum tersedia.')}
  }
+ useEffect(()=>{
+  if(!siap||tujuanDibuka.current)return;
+  const id=new URLSearchParams(window.location.search).get('pendaftaran_id');
+  if(!id)return;tujuanDibuka.current=true;
+  const indeks=calon.findIndex(x=>x.id===id);
+  if(indeks<0){setGalat('Pembayaran telah tersimpan, tetapi calon belum memenuhi semua syarat penerbitan NIM. Periksa biaya daftar dan tagihan registrasinya.');return}
+  setHalaman(Math.floor(indeks/10));void buka(id,null);
+ },[siap,calon]);
  async function terbitkan(ulangWa=false){if(!pilih)return;setSibuk(true);setGalat('');setPesan('');try{
   const res=await fetch('/api/nim',{method:'POST',headers:{Authorization:`Bearer ${await token()}`,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:pilih,catatan:catatan||'Melanjutkan pembuatan bukti NIM',konfirmasi_pembayaran:konfirmasi||!!terbit[pilih],kirim_wa:ulangWa})});
-  const body=await res.json();if(!res.ok)throw Error(body.pesan??'NIM belum dapat diterbitkan.');await muat();setPesan(`NIM ${body.nim} tercatat. ${body.pesan_wa??''}`);
+  const body=await res.json();if(!res.ok)throw Error(body.pesan??'NIM belum dapat diterbitkan.');await muat();window.dispatchEvent(new Event('pmb:aktivitas-petugas'));setPesan(`NIM ${body.nim} tercatat. ${body.pesan_wa??''}`);
  }catch(e){setGalat(e instanceof Error?e.message:'Penerbitan gagal.')}finally{setSibuk(false)}}
  async function lepas(){if(!pilih)return;setSibuk(true);setGalat('');setPesan('');try{
   const res=await fetch('/api/nim/lepas',{method:'POST',headers:{Authorization:`Bearer ${await token()}`,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:pilih,alasan,konfirmasi:konfirmasiLepas})});
@@ -165,6 +174,6 @@ export function PenerbitanNim(){
  <p>Status WA: {({belum_dikirim:'Belum dikirim',mengirim:'Sedang diproses',diterima_meta:'Diterima Meta',gagal:'Gagal dikirim'} as Record<string,string>)[hasil.wa_nim_status]??hasil.wa_nim_status}{hasil.wa_nim_galat?` · ${hasil.wa_nim_galat}`:''}</p>
  <div className="penerbitan-nim-actions">{hasil.id_drive?<button type="button" onClick={()=>void unduh()}>Unduh bukti NIM</button>:<button type="button" disabled={sibuk} onClick={()=>void terbitkan()}>Lanjutkan pembuatan PDF</button>}{hasil.id_drive&&['belum_dikirim','gagal'].includes(hasil.wa_nim_status)&&<button type="button" disabled={sibuk} onClick={()=>void terbitkan(true)}>Kirim ulang WA NIM</button>}</div>
  {admin&&<details className="nim-pengunduran" key={pilih}><summary>Pengunduran diri calon</summary><p role="note">Pelepasan bersifat permanen untuk pendaftaran ini. Nomor bisa diberikan kepada calon lain; PDF dan QR lama tidak sah. Periksa keputusan pengunduran diri dahulu.</p><div className="v2-form"><label>Alasan pelepasan NIM<textarea value={alasan} minLength={10} onChange={e=>setAlasan(e.target.value)} placeholder="Contoh: calon mengundurkan diri sesuai surat tanggal…"/></label><label className="v2-check"><input type="checkbox" checked={konfirmasiLepas} onChange={e=>setKonfirmasiLepas(e.target.checked)}/><span>Saya telah memeriksa pengunduran diri dan memahami NIM lama akan dibatalkan.</span></label><button type="button" disabled={sibuk||alasan.trim().length<10||!konfirmasiLepas} onClick={()=>void lepas()}>Lepaskan NIM</button></div></details>}</>:
- <div className="v2-form"><p>NIM tersedia saat ini: <strong>{saran||'Belum memenuhi syarat'}</strong></p><p>Nomor akhir dihitung kembali saat diterbitkan untuk mencegah benturan.</p><label>Catatan pemeriksaan<textarea value={catatan} minLength={10} onChange={e=>setCatatan(e.target.value)} placeholder="Catat dasar pemeriksaan data dan pembayaran"/></label><label className="v2-check"><input type="checkbox" checked={konfirmasi} onChange={e=>setKonfirmasi(e.target.checked)}/><span>Saya sudah memeriksa keputusan penerimaan dan pembayaran kuliah pertama di sistem Keuangan UTDI.</span></label><button type="button" className="v2-primary" disabled={sibuk||!saran||catatan.trim().length<10||!konfirmasi} onClick={()=>void terbitkan()}>Tetapkan NIM dan simpan PDF</button></div>}
+ <div className="v2-form nim-penetapan"><section className="nim-preview" aria-label="Periksa kandidat NIM"><span className="nim-preview-label">Kandidat NIM · belum ditetapkan</span><output className="nim-preview-number" aria-label="Kandidat NIM">{saran||(galat?'Belum tersedia':'Memuat…')}</output><dl><div><dt>Nama</dt><dd>{dipilih.nama}</dd></div><div><dt>No. daftar</dt><dd>{dipilih.nomor}</dd></div><div><dt>Program studi</dt><dd>{prodi[dipilih.kode_prodi]??dipilih.kode_prodi}</dd></div><div><dt>Kelas</dt><dd>{labelKelasPmb(dipilih.paket_biaya_id?kelas[dipilih.paket_biaya_id]??'reguler':'reguler',jenjang[dipilih.kode_prodi])}</dd></div></dl><p>Periksa angka NIM, nama, prodi, dan kelas sebelum menetapkan. Nomor akhir dihitung kembali saat disimpan untuk mencegah benturan.</p></section><label>Catatan pemeriksaan<textarea value={catatan} minLength={10} onChange={e=>setCatatan(e.target.value)} placeholder="Catat dasar pemeriksaan data dan pembayaran"/></label><label className="v2-check"><input type="checkbox" checked={konfirmasi} onChange={e=>setKonfirmasi(e.target.checked)}/><span>Saya sudah memeriksa keputusan penerimaan dan pembayaran kuliah pertama di sistem Keuangan UTDI.</span></label><button type="button" className="v2-primary" disabled={sibuk||!saran||catatan.trim().length<10||!konfirmasi} onClick={()=>void terbitkan()}>Tetapkan NIM dan simpan PDF</button></div>}
  </section>}</dialog></main>;
 }

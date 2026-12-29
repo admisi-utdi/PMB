@@ -4,15 +4,15 @@ import {createPmbClient} from '@/lib/supabase';
 type Jenis='pendaftar'|'pembayaran';
 function jenisMenu(url:string):Jenis|null{return /\/(tagihan)$/.test(url)?'pembayaran':url==='/admin/proses'||url==='/operator'||url.endsWith('/pendaftaran')?'pendaftar':null}
 export function useBadgePetugas(db:ReturnType<typeof createPmbClient>,aktif:boolean,path:string){
- const [jumlah,setJumlah]=useState({pendaftar:0,pembayaran:0}),urutan=useRef(0);
+ const [jumlah,setJumlah]=useState({pendaftar:0,pembayaran:0,nim:0}),urutan=useRef(0);
  const baca=useCallback(async(url?:string)=>{
   if(!aktif)return;
   const giliran=++urutan.current;
   const {data,error}=await db.rpc('badge_menu_petugas_pmb',{p_baca:url?jenisMenu(url):null});
-  if(!error&&giliran===urutan.current)setJumlah({pendaftar:Number(data?.pendaftar??0),pembayaran:Number(data?.pembayaran??0)});
+  if(!error&&giliran===urutan.current)setJumlah({pendaftar:Number(data?.pendaftar??0),pembayaran:Number(data?.pembayaran??0),nim:Number(data?.nim??0)});
  },[db,aktif]);
  useEffect(()=>{
-  if(!aktif){setJumlah({pendaftar:0,pembayaran:0});return}
+  if(!aktif){setJumlah({pendaftar:0,pembayaran:0,nim:0});return}
   void baca(path);
   const perbarui=()=>{if(document.visibilityState==='visible')void baca()};
   const interval=window.setInterval(perbarui,30000);

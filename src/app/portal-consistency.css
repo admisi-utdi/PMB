@@ -348,3 +348,17 @@ html[data-theme] .app-shell .app-page .proses-pmb-table small { font-size: 12px;
  .app-shell .app-page .tagihan-grup td[data-label]::before { content:attr(data-label);display:block;font-weight:700;margin-bottom:8px; }
  .app-shell .app-page .tagihan-grup .tagihan-item { grid-template-columns:minmax(0,1fr) 110px; }
 }
+.app-shell .nim-detail-panel .nim-penetapan { grid-template-columns:minmax(0,1fr); }
+.app-shell .nim-preview {
+ padding:18px;margin:0;border:2px solid var(--color-primary);border-radius:12px;
+ background:var(--color-primary-soft);color:var(--color-on-surface);min-width:0;
+}
+.nim-preview-label { display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase; }
+.app-shell .nim-preview-number {
+ display:block;margin:10px 0 16px;font-size:clamp(30px,6vw,42px);font-weight:800;
+ line-height:1.25;letter-spacing:.055em;font-variant-numeric:tabular-nums;color:var(--color-on-surface);
+}
+.nim-preview dl { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0; }
+.nim-preview dt { font-size:11px;color:var(--color-on-surface-muted); }
+.nim-preview dd { margin:0;font-size:13px;font-weight:700;overflow-wrap:anywhere; }
+.app-shell .nim-preview p { font-size:12px;margin:16px 0 0;line-height:1.5; }

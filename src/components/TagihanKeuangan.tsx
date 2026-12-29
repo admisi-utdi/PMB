@@ -1,4 +1,5 @@
 'use client';
+import {useRouter} from 'next/navigation';
 import {sisaTagihan} from '@/lib/sisa-tagihan';
 import {formatTanggalId,formatTanggalWaktuId,tanggalHariIniWib} from '@/lib/format-tanggal-id';
 import {useOrbitBusy} from '@/components/OrbitDot';
@@ -16,7 +17,7 @@ const namaStatus:Record<string,string>={belum_bayar:'Belum bayar',menunggu:'Menu
 const hariIni=tanggalHariIniWib;
 
 export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
- const db=useMemo(()=>createPmbClient(),[]);
+ const db=useMemo(()=>createPmbClient(),[]),router=useRouter();
  const bukaDariDetail=useRef(false);
  const [baris,setBaris]=useState<Baris[]>([]),[audit,setAudit]=useState<Audit[]>([]),[prodi,setProdi]=useState<Prodi[]>([]);
  const [filter,setFilter]=useState('menunggu');
@@ -98,7 +99,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
   setGalatVerifikasi('');
  }
  function mintaKonfirmasi(t:Baris){if(form.referensi.trim().length<4||form.konfirmator.trim().length<3||!form.tanggal||form.catatan.trim().length<10){setGalatVerifikasi('Isi referensi, nama petugas Keuangan, tanggal pembayaran, dan alasan pengesahan minimal 10 karakter.');return}if(form.tanggal>hariIni()){setGalatVerifikasi('Tanggal pembayaran tidak boleh melewati hari ini (WIB).');return}setGalatVerifikasi('');setKonfirmasi(t)}
- async function verifikasi(){if(!konfirmasi)return;setSibuk(true);setGalatVerifikasi('');try{const {error}=await db.rpc('verifikasi_pembayaran_manual_pmb',{p_tagihan:konfirmasi.id,p_referensi:form.referensi.trim(),p_konfirmator:form.konfirmator.trim(),p_tanggal_bayar:form.tanggal,p_nominal:sisaTagihan(konfirmasi),p_catatan:form.catatan.trim()});if(error)throw Error(error.message);await muat();window.dispatchEvent(new Event('pmb:aktivitas-petugas'));setPilih('');setPesan(konfirmasi.jenis==='pendaftaran'?'Biaya daftar lunas. Kembali ke detail calon untuk memulai pemeriksaan Admisi.':'Pembayaran tercatat lunas berdasarkan konfirmasi Keuangan.')}catch(e){setGalatVerifikasi(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKonfirmasi(null)}}
+ async function verifikasi(){if(!konfirmasi)return;setSibuk(true);setGalatVerifikasi('');try{const {error}=await db.rpc('verifikasi_pembayaran_manual_pmb',{p_tagihan:konfirmasi.id,p_referensi:form.referensi.trim(),p_konfirmator:form.konfirmator.trim(),p_tanggal_bayar:form.tanggal,p_nominal:sisaTagihan(konfirmasi),p_catatan:form.catatan.trim()});if(error)throw Error(error.message);window.dispatchEvent(new Event('pmb:aktivitas-petugas'));if(konfirmasi.jenis==='kuliah_pertama'||konfirmasi.jenis==='ipi'&&konfirmasi.urutan===1){router.push(`/${peran}/nim?pendaftaran_id=${encodeURIComponent(konfirmasi.pendaftaran_id)}`);return}await muat();setPilih('');setPesan(konfirmasi.jenis==='pendaftaran'?'Biaya daftar lunas. Kembali ke detail calon untuk memulai pemeriksaan Admisi.':'Pembayaran tercatat lunas berdasarkan konfirmasi Keuangan.')}catch(e){setGalatVerifikasi(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKonfirmasi(null)}}
  async function batalkan(){if(!koreksi)return;setSibuk(true);setGalat('');try{const {error}=await db.rpc('batalkan_verifikasi_pembayaran_manual_pmb',{p_tagihan:koreksi.id,p_alasan:alasan.trim()});if(error)throw Error(error.message);await muat();setPesan('Verifikasi manual dibatalkan. Riwayat koreksi tersimpan.')}catch(e){setGalat(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKoreksi(null);setAlasan('')}}
  return <main className="v2-main"><div className="paket-admin-heading"><div><h1>Tagihan dan verifikasi Keuangan</h1><p>VA tetap dikelola Keuangan UTDI. Selama pemberitahuan VA belum terhubung, admin dan operator mencatat konfirmasi Keuangan secara manual.</p></div><button onClick={unduh} disabled={!terlihat.length}>Unduh CSV</button></div>
  {calonDetail&&<p className="v2-note">Biaya pendaftaran <b>{calonDetail.nama}</b> · No. {calonDetail.nomor}. <a href={`${peran==='admin'?'/admin/pendaftaran':'/operator/pendaftaran'}?cari=${encodeURIComponent(calonDetail.nomor)}&detail=${encodeURIComponent(targetDetail??'')}`}>Kembali ke detail calon</a></p>}

@@ -14,3 +14,13 @@ Tombol tagihan berada di samping rincian pada desktop dan HP. Di layar menengah 
 Migrasi: `20261229011537_badge_petugas_dan_detail_pelunasan.sql`.
 
 Uji: `scripts/check-badge-pelunasan.mjs` dan `scripts/check-badge-tagihan-ui.cjs`.
+
+## Tindak lanjut ke NIM
+
+Verifikasi manual tagihan registrasi pertama (`kuliah_pertama`, atau IPI urutan 1 pada alur lama) mengarahkan petugas ke `/{area}/nim?pendaftaran_id=...`. Panel calon tujuan dibuka otomatis jika seluruh persyaratan sudah terpenuhi. Biaya daftar tidak diarahkan ke NIM. Proses ini tidak menetapkan NIM otomatis; pemeriksaan dan konfirmasi petugas tetap wajib.
+
+Badge **NIM** menghitung calon yang sudah memenuhi syarat pembayaran tetapi NIM/PDF belum selesai diterbitkan. Berbeda dari badge aktivitas belum dibuka, angka ini tetap tampil sampai pekerjaan selesai. Ini juga menjadi pengingat bagi pembayaran VA yang tercatat tanpa verifikasi manual. Integrasi VA tetap mengikuti konfigurasi Keuangan yang ada.
+
+Preview kandidat NIM menampilkan angka besar, nama, nomor pendaftaran, prodi dan kelas. Nomor akhir tetap dihitung ulang di database saat penerbitan untuk mencegah benturan.
+
+Migrasi tambahan: `20261229013039_badge_nim_siap_diterbitkan.sql`. Uji alur: `scripts/check-verifikasi-ke-nim-ui.cjs`.
