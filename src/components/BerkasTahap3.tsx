@@ -165,7 +165,8 @@ export function BerkasTahap3Admin({db,id,onChange}:{db:Klien;id:string;onChange:
     <div className={`v2-toolbar ${styles.aksiPemeriksaan}`}>
      <button type="button" disabled={sibuk||(catatan[berkas.jenis]?.trim().length??0)<3}
       onClick={()=>void periksa(berkas,'perbaiki')}>Minta perbaikan</button>
-     <button type="button" className="v2-primary" disabled={sibuk}
+     <button type="button" className={berkas.status==='sesuai'?undefined:'v2-primary'}
+      disabled={sibuk||berkas.status==='sesuai'}
       onClick={()=>void periksa(berkas,'sesuai')}>Tandai sesuai</button>
     </div>
    </>}
