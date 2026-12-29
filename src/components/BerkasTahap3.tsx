@@ -3,7 +3,6 @@
 import {useEffect,useState} from 'react';
 import {bacaBerkasTahap3,hapusUnggahanCalon,statusBerkasTahap3,unggahBerkasCalon,type BerkasTahap3 as Berkas,type UnggahanCalon} from '@/lib/berkas-calon';
 import type {createPmbClient} from '@/lib/supabase';
-import {namaUnduhan} from '@/lib/nama-unduhan';
 import styles from './BerkasTahap3.module.css';
 
 type Klien=ReturnType<typeof createPmbClient>;
@@ -15,28 +14,53 @@ export function StatusBerkasTahap3({berkas}:{berkas:Berkas}){
  </>;
 }
 
-async function unduh(db:Klien,berkas:Berkas){
- if(!berkas.berkas_id||!berkas.lokasi_berkas)return;
- let blob:Blob;
- let nama=berkas.nama_asli??berkas.nama;
+async function ambilBerkas(db:Klien,berkas:Berkas,signal:AbortSignal){
+ if(!berkas.berkas_id||!berkas.lokasi_berkas)throw Error('Berkas belum tersedia.');
  if(berkas.lokasi_berkas.includes('/drive/')){
   const {data:{session}}=await db.auth.getSession();
   if(!session)throw Error('Silakan masuk kembali.');
-  const response=await fetch(`/api/berkas?id=${encodeURIComponent(berkas.berkas_id)}`,{headers:{Authorization:`Bearer ${session.access_token}`}});
-  if(!response.ok)throw Error('Berkas belum dapat diunduh.');
-  blob=await response.blob();
-  nama=namaUnduhan(response,nama);
- }else{
-  const hasil=await db.storage.from('berkas-pmb').download(berkas.lokasi_berkas);
-  if(hasil.error)throw Error(hasil.error.message);
-  blob=hasil.data;
+  const response=await fetch(`/api/berkas?id=${encodeURIComponent(berkas.berkas_id)}`,{
+   headers:{Authorization:`Bearer ${session.access_token}`},signal,cache:'no-store',
+  });
+  if(!response.ok)throw Error('Berkas belum dapat dibuka.');
+  return response.blob();
  }
- const url=URL.createObjectURL(blob);
- const link=document.createElement('a');
- link.href=url;
- link.download=nama;
- link.click();
- setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const hasil=await db.storage.from('berkas-pmb').download(berkas.lokasi_berkas,{}, {signal,cache:'no-store'});
+ if(hasil.error)throw Error('Berkas belum dapat dibuka.');
+ return hasil.data;
+}
+
+async function lihatBerkas(db:Klien,berkas:Berkas){
+ const tab=window.open('about:blank','_blank');
+ if(!tab)throw Error('Izinkan situs PMB membuka tab baru, lalu klik Lihat berkas lagi.');
+ tab.opener=null;
+ tab.document.title=berkas.nama;
+ tab.document.body.textContent='Memuat berkas…';
+
+ const signal=AbortSignal.timeout(30_000);
+ let url:string|undefined;
+ try{
+  const blob=await ambilBerkas(db,berkas,signal);
+  if(tab.closed)return;
+  const awal=new Uint8Array(await blob.slice(0,8).arrayBuffer());
+  const mime=awal[0]===0xff&&awal[1]===0xd8&&awal[2]===0xff?'image/jpeg':
+   awal.length===8&&[137,80,78,71,13,10,26,10].every((nilai,i)=>awal[i]===nilai)?'image/png':
+   new TextDecoder().decode(awal.subarray(0,5))==='%PDF-'?'application/pdf':null;
+  if(!mime)throw Error('Berkas tidak dapat ditampilkan. Format yang didukung adalah PDF, JPG, dan PNG.');
+  url=URL.createObjectURL(blob.slice(0,blob.size,mime));
+  tab.location.replace(url);
+  const urlPratinjau=url;
+  const periksaTab=window.setInterval(()=>{
+   if(!tab.closed)return;
+   URL.revokeObjectURL(urlPratinjau);
+   window.clearInterval(periksaTab);
+  },1000);
+ }catch(error){
+  tab.close();
+  if(url)URL.revokeObjectURL(url);
+  if(signal.aborted)throw Error('Pemuatan berkas terlalu lama. Silakan coba lagi.');
+  throw error;
+ }
 }
 
 export function BerkasTahap3Calon({db,id,data,ubahData}:{db:Klien;id:string;data:Berkas[];ubahData:(data:Berkas[])=>void}){
@@ -132,7 +156,8 @@ export function BerkasTahap3Admin({db,id,onChange}:{db:Klien;id:string;onChange:
    <div className={styles.statusPemeriksaan}><StatusBerkasTahap3 berkas={berkas}/></div>
    {berkas.berkas_id&&<>
     <p className={styles.nama}>{berkas.nama_asli}</p>
-    <button type="button" className={styles.unduh} disabled={sibuk} onClick={()=>void aksi(()=>unduh(db,berkas))}>Unduh berkas</button>
+    <button type="button" className={styles.lihat} disabled={sibuk}
+     aria-label={`Lihat berkas ${berkas.nama} di tab baru`} onClick={()=>void aksi(()=>lihatBerkas(db,berkas))}>Lihat berkas</button>
     <label className={styles.isianCatatan}>Catatan untuk calon
      <textarea aria-label={`Catatan untuk calon · ${berkas.nama}`} value={catatan[berkas.jenis]??''} maxLength={1000} rows={3} disabled={sibuk}
       onChange={e=>setCatatan(sebelum=>({...sebelum,[berkas.jenis]:e.target.value}))}/>

@@ -19,7 +19,7 @@
 .pemeriksaan .item h3{grid-row:1;margin:0;overflow-wrap:anywhere}
 .statusPemeriksaan{grid-row:2}
 .pemeriksaan .nama{grid-row:3;margin:0}
-.unduh{grid-row:4;justify-self:start}
+.lihat{grid-row:4;justify-self:start}
 .isianCatatan{grid-row:5;min-width:0}
 .pemeriksaan .isianCatatan textarea{width:100%;margin:0}
 .item .aksiPemeriksaan{grid-row:6;margin:0}
