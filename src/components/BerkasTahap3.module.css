@@ -9,3 +9,24 @@
 .catatan{margin:.45rem 0;line-height:1.5}
 .isian{display:grid;gap:.45rem;margin-top:.75rem}
 .isian button{justify-self:start}
+.pemeriksaan .item{
+ display:grid;
+ grid-row:span 6;
+ grid-template-rows:subgrid;
+ align-items:start;
+ row-gap:.5rem;
+}
+.pemeriksaan .item h3{grid-row:1;margin:0;overflow-wrap:anywhere}
+.statusPemeriksaan{grid-row:2}
+.pemeriksaan .nama{grid-row:3;margin:0}
+.unduh{grid-row:4;justify-self:start}
+.isianCatatan{grid-row:5;min-width:0}
+.pemeriksaan .isianCatatan textarea{width:100%;margin:0}
+.item .aksiPemeriksaan{grid-row:6;margin:0}
+
+@media (width > 760px){
+ .antrean{table-layout:fixed}
+ .antrean .nomorDaftar{width:6.5rem;min-width:0;white-space:nowrap}
+ .antrean .namaCalon{width:27%;overflow-wrap:anywhere}
+ .antrean .tindakan{width:8.75rem}
+}

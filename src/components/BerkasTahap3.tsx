@@ -127,17 +127,17 @@ export function BerkasTahap3Admin({db,id,onChange}:{db:Klien;id:string;onChange:
   {muat&&<p>Memuat berkas…</p>}
   {galat&&<p role="alert" className="v2-error">{galat}</p>}
   {pesan&&<p role="status" className="v2-success">{pesan}</p>}
-  <div className={styles.grid}>{data.map(berkas=><article className={styles.item} key={berkas.jenis}>
+  <div className={`${styles.grid} ${styles.pemeriksaan}`}>{data.map(berkas=><article className={styles.item} key={berkas.jenis} aria-label={berkas.nama}>
    <h3>{berkas.nama}</h3>
-   <StatusBerkasTahap3 berkas={berkas}/>
+   <div className={styles.statusPemeriksaan}><StatusBerkasTahap3 berkas={berkas}/></div>
    {berkas.berkas_id&&<>
     <p className={styles.nama}>{berkas.nama_asli}</p>
-    <button type="button" disabled={sibuk} onClick={()=>void aksi(()=>unduh(db,berkas))}>Unduh berkas</button>
-    <label>Catatan untuk calon · {berkas.nama}
-     <textarea value={catatan[berkas.jenis]??''} maxLength={1000} rows={3} disabled={sibuk}
+    <button type="button" className={styles.unduh} disabled={sibuk} onClick={()=>void aksi(()=>unduh(db,berkas))}>Unduh berkas</button>
+    <label className={styles.isianCatatan}>Catatan untuk calon
+     <textarea aria-label={`Catatan untuk calon · ${berkas.nama}`} value={catatan[berkas.jenis]??''} maxLength={1000} rows={3} disabled={sibuk}
       onChange={e=>setCatatan(sebelum=>({...sebelum,[berkas.jenis]:e.target.value}))}/>
     </label>
-    <div className="v2-toolbar">
+    <div className={`v2-toolbar ${styles.aksiPemeriksaan}`}>
      <button type="button" disabled={sibuk||(catatan[berkas.jenis]?.trim().length??0)<3}
       onClick={()=>void periksa(berkas,'perbaiki')}>Minta perbaikan</button>
      <button type="button" className="v2-primary" disabled={sibuk}
