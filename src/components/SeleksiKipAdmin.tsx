@@ -8,6 +8,7 @@ import {BerkasTahap3Admin} from './BerkasTahap3';
 import {RekapPencalonanKip,type PencalonanKip} from './RekapPencalonanKip';
 import {useOrbitBusy} from './OrbitDot';
 import {GrupKipAdmin} from './GrupKipAdmin';
+import {PenjadwalanKip} from './PenjadwalanKip';
 import {useAkunPortal} from './PortalShell';
 
 type Klien=ReturnType<typeof createPmbClient>;
@@ -25,7 +26,7 @@ const kolom=['No. PMB','Nama calon','NIK','NIM','Desil','Kartu KIP','Jenis KIP',
 const hasilWawancara={belum:'Belum wawancara',pending:'Menunggu hasil',lulus:'Lulus',tidak_lulus:'Tidak lulus'};
 const labelTahun=(tahun:string)=>tahun+'/'+(Number(tahun)+1);
 const perHalaman=15;
-const tabKip={seleksi:'Seleksi',rekap:'Pencalonan & Penetapan'};
+const tabKip={seleksi:'Seleksi',jadwal:'Penjadwalan',rekap:'Pencalonan & Penetapan'};
 const tabelKip={
   pmb:{judul:'Hasil pencocokan pendaftar PMB',kosong:'Belum ada pendaftar KIP di PMB yang sesuai.'},
   impor:{judul:'Data Kementerian yang belum cocok',kosong:'Tidak ada peserta impor yang belum cocok pada pilihan ini.'},
@@ -170,7 +171,7 @@ export function SeleksiKipAdmin(){
     return()=>{hidup=false};
   },[db]);
   useEffect(()=>{
-    if(!tahun)return;
+    if(!tahun||tab==='jadwal')return;
     let hidup=true;
     let berjalan=false;
     async function baca(otomatis=false){
@@ -217,9 +218,9 @@ export function SeleksiKipAdmin(){
     <section className="v2-panel">
       <div className="kip-bagian">
         <div role="tablist" aria-label="Kelola KIP" className="v2-tabs kip-tabs" onKeyDown={pindahTabDenganKeyboard}>
-          {(['seleksi','rekap'] as const).map(k=><button key={k} type="button" role="tab" id={'tab-kip-'+k}
+          {(['seleksi','jadwal','rekap'] as const).map(k=><button key={k} type="button" role="tab" id={'tab-kip-'+k}
             aria-selected={tab===k} aria-controls={'panel-kip-'+k} tabIndex={tab===k?0:-1} className={tab===k?'aktif':''}
-            onClick={()=>setTab(k)}>{tabKip[k]}</button>)}
+            onClick={()=>{if(k!==tab){setGalat('');setKonfirmasi('');setTab(k)}}}>{tabKip[k]}</button>)}
         </div>
         <label>Tahun akademik<select value={tahun} onChange={e=>{setTahun(e.target.value);setKonfirmasi('');setHalaman(awalHalaman);setDaftar(daftarKosong);setRekap(null)}}>
           <option value="" disabled>Pilih tahun akademik</option>
@@ -229,6 +230,9 @@ export function SeleksiKipAdmin(){
       <div hidden={tab!=='seleksi'}>{tahun&&<ImporKip key={tahun} db={db} tahun={tahun} selesai={()=>setVersi(v=>v+1)}/>}</div>
       {tab==='seleksi'&&tahun&&akun?.peran==='admin'&&<GrupKipAdmin key={tahun} db={db} tahun={tahun}/>}
     </section>
+    <div role="tabpanel" id="panel-kip-jadwal" aria-labelledby="tab-kip-jadwal" hidden={tab!=='jadwal'}>
+      {tab==='jadwal'&&tahun&&<PenjadwalanKip key={tahun} db={db} tahun={Number(tahun)} namaProdi={namaProdi} perHalaman={perHalaman}/>}
+    </div>
     <div role="tabpanel" id="panel-kip-rekap" aria-labelledby="tab-kip-rekap" hidden={tab!=='rekap'}>
       {tab==='rekap'&&muat&&<p role="status">Memuat rekap KIP…</p>}
       {rekap&&<RekapPencalonanKip key={tahun} daftar={rekap} namaProdi={namaProdi} perHalaman={perHalaman}/>}
@@ -321,7 +325,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa}:{db:Klien;calon:C
     setSibuk(true);setGalat('');
     try{
       const input={p_revisi:c.revisi,p_jenis:jenis||null,p_nilai:nilai===''?null:Number(nilai),
-        p_jadwal:jadwal?jadwal+':00+07:00':null,p_hasil:hasil,p_catatan:mode==='mundur'?alasanMundur:catatan};
+        p_jadwal:c.id?c.jadwal_wawancara:jadwal?jadwal+':00+07:00':null,p_hasil:hasil,p_catatan:mode==='mundur'?alasanMundur:catatan};
       const {error}=!c.id
         ?await db.rpc('simpan_penilaian_portal_kip',{...input,p_tahun:Number(tahun),p_nik:c.nik})
         :keputusan?await db.rpc('tetapkan_seleksi_kip',{...input,p_id:c.id})
@@ -375,7 +379,8 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa}:{db:Klien;calon:C
     {(panel||galat)&&<tr><td colSpan={12} className="portal-table-wide">
       {galat&&<p role="alert" className="v2-error">{galat}</p>}
       {panel==='wawancara'&&<fieldset className="v2-form kip-wawancara" disabled={!edit||blokir}><legend>Wawancara · {nama}</legend>
-        <label>Jadwal wawancara (WIB)<input type="datetime-local" value={jadwal} onChange={e=>setJadwal(e.target.value)}/></label>
+        <label>Jadwal wawancara (WIB)<input type="datetime-local" disabled={!!c.id} value={jadwal} onChange={e=>setJadwal(e.target.value)}/>
+          {c.id&&!c.dicalonkan_pada&&<small>Atur di tab Penjadwalan.</small>}</label>
         <label>Hasil wawancara<select value={hasil} disabled={!!c.dicalonkan_pada} onChange={e=>setHasil(e.target.value)}>
           {Object.entries(hasilWawancara).map(([kode,label])=><option key={kode} value={kode}>{label}</option>)}</select></label>
         <label className="kip-catatan">Catatan wawancara<textarea rows={3} maxLength={1000} value={catatan} onChange={e=>setCatatan(e.target.value)}/></label>

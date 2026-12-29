@@ -1,0 +1,15 @@
+.jadwal {
+  grid-column:1/-1;display:grid;gap:10px;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));
+}
+.jadwal>div {
+  display:grid;align-content:center;gap:5px;padding:14px 16px;border-radius:10px;
+  background:var(--color-primary-soft,#e8eff7);color:var(--color-primary-strong,#152a47);
+  border-left:4px solid var(--color-primary,#193961)
+}
+.jadwal span {display:flex;align-items:center;gap:8px;font-weight:600;flex-wrap:wrap}
+.jadwal strong {background:var(--color-primary,#193961);color:var(--color-on-primary,#fff);padding:2px 8px;border-radius:12px;font-size:.85em}
+.jadwal time {font-size:1.1em;font-weight:750;font-variant-numeric:tabular-nums}
+@media(max-width:700px){
+  :global(.calon-bento)>.jadwal {grid-row:2}
+}

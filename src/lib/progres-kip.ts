@@ -3,6 +3,7 @@ import type {BerkasTahap3} from './berkas-calon';
 export const tahapKip=['Daftar','Seleksi','Dicalonkan','Berkas','Ditetapkan','Diterima','Aktivasi NIM'];
 
 export type SeleksiKipCalon={
+ jadwal_tpa?:string|null;tpa_ulang?:boolean;wawancara_ulang?:boolean;
  id:string;portal_cocok:boolean;nilai_tpa:number|null;jadwal_wawancara:string|null;hasil_wawancara:string|null;
  prodi_dicalonkan:string|null;dicalonkan:boolean;ditetapkan?:boolean;mundur:boolean;bisa_unggah:boolean;
 };
@@ -19,6 +20,8 @@ export function menggunakanProgresKip(p:Pendaftaran){
 
 function pesanSeleksi(s:SeleksiKipCalon|null){
  if(!s)return 'Menunggu informasi seleksi KIP.';
+ if(s.jadwal_tpa&&s.nilai_tpa==null)return s.jadwal_wawancara&&s.hasil_wawancara==='belum'
+  ?'Lihat jadwal TPA dan wawancara di Pendaftaran.':'Lihat jadwal TPA di Pendaftaran.';
  if(s.hasil_wawancara==='pending')return 'Menunggu hasil wawancara.';
  if(s.hasil_wawancara==='tidak_lulus')return 'Menunggu keputusan Admisi.';
  if(s.hasil_wawancara!=='lulus'&&s.jadwal_wawancara)return 'Lihat jadwal wawancara di Pendaftaran.';

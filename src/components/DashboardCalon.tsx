@@ -9,6 +9,7 @@ import {SkeletonLoader} from './SkeletonLoader';
 import {PanduanKipCalon,TombolGrupKip} from './PanduanKipCalon';
 import stylesKip from './PanduanKip.module.css';
 import type {PanduanKip} from '@/lib/panduan-kip';
+import {agendaKip,JadwalKipCalon,useStatusSeleksiKip} from './JadwalKipCalon';
 
 type Pendaftaran={id:string;nomor:string;nama:string;kode_prodi:string;status:string;hasil_pembiayaan:string;mundur_pada:string|null;rincian_biaya:{tagihan_pertama?:number;biaya_daftar?:number;kelompok?:string;verifikasi_tarif_kip?:string}|null};
 type Tagihan={jenis:string;nominal:number;status:string;pembayar:string};
@@ -53,12 +54,16 @@ export function DashboardCalon(){
  const kipMenunggu=p?.hasil_pembiayaan==='menunggu'&&p.rincian_biaya?.kelompok==='kip';
  const verifikasiKip=kipMenunggu&&p?.rincian_biaya?.verifikasi_tarif_kip==='menunggu';
  const panduanAktif=kipMenunggu&&!verifikasiKip&&panduan?.id===p?.id?panduan:null;
+ const {seleksi,galat:galatJadwal}=useStatusSeleksiKip(db,kipMenunggu&&!verifikasiKip&&!p?.mundur_pada&&p?.status!=='ditolak'&&!panduanAktif?.dicalonkan);
+ const seleksiAktif=seleksi?.id===p?.id?seleksi:null;
+ const agenda=agendaKip(seleksiAktif);
  const koreksi=panduanAktif?.syarat.filter(b=>b.status==='perbaiki')??[];
  const kunciPemberitahuan=p ? 'pmb-status-dilihat-'+p.id : null;
  const statusPemberitahuan=p&&ringkasan ? [
   p.status,p.hasil_pembiayaan,verifikasiKip,ringkasan.biayaDaftarLunas,ringkasan.suratTersedia,
   ringkasan.tagihanLunas,ringkasan.nimTerbit,ringkasan.nimAktif,!!p.mundur_pada,
-  ...(panduanAktif?[panduanAktif.dicalonkan,!!panduanAktif.tautan,...koreksi.map(b=>b.jenis)]:[])
+  ...(panduanAktif?[panduanAktif.dicalonkan,!!panduanAktif.tautan,...koreksi.map(b=>b.jenis)]:[]),
+  ...agenda.map(a=>a.nama+a.waktu)
  ].join(':') : null;
  useEffect(()=>{
   if(!kunciPemberitahuan||!statusPemberitahuan)return;
@@ -80,6 +85,7 @@ export function DashboardCalon(){
   verifikasiKip?{judul:'Menunggu penetapan tarif',isi:'Pengajuan KIP belum lolos. Admisi sedang memeriksa tarif yang berlaku untuk Anda.',url:'/calon/tagihan',aksi:'Lihat pembiayaan'}:
   koreksi.length?{judul:'Perbaiki berkas KIP',isi:`${koreksi.length} berkas perlu diperbaiki. Baca catatan Admisi di bawah, lalu unggah PDF pengganti.`,url:'/calon/pendaftaran#'+koreksi[0].jenis,aksi:'Perbaiki berkas'}:
   panduanAktif?.dicalonkan?{judul:'Anda sudah dicalonkan',isi:'Periksa kelengkapan berkas KIP dan pantau hasil pemeriksaan Admisi.',url:'/calon/pendaftaran#berkas-kip',aksi:'Lihat berkas KIP'}:
+  agenda.length?{judul:agenda.some(a=>a.ulang)?'Jadwal seleksi KIP diperbarui':'Jadwal seleksi KIP tersedia',isi:'Periksa tanggal dan jam '+agenda.map(a=>a.nama==='TPA'?a.nama:'wawancara').join(' dan ')+' di bawah ini. Semua jadwal menggunakan Waktu Indonesia Barat (WIB).',url:'/calon/pendaftaran#seleksi-kip',aksi:'Lihat seleksi KIP'}:
   kipMenunggu?{judul:'Pendaftaran KIP sudah tercatat',isi:'Pantau jadwal TPA dan wawancara di akun PMB. Pastikan Anda juga terdaftar di portal KIP Kuliah Kementerian.',url:'/calon/pendaftaran#seleksi-kip',aksi:'Lihat seleksi KIP'}:
   p.status==='diterima'&&!ringkasan?.suratTersedia?{judul:`Selamat, ${p.nama}!`,isi:`Anda dinyatakan diterima di Universitas Teknologi Digital Indonesia pada program studi ${ringkasan?.prodi}. Surat penerimaan sedang disiapkan oleh Admisi.`,url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
   p.status==='diterima'?{judul:`Selamat, ${p.nama}!`,isi:`Anda dinyatakan diterima di Universitas Teknologi Digital Indonesia pada program studi ${ringkasan?.prodi}. Surat penerimaan Anda sudah tersedia.\n\nSilakan lanjutkan registrasi dengan memeriksa tagihan dan mengikuti petunjuk pembayaran dari Keuangan UTDI.`,url:'/calon/tagihan',aksi:'Lihat tagihan registrasi'}:
@@ -124,6 +130,7 @@ export function DashboardCalon(){
     <article className="v2-panel calon-home-meta"><PasFotoCalon pendaftaranId={p.id}/>
      {nimAktif&&ringkasan.nomorNim?<><small>NIM</small><strong className="calon-home-nim">{ringkasan.nomorNim}</strong><small>Program studi</small><span className="calon-home-prodi">{ringkasan.prodi}</span></>:<><small>No. pendaftaran</small><strong>{p.nomor}</strong><span>{ringkasan.prodi}</span></>}
     </article>
+    <JadwalKipCalon seleksi={seleksiAktif} galat={galatJadwal}/>
     {panduanAktif&&<PanduanKipCalon panduan={panduanAktif}/>}
     {galatKip&&kipMenunggu&&<p className="v2-error" role="alert">Panduan KIP belum dapat dimuat. <button type="button" onClick={()=>setRefresh(n=>n+1)}>Coba lagi</button></p>}
     <article className="v2-panel"><small>Penerimaan</small><h3>{p.mundur_pada?'Ditutup':p.status==='ditolak'?'Tidak diterima':selesai?'Diterima':'Dalam proses'}</h3><Link href="/calon/pendaftaran">{ringkasan.suratTersedia?'Pendaftaran dan surat':'Lihat pendaftaran'}</Link></article>

@@ -52,7 +52,8 @@
 }
 @media (max-width: 760px) {
   .kip-bagian > label { flex-basis: 100%; }
-  .app-shell .app-page .kip-tabs { display: grid; width: 100%; grid-template-columns: 1fr 2fr; }
+  .app-shell .app-page .kip-tabs { display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .app-shell .app-page .kip-tabs button:last-child { grid-column: 1 / -1; }
   .kip-filter-rekap { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .kip-filter-rekap > label:last-child { grid-column: 1 / -1; }
   .app-shell .kip-filter-status { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
