@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+import {bacaEksporKip} from '../src/lib/server/ekspor-kip.ts';
+
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const admin=id(1),pemilik=id(2),lain=id(3),versi=id(4),registrasi=id(5),group=id(6),draft=id(7);
+const nik='0011223344556677',nomor='0123456789012345678',jenis='kip_pasca_ktp';
+const csv=Buffer.from('Ekspor KIP\nNIK;No. Pendaftaran;NISN;Nama Siswa;Desil DTSEN\n'+nik+';'+nomor+';123456789;"Simulasi, Uji";Desil 3\n');
+const baris=await bacaEksporKip(csv,'kip.csv');
+assert.equal(baris[0].nomor_kip,nomor);
+assert.equal(baris[0].nik,nik);
+assert.equal(baris[0].baris,3);
+if(process.argv[2]){
+ const contoh=await bacaEksporKip(readFileSync(process.argv[2]),'kip.xlsx');
+ assert.equal(contoh.length,10);
+ assert(contoh.every(item=>item.nik?.length===16&&item.nomor_kip?.length===19));
+}
+const db=new PGlite();
+const q=(query,params=[])=>db.query(query,params);
+async function masuk(user,role='authenticated'){
+ await db.exec('reset role');
+ await q("select set_config('test.uid',$1,false)",[user??'']);
+ await db.exec('set role '+role);
+}
+try{
+ await db.exec('create role anon;create role authenticated;create role service_role;create schema pmb_private;create schema storage;create schema auth;');
+ await db.exec(readFileSync('scripts/fixtures/paket-matriks-schema.sql','utf8'));
+ await db.exec('alter table public.pendaftaran add primary key(id); alter table public.konfigurasi_pmb add primary key(id); alter table public.program_studi add primary key(kode);');
+ await db.exec("create function auth.uid() returns uuid language sql as 'select nullif(current_setting(''test.uid'',true),'''')::uuid';");
+ await db.exec("create function public.admin_pmb() returns boolean language sql as 'select auth.uid()=''"+admin+"''::uuid';");
+ await db.exec("create function public.calon_pmb_aktif() returns boolean language sql as 'select auth.uid() in (''"+pemilik+"''::uuid,''"+lain+"''::uuid)';");
+ await db.exec('create table public.pengguna(id uuid primary key);create table public.data_kip_pendaftaran(pendaftaran_id uuid primary key,kode_prodi_2 text);');
+ await db.exec('create table public.data_awal_pendaftaran(pendaftaran_id uuid primary key,jenis_identitas text,nomor_identitas text);');
+ await db.exec('create table if not exists public.unggahan_drive_pmb(pengguna_id uuid,lokasi_berkas text,pendaftaran_id uuid,jenis text,mime text,nama_asli text,pengunggah_admin_id uuid);');
+ await db.exec('create table if not exists public.berkas_pendaftaran(id uuid primary key default gen_random_uuid(),pendaftaran_id uuid,jenis text,nama_asli text,lokasi_berkas text,unique(pendaftaran_id,jenis)); create table storage.objects(bucket_id text,name text,metadata jsonb);');
+ await db.exec('create table public.persyaratan_pmb(id uuid primary key default gen_random_uuid(),konfigurasi_id uuid,tahap integer not null default 2 check(tahap in (2,3)),jenis text,nama text,keterangan text default \'\',jenjang text,jalur text,kelompok text,dasar_seleksi text,kode_prodi text,paket_id uuid,klaim_s2 text,format_berkas text[] default array[\'application/pdf\'],wajib boolean default true,aktif boolean default true,urutan integer,kelas text);');
+ await q('insert into pengguna values($1),($2),($3)',[admin,pemilik,lain]);
+ await q("insert into konfigurasi_pmb(id,nama,status,tahun_akademik_mulai,kelompok_periode_id) values($1,'Periode Uji','terbit',2027,$2)",[versi,group]);
+ await q("insert into program_studi(kode,nama,jenjang) values('IF','Informatika','S1'),('SI','Sistem Informasi','S1')");
+ await q("insert into persyaratan_pmb(konfigurasi_id,tahap,jenis,nama) values($1,2,'rapor','Rapor'),($1,3,'pas_foto','Pas foto')",[versi]);
+ await q("insert into pendaftaran(id,pengguna_id,konfigurasi_id,kode_prodi,nomor,nama,telepon,asal_sekolah,dasar_seleksi,cara_kuliah,status,rincian_biaya,kelompok_periode_id,hasil_pembiayaan) values($1,$2,$3,'IF','UJI1','Calon Uji','+628123456789','Sekolah','rapor','tatap_muka','dikirim','{}',$4,'menunggu')",[registrasi,pemilik,versi,group]);
+ await q("insert into public.data_awal_pendaftaran(pendaftaran_id,jenis_identitas,nomor_identitas) values($1,'nik',$2)",[registrasi,nik]);
+ await q("insert into data_kip_pendaftaran values($1,'SI')",[registrasi]);
+ await db.exec(readFileSync('supabase/migrations/20261229210000_seleksi_dan_berkas_kip.sql','utf8'));
+ await db.exec('create trigger salin_persyaratan_pmb after insert on public.konfigurasi_pmb for each row execute function public.salin_persyaratan_pmb()');
+ await q("insert into konfigurasi_pmb(id,nama,status,tahun_akademik_mulai,kelompok_periode_id) values($1,'Draft Uji','rancangan',2027,$2)",[draft,group]);
+ assert.deepEqual((await q('select tahap,count(*)::int n from persyaratan_pmb where konfigurasi_id=$1 group by tahap order by tahap',[draft])).rows,
+  [{tahap:2,n:1},{tahap:3,n:1},{tahap:4,n:11}]);
+ assert.equal((await q("select prioritas_kip from persyaratan_pmb where konfigurasi_id=$1 and jenis='kip_pasca_desil'",[draft])).rows[0].prioritas_kip,1);
+ const impor=async(records,simpan=false,tahun=2027)=>(await q('select impor_portal_kip_pmb($1,$2,$3) h',[tahun,JSON.stringify(records),simpan])).rows[0].h;
+ const daftar=async()=>(await q("select antrean_kip_pmb(2027) h")).rows[0].h;
+ const status=async()=>(await q('select status_seleksi_kip_calon_pmb() h')).rows[0].h;
+ const cekBerkas=async()=>(await q('select * from berkas_pencalonan_kip_pmb($1)',[registrasi])).rows;
+ const seleksi=async(prodi=null,revisi=null,mundur=false)=>(await q("select simpan_seleksi_kip_pmb($1,$2,79.25,'2027-01-02T09:00:00+07:00','lulus','Catatan uji',$3,$4) h",[registrasi,revisi,prodi,mundur])).rows[0].h;
+ const lokasi=pemilik+'/drive/simulasi';
+ const kirim=()=>q('select kirim_berkas_pencalonan_kip_pmb($1,$2)',[registrasi,JSON.stringify([{jenis,lokasi,nama:'KTP.pdf'}])]);
+
+ await masuk(admin);
+ assert.equal((await daftar())[0].status_portal,'belum');
+ await assert.rejects(seleksi('SI'),/Cocokkan/);
+ assert.equal((await impor(baris)).cocok,1);
+ assert.equal((await daftar())[0].status_portal,'belum');
+ assert.equal((await impor(baris,true)).tersimpan,1);
+ assert.equal((await impor(baris,true)).tersimpan,0);
+ const duplikat=[baris[0],{...baris[0],baris:6}];
+ assert.equal((await impor(duplikat,true)).perlu_periksa,2);
+ assert.equal((await impor([{...baris[0],nik:'0000000000000000'}])).perlu_periksa,1);
+ assert.equal((await impor([{...baris[0],nomor_kip:'1.23e+19'}])).perlu_periksa,1);
+ assert.equal((await daftar())[0].status_portal,'cocok');
+ await assert.rejects(seleksi('MTI'),/prodi pilihan/);
+ const tpa=await seleksi();
+ await assert.rejects(seleksi('SI'),/berubah/);
+ await masuk(pemilik);
+ assert.equal((await status()).nilai_tpa,79.25);
+ assert.equal((await status()).bisa_unggah,false);
+ assert.equal((await cekBerkas()).length,0);
+ await assert.rejects(kirim(),/belum dapat diunggah/);
+ await assert.rejects(impor(baris,true),/Admin/);
+ await masuk(admin);
+ const calonkan=await seleksi('SI',tpa);
+
+ await masuk(null,'service_role');
+ assert.equal((await q('select * from aturan_unggah_kip_pmb($1,$2,$3)',[registrasi,pemilik,jenis])).rows.length,1);
+ assert.equal((await q('select * from aturan_unggah_kip_pmb($1,$2,$3)',[registrasi,lain,jenis])).rows.length,0);
+ await db.exec('reset role');
+ await q("insert into unggahan_drive_pmb(pengguna_id,lokasi_berkas,jenis,mime,nama_asli) values($1,$2,$3,'application/pdf','KTP.pdf')",[pemilik,lokasi,jenis]);
+ await masuk(lain);
+ await assert.rejects(cekBerkas(),/tidak tersedia/);
+ assert.equal(await status(),null);
+ await masuk(pemilik);
+ assert.equal((await status()).bisa_unggah,true);
+ assert.equal((await cekBerkas()).length,11);
+ await kirim();
+ await kirim();
+ let berkas=(await cekBerkas()).find(r=>r.jenis===jenis);
+ assert.equal(berkas.status,'menunggu');
+
+ await masuk(admin);
+ await q("select periksa_berkas_pencalonan_kip_pmb($1,$2,$3,'perbaiki','Lebih jelas')",[registrasi,berkas.berkas_id,berkas.revisi]);
+ await assert.rejects(q("select periksa_berkas_pencalonan_kip_pmb($1,$2,$3,'sesuai','')",[registrasi,berkas.berkas_id,berkas.revisi]),/sudah berubah/);
+ await seleksi(null,calonkan,true);
+ await masuk(pemilik);
+ assert.equal((await status()).bisa_unggah,false);
+ assert.equal((await status()).mundur,true);
+ assert.equal((await cekBerkas()).find(r=>r.jenis===jenis).status,'perbaiki');
+ await assert.rejects(kirim(),/belum dapat diunggah/);
+ await db.exec('reset role');
+ assert.equal((await q('select count(*)::int n from tagihan')).rows[0].n,0);
+ console.log('PASS impor CSV/XLSX, identitas teks, idempoten, TA, TPA, wawancara, pencalonan, akses, unggahan, review, mundur.');
+}catch(error){
+ console.error(error.message,error.detail??'',error.where??'');
+ process.exitCode=1;
+}finally{await db.close()}

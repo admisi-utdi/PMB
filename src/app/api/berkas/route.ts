@@ -25,6 +25,7 @@ export async function POST(request:Request){
   let bytes:Uint8Array;try{bytes=await periksaBerkas(new Uint8Array(await file.arrayBuffer()),file.type)}catch{return NextResponse.json({pesan:'Dokumen tidak dapat diproses. Gunakan PDF tanpa skrip/lampiran atau gambar JPG/PNG yang valid.'},{status:400})}
   if(!cocokIsi(bytes,file.type))return NextResponse.json({pesan:'Isi berkas tidak cocok dengan format PDF/JPG/PNG.'},{status:400});
   const id=form.get('pendaftaran_id');
+  if(jenis.startsWith('kip_pasca_')&&!id)return NextResponse.json({pesan:'Pilih pendaftaran untuk unggahan Khusus KIP.'},{status:400});
   const tujuan=id?await tujuanUnggahRegistrasi(id,s.user.id,jenis,types[file.type]):null;
   if(process.env.NEXT_PUBLIC_DRIVE_UPLOAD_ENABLED!=='true'){
    const lokasi=`${s.user.id}/${jenis}/${crypto.randomUUID()}.${types[file.type]}`;

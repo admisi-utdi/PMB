@@ -8,14 +8,15 @@ export type BerkasTahap3 = {
  jenis:string;nama:string;keterangan:string;format_berkas:string[];wajib:boolean;
  berkas_id:string|null;nama_asli:string|null;lokasi_berkas:string|null;
  status:'belum_unggah'|'menunggu'|'sesuai'|'perbaiki';catatan:string;revisi:string|null;
+ kategori_kip?:string|null;prioritas_kip?:number|null;
 };
 
 export const statusBerkasTahap3:Record<BerkasTahap3['status'],string>={
  belum_unggah:'Belum diunggah',menunggu:'Menunggu pemeriksaan',sesuai:'Sesuai',perbaiki:'Perlu perbaikan',
 };
 
-export async function bacaBerkasTahap3(db:Klien,id:string):Promise<BerkasTahap3[]>{
- const {data,error}=await db.rpc('berkas_tahap3_pmb',{p_id:id});
+export async function bacaBerkasTahap3(db:Klien,id:string,kip=false):Promise<BerkasTahap3[]>{
+ const {data,error}=await db.rpc(kip?'berkas_pencalonan_kip_pmb':'berkas_tahap3_pmb',{p_id:id});
  if(error)throw Error(error.message);
  return data??[];
 }

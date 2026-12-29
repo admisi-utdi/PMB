@@ -63,7 +63,8 @@ async function lihatBerkas(db:Klien,berkas:Berkas){
  }
 }
 
-export function BerkasTahap3Calon({db,id,data,ubahData}:{db:Klien;id:string;data:Berkas[];ubahData:(data:Berkas[])=>void}){
+export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true}:{db:Klien;id:string;data:Berkas[];ubahData:(data:Berkas[])=>void;kip?:boolean;bisaUnggah?:boolean}){
+ const judul=kip?'Persyaratan berkas Khusus KIP':'Pemeriksaan berkas Tahap 3';
  const [file,setFile]=useState<Record<string,File|undefined>>({});
  const [sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  if(!data.length)return null;
@@ -77,11 +78,11 @@ export function BerkasTahap3Calon({db,id,data,ubahData}:{db:Klien;id:string;data
   try{
    if(!berkas.format_berkas.includes(terpilih.type))throw Error('Format berkas tidak sesuai.');
    unggahan=await unggahBerkasCalon(db,terpilih,berkas.jenis,id);
-   const {error}=await db.rpc('kirim_perbaikan_tahap3_pmb',{p_id:id,p_dokumen:[unggahan]});
+   const {error}=await db.rpc(kip?'kirim_berkas_pencalonan_kip_pmb':'kirim_perbaikan_tahap3_pmb',{p_id:id,p_dokumen:[unggahan]});
    if(error)throw Error(error.message);
    tersimpan=true;
    setFile(sebelum=>({...sebelum,[berkas.jenis]:undefined}));
-   ubahData(await bacaBerkasTahap3(db,id));
+   ubahData(await bacaBerkasTahap3(db,id,kip));
    setPesan('Berkas dikirim. Admin akan memeriksanya.');
   }catch(e){
    if(!tersimpan&&unggahan)await hapusUnggahanCalon(db,[unggahan]).catch(()=>{});
@@ -89,14 +90,15 @@ export function BerkasTahap3Calon({db,id,data,ubahData}:{db:Klien;id:string;data
   }finally{setSibuk(false)}
  }
 
- return <section className={styles.panel} id="berkas-tahap3" aria-label="Pemeriksaan berkas Tahap 3">
-  <h2>Pemeriksaan berkas Tahap 3</h2>
+ return <section className={styles.panel} id={kip?'berkas-kip':'berkas-tahap3'} aria-label={judul}>
+  <h2>{judul}</h2>
   {galat&&<p className="v2-error" role="alert">{galat}</p>}
   {pesan&&<p className="v2-success" role="status">{pesan}</p>}
   <div className={styles.grid}>{data.map(berkas=>{
-   const dapatUnggah=berkas.status==='perbaiki'||berkas.status==='belum_unggah';
+   const dapatUnggah=bisaUnggah&&(berkas.status==='perbaiki'||berkas.status==='belum_unggah');
    return <article className={styles.item} key={berkas.jenis}>
     <h3>{berkas.nama}</h3>
+    {kip&&<p className={styles.catatan}>{[berkas.kategori_kip,berkas.wajib?'Wajib':null,berkas.prioritas_kip?'Prioritas '+berkas.prioritas_kip:!berkas.wajib?'Opsional':null].filter(Boolean).join(' · ')}</p>}
     <StatusBerkasTahap3 berkas={berkas}/>
     {dapatUnggah&&<div className={styles.isian}>
      <label>{berkas.status==='perbaiki'?'Berkas pengganti':'Unggah berkas'} · {berkas.nama}
@@ -113,17 +115,17 @@ export function BerkasTahap3Calon({db,id,data,ubahData}:{db:Klien;id:string;data
  </section>;
 }
 
-export function BerkasTahap3Admin({db,id,onChange}:{db:Klien;id:string;onChange:()=>void}){
+export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{db:Klien;id:string;onChange:()=>void;kip?:boolean;bisaPeriksa?:boolean}){
  const [data,setData]=useState<Berkas[]>([]);
  const [catatan,setCatatan]=useState<Record<string,string>>({});
  const [sibuk,setSibuk]=useState(false),[muat,setMuat]=useState(true),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  useEffect(()=>{
   let hidup=true;
-  void bacaBerkasTahap3(db,id).then(rows=>{if(hidup)setData(rows)})
+  void bacaBerkasTahap3(db,id,kip).then(rows=>{if(hidup)setData(rows)})
    .catch(e=>{if(hidup)setGalat(e.message)})
    .finally(()=>{if(hidup)setMuat(false)});
   return()=>{hidup=false};
- },[db,id]);
+ },[db,id,kip]);
 
  async function aksi(fn:()=>Promise<void>){
   setSibuk(true);setGalat('');setPesan('');
@@ -133,16 +135,16 @@ export function BerkasTahap3Admin({db,id,onChange}:{db:Klien;id:string;onChange:
  }
  async function periksa(berkas:Berkas,status:'sesuai'|'perbaiki'){
   await aksi(async()=>{
-   const {error}=await db.rpc('periksa_berkas_tahap3_pmb',{
+   const {error}=await db.rpc(kip?'periksa_berkas_pencalonan_kip_pmb':'periksa_berkas_tahap3_pmb',{
     p_id:id,p_berkas:berkas.berkas_id,p_revisi:berkas.revisi,p_status:status,
     p_catatan:catatan[berkas.jenis]?.trim()??'',
    });
    if(error){
-    if(error.message.includes('Berkas sudah berubah'))setData(await bacaBerkasTahap3(db,id));
+    if(error.message.includes('Berkas sudah berubah'))setData(await bacaBerkasTahap3(db,id,kip));
     throw Error(error.message);
    }
    onChange();
-   setData(await bacaBerkasTahap3(db,id));
+   setData(await bacaBerkasTahap3(db,id,kip));
    setCatatan(sebelum=>({...sebelum,[berkas.jenis]:''}));
    setPesan(status==='sesuai'?'Berkas ditandai sesuai.':'Catatan perbaikan tersedia di akun calon.');
   });
@@ -158,7 +160,7 @@ export function BerkasTahap3Admin({db,id,onChange}:{db:Klien;id:string;onChange:
     <p className={styles.nama}>{berkas.nama_asli}</p>
     <button type="button" className={styles.lihat} disabled={sibuk}
      aria-label={`Lihat berkas ${berkas.nama} di tab baru`} onClick={()=>void aksi(()=>lihatBerkas(db,berkas))}>Lihat berkas</button>
-    <label className={styles.isianCatatan}>Catatan untuk calon
+    {bisaPeriksa&&<><label className={styles.isianCatatan}>Catatan untuk calon
      <textarea aria-label={`Catatan untuk calon · ${berkas.nama}`} value={catatan[berkas.jenis]??''} maxLength={1000} rows={3} disabled={sibuk}
       onChange={e=>setCatatan(sebelum=>({...sebelum,[berkas.jenis]:e.target.value}))}/>
     </label>
@@ -168,7 +170,7 @@ export function BerkasTahap3Admin({db,id,onChange}:{db:Klien;id:string;onChange:
      <button type="button" className={berkas.status==='sesuai'?undefined:'v2-primary'}
       disabled={sibuk||berkas.status==='sesuai'}
       onClick={()=>void periksa(berkas,'sesuai')}>Tandai sesuai</button>
-    </div>
+    </div></>}
    </>}
   </article>)}</div>
  </div>;

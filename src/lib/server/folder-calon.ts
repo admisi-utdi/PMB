@@ -24,10 +24,12 @@ const labelTahapTiga:Record<string,string>={
 export async function tujuanUnggahRegistrasi(pendaftaranId:unknown,pemilik:string,jenis:string,ext:string){
  if(typeof pendaftaranId!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pendaftaranId))throw Error('Dokumen registrasi tidak valid.');
  const mime=ext==='pdf'?'application/pdf':ext==='png'?'image/png':'image/jpeg';
- const {data,error}=await adminDb().rpc('aturan_unggah_tahap3_pmb',{p_id:pendaftaranId,p_pemilik:pemilik,p_jenis:jenis}).maybeSingle<{nama:string;format_berkas:string[]}>();
- if(error||!data?.format_berkas.includes(mime))throw Error('Dokumen atau format unggahan Tahap 3 tidak tersedia.');
+ const kip=jenis.startsWith('kip_pasca_');
+ const {data,error}=await adminDb().rpc(kip?'aturan_unggah_kip_pmb':'aturan_unggah_tahap3_pmb',{p_id:pendaftaranId,p_pemilik:pemilik,p_jenis:jenis}).maybeSingle<{nama:string;format_berkas:string[]}>();
+ if(error||!data?.format_berkas.includes(mime))throw Error(kip?'Unggahan Khusus KIP belum tersedia atau formatnya tidak sesuai.':'Dokumen atau format unggahan Tahap 3 tidak tersedia.');
+ if(process.env.NEXT_PUBLIC_DRIVE_UPLOAD_ENABLED!=='true')return null;
  const folder=await pastikanFolderCalon(pendaftaranId);
- return {parent:folder.id,nama:`${folder.nomor} - ${namaDriveAman(data.nama)}.${ext}`};
+ return {parent:folder.id,nama:`${folder.nomor} - ${kip?'KIP - ':''}${namaDriveAman(data.nama)}.${ext}`};
 }
 
 export async function rapikanBerkasCalon(pendaftaranId:string){
@@ -39,7 +41,7 @@ export async function rapikanBerkasCalon(pendaftaranId:string){
  if(error)throw Error('Daftar berkas calon belum dapat dibaca.');
  const labels=new Map<string,string>(((awal?.persyaratan_saat_daftar??[]) as {jenis:string;nama:string}[]).map((x:{jenis:string;nama:string})=>[x.jenis,x.nama]));
  for(const item of berkas??[]){
-  if(!item.lokasi_berkas.includes('/drive/'))continue;
+  if(!item.lokasi_berkas.includes('/drive/')||item.jenis.startsWith('kip_pasca_'))continue;
   const {data:unggahan}=await db.from('unggahan_drive_pmb').select('id_drive,mime').eq('lokasi_berkas',item.lokasi_berkas).eq('pendaftaran_id',pendaftaranId).maybeSingle();
   if(!unggahan)throw Error(`Catatan Drive untuk ${item.jenis} belum ditemukan.`);
   const ext=unggahan.mime==='application/pdf'?'pdf':unggahan.mime==='image/png'?'png':'jpg';

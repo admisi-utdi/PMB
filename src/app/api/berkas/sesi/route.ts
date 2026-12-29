@@ -23,6 +23,7 @@ export async function POST(request:Request){
  const data=await bacaJson(request).catch(()=>null);
  if(!data||typeof data.jenis!=='string'||!jenisValid.test(data.jenis)||!extension[data.mime]||!Number.isInteger(data.ukuran)||data.ukuran<1||data.ukuran>6291456||typeof data.nama!=='string'||data.nama.length<3||data.nama.length>180)
   return NextResponse.json({pesan:'Metadata berkas tidak valid.'},{status:400});
+ if(data.jenis.startsWith('kip_pasca_')&&!data.pendaftaran_id)return NextResponse.json({pesan:'Pilih pendaftaran untuk unggahan Khusus KIP.'},{status:400});
  try{
   const db=adminDb();
   if(target&&!await calonPendaftaranAdmin(db,target))return NextResponse.json({pesan:'Akun calon belum siap untuk unggah berkas.'},{status:409});
