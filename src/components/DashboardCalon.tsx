@@ -71,6 +71,7 @@ export function DashboardCalon(){
  const selesai=!!p&&!p.mundur_pada&&p.status==='diterima';
  const nimAktif=selesai&&!!ringkasan?.nimAktif;
  const nimTerbit=selesai&&!!ringkasan?.nimTerbit;
+ const perluAktivasi=nimTerbit&&!nimAktif;
  const registrasiLunas=selesai&&!!ringkasan?.tagihanLunas;
  const tahap=nimAktif?'NIM aktif':nimTerbit?'NIM terbit · menunggu aktivasi':registrasiLunas?'Registrasi lunas':p?.mundur_pada?'Mengundurkan diri':p?.status==='ditolak'?'Tidak diterima':verifikasiKip?'Menunggu penetapan tarif':kipMenunggu?'Menunggu seleksi KIP':selesai?'Diterima':p?'Pendaftaran terkirim':'Mulai pendaftaran';
  return <main className="v2-main calon-dashboard">
@@ -86,12 +87,13 @@ export function DashboardCalon(){
     <Link href={arahan.url}>{arahan.aksi}</Link>
    </details>}
    <div className="calon-bento">
-   <section className="calon-home-hero" aria-live="polite">
+   <section className={`calon-home-hero${perluAktivasi?' calon-hero-aktivasi':''}`} aria-live="polite">
     <div>
      <span className="calon-home-status">{tahap}</span>
-     <h2>{nimTerbit||nimAktif?`Selamat bergabung di UTDI, ${p?.nama}!`:arahan.judul}</h2>
-     <p>{isiTampil}</p>
-     <Link href={arahan.url} className="v2-primary calon-hero-action">{arahan.aksi}</Link>
+     {perluAktivasi&&<p className="calon-aktivasi-sapaan">Selamat bergabung di UTDI, {p?.nama}!</p>}
+     <h2>{perluAktivasi?'SEGERA AKTIVASI NIM':nimTerbit||nimAktif?`Selamat bergabung di UTDI, ${p?.nama}!`:arahan.judul}</h2>
+     {perluAktivasi?<p className="calon-aktivasi-petunjuk"><strong>Lengkapi dan simpan data Tahap 3.</strong><br/>NIM akan aktif otomatis setelah seluruh data wajib berhasil disimpan.</p>:<p>{isiTampil}</p>}
+     <Link href={arahan.url} className="v2-primary calon-hero-action">{perluAktivasi?'Lengkapi sekarang':arahan.aksi}</Link>
     </div>
 
    </section>

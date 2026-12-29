@@ -362,3 +362,14 @@ html[data-theme] .app-shell .app-page .proses-pmb-table small { font-size: 12px;
 .nim-preview dt { font-size:11px;color:var(--color-on-surface-muted); }
 .nim-preview dd { margin:0;font-size:13px;font-weight:700;overflow-wrap:anywhere; }
 .app-shell .nim-preview p { font-size:12px;margin:16px 0 0;line-height:1.5; }
+.app-shell .calon-home-hero.calon-hero-aktivasi h2 {
+ font-size:clamp(28px,3vw,38px);font-weight:800;line-height:1.15;
+ letter-spacing:-.025em;margin:10px 0 16px;
+}
+.app-shell .calon-hero-aktivasi .calon-aktivasi-sapaan {
+ font-size:14px;font-weight:500;line-height:1.5;margin:14px 0 0;
+}
+.app-shell .calon-hero-aktivasi .calon-aktivasi-petunjuk {
+ font-size:15px;line-height:1.65;margin:0 0 22px;
+}
+.calon-aktivasi-petunjuk strong { font-weight:800; }
