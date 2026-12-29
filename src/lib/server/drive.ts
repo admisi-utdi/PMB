@@ -84,6 +84,16 @@ export async function gantiIsiDrive(id:string,bytes:Uint8Array,mime:string){
  if(!res.ok)throw Error('Isi surat di Google Drive belum dapat diperbarui.');
 }
 
+export async function pindahKeSampahDrive(id:string){
+ if(!/^[\w-]{15,128}$/.test(id))throw Error('ID berkas tidak valid.');
+ const access=await token();
+ const res=await fetch(`${root}/${encodeURIComponent(id)}?fields=id,trashed`,{
+  method:'PATCH',headers:{Authorization:`Bearer ${access}`,'Content-Type':'application/json'},
+  body:JSON.stringify({trashed:true}),cache:'no-store',signal:AbortSignal.timeout(25000),redirect:'error'
+ });
+ if(res.status!==404&&(!res.ok||!(await res.json()).trashed))throw Error('Berkas lama belum dapat dipindahkan ke sampah.');
+}
+
 export async function hapusDrive(id:string){
  if(!/^[\w-]{15,128}$/.test(id))return;
  const access=await token();

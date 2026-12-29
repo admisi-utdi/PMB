@@ -5,6 +5,7 @@ import {Check,Eye,FilePenLine} from 'lucide-react';
 import {bacaBerkasTahap3,hapusUnggahanCalon,statusBerkasTahap3,unggahBerkasCalon,type BerkasTahap3 as Berkas,type UnggahanCalon} from '@/lib/berkas-calon';
 import type {createPmbClient} from '@/lib/supabase';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
+import {aturanBuktiKip,labelSyaratKip,petunjukKip} from '@/lib/panduan-kip';
 import {useOrbitBusy} from './OrbitDot';
 import styles from './BerkasTahap3.module.css';
 
@@ -85,10 +86,16 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
    const {error}=await db.rpc(kip?'kirim_berkas_pencalonan_kip_pmb':'kirim_perbaikan_tahap3_pmb',{p_id:id,p_dokumen:[unggahan]});
    if(error)throw Error(error.message);
    tersimpan=true;
+   if(kip&&berkas.status==='perbaiki'){
+    void db.auth.getSession().then(({data:{session}})=>session&&fetch('/api/berkas/rapikan',{
+     method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+     body:JSON.stringify({pendaftaran_id:id})
+    })).catch(()=>{});
+   }
    setFile(sebelum=>({...sebelum,[berkas.jenis]:undefined}));
    ubahData(await bacaBerkasTahap3(db,id,kip));
    if(kip)kabarkanPerkembanganCalon();
-   setPesan('Berkas dikirim. Admin akan memeriksanya.');
+   setPesan(kip&&berkas.status==='perbaiki'?'PDF pengganti sudah tersimpan. Menunggu pemeriksaan ulang Admisi.':'Berkas dikirim. Admin akan memeriksanya.');
   }catch(e){
    if(!tersimpan&&unggahan)await hapusUnggahanCalon(db,[unggahan]).catch(()=>{});
    setGalat(tersimpan?'Berkas tersimpan. Muat ulang halaman untuk melihat status terbaru.':e instanceof Error?e.message:'Berkas belum dapat dikirim.');
@@ -97,16 +104,16 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
 
  return <section className={styles.panel} id={kip?'berkas-kip':'berkas-tahap3'} aria-label={judul}>
   <h2>{judul}</h2>
-  {kip&&bisaUnggah&&<p>Unggah satu PDF untuk setiap syarat. Gabungkan semua halaman dokumen dalam satu file.</p>}
+  {kip&&bisaUnggah&&<p>Unggah satu PDF untuk setiap syarat. Gabungkan semua halaman dokumen dalam satu file. {data.some(b=>b.prioritas_kip!=null)&&aturanBuktiKip}</p>}
   {galat&&<p className="v2-error" role="alert">{galat}</p>}
   {pesan&&<p className="v2-success" role="status">{pesan}</p>}
   <div className={styles.grid}>{data.map(berkas=>{
    const dapatUnggah=bisaUnggah&&(berkas.status==='perbaiki'||berkas.status==='belum_unggah');
    const pilihan=file[berkas.jenis];
    const bukanPdf=kip&&!!pilihan&&pilihan.type!=='application/pdf';
-   return <article className={kip?`${styles.item} ${styles.kartuKip}`:styles.item} key={berkas.jenis}>
+   return <article id={kip?berkas.jenis:undefined} className={kip?`${styles.item} ${styles.kartuKip}`:styles.item} key={berkas.jenis}>
     <h3>{berkas.nama}</h3>
-    {kip&&<p className={styles.catatan}>{[berkas.kategori_kip,berkas.wajib?'Wajib':null,berkas.prioritas_kip?'Prioritas '+berkas.prioritas_kip:!berkas.wajib?'Opsional':null].filter(Boolean).join(' · ')}</p>}
+    {kip&&<p className={styles.catatan}>{labelSyaratKip(berkas)}</p>}
     <div><StatusBerkasTahap3 berkas={berkas}/></div>
     {dapatUnggah&&<div className={styles.isian}>
      <label>{berkas.status==='perbaiki'?'Berkas pengganti':'Unggah berkas'}<span className={kip?'pmb-sr-only':undefined}> · {berkas.nama}</span>
@@ -114,7 +121,8 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
        aria-invalid={bukanPdf||undefined} aria-describedby={`petunjuk-${berkas.jenis}`}
        onChange={e=>setFile(sebelum=>({...sebelum,[berkas.jenis]:e.target.files?.[0]}))}/>
      </label>
-     <small id={`petunjuk-${berkas.jenis}`}>{berkas.keterangan} {kip?'PDF saja, maksimal 6 MB.':'Maksimal 6 MB.'}
+     <small id={`petunjuk-${berkas.jenis}`}>{kip?petunjukKip(berkas):berkas.keterangan} {kip?'PDF saja, maksimal 6 MB.':'Maksimal 6 MB.'}
+      {kip&&berkas.status==='perbaiki'&&<strong> PDF baru akan menggantikan berkas lama setelah berhasil disimpan.</strong>}
       {bukanPdf&&<span role="alert" className={styles.salahFormat}>Pilih file PDF. Jika dokumen berupa foto, simpan sebagai PDF terlebih dahulu.</span>}
      </small>
      <button type="button" disabled={sibuk||!pilihan||bukanPdf} onClick={()=>void kirim(berkas)}>

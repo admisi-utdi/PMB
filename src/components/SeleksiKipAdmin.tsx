@@ -7,6 +7,8 @@ import {pindahTabDenganKeyboard} from '@/lib/tab-keyboard';
 import {BerkasTahap3Admin} from './BerkasTahap3';
 import {RekapPencalonanKip,type PencalonanKip} from './RekapPencalonanKip';
 import {useOrbitBusy} from './OrbitDot';
+import {GrupKipAdmin} from './GrupKipAdmin';
+import {useAkunPortal} from './PortalShell';
 
 type Klien=ReturnType<typeof createPmbClient>;
 type Impor={cocok:number;belum_pmb:number;perlu_periksa:number;tersimpan:number;masalah:{baris:number;masalah:string}[]};
@@ -141,6 +143,7 @@ function ImporKip({db,tahun,selesai}:{db:Klien;tahun:string;selesai:()=>void}){
 }
 
 export function SeleksiKipAdmin(){
+  const akun=useAkunPortal();
   const db=useMemo(createPmbClient,[]);
   const [tab,setTab]=useState<keyof typeof tabKip>('seleksi');
   const [rekap,setRekap]=useState<PencalonanKip[]|null>(null);
@@ -224,6 +227,7 @@ export function SeleksiKipAdmin(){
         </select></label>
       </div>
       <div hidden={tab!=='seleksi'}>{tahun&&<ImporKip key={tahun} db={db} tahun={tahun} selesai={()=>setVersi(v=>v+1)}/>}</div>
+      {tab==='seleksi'&&tahun&&akun?.peran==='admin'&&<GrupKipAdmin key={tahun} db={db} tahun={tahun}/>}
     </section>
     <div role="tabpanel" id="panel-kip-rekap" aria-labelledby="tab-kip-rekap" hidden={tab!=='rekap'}>
       {tab==='rekap'&&muat&&<p role="status">Memuat rekap KIP…</p>}

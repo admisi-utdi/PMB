@@ -4,6 +4,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import styles from './PersyaratanAdmin.module.css';
 import {KELAS_PMB,labelKelasPmb} from '@/lib/kelas-pmb';
+import {petunjukKip} from '@/lib/panduan-kip';
 
 type Tahap=2|3|4;
 type Aturan={id?:string;konfigurasi_id:string;tahap:Tahap;jenis:string;nama:string;keterangan:string;jenjang:string|null;jalur:string|null;kelompok:string|null;kelas:string|null;dasar_seleksi:string|null;kode_prodi:string|null;paket_id:string|null;klaim_s2:string|null;format_berkas:string[];wajib:boolean;aktif:boolean;urutan:number;kategori_kip?:string|null;prioritas_kip?:number|null};
@@ -84,9 +85,9 @@ export function PersyaratanAdmin({konfigurasiId,draft,prodi,hanyaKip=false}:{kon
  {draft&&<button type="button" className="v2-primary" disabled={sibuk||!!edit} onClick={()=>setEdit(kosong(konfigurasiId,tahap))}>Tambah persyaratan</button>}
  </div>}
  {tahap===3&&<p>Calon mengunggah berkas wajib sebelum aktivasi NIM. Persyaratan mengikuti versi yang digunakan saat calon mendaftar.</p>}
- {khususKip&&<p>Daftar ini mengikuti versi yang berlaku saat pencalonan. Semua unggahan Khusus KIP harus berupa PDF, maksimal 6 MB per berkas.</p>}
+ {khususKip&&<p>Nama dan petunjuk berkas tampil di email dan Beranda calon setelah mendaftar. Saat dicalonkan, daftar berkas mengikuti versi yang terbit saat itu. PDF saja, maksimal 6 MB per berkas.</p>}
  {!draft&&!hanyaKip&&<p className="v2-note">Pilih rancangan atau klik Koreksi versi terbit untuk menambah, mengedit, atau mengarsipkan persyaratan.</p>}
- {edit&&draft&&<div className="persyaratan-editor"><h3>{edit.id?'Edit persyaratan':'Persyaratan baru'}</h3><div className="v2-form"><label>Kode jenis berkas<input autoFocus={!edit.id} value={edit.jenis} disabled={!!edit.id} onChange={e=>ubah({jenis:e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,'_')})} placeholder="contoh: surat_mitra"/></label><label>Nama yang dilihat calon<input autoFocus={!!edit.id} value={edit.nama} onChange={e=>ubah({nama:e.target.value})}/></label><label className="persyaratan-lebar">Petunjuk singkat<input value={edit.keterangan} onChange={e=>ubah({keterangan:e.target.value})}/></label>
+ {edit&&draft&&<div className="persyaratan-editor"><h3>{edit.id?'Edit persyaratan':'Persyaratan baru'}</h3><div className="v2-form"><label>Kode jenis berkas<input autoFocus={!edit.id} value={edit.jenis} disabled={!!edit.id} onChange={e=>ubah({jenis:e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,'_')})} placeholder="contoh: surat_mitra"/></label><label>Nama yang dilihat calon<input autoFocus={!!edit.id} value={edit.nama} onChange={e=>ubah({nama:e.target.value})}/></label><label className="persyaratan-lebar">Petunjuk singkat{khususKip?<><textarea rows={3} placeholder={petunjukKip({...edit,keterangan:''})} value={edit.keterangan} onChange={e=>ubah({keterangan:e.target.value})}/><small>Kosongkan untuk memakai petunjuk contoh di atas.</small></>:<input value={edit.keterangan} onChange={e=>ubah({keterangan:e.target.value})}/>}</label>
  {khususKip?<><label>Kategori KIP<input maxLength={60} value={edit.kategori_kip??''} onChange={e=>ubah({kategori_kip:e.target.value})}/></label>
  <label>Prioritas KIP (opsional)<input type="number" min="1" max="99" step="1" value={edit.prioritas_kip??''}
   onChange={e=>ubah({prioritas_kip:e.target.value===''?null:Number(e.target.value)})}/></label></>:<>

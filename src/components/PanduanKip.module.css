@@ -1,0 +1,25 @@
+.panel{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.panel .grup,.panel .baris,.panel .judul,.form{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35rem .85rem}
+.panel .grup{padding:.85rem;gap:.75rem;border-radius:.6rem;background:var(--color-primary-soft)}
+.panel .grup>div{flex:1 1 16rem}
+.panel .grup h2,.panel .judul h2,.panel .grup p,.panel .daftar p{margin:0}
+.panel .grup+.judul{margin-top:1rem}
+.panel .judul span{font-weight:500}
+.panel a{font-weight:650;text-decoration:underline;text-underline-offset:.18em}
+.panel .grup a.gabung,.aksi a.gabung{display:inline-flex;justify-content:center;align-items:center;gap:.5rem;padding:.6rem .9rem;min-height:var(--portal-control-height);border-radius:.55rem;background:var(--color-primary);color:var(--color-on-primary);text-decoration:none;font-weight:650}
+.aksi{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+:global(html[data-theme]) :global(.app-shell) :global(.app-page) .aksi a.gabung{background:transparent;color:inherit;border:1px solid currentColor}
+.panel .grup a.gabung:hover,.aksi a.gabung:hover{text-decoration:underline}
+.panel .daftar{padding:0;margin:0;list-style:none}
+.daftar li{display:grid;gap:.25rem;border-top:1px solid var(--color-border);padding:.8rem 0}
+.daftar li:last-child{padding-bottom:0}
+.daftar small{font-size:.92em}
+.daftar [data-status=perbaiki]{border-left:3px solid var(--color-danger);padding-left:.75rem}
+.daftar [data-status=perbaiki] .baris:nth-of-type(2){color:var(--color-danger)}
+.daftar .catatan{white-space:pre-wrap}
+.form{align-items:end;justify-content:start;gap:.65rem}
+.form label{flex:1 1 20rem;min-width:0}
+@media(max-width:540px){
+ .panel .grup a.gabung,.aksi a{width:100%}
+ .panel .baris:first-child{align-items:start;flex-direction:column;gap:.15rem}
+}

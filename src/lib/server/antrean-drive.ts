@@ -1,5 +1,6 @@
 import 'server-only';
 import {adminDb} from './pmb-auth';
+import {jalankanAntreanKip} from './antrean-kip';
 import {rapikanBerkasCalon} from './folder-calon';
 import {perbaruiDokumenKoreksi} from './dokumen-koreksi';
 
@@ -22,6 +23,6 @@ export async function prosesAntreanDrive(pendaftaranId?:string){
 }
 
 export async function jalankanAntreanDrive(pendaftaranId?:string){
- try{await prosesAntreanDrive(pendaftaranId)}
+ try{await Promise.all([prosesAntreanDrive(pendaftaranId),jalankanAntreanKip(pendaftaranId)])}
  catch{console.warn('PMB_DRIVE',JSON.stringify({kategori:'pekerja_tertunda',pendaftaran:pendaftaranId??null}))}
 }
