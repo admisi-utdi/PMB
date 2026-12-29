@@ -22,7 +22,7 @@ export async function prosesSuratPenerimaan(id:string,perbaruiPdf=false){
  if(!catatan){const {data:baru,error:buat}=await db.from('surat_penerimaan_pmb').upsert({pendaftaran_id:id},{onConflict:'pendaftaran_id'}).select('*').single();if(buat||!baru)throw Error('Antrean surat belum tersedia. Jalankan migrasi surat penerimaan.');catatan=baru}
  if(!catatan.verifikasi_token)throw Error('Token validasi surat belum tersedia. Jalankan migrasi verifikasi surat.');
  const folder=await rapikanBerkasCalon(id);
- if(catatan.id_drive&&Number(catatan.revisi_diminta??0)<=Number(catatan.revisi_terbit??0))await pindahDanNamaiDrive(catatan.id_drive,`${p.nomor} - Surat Pemberitahuan Diterima.pdf`,folder.id);
+ if(catatan.id_drive&&Number(catatan.revisi_diminta??0)<=Number(catatan.revisi_terbit??0))await pindahDanNamaiDrive(catatan.id_drive,catatan.nama_berkas??`${p.nomor} - Surat Pemberitahuan Diterima.pdf`,folder.id);
  const buatPdf=()=>buatSuratPenerimaan({nomor:p.nomor,nama:p.nama,prodi:program?.nama??p.kode_prodi,jalur:awal.jalur_masuk==='rpl'?'RPL':p.paket_biaya_id?'Paket khusus':'Reguler',diterima:p.diterima_pada??new Date().toISOString(),tagihan:Number(tagihan?.nominal??0),tempo:tagihan?.jatuh_tempo??null,urlVerifikasi:`${process.env.NEXT_PUBLIC_SITE_URL??'https://pmb-xi.vercel.app'}/verifikasi/surat?token=${catatan.verifikasi_token}`});
  if(Number(catatan.revisi_diminta??0)>Number(catatan.revisi_terbit??0)){
   const revisi=Number(catatan.revisi_diminta),namaBerkas=`${p.nomor} - Surat Pemberitahuan Diterima - Revisi ${revisi}.pdf`;

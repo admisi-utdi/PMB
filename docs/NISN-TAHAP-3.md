@@ -1,6 +1,6 @@
 # NISN pada Tahap 3
 
-- NISN wajib berupa 10 angka sebelum data Tahap 3 disimpan. Angka nol di depan tetap dipertahankan.
+- NISN wajib berupa 10 angka untuk S1 RPL maupun Non-RPL sebelum data Tahap 3 disimpan. S2 tidak menampilkan NISN dan tidak memerlukan NISN atau kode pengganti untuk simpan/aktivasi. Angka nol di depan tetap dipertahankan.
 - NISN dari Tahap 2, termasuk data KIP, diisikan otomatis. Calon dapat mencari nomor melalui https://nisn.data.kemendikdasmen.go.id/.
 - Centang **Tidak punya NISN** mengalokasikan kode **internal PMB**, mulai `9999990001`. Kode ini bukan NISN resmi kementerian.
 - Enam angka pertama adalah `999999`; empat angka terakhir merupakan urutan global `0001`–`9999`, tanpa pengulangan. Kode yang sudah teralokasi tidak dipakai ulang, sehingga urutan dapat memiliki jeda.
@@ -13,3 +13,5 @@
 Migrasi: `20261229003647_nisn_wajib_tahap3_dan_kode_pengganti.sql`.
 
 Uji database: `scripts/check-nisn-tahap3.mjs`. Uji tampilan serta alur simpan dengan data simulasi: `scripts/check-nisn-tahap3-ui.cjs` (lebar 390 dan 1440 piksel).
+
+Penyesuaian jenjang: `20261229004440_nisn_hanya_s1_rpl_dan_non_rpl.sql`. Uji jenjang dan nama PDF: `scripts/check-nisn-jenjang-ui.cjs`.

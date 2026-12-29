@@ -63,12 +63,16 @@ export async function unggahPotonganDrive(location:string,bytes:Uint8Array,offse
  return {selesai:true as const,id:file.id as string,berikutnya:total};
 }
 
-export async function ambilDrive(id:string){
+export async function ambilDrive(id:string,sertakanNama=false){
  if(!/^[\w-]{15,128}$/.test(id))throw Error('ID berkas tidak valid.');
  const access=await token();
- const res=await fetch(`${root}/${encodeURIComponent(id)}?alt=media`,{headers:{Authorization:`Bearer ${access}`},cache:'no-store',signal:AbortSignal.timeout(25000),redirect:'error'});
+ const options={headers:{Authorization:`Bearer ${access}`},cache:'no-store' as const,signal:AbortSignal.timeout(25000),redirect:'error' as const};
+ const [res,metadata]=await Promise.all([
+  fetch(`${root}/${encodeURIComponent(id)}?alt=media`,options),
+  sertakanNama?fetch(`${root}/${encodeURIComponent(id)}?fields=name`,options).then(async r=>r.ok?await r.json():null).catch(()=>null):null
+ ]);
  if(!res.ok)throw Error('Berkas Google Drive tidak dapat diambil.');
- return {bytes:new Uint8Array(await res.arrayBuffer()),mime:res.headers.get('content-type')??'application/octet-stream'};
+ return {bytes:new Uint8Array(await res.arrayBuffer()),mime:res.headers.get('content-type')??'application/octet-stream',nama:typeof metadata?.name==='string'?metadata.name:undefined};
 }
 
 export async function gantiIsiDrive(id:string,bytes:Uint8Array,mime:string){

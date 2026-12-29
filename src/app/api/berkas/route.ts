@@ -47,8 +47,8 @@ export async function GET(request:Request){
  if(error||!data)return NextResponse.json({pesan:'Berkas tidak ditemukan.'},{status:404});
  try{
   if(!data.lokasi_berkas.includes('/drive/'))return NextResponse.json({pesan:'Berkas lama memakai penyimpanan sebelumnya.'},{status:409});
-  const fileId=data.lokasi_berkas.split('/drive/')[1];const result=await ambilDrive(fileId);
-  return new Response(Buffer.from(result.bytes),{headers:{'Content-Type':result.mime,'Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(data.nama_asli)}`,'Cache-Control':'private, no-store'}});
+  const fileId=data.lokasi_berkas.split('/drive/')[1];const result=await ambilDrive(fileId,true);
+  return new Response(Buffer.from(result.bytes),{headers:{'Content-Type':result.mime,'Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(result.nama??data.nama_asli)}`,'Cache-Control':'private, no-store'}});
  }catch{return NextResponse.json({pesan:'Berkas belum dapat diunduh.'},{status:502})}
 }
 

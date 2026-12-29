@@ -1,0 +1,10 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),ts=require('typescript');
+const m={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/nama-unduhan.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{module:m,exports:m.exports});
+const nama=m.exports.namaUnduhan,cek=(value)=>nama({headers:new Headers(value?{'Content-Disposition':value}:{})},'cadangan.pdf');
+assert.equal(cek("attachment; filename*=UTF-8''2700001%20-%20Surat%20Pemberitahuan%20Diterima%20-%20Revisi%202.pdf"),'2700001 - Surat Pemberitahuan Diterima - Revisi 2.pdf');
+assert.equal(cek('attachment; filename="2700001 - Bukti NIM.pdf"'),'2700001 - Bukti NIM.pdf');
+assert.equal(cek("attachment; filename*=UTF-8''Foto%20Jos%C3%A9.jpg"),'Foto José.jpg');
+assert.equal(cek("attachment; filename*=UTF-8''%INVALID; filename=aman.pdf"),'aman.pdf');
+assert.equal(cek("attachment; filename*=UTF-8''..%2Ffoto%0A.jpg"),'..-foto-.jpg');
+assert.equal(cek(null),'cadangan.pdf');
+console.log('PASS filename from server: revision, UTF-8, quoted/unquoted, malformed encoding fallback, path/control sanitization.');

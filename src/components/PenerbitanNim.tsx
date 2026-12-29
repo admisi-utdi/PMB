@@ -1,4 +1,5 @@
 'use client';
+import {namaUnduhan} from '@/lib/nama-unduhan';
 import {registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
 import {Eye, Plus} from 'lucide-react';
 import {useEffect,useId,useMemo,useRef,useState} from 'react';
@@ -127,7 +128,7 @@ export function PenerbitanNim(){
   const res=await fetch('/api/nim/lepas',{method:'POST',headers:{Authorization:`Bearer ${await token()}`,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:pilih,alasan,konfirmasi:konfirmasiLepas})});
   const body=await res.json();if(!res.ok)throw Error(body.pesan??'NIM belum dapat dilepas.');await muat();setPesan(`NIM ${body.nim} dilepas. Nomor dapat dialokasikan kembali; bukti lama tidak sah.`);setKonfirmasiLepas(false);
  }catch(e){setGalat(e instanceof Error?e.message:'Pelepasan gagal.')}finally{setSibuk(false)}}
- async function unduh(){try{const res=await fetch(`/api/nim?pendaftaran_id=${encodeURIComponent(pilih)}`,{headers:{Authorization:`Bearer ${await token()}`}});if(!res.ok)throw Error('Bukti NIM belum dapat diunduh.');const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download='Bukti Registrasi dan NIM.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){setGalat(e instanceof Error?e.message:'Bukti belum tersedia.')}}
+ async function unduh(){try{const res=await fetch(`/api/nim?pendaftaran_id=${encodeURIComponent(pilih)}`,{headers:{Authorization:`Bearer ${await token()}`}});if(!res.ok)throw Error('Bukti NIM belum dapat diunduh.');const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download=namaUnduhan(res,'Bukti Registrasi dan NIM.pdf');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){setGalat(e instanceof Error?e.message:'Bukti belum tersedia.')}}
  const dipilih=calon.find(x=>x.id===pilih),hasil=terbit[pilih];
  return <main className="v2-main"><h1>Penerbitan NIM</h1><p>Hanya calon diterima dengan biaya daftar dan pembayaran kuliah pertama yang sudah dinyatakan lunas oleh Keuangan yang muncul di sini. Sistem memilih nomor terendah yang tersedia; kelas pagi dan malam memakai urutan yang sama dalam prodi.</p>
  {galat&&!pilih&&<p className="v2-error" role="alert">{galat}</p>}{pesan&&!pilih&&<p className="v2-success" role="status">{pesan}</p>}

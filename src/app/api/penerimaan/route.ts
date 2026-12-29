@@ -28,6 +28,6 @@ export async function GET(request:Request){
  if(error||!data?.id_drive)return NextResponse.json({pesan:'Surat belum tersedia.'},{status:404});
  try{if(!await biayaDaftarLunasUntukSurat(id))return NextResponse.json({pesan:'Surat penerimaan menunggu pelunasan biaya daftar.'},{status:409})}
  catch{return NextResponse.json({pesan:'Status biaya daftar belum dapat diperiksa.'},{status:503})}
- try{const result=await ambilDrive(data.id_drive);return new Response(Buffer.from(result.bytes),{headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(data.nama_berkas??'Surat Penerimaan PMB UTDI.pdf')}`,'Cache-Control':'private, no-store'}})}
+ try{const result=await ambilDrive(data.id_drive,true);return new Response(Buffer.from(result.bytes),{headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(result.nama??data.nama_berkas??'Surat Penerimaan PMB UTDI.pdf')}`,'Cache-Control':'private, no-store'}})}
  catch{return NextResponse.json({pesan:'Surat belum dapat diunduh.'},{status:502})}
 }

@@ -82,7 +82,7 @@ export async function GET(request:Request){
  const {data:row}=await s.db.from('penerbitan_nim_pmb').select('id_drive,nama_berkas,perlu_pdf_ulang').eq('pendaftaran_id',id).eq('status_nim','berlaku').maybeSingle();
  if(row?.perlu_pdf_ulang)return NextResponse.json({pesan:'Bukti NIM sedang diperbarui setelah koreksi Admin.'},{status:409});
  if(!row?.id_drive)return NextResponse.json({pesan:'Bukti NIM belum tersedia.'},{status:404});
- try{const file=await ambilDrive(row.id_drive);return new Response(Buffer.from(file.bytes),{headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(row.nama_berkas??'Bukti NIM PMB UTDI.pdf')}`,'Cache-Control':'private, no-store'}})}
+ try{const file=await ambilDrive(row.id_drive,true);return new Response(Buffer.from(file.bytes),{headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(file.nama??row.nama_berkas??'Bukti NIM PMB UTDI.pdf')}`,'Cache-Control':'private, no-store'}})}
  catch{return NextResponse.json({pesan:'Bukti NIM belum dapat diunduh.'},{status:502})}
 }
 
