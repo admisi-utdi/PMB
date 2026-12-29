@@ -24,3 +24,11 @@ Badge **NIM** menghitung calon yang sudah memenuhi syarat pembayaran tetapi NIM/
 Preview kandidat NIM menampilkan angka besar, nama, nomor pendaftaran, prodi dan kelas. Nomor akhir tetap dihitung ulang di database saat penerbitan untuk mencegah benturan.
 
 Migrasi tambahan: `20261229013039_badge_nim_siap_diterbitkan.sql`. Uji alur: `scripts/check-verifikasi-ke-nim-ui.cjs`.
+
+## Pembaruan halaman Penerbitan NIM
+
+Tombol **Muat ulang** membaca data terbaru tanpa memuat ulang halaman. Pembaruan otomatis berjalan setiap 30 detik selama halaman terlihat, saat jendela kembali fokus, dan saat membuka kembali menu NIM. Label waktu menunjukkan pembaruan terakhir dalam WIB.
+
+Filter, pagination, panel terbuka dan isian pemeriksaan tidak direset. Pembaruan otomatis ditunda ketika permintaan baca atau tindakan penerbitan/pelepasan sedang berjalan. Respons baca yang sudah kedaluwarsa diabaikan. Jika pembacaan gagal, data sebelumnya tetap tampil disertai pesan; tombol dapat dipakai untuk mencoba kembali.
+
+Uji: `scripts/check-nim-refresh-ui.cjs`, mencakup perubahan status aktivasi melalui tombol, fokus jendela dan interval, pemulihan setelah kegagalan, serta pemeliharaan filter/isian panel pada HP dan desktop.

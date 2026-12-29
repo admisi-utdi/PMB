@@ -1,7 +1,7 @@
 'use client';
 import {namaUnduhan} from '@/lib/nama-unduhan';
 import {registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
-import {Eye, Plus} from 'lucide-react';
+import {Eye, Plus, RefreshCw} from 'lucide-react';
 import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {useOrbitBusy} from '@/components/OrbitDot';
@@ -30,19 +30,26 @@ export function PenerbitanNim(){
   setFilter(sebelum=>({...sebelum,[kunci]:nilai}));
   setHalaman(0);
  }
+ const [memuatUlang,setMemuatUlang]=useState(false),[terakhirMuat,setTerakhirMuat]=useState<Date|null>(null),[galatMuat,setGalatMuat]=useState('');
+ const hidup=useRef(true),urutanMuat=useRef(0),sedangMuat=useRef(false),tindakan=useRef(false);
  const [waktuValidasi,setWaktuValidasi]=useState<Record<string,string>>({});
  const [siap,setSiap]=useState(false),tujuanDibuka=useRef(false);
  const panel=useRef<HTMLDialogElement>(null),permintaan=useRef(0);
  const pemicu=useRef<HTMLButtonElement|null>(null);
  const [pilih,setPilih]=useState(''),[saran,setSaran]=useState(''),[catatan,setCatatan]=useState(''),[konfirmasi,setKonfirmasi]=useState(false),[alasan,setAlasan]=useState(''),[konfirmasiLepas,setKonfirmasiLepas]=useState(false);
  const [sibuk,setSibuk]=useOrbitBusy('Memproses NIM…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ tindakan.current=sibuk;
  async function muat(){
-  const [{data:{user}},{data:p,error:ep},{data:n,error:en},{data:pr},{data:pk},{data:t,error:et}]=await Promise.all([
+  const giliran=++urutanMuat.current;sedangMuat.current=true;setMemuatUlang(true);
+  try{
+  const [{data:{user}},{data:p,error:ep},{data:n,error:en},{data:pr,error:epr},{data:pk,error:epk},{data:t,error:et}]=await Promise.all([
    db.auth.getUser(),db.from('pendaftaran').select('id,nomor,nama,kode_prodi,paket_biaya_id,hasil_pembiayaan,rincian_biaya,kip:data_kip_pendaftaran(pendaftaran_id),awal:data_awal_pendaftaran(jalur_masuk)').eq('status','diterima').is('mundur_pada',null).order('diterima_pada',{ascending:false}),
    db.from('penerbitan_nim_pmb').select('pendaftaran_id,nim,id_drive,diaktivasi_pada,wa_nim_status,wa_nim_galat,status_nim,dilepas_pada,alasan_pelepasan'),
    db.from('program_studi').select('kode,nama,jenjang'),db.from('paket_biaya_pmb').select('id,kelas'),
    db.from('tagihan').select('id,pendaftaran_id,jenis,urutan,nominal,status,pembayar,divalidasi_pada').in('jenis',['pendaftaran','kuliah_pertama','ipi'])]);
-  if(ep||en||et)throw Error(ep?.message??en?.message??et?.message??'Data NIM belum dapat dibaca.');
+  if(ep||en||et||epr||epk)throw Error(ep?.message??en?.message??et?.message??epr?.message??epk?.message??'Data NIM belum dapat dibaca.');
+  let adminBaru=false;if(user){const {data:a,error:ea}=await db.from('pengguna').select('peran').eq('id',user.id).maybeSingle();if(ea)throw ea;adminBaru=a?.peran==='admin'}
+  if(!hidup.current||giliran!==urutanMuat.current)return;
   const catatanNim=Object.fromEntries(((n??[]) as Terbit[]).map(x=>[x.pendaftaran_id,x]));
   const tagihan=(t??[]) as Tagihan[];
   const layak=(p??[]).map((x):Calon=>{
@@ -61,9 +68,21 @@ export function PenerbitanNim(){
   setProdi(Object.fromEntries((pr??[]).map(x=>[x.kode,`${x.nama} - ${x.jenjang}`])));
   setJenjang(Object.fromEntries((pr??[]).map(x=>[x.kode,x.jenjang])));
   setKelas(Object.fromEntries((pk??[]).map(x=>[x.id,x.kelas])));
-  if(user){const {data:a}=await db.from('pengguna').select('peran').eq('id',user.id).maybeSingle();setAdmin(a?.peran==='admin')}
+  setAdmin(adminBaru);setTerakhirMuat(new Date());
+  }finally{if(hidup.current&&giliran===urutanMuat.current){sedangMuat.current=false;setMemuatUlang(false)}}
  }
- useEffect(()=>{const baca=()=>void muat().catch(e=>setGalat(e instanceof Error?e.message:'Data belum tersedia.'));baca();window.addEventListener('pmb:muat-halaman',baca);return()=>window.removeEventListener('pmb:muat-halaman',baca)},[db]);
+ async function perbarui(){
+  const giliran=urutanMuat.current+1;
+  try{await muat();if(hidup.current&&giliran===urutanMuat.current)setGalatMuat('')}
+  catch(e){if(hidup.current&&giliran===urutanMuat.current)setGalatMuat((e instanceof Error?e.message:'Data belum dapat diperbarui.')+' Data sebelumnya tetap ditampilkan.')}
+ }
+ useEffect(()=>{
+  hidup.current=true;void perbarui();
+  const otomatis=()=>{if(document.visibilityState==='visible'&&!sedangMuat.current&&!tindakan.current)void perbarui()};
+  const timer=window.setInterval(otomatis,30000);
+  window.addEventListener('focus',otomatis);document.addEventListener('visibilitychange',otomatis);window.addEventListener('pmb:muat-halaman',otomatis);
+  return()=>{hidup.current=false;urutanMuat.current++;sedangMuat.current=false;clearInterval(timer);window.removeEventListener('focus',otomatis);document.removeEventListener('visibilitychange',otomatis);window.removeEventListener('pmb:muat-halaman',otomatis)};
+ },[db]);
  function kelasCalon(x:Calon){
   if(jenjang[x.kode_prodi]==='S2')return 'tanpa_kelas';
   return x.paket_biaya_id&&kelas[x.paket_biaya_id]==='karyawan'?'karyawan':'reguler';
@@ -141,7 +160,8 @@ export function PenerbitanNim(){
  const dipilih=calon.find(x=>x.id===pilih),hasil=terbit[pilih];
  return <main className="v2-main"><h1>Penerbitan NIM</h1><p>Hanya calon diterima dengan biaya daftar dan pembayaran kuliah pertama yang sudah dinyatakan lunas oleh Keuangan yang muncul di sini. Sistem memilih nomor terendah yang tersedia; kelas pagi dan malam memakai urutan yang sama dalam prodi.</p>
  {galat&&!pilih&&<p className="v2-error" role="alert">{galat}</p>}{pesan&&!pilih&&<p className="v2-success" role="status">{pesan}</p>}
- <section className="v2-panel"><h2>Calon diterima</h2>
+ {galatMuat&&<p className="v2-error" role="alert">{galatMuat}</p>}
+ <section className="v2-panel"><div className="nim-list-heading"><div><h2>Calon diterima</h2><p className="nim-refresh-status" role="status">{terakhirMuat?<>Diperbarui <time dateTime={terakhirMuat.toISOString()}>{new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(terakhirMuat)} WIB</time> · otomatis tiap 30 detik</>:'Memuat data NIM…'}</p></div><button type="button" disabled={memuatUlang||sibuk} onClick={()=>void perbarui()}><RefreshCw size={16} aria-hidden="true"/>{memuatUlang?'Memuat…':'Muat ulang'}</button></div>
  <div className="nim-filters" role="group" aria-label="Filter calon diterima">
   <label className="nim-filter-search">Cari nama / no. daftar<input type="search" value={filter.cari} onChange={e=>ubahFilter('cari',e.target.value)} placeholder="Nama atau nomor daftar"/></label>
   <div className="nim-filter-mobile">

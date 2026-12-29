@@ -373,3 +373,8 @@ html[data-theme] .app-shell .app-page .proses-pmb-table small { font-size: 12px;
  font-size:15px;line-height:1.65;margin:0 0 22px;
 }
 .calon-aktivasi-petunjuk strong { font-weight:800; }
+.nim-list-heading { display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px; }
+.nim-list-heading>div { min-width:0; }
+.app-shell .nim-list-heading h2 { margin-bottom:4px; }
+.app-shell .nim-list-heading .nim-refresh-status { font-size:11px;line-height:1.5;margin:0;color:var(--color-on-surface-muted); }
+.app-shell .app-page .nim-list-heading button { display:inline-flex;align-items:center;gap:8px;flex:none; }
