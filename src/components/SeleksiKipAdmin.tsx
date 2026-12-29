@@ -9,6 +9,7 @@ import {RekapPencalonanKip,type PencalonanKip} from './RekapPencalonanKip';
 import {useOrbitBusy} from './OrbitDot';
 import {GrupKipAdmin} from './GrupKipAdmin';
 import {PenjadwalanKip} from './PenjadwalanKip';
+import {ModalDetailCalon,pemicuDetailCalon,type BukaDetailCalon,type RingkasanCalon} from './ModalDetailCalon';
 import {useAkunPortal} from './PortalShell';
 
 type Klien=ReturnType<typeof createPmbClient>;
@@ -147,6 +148,7 @@ export function SeleksiKipAdmin(){
   const akun=useAkunPortal();
   const db=useMemo(createPmbClient,[]);
   const [tab,setTab]=useState<keyof typeof tabKip>('seleksi');
+  const [detail,setDetail]=useState<RingkasanCalon|null>(null);
   const [rekap,setRekap]=useState<PencalonanKip[]|null>(null);
   const [tahun,setTahun]=useState(''),[daftarTahun,setDaftarTahun]=useState<string[]>([]),[prodi,setProdi]=useState<Record<string,string>>({});
   const [konfirmasi,setKonfirmasi]=useState('');
@@ -209,6 +211,7 @@ export function SeleksiKipAdmin(){
   const namaProdi=(kode:string)=>prodi[kode]??kode;
   return <main ref={halamanRef} className="v2-main">
     <h1>Kelola KIP Kuliah</h1>
+    {detail&&<ModalDetailCalon db={db} calon={detail} namaProdi={namaProdi} tutup={()=>setDetail(null)}/>}
     {periksa&&<DialogProdiKip db={db} calon={periksa} namaProdi={namaProdi}
       tutup={()=>{setPeriksa(null);setVersi(v=>v+1)}} selesai={()=>{
         setKonfirmasi('Pilihan prodi '+periksa.nama+' sudah disesuaikan dengan Web KIP.');
@@ -231,11 +234,11 @@ export function SeleksiKipAdmin(){
       {tab==='seleksi'&&tahun&&akun?.peran==='admin'&&<GrupKipAdmin key={tahun} db={db} tahun={tahun}/>}
     </section>
     <div role="tabpanel" id="panel-kip-jadwal" aria-labelledby="tab-kip-jadwal" hidden={tab!=='jadwal'}>
-      {tab==='jadwal'&&tahun&&<PenjadwalanKip key={tahun} db={db} tahun={Number(tahun)} namaProdi={namaProdi} perHalaman={perHalaman}/>}
+      {tab==='jadwal'&&tahun&&<PenjadwalanKip key={tahun} db={db} tahun={Number(tahun)} namaProdi={namaProdi} perHalaman={perHalaman} bukaDetail={setDetail}/>}
     </div>
     <div role="tabpanel" id="panel-kip-rekap" aria-labelledby="tab-kip-rekap" hidden={tab!=='rekap'}>
       {tab==='rekap'&&muat&&<p role="status">Memuat rekap KIP…</p>}
-      {rekap&&<RekapPencalonanKip key={tahun} daftar={rekap} namaProdi={namaProdi} perHalaman={perHalaman}/>}
+      {rekap&&<RekapPencalonanKip key={tahun} daftar={rekap} namaProdi={namaProdi} perHalaman={perHalaman} bukaDetail={setDetail}/>}
     </div>
     <div role="tabpanel" id="panel-kip-seleksi" aria-labelledby="tab-kip-seleksi" hidden={tab!=='seleksi'}>
     {tahun&&<section className="v2-panel">
@@ -275,7 +278,7 @@ export function SeleksiKipAdmin(){
         {calon.length>0&&<div className="v2-scroll kip-antrean-scroll"><table aria-label={judul} className="portal-responsive-table kip-antrean"><thead><tr>
           {kolom.map(label=><th key={label} scope="col">{label}</th>)}
         </tr></thead><tbody>
-          {tampil.map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi].join(':')} calon={item} periksa={setPeriksa}
+          {tampil.map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi].join(':')} calon={item} periksa={setPeriksa} bukaDetail={setDetail}
             tahun={tahun} db={db} namaProdi={namaProdi} selesai={()=>{setKonfirmasi('Data seleksi tersimpan untuk '+(item.nama||item.nomor||'calon ini')+'.');setVersi(v=>v+1)}}/>)}
         </tbody></table></div>}
         {tampil.length>0&&<div role="navigation" aria-label={'Halaman '+judul} className="nim-pagination">
@@ -291,7 +294,7 @@ export function SeleksiKipAdmin(){
   </main>;
 }
 
-function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa}:{db:Klien;calon:Calon;tahun:string;namaProdi:(kode:string)=>string;selesai:()=>void;periksa:(calon:Calon)=>void}){
+function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail}:{db:Klien;calon:Calon;tahun:string;namaProdi:(kode:string)=>string;selesai:()=>void;periksa:(calon:Calon)=>void;bukaDetail:BukaDetailCalon}){
   const [edit,setEdit]=useState(false);
   const [jenis,setJenis]=useState(c.jenis_kip??''),[nilai,setNilai]=useState(String(c.nilai_tpa??''));
   const [jadwal,setJadwal]=useState(keWib(c.jadwal_wawancara)),[hasil,setHasil]=useState(c.hasil_wawancara);
@@ -300,6 +303,16 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa}:{db:Klien;calon:C
   const [sibuk,setSibuk]=useOrbitBusy('Menyimpan seleksi KIP…'),[galat,setGalat]=useState('');
   const [alasanMundur,setAlasanMundur]=useState('');
   const nama=c.nama||'Nama belum tersedia';
+  const detail=pemicuDetailCalon({
+    id:c.id,nomor:c.nomor,nama,
+    keterangan:c.id?undefined:'Data Kementerian belum cocok dengan pendaftaran PMB. Email, WhatsApp, dan pas foto calon belum tersedia.',
+    tambahan:{
+      ...(!c.id?{NIK:c.nik}:{}),'No. pendaftaran KIP':c.nomor_kip,'Kartu KIP':c.kartu_kip,
+      Desil:c.desil,'Jenis KIP':c.jenis_kip==='reguler'?'Reguler':c.jenis_kip==='aspirasi'?'Aspirasi':null,
+      'Pilihan 1 Web KIP':c.prodi_1,'Pilihan 2 Web KIP':c.prodi_2,
+      'Prodi pencalonan':c.prodi_dicalonkan?namaProdi(c.prodi_dicalonkan):null,NIM:c.nim,
+    },
+  },bukaDetail);
   const tujuan=c.prodi_dicalonkan?namaProdi(c.prodi_dicalonkan):'—';
   const labelAksi=(edit?'Simpan':'Edit')+' seleksi '+nama;
   const cocok=c.status_portal==='cocok'&&c.status_prodi==='cocok';
@@ -336,11 +349,11 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa}:{db:Klien;calon:C
     finally{setSibuk(false);}
   }
   return <>
-    <tr data-sedang-edit={edit}>
+    <tr data-sedang-edit={edit} {...detail.baris}>
       <td data-label="No. PMB">{c.nomor||'-'}</td>
       <th data-label="Nama calon" scope="row">
         <span className="kip-nama">
-          <span>{nama}</span>
+          {detail.nama}
           {periksaProdi?<button type="button" className="kip-periksa-prodi" disabled={sibuk||adaPerubahan}
             aria-label={'Periksa prodi '+nama} title={adaPerubahan?'Simpan penilaian terlebih dahulu':'Bandingkan pilihan dengan Web KIP'}
             onClick={()=>periksa(c)}><TriangleAlert size={16} aria-hidden="true"/></button>:

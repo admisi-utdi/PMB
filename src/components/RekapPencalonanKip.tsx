@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import {pemicuDetailCalon,type BukaDetailCalon} from './ModalDetailCalon';
 import styles from './ProsesPmb.module.css';
 
 const jenisKip={reguler:'Reguler',aspirasi:'Aspirasi',kosong:'Belum dipilih'};
@@ -13,8 +14,8 @@ export type PencalonanKip={
 const tanggal=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Jakarta'});
 const kolom=['No. PMB','Nama calon','Jenis KIP','Desil','Prodi pencalonan','Tgl. pencalonan','Tgl. penetapan','Status KIP'];
 
-export function RekapPencalonanKip({daftar,namaProdi,perHalaman}:{
-  daftar:PencalonanKip[];namaProdi:(kode:string)=>string;perHalaman:number;
+export function RekapPencalonanKip({daftar,namaProdi,perHalaman,bukaDetail}:{
+  daftar:PencalonanKip[];namaProdi:(kode:string)=>string;perHalaman:number;bukaDetail:BukaDetailCalon;
 }){
   const [jenis,setJenis]=useState('');
   const [prodi,setProdi]=useState('');
@@ -60,16 +61,21 @@ export function RekapPencalonanKip({daftar,namaProdi,perHalaman}:{
     {!hasil.length?<p role="status">{daftar.length?'Tidak ada calon yang sesuai dengan filter.':'Belum ada pencalonan KIP untuk tahun akademik ini.'}</p>:<>
       <div className="v2-scroll"><table aria-label="Rekap KIP" className="portal-responsive-table kip-rekap">
         <thead><tr>{kolom.map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
-        <tbody>{hasil.slice(awal,awal+perHalaman).map(c=><tr key={c.id}>
+        <tbody>{hasil.slice(awal,awal+perHalaman).map(c=>{
+          const detail=pemicuDetailCalon({id:c.id,nama:c.nama,nomor:c.nomor,tambahan:{
+            'Jenis KIP':jenisKip[c.jenis_kip??'kosong'],Desil:c.desil,'Prodi pencalonan':namaProdi(c.prodi_dicalonkan),
+            'Status KIP':tahapKip[c.status],
+          }},bukaDetail);
+          return <tr key={c.id} {...detail.baris}>
           <td data-label="No. PMB">{c.nomor}</td>
-          <th data-label="Nama calon" scope="row">{c.nama}</th>
+          <th data-label="Nama calon" scope="row">{detail.nama}</th>
           <td data-label="Jenis KIP">{jenisKip[c.jenis_kip??'kosong']}</td>
           <td data-label="Desil">{c.desil||'—'}</td>
           <td data-label="Prodi pencalonan">{namaProdi(c.prodi_dicalonkan)}</td>
           <td data-label="Tgl. pencalonan">{tanggal.format(new Date(c.dicalonkan_pada))}</td>
           <td data-label="Tgl. penetapan">{c.ditetapkan_pada?tanggal.format(new Date(c.ditetapkan_pada)):'—'}</td>
           <td data-label="Status KIP"><span className={c.status==='ditetapkan'?styles.finished:undefined}>{tahapKip[c.status]}</span></td>
-        </tr>)}</tbody>
+        </tr>})}</tbody>
       </table></div>
       <div role="navigation" aria-label="Halaman rekap KIP" className="nim-pagination">
         <span aria-live="polite">{awal+1}–{Math.min(awal+perHalaman,hasil.length)} dari {hasil.length} calon · Halaman {aktif+1} dari {jumlahHalaman}</span>

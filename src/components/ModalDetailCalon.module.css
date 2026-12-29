@@ -1,0 +1,48 @@
+.baris {cursor:pointer}
+:global(html[data-theme] .app-shell .app-page) table .baris button.nama {
+  display:inline;min-width:0;min-height:0;height:auto;width:auto;max-width:100%;padding:0;
+  font:inherit;font-weight:650;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere;
+  background:transparent;color:var(--color-primary-strong);border:0;border-radius:3px;box-shadow:none;
+  text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);
+  text-underline-offset:3px;transform:none;
+}
+:global(html[data-theme] .app-shell .app-page) table .baris:is(:hover,:focus-within) button.nama {
+  color:var(--color-primary);text-decoration-color:currentColor
+}
+:global(.app-shell .app-page) dialog.modal {
+  width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 32px);overscroll-behavior:contain;
+}
+.isi {display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:22px;overflow-wrap:anywhere}
+.atas,.item,.profil {display:grid;align-items:center;gap:12px}
+.atas {grid-template-columns:minmax(0,1fr) auto;align-items:start;position:sticky;top:0;
+  margin-block:-12px;padding-block:12px;background:var(--color-surface);z-index:1}
+.modal .atas h2 {margin:4px 0 0;font-size:1.35rem;line-height:1.25;font-weight:700}
+.modal :is(small,dt) {display:block;color:var(--color-on-surface-variant,currentColor);font-size:.85em;font-weight:450}
+.profil {grid-template-columns:106px minmax(0,1fr);gap:18px}
+.foto {display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;margin:0;aspect-ratio:3/4;border:1px solid var(--color-border);
+  background:var(--color-primary-soft);border-radius:12px;overflow:hidden}
+.foto span {display:grid;place-items:center;gap:5px;padding:6px;text-align:center;font-size:.83em}
+.foto img+span {display:none}
+.modal .foto img {width:100%;height:100%;object-fit:contain;border:0;border-radius:0;margin:0}
+.kontak {display:grid;gap:10px}
+.item {grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+.item>svg,.foto span {color:var(--color-primary)}
+.item a {font-weight:600;color:var(--color-primary-strong);text-decoration:underline;text-underline-offset:3px}
+:global(html[data-theme] .app-shell .app-page) .modal button.ikon {
+  min-width:0;width:38px;height:38px;min-height:38px;padding:0;display:inline-grid;place-items:center;
+  color:var(--color-primary);border:1px solid var(--color-border);background:var(--color-surface);border-radius:10px;box-shadow:none
+}
+:global(html[data-theme] .app-shell .app-page) .modal button.ikon:hover {background:var(--color-primary-soft)}
+.modal .fakta {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin:0;padding-top:16px;border-top:1px solid var(--color-border)}
+.fakta dd {margin:3px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+.modal .catatan {padding:12px 14px;background:var(--color-primary-soft);border-radius:10px;margin:0}
+@media(max-width:500px){
+  .isi {padding:16px;gap:14px}
+  .profil {grid-template-columns:minmax(0,1fr);gap:12px}
+  .foto {width:90px;justify-self:center}
+  .modal .fakta {gap:10px 14px}
+  .modal .atas h2 {font-size:1.18rem}
+}
+@media(max-width:350px){
+  .modal .fakta {grid-template-columns:minmax(0,1fr)}
+}

@@ -4,6 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {formatTanggalWaktuId,tanggalHariIniWib} from '@/lib/format-tanggal-id';
 import type {createPmbClient} from '@/lib/supabase';
 import {ConfirmDialog} from './ConfirmDialog';
+import {pemicuDetailCalon,type BukaDetailCalon} from './ModalDetailCalon';
 import {useOrbitBusy} from './OrbitDot';
 import styles from './PenjadwalanKip.module.css';
 
@@ -19,7 +20,7 @@ type Peserta={
   jadwal_tpa:string|null; nilai_tpa:number|null; jadwal_wawancara:string|null;
   hasil_wawancara:keyof typeof hasil; riwayat:Riwayat[];
 };
-type Props={db:ReturnType<typeof createPmbClient>;tahun:number;namaProdi:(kode:string)=>string;perHalaman:number};
+type Props={db:ReturnType<typeof createPmbClient>;tahun:number;namaProdi:(kode:string)=>string;perHalaman:number;bukaDetail:BukaDetailCalon};
 const waktuWib=(s:string)=>formatTanggalWaktuId(s)+' WIB';
 const filterStatus={semua:'Semua peserta',belum:'Belum dijadwalkan',terjadwal:'Terjadwal',lewat:'Jadwal lewat tanpa hasil',dinilai:'Sudah ada hasil'};
 
@@ -40,7 +41,7 @@ function RiwayatJadwal({peserta,kegiatan}:{peserta:Peserta;kegiatan:Kegiatan}){
   </details>;
 }
 
-export function PenjadwalanKip({db,tahun,namaProdi,perHalaman}:Props){
+export function PenjadwalanKip({db,tahun,namaProdi,perHalaman,bukaDetail}:Props){
   const [daftar,setDaftar]=useState<Peserta[]>([]);
   const [versi,setVersi]=useState(0),[muat,setMuat]=useState(true);
   const [kegiatan,setKegiatan]=useState<Kegiatan>('tpa');
@@ -150,11 +151,16 @@ export function PenjadwalanKip({db,tahun,namaProdi,perHalaman}:Props){
         <thead><tr>{['Peserta','Program studi','Jadwal '+label,'Hasil '+label,'Riwayat'].map(j=><th scope="col" key={j}>{j}</th>)}</tr></thead>
         <tbody>{baris.map(p=>{
           const waktuAktif=jadwal(p);
-          return <tr key={kegiatan+p.id} data-dipilih={pilih.has(p.id)}>
-            <th data-label="Peserta" scope="row"><label className={styles.centang}>
-              <input type="checkbox" checked={pilih.has(p.id)} onChange={e=>centang([p],e.target.checked)}/>
-              <span>{p.nama}<small>{p.nomor}</small></span>
-            </label></th>
+          const detail=pemicuDetailCalon({id:p.id,nomor:p.nomor,nama:p.nama,tambahan:{
+            'Jadwal TPA':p.jadwal_tpa?waktuWib(p.jadwal_tpa):null,
+            'Jadwal wawancara':p.jadwal_wawancara?waktuWib(p.jadwal_wawancara):null,
+            'Nilai TPA':p.nilai_tpa,'Wawancara':hasil[p.hasil_wawancara],
+          }},bukaDetail);
+          return <tr key={kegiatan+p.id} data-dipilih={pilih.has(p.id)} {...detail.baris}>
+            <th data-label="Peserta" scope="row"><div className={styles.centang}>
+              <label><input type="checkbox" aria-label={'Pilih '+p.nama} checked={pilih.has(p.id)} onChange={e=>centang([p],e.target.checked)}/></label>
+              <span>{detail.nama}<small>{p.nomor}</small></span>
+            </div></th>
             <td data-label="Program studi">{namaProdi(p.kode_prodi)}</td>
             <td data-label={'Jadwal '+label}>{waktuAktif?waktuWib(waktuAktif):'—'}{status(p)==='lewat'&&<small>Jadwal lewat</small>}</td>
             <td data-label={'Hasil '+label}>{tpa?p.nilai_tpa??'—':hasil[p.hasil_wawancara]}</td>
