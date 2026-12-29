@@ -52,7 +52,7 @@ export function PembayaranCalon(){
   {muat?<SkeletonLoader label="Memuat informasi pembayaran"/>:!pendaftaran?<section className="v2-panel"><p>Belum ada pendaftaran.</p><Link href="/calon/pendaftaran">Mulai pendaftaran</Link></section>:<>
    <section className="v2-panel pembayaran-calon-head" aria-label="Perkembangan pembayaran">
     <div><small>{pendaftaran.nomor} · {pendaftaran.nama}</small><h2>{statusPendaftaran}</h2><p>{tahap}</p></div>
-    {diterima&&<div id="surat-penerimaan" className="pembayaran-surat">{surat?<SuratPenerimaanButton pendaftaranId={pendaftaran.id}>Lihat surat diterima (PDF)</SuratPenerimaanButton>:<span>Surat penerimaan sedang disiapkan Admisi.</span>}</div>}
+    {diterima&&<div id="surat-penerimaan" className="pembayaran-surat">{surat?<SuratPenerimaanButton pendaftaranId={pendaftaran.id}>Unduh surat penerimaan (PDF)</SuratPenerimaanButton>:<span>Surat penerimaan sedang disiapkan Admisi.</span>}</div>}
    </section>
    {saldo>0&&<p className="v2-note">Kelebihan pembayaran dari koreksi: <strong>{rupiah(saldo)}</strong>. Hubungi Keuangan untuk penetapan penggunaannya atau pengembalian dana.</p>}
    <section id="tagihan" className="v2-panel">

@@ -190,29 +190,6 @@ html[data-theme] .app-shell .app-page
 }
 .app-shell .app-page a.proses-pmb-detail-link { width: 100%; }
 
-.app-shell .pmb-pdf-dialog { width: min(960px,calc(100vw - 32px)); }
-.app-shell .pmb-pdf-dialog .pmb-confirm-content {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-  max-height: calc(100dvh - 48px);
-  overflow: auto;
-}
-.app-shell .pmb-pdf-preview {
-  display: block;
-  flex: 1 1 auto;
-  width: 100%;
-  height: min(62dvh,640px);
-  min-height: 200px;
-  border: 1px solid var(--color-border);
-  border-radius: 9px;
-}
-.app-shell .pmb-pdf-dialog .pmb-confirm-actions { margin-top: 0; }
-.app-shell .pmb-pdf-dialog .pmb-confirm-actions > :is(button,a) {
-  flex: 1 1 160px;
-  width: auto;
-}
 
 /* Includes tariff matrices, packages, fees, NIM, users and follow-up tables. */
 html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page

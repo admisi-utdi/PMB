@@ -1,39 +1,60 @@
 'use client';
 import {namaUnduhan} from '@/lib/nama-unduhan';
-import {useEffect,useId,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 
-export function SuratPenerimaanButton({pendaftaranId,children,jenis='penerimaan'}:{pendaftaranId:string;children:React.ReactNode;jenis?:'penerimaan'|'nim'}){
+export function SuratPenerimaanButton({pendaftaranId,children,jenis='penerimaan'}:{pendaftaranId:string;children:ReactNode;jenis?:'penerimaan'|'nim'}){
  const judul=jenis==='nim'?'Bukti registrasi dan NIM':'Surat penerimaan';
- const db=useMemo(()=>createPmbClient(),[]),dialog=useRef<HTMLDialogElement>(null),title=useId();
- const [namaFile,setNamaFile]=useState('');
- const [open,setOpen]=useState(false),[url,setUrl]=useState(''),[error,setError]=useState(''),[attempt,setAttempt]=useState(0);
- useEffect(()=>{
-  if(!open)return;
-  dialog.current?.showModal();
-  const controller=new AbortController();let active=true,objectUrl='';
-  setUrl('');setError('');
+ const db=useMemo(()=>createPmbClient(),[]);
+ const permintaan=useRef<AbortController|null>(null);
+ const [sibuk,setSibuk]=useState(false),[galat,setGalat]=useState('');
+
+ useEffect(()=>()=>{
+  permintaan.current?.abort();
+  permintaan.current=null;
+ },[]);
+
+ async function unduh(){
+  if(permintaan.current)return;
+  const controller=new AbortController();
+  permintaan.current=controller;
+  setSibuk(true);
+  setGalat('');
   const timeout=window.setTimeout(()=>controller.abort(),30000);
-  void(async()=>{
+  try{
    const {data:{session}}=await db.auth.getSession();
-   if(!active)return;
    if(!session)throw Error('Sesi berakhir. Silakan masuk kembali.');
-   const response=await fetch(`/api/${jenis}?pendaftaran_id=${encodeURIComponent(pendaftaranId)}`,{headers:{Authorization:`Bearer ${session.access_token}`},signal:controller.signal});
-   if(!response.ok){const data=await response.json().catch(()=>null);throw Error(data?.pesan??judul+' belum dapat dibuka. Silakan coba lagi.')}
+   const response=await fetch(`/api/${jenis}?pendaftaran_id=${encodeURIComponent(pendaftaranId)}`,{
+    headers:{Authorization:`Bearer ${session.access_token}`},signal:controller.signal,
+   });
+   if(!response.ok){
+    const data=await response.json().catch(()=>null);
+    throw Error(data?.pesan??`${judul} belum dapat diunduh. Silakan coba lagi.`);
+   }
    const blob=await response.blob();
-   if(!active)return;
-   setNamaFile(namaUnduhan(response,judul+'.pdf'));objectUrl=URL.createObjectURL(blob);setUrl(objectUrl);
-  })().catch(cause=>{if(active)setError(controller.signal.aborted?'Pemuatan surat terlalu lama. Periksa koneksi lalu coba lagi.':cause instanceof Error?cause.message:judul+' belum dapat dibuka.')}).finally(()=>window.clearTimeout(timeout));
-  return()=>{active=false;controller.abort();window.clearTimeout(timeout);if(objectUrl)URL.revokeObjectURL(objectUrl)};
- },[open,attempt,db,pendaftaranId,jenis,judul]);
- return <><button type="button" className="v2-primary" aria-haspopup="dialog" onClick={()=>setOpen(true)}>{children}</button>
- {open&&<dialog ref={dialog} className="pmb-confirm-dialog pmb-pdf-dialog" aria-labelledby={title} onCancel={event=>{event.preventDefault();setOpen(false)}} onClick={event=>{if(event.target===event.currentTarget)setOpen(false)}}>
-  <div className="pmb-confirm-content"><h2 id={title}>{judul}</h2>
-   {!url&&!error&&<p role="status" aria-live="polite">Memuat PDF…</p>}
-   {error&&<p className="v2-error" role="alert">{error}</p>}
-   {url&&<><iframe className="pmb-pdf-preview" src={url} title={judul}/><p className="v2-note">Jika pratinjau tidak tampil di perangkat Anda, gunakan Unduh PDF.</p></>}
-   <div className="pmb-confirm-actions">{url&&<a className="v2-primary" href={url} download={namaFile||judul+".pdf"}>Unduh PDF</a>}{error&&<button type="button" className="v2-primary" onClick={()=>setAttempt(n=>n+1)}>Coba lagi</button>}<button type="button" autoFocus onClick={()=>setOpen(false)}>Tutup</button></div>
-  </div>
- </dialog>}
+   if(permintaan.current!==controller)return;
+   const url=URL.createObjectURL(blob);
+   const tautan=document.createElement('a');
+   tautan.href=url;
+   tautan.download=namaUnduhan(response,`${judul}.pdf`);
+   document.body.append(tautan);
+   try{tautan.click()}
+   finally{
+    tautan.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+   }
+  }catch(cause){
+   if(permintaan.current===controller){
+    setGalat(controller.signal.aborted?'Unduhan PDF terlalu lama. Periksa koneksi lalu coba lagi.':cause instanceof Error?cause.message:`${judul} belum dapat diunduh.`);
+   }
+  }finally{
+   window.clearTimeout(timeout);
+   if(permintaan.current===controller){permintaan.current=null;setSibuk(false)}
+  }
+ }
+
+ return <>
+  <button type="button" className="v2-primary" disabled={sibuk} aria-busy={sibuk} onClick={()=>void unduh()}>{sibuk?'Menyiapkan PDF…':children}</button>
+  {galat&&<p className="v2-error" role="alert">{galat}</p>}
  </>;
 }
