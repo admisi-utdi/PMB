@@ -19,7 +19,7 @@ type Calon={
 const kolom=['No. PMB','Nama calon','NIK','NIM','Desil','Kartu KIP','Jenis KIP','TPA','Wawancara','Pencalonan','Penetapan','Aksi'];
 const hasilWawancara={belum:'Belum wawancara',pending:'Menunggu hasil',lulus:'Lulus',tidak_lulus:'Tidak lulus'};
 const labelTahun=(tahun:string)=>tahun+'/'+(Number(tahun)+1);
-const perHalaman=20;
+const perHalaman=15;
 const tabelKip={
   pmb:{judul:'Hasil pencocokan pendaftar PMB',kosong:'Belum ada pendaftar KIP di PMB yang sesuai.'},
   impor:{judul:'Data Kementerian yang belum cocok',kosong:'Tidak ada peserta impor yang belum cocok pada pilihan ini.'},
@@ -28,6 +28,13 @@ type Kelompok=keyof typeof tabelKip;
 type Daftar=Record<Kelompok,Calon[]>;
 const awalHalaman={pmb:0,impor:0};
 const daftarKosong:Daftar={pmb:[],impor:[]};
+
+function CentangKip({cocok,label}:{cocok:boolean;label?:string}){
+  return <span className="kip-centang" data-cocok={cocok} title={label}
+    role={label?'img':undefined} aria-label={label} aria-hidden={!label}>
+    <Check size={14} strokeWidth={3} aria-hidden="true"/>
+  </span>;
+}
 
 function keWib(value:string|null){
   return value?new Date(Date.parse(value)+7*3600000).toISOString().slice(0,16):'';
@@ -150,19 +157,30 @@ export function SeleksiKipAdmin(){
     </section>}
     {tahun&&(['pmb','impor'] as const).map(k=>{
       const calon=daftar[k],judul=tabelKip[k].judul;
+      const tampil=calon.slice(0,perHalaman);
+      function pindahHalaman(tombol:HTMLButtonElement,arah:-1|1){
+        setHalaman(h=>({...h,[k]:h[k]+arah}));
+        tombol.closest('section')?.scrollIntoView({block:'start'});
+      }
       return <section key={k} className="v2-panel" aria-label={judul}>
         <h2>{judul}</h2>
+        {k==='pmb'&&<div className="kip-legenda">
+          <span><CentangKip cocok/> Cocok</span>
+          <span><CentangKip cocok={false}/> Belum cocok</span>
+        </div>}
         {!muat&&!galat&&!calon.length&&<p>{tabelKip[k].kosong}</p>}
         {calon.length>0&&<div className="v2-scroll kip-antrean-scroll"><table aria-label={judul} className="portal-responsive-table kip-antrean"><thead><tr>
           {kolom.map(label=><th key={label} scope="col">{label}</th>)}
         </tr></thead><tbody>
-          {calon.slice(0,perHalaman).map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi].join(':')} calon={item}
+          {tampil.map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi].join(':')} calon={item}
             tahun={tahun} db={db} namaProdi={namaProdi} selesai={()=>{setKonfirmasi('Data seleksi tersimpan untuk '+(item.nama||item.nomor||'calon ini')+'.');setVersi(v=>v+1)}}/>)}
         </tbody></table></div>}
-        {(halaman[k]>0||calon.length>perHalaman)&&<div className="v2-toolbar">
-          <button type="button" disabled={muat||halaman[k]===0} onClick={()=>setHalaman(h=>({...h,[k]:h[k]-1}))}>Sebelumnya</button>
-          <span>Halaman {halaman[k]+1}</span>
-          <button type="button" disabled={muat||calon.length<=perHalaman} onClick={()=>setHalaman(h=>({...h,[k]:h[k]+1}))}>Berikutnya</button>
+        {tampil.length>0&&<div role="navigation" aria-label={'Halaman '+judul} className="nim-pagination">
+          <span aria-live="polite">Halaman {halaman[k]+1} · {tampil.length} data</span>
+          <div>
+            <button type="button" disabled={muat||halaman[k]===0} onClick={e=>pindahHalaman(e.currentTarget,-1)}>Sebelumnya</button>
+            <button type="button" disabled={muat||calon.length<=perHalaman} onClick={e=>pindahHalaman(e.currentTarget,1)}>Berikutnya</button>
+          </div>
         </div>}
       </section>;
     })}
@@ -180,7 +198,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai}:{db:Klien;calon:Calon;tah
   const nama=c.nama||'Nama belum tersedia';
   const labelAksi=(edit?'Simpan':'Edit')+' seleksi '+nama;
   const cocok=c.status_portal==='cocok';
-  const statusCocok=cocok?'Cocok dengan data Kementerian':c.status_portal==='belum_pmb'?'Belum PMB UTDI':'Belum cocok di Kementerian';
+  const statusCocok=cocok?'Cocok dengan data Kementerian':c.status_portal==='belum_pmb'?'Belum cocok dengan data PMB':'Belum cocok di Kementerian';
   const terkunci=(!c.id&&c.status_portal==='periksa')||!!c.ditetapkan_pada||!!c.mundur_pada||c.pmb_mundur||(!!c.id&&!c.bisa_dicalonkan);
   const blokir=sibuk||terkunci;
   const sudahWawancara=c.hasil_wawancara!=='belum';
@@ -213,14 +231,11 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai}:{db:Klien;calon:Calon;tah
   }
   return <>
     <tr data-sedang-edit={edit}>
-      <td data-label="No. PMB">{c.nomor||'—'}{c.status_portal==='belum_pmb'&&<small>Belum PMB UTDI</small>}</td>
+      <td data-label="No. PMB">{c.nomor||'-'}</td>
       <th data-label="Nama calon" scope="row">
         <span className="kip-nama">
           <span>{nama}</span>
-          {c.status_portal!=='periksa'&&<span className="kip-centang" data-cocok={cocok}
-            role="img" aria-label={statusCocok} title={statusCocok}>
-            <Check size={14} strokeWidth={3} aria-hidden="true"/>
-          </span>}
+          {c.status_portal!=='periksa'&&<CentangKip cocok={cocok} label={statusCocok}/>}
         </span>
         {c.status_portal==='periksa'&&<small>Periksa NIK ganda</small>}
       </th>
@@ -250,11 +265,11 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai}:{db:Klien;calon:Calon;tah
     </tr>
     {(panel||galat)&&<tr><td colSpan={12} className="portal-table-wide">
       {galat&&<p role="alert" className="v2-error">{galat}</p>}
-      {panel==='wawancara'&&<fieldset className="v2-form" disabled={!edit||blokir}><legend>Wawancara · {nama}</legend>
+      {panel==='wawancara'&&<fieldset className="v2-form kip-wawancara" disabled={!edit||blokir}><legend>Wawancara · {nama}</legend>
         <label>Jadwal wawancara (WIB)<input type="datetime-local" value={jadwal} onChange={e=>setJadwal(e.target.value)}/></label>
         <label>Hasil wawancara<select value={hasil} disabled={!!c.dicalonkan_pada} onChange={e=>setHasil(e.target.value)}>
           {Object.entries(hasilWawancara).map(([kode,label])=><option key={kode} value={kode}>{label}</option>)}</select></label>
-        <label>Catatan wawancara<textarea rows={2} maxLength={1000} value={catatan} onChange={e=>setCatatan(e.target.value)}/></label>
+        <label className="kip-catatan">Catatan wawancara<textarea rows={3} maxLength={1000} value={catatan} onChange={e=>setCatatan(e.target.value)}/></label>
       </fieldset>}
       {panel==='berkas'&&c.id&&<BerkasTahap3Admin db={db} id={c.id} kip bisaPeriksa={!terkunci} onChange={selesai}/>}
       {panel==='mundur'&&<><label>Alasan mundur<textarea value={alasanMundur} maxLength={1000} onChange={e=>setAlasanMundur(e.target.value)}/></label>
