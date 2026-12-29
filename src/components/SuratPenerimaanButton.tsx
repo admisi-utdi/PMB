@@ -2,12 +2,13 @@
 import {namaUnduhan} from '@/lib/nama-unduhan';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {createPmbClient} from '@/lib/supabase';
+import {useOrbitBusy} from './OrbitDot';
 
 export function SuratPenerimaanButton({pendaftaranId,children,jenis='penerimaan'}:{pendaftaranId:string;children:ReactNode;jenis?:'penerimaan'|'nim'}){
  const judul=jenis==='nim'?'Bukti registrasi dan NIM':'Surat penerimaan';
  const db=useMemo(()=>createPmbClient(),[]);
  const permintaan=useRef<AbortController|null>(null);
- const [sibuk,setSibuk]=useState(false),[galat,setGalat]=useState('');
+ const [sibuk,setSibuk]=useOrbitBusy('Menyiapkan PDF…'),[galat,setGalat]=useState('');
 
  useEffect(()=>()=>{
   permintaan.current?.abort();
