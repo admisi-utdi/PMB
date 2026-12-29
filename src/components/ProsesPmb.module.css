@@ -1,0 +1,6 @@
+.groups { display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px; }
+.groups button { display:inline-flex;align-items:center;gap:8px; }
+:global(html[data-theme]) :global(.app-shell) :global(.app-page) .groups button[aria-pressed=true] { background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary); }
+.count { font-size:12px;padding:1px 6px;border:1px solid currentColor;border-radius:999px; }
+.hint { margin:0 0 14px;font-size:13px; }
+.finished { display:inline-block;font-weight:700;padding:4px 7px;border:1px solid var(--color-border);border-radius:6px;background:var(--color-primary-soft); }

@@ -1,16 +1,26 @@
 'use client';
 import {useOrbitBusy} from '@/components/OrbitDot';
 
-import {useEffect,useMemo,useState,type FormEvent} from 'react';
+import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import Link from 'next/link';
 import {createPmbClient,supabaseConfigured} from '@/lib/supabase';
 
 export function PmbResetPassword(){
  const db=useMemo(()=>supabaseConfigured()?createPmbClient():null,[]);
+ const pemulihan=useRef<Promise<boolean>|null>(null);
  const [nonce,setNonce]=useState(''),[reauth,setReauth]=useState(false);
  const [siap,setSiap]=useState(false),[memeriksa,setMemeriksa]=useState(true),[sandi,setSandi]=useState(''),[ulangi,setUlangi]=useState('');
  const [tampil,setTampil]=useState(false),[tampilUlangi,setTampilUlangi]=useState(false),[sibuk,setSibuk]=useOrbitBusy('Menyimpan sandi baru…'),[selesai,setSelesai]=useState(false),[galat,setGalat]=useState('');
  useEffect(()=>{if(!db){setMemeriksa(false);return}let hidup=true;
+  const fragment=new URLSearchParams(window.location.hash.slice(1)),token=fragment.get('token_hash');
+  if(token&&!pemulihan.current){
+   window.history.replaceState(null,'',window.location.pathname);
+   pemulihan.current=db.auth.verifyOtp({token_hash:token,type:'recovery'}).then(({data,error})=>!error&&!!data.session).catch(()=>false);
+  }
+  if(pemulihan.current){
+   void pemulihan.current.then(berhasil=>{if(hidup){setSiap(berhasil);setMemeriksa(false)}});
+   return()=>{hidup=false};
+  }
   const {data:{subscription}}=db.auth.onAuthStateChange((event,session)=>{if(!hidup)return;if(event==='PASSWORD_RECOVERY'||event==='SIGNED_IN'){setSiap(Boolean(session));setMemeriksa(false)}});
   void db.auth.getSession().then(({data,error})=>{if(!hidup)return;if(error)setGalat(error.message);setSiap(Boolean(data.session));setMemeriksa(false)});
   return()=>{hidup=false;subscription.unsubscribe()};
