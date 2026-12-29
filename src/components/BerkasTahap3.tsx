@@ -4,6 +4,7 @@ import {useEffect,useState} from 'react';
 import {bacaBerkasTahap3,hapusUnggahanCalon,statusBerkasTahap3,unggahBerkasCalon,type BerkasTahap3 as Berkas,type UnggahanCalon} from '@/lib/berkas-calon';
 import type {createPmbClient} from '@/lib/supabase';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
+import {useOrbitBusy} from './OrbitDot';
 import styles from './BerkasTahap3.module.css';
 
 type Klien=ReturnType<typeof createPmbClient>;
@@ -67,7 +68,8 @@ async function lihatBerkas(db:Klien,berkas:Berkas){
 export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true}:{db:Klien;id:string;data:Berkas[];ubahData:(data:Berkas[])=>void;kip?:boolean;bisaUnggah?:boolean}){
  const judul=kip?'Persyaratan berkas Khusus KIP':'Pemeriksaan berkas Tahap 3';
  const [file,setFile]=useState<Record<string,File|undefined>>({});
- const [sibuk,setSibuk]=useState(false),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const [sibuk,setSibuk]=useOrbitBusy(kip?'Menyimpan berkas KIP…':'Menyimpan perbaikan berkas…');
+ const [galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  if(!data.length)return null;
 
  async function kirim(berkas:Berkas){
