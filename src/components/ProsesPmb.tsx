@@ -14,6 +14,8 @@ type Tahap='semua'|'pemeriksaan'|'pembayaran'|'nim'|'selesai'|'ditolak';
 
 export function ProsesPmb({area}:{area:'admin'|'operator'}){
  const db=useMemo(()=>createPmbClient(),[]);
+ const [versi,setVersi]=useState(0);
+ useEffect(()=>{const perbarui=()=>setVersi(v=>v+1);window.addEventListener('pmb:muat-halaman',perbarui);return()=>window.removeEventListener('pmb:muat-halaman',perbarui)},[]);
  const [calon,setCalon]=useState<Calon[]>([]),[tagihan,setTagihan]=useState<Tagihan[]>([]),[nim,setNim]=useState<Nim[]>([]),[prodi,setProdi]=useState<Prodi[]>([]),[dataAwal,setDataAwal]=useState<DataAwal[]>([]);
  const [cari,setCari]=useState(''),[filter,setFilter]=useState<Tahap>('semua'),[muat,setMuat]=useState(true),[galat,setGalat]=useState('');
  useEffect(()=>{let aktif=true;void (async()=>{const [p,t,n,pr]=await Promise.all([
@@ -21,7 +23,7 @@ export function ProsesPmb({area}:{area:'admin'|'operator'}){
   db.from('tagihan').select('pendaftaran_id,jenis,urutan,status,pembayar,nominal').in('jenis',['pendaftaran','kuliah_pertama','ipi']).limit(1500),
   db.from('penerbitan_nim_pmb').select('pendaftaran_id,id_drive,diaktivasi_pada,status_nim').limit(500),
   db.from('program_studi').select('kode,nama')
- ]);if(!aktif)return;const ids=(p.data??[]).map(item=>item.id);const a=ids.length?await db.from('data_awal_pendaftaran').select('pendaftaran_id,email').in('pendaftaran_id',ids):{data:[] as DataAwal[],error:null};if(!aktif)return;if(p.error||t.error||n.error||pr.error||a.error)setGalat(p.error?.message??t.error?.message??n.error?.message??pr.error?.message??a.error?.message??'Data proses belum dapat dimuat.');else{setCalon((p.data??[]) as Calon[]);setTagihan((t.data??[]) as Tagihan[]);setNim((n.data??[]) as Nim[]);setProdi((pr.data??[]) as Prodi[]);setDataAwal((a.data??[]) as DataAwal[])}setMuat(false)})();return()=>{aktif=false}},[db]);
+ ]);if(!aktif)return;const ids=(p.data??[]).map(item=>item.id);const a=ids.length?await db.from('data_awal_pendaftaran').select('pendaftaran_id,email').in('pendaftaran_id',ids):{data:[] as DataAwal[],error:null};if(!aktif)return;if(p.error||t.error||n.error||pr.error||a.error)setGalat(p.error?.message??t.error?.message??n.error?.message??pr.error?.message??a.error?.message??'Data proses belum dapat dimuat.');else{setGalat('');setCalon((p.data??[]) as Calon[]);setTagihan((t.data??[]) as Tagihan[]);setNim((n.data??[]) as Nim[]);setProdi((pr.data??[]) as Prodi[]);setDataAwal((a.data??[]) as DataAwal[])}setMuat(false)})();return()=>{aktif=false}},[db,versi]);
  const tagihanPerCalon=new Map<string,Tagihan[]>();
  for(const t of tagihan){
   const milikCalon=tagihanPerCalon.get(t.pendaftaran_id)??[];

@@ -322,3 +322,29 @@ html[data-theme] .app-shell .app-page .proses-pmb-table small { font-size: 12px;
 @media(max-width:640px) {
   .login-page .login-layout :is(.login-switch a,.login-forgot,.login-password-field button) { min-height: 44px; }
 }
+.app-shell .app-menu-badge {
+ display:inline-flex;align-items:center;justify-content:center;flex:none;
+ min-width:21px;height:21px;padding:0 5px;margin-left:auto;border-radius:999px;
+ background:var(--color-primary);color:var(--color-on-primary);font-size:10px;font-weight:700;line-height:1;
+}
+.app-shell .app-submenu>a { display:flex;align-items:center;gap:8px; }
+.app-shell .app-page .tagihan-grup tbody td { vertical-align:top; }
+.app-shell .app-page .tagihan-grup .tagihan-item { display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:start; }
+.app-shell .tagihan-info { display:grid;gap:3px;min-width:0; }
+.app-shell .app-page .tagihan-grup .tagihan-actions { margin:0;min-height:0;gap:6px; }
+.app-shell .tagihan-catatan { margin:0;font-size:11px; }
+.app-shell .tagihan-catatan summary { font-size:11px; }
+@media(min-width:761px) and (max-width:1100px){
+ .app-shell .app-page .tagihan-grup .tagihan-item { grid-template-columns:minmax(0,1fr); }
+ .app-shell .app-page .tagihan-grup .tagihan-actions { flex-direction:row;flex-wrap:wrap; }
+ .app-shell .app-page .tagihan-grup .tagihan-actions button { width:auto;flex:1; }
+}
+@media(max-width:760px){
+ .app-shell .app-page .tagihan-grup { display:block;--portal-control-height:44px; }
+ .app-shell .app-page .tagihan-grup thead { display:none; }
+ .app-shell .app-page .tagihan-grup tbody { display:block;margin:10px 0;border:1px solid var(--color-border);border-radius:10px;overflow:hidden; }
+ .app-shell .app-page .tagihan-grup tr { display:block; }
+ .app-shell .app-page .tagihan-grup tr>:is(th,td) { display:block;width:100%;min-width:0;border-right:0;padding:10px; }
+ .app-shell .app-page .tagihan-grup td[data-label]::before { content:attr(data-label);display:block;font-weight:700;margin-bottom:8px; }
+ .app-shell .app-page .tagihan-grup .tagihan-item { grid-template-columns:minmax(0,1fr) 110px; }
+}

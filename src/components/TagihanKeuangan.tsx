@@ -1,14 +1,14 @@
 'use client';
 import {sisaTagihan} from '@/lib/sisa-tagihan';
-import {formatTanggalId,tanggalHariIniWib} from '@/lib/format-tanggal-id';
+import {formatTanggalId,formatTanggalWaktuId,tanggalHariIniWib} from '@/lib/format-tanggal-id';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {formatNominal} from './InputRupiah';
 import {ConfirmDialog} from './ConfirmDialog';
 
-type Baris={id:string;jenis:string;urutan:number;nominal:number;kredit_pengalihan?:number;jatuh_tempo:string;status:string;rincian:unknown;nomor_keuangan:string|null;pembayar:string;pendaftaran_id:string;pendaftaran:{nomor:string;nama:string;telepon:string;kode_prodi:string;status:string}|null};
-type Audit={id:string;tagihan_id:string;tindakan:string;nomor_referensi_keuangan:string|null;tanggal_bayar:string|null;catatan:string};
+type Baris={divalidasi_pada?:string|null;metode_pelunasan?:string|null;id:string;jenis:string;urutan:number;nominal:number;kredit_pengalihan?:number;jatuh_tempo:string;status:string;rincian:unknown;nomor_keuangan:string|null;pembayar:string;pendaftaran_id:string;pendaftaran:{nomor:string;nama:string;telepon:string;kode_prodi:string;status:string}|null};
+type Audit={id:string;tagihan_id:string;tindakan:string;nomor_referensi_keuangan:string|null;tanggal_bayar:string|null;dicatat_pada?:string|null;catatan:string};
 type Prodi={kode:string;nama:string;jenjang:string};
 type Form={referensi:string;konfirmator:string;tanggal:string;catatan:string};
 const namaJenis:Record<string,string>={pendaftaran:'Biaya daftar',kuliah_pertama:'Kuliah pertama',ipi:'IPI sekali',berkala:'SPP'};
@@ -27,11 +27,11 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  async function muat(){
   const target=new URLSearchParams(window.location.search).get('pendaftaran_id');
   const idValid=target&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target);
-  const query=db.from('tagihan').select('id,jenis,urutan,nominal,kredit_pengalihan,jatuh_tempo,status,rincian,nomor_keuangan,pembayar,pendaftaran_id,pendaftaran:pendaftaran_id(nomor,nama,telepon,kode_prodi,status)').order('jatuh_tempo',{ascending:false}).limit(300);
+  const query=db.from('tagihan').select('id,jenis,urutan,nominal,kredit_pengalihan,divalidasi_pada,metode_pelunasan,jatuh_tempo,status,rincian,nomor_keuangan,pembayar,pendaftaran_id,pendaftaran:pendaftaran_id(nomor,nama,telepon,kode_prodi,status)').order('jatuh_tempo',{ascending:false}).limit(300);
   if(idValid)query.eq('pendaftaran_id',target);
   const [{data,error},{data:riwayat,error:galatAudit},{data:daftarProdi,error:galatProdi}]=await Promise.all([
    query,
-   db.from('riwayat_verifikasi_pembayaran_pmb').select('id,tagihan_id,tindakan,nomor_referensi_keuangan,tanggal_bayar,catatan').order('urutan',{ascending:false}).limit(600),
+   db.from('riwayat_verifikasi_pembayaran_pmb').select('id,tagihan_id,tindakan,nomor_referensi_keuangan,tanggal_bayar,dicatat_pada,catatan').order('urutan',{ascending:false}).limit(600),
    db.from('program_studi').select('kode,nama,jenjang')
   ]);
   if(error||galatAudit||galatProdi)throw Error(error?.message??galatAudit?.message??galatProdi?.message??'Tagihan belum dapat dimuat.');
@@ -44,7 +44,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
    else setPesan(hasil.some(t=>t.jenis==='pendaftaran'&&t.status==='lunas')?'Biaya daftar sudah tercatat lunas. Kembali ke detail pendaftaran untuk melanjutkan pemeriksaan.':'Tagihan biaya daftar calon ini belum tersedia.');
   }
  }
- useEffect(()=>{void muat().catch(e=>setGalat(e.message))},[db]);
+ useEffect(()=>{const baca=()=>void muat().catch(e=>setGalat(e.message));baca();window.addEventListener('pmb:muat-halaman',baca);return()=>window.removeEventListener('pmb:muat-halaman',baca)},[db]);
  useEffect(()=>{
   if(!pilih)return;
   const panel=document.getElementById('form-verifikasi-manual');
@@ -74,13 +74,15 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  }
  function tampilkanTagihan(t:Baris){
   const a=terakhir.get(t.id);
-  return <div className="tagihan-item" key={t.id}>
+  return <div className="tagihan-item" key={t.id}><div className="tagihan-info">
    {!['pendaftaran','kuliah_pertama'].includes(t.jenis)&&<strong>{namaJenis[t.jenis]??t.jenis}{t.jenis==='berkala'?' '+t.urutan:''}</strong>}
    <b className="tagihan-nominal">Rp{formatNominal(t.nominal)}</b>{!!t.kredit_pengalihan&&<small>Pengalihan Rp{formatNominal(t.kredit_pengalihan)} · Sisa bayar Rp{formatNominal(sisaTagihan(t))}</small>}
    {t.nominal>0&&<span>Jatuh tempo {formatTanggalId(t.jatuh_tempo)}</span>}
    <span>{t.nominal===0?'Tidak ditagihkan':namaStatus[t.status]??t.status}{t.pembayar!=='calon'?' · '+t.pembayar:''}</span>
    {t.nomor_keuangan&&<small>VA / referensi: {t.nomor_keuangan}</small>}
-   {t.status==='lunas'&&a?.tindakan==='verifikasi_manual'&&<small>Manual · {formatTanggalId(a.tanggal_bayar)} · Ref. {a.nomor_referensi_keuangan}<br/>Alasan: {a.catatan}</small>}
+   {t.status==='lunas'&&t.nominal>0&&<small className="tagihan-lunas-detail">Metode: <strong>{t.metode_pelunasan==='manual'||a?.tindakan==='verifikasi_manual'?'Manual':t.metode_pelunasan==='va'?'VA':t.metode_pelunasan==='pengalihan'?'Pengalihan pembayaran':'Belum tercatat'}</strong><br/>Validasi lunas: {t.divalidasi_pada||a?.dicatat_pada?<time dateTime={t.divalidasi_pada??a?.dicatat_pada??''}>{formatTanggalWaktuId(t.divalidasi_pada??a?.dicatat_pada)} WIB</time>:'Waktu belum tercatat'}</small>}
+   {t.status==='lunas'&&a?.tindakan==='verifikasi_manual'&&<details className="tagihan-catatan"><summary>Detail konfirmasi</summary><small>Tanggal bayar: {formatTanggalId(a.tanggal_bayar)} · Ref. {a.nomor_referensi_keuangan}<br/>Alasan: {a.catatan}</small></details>}
+   </div>
    <div className="tagihan-actions"><button onClick={()=>void salin(t)}>Salin JSON</button>{t.status!=='lunas'&&t.nominal>0&&t.pembayar==='calon'&&<button type="button" id={`verifikasi-${t.id}`} className="v2-primary" aria-expanded={pilih===t.id} aria-controls={pilih===t.id?'form-verifikasi-manual':undefined} onClick={()=>pilih===t.id?tutupVerifikasi():mulai(t)}>{pilih===t.id?'Tutup verifikasi':'Verifikasi manual'}</button>}{peran==='admin'&&t.status==='lunas'&&a?.tindakan==='verifikasi_manual'&&<button onClick={()=>{setKoreksi(t);setAlasan('')}}>Koreksi</button>}</div>
   </div>
  }
@@ -96,7 +98,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
   setGalatVerifikasi('');
  }
  function mintaKonfirmasi(t:Baris){if(form.referensi.trim().length<4||form.konfirmator.trim().length<3||!form.tanggal||form.catatan.trim().length<10){setGalatVerifikasi('Isi referensi, nama petugas Keuangan, tanggal pembayaran, dan alasan pengesahan minimal 10 karakter.');return}if(form.tanggal>hariIni()){setGalatVerifikasi('Tanggal pembayaran tidak boleh melewati hari ini (WIB).');return}setGalatVerifikasi('');setKonfirmasi(t)}
- async function verifikasi(){if(!konfirmasi)return;setSibuk(true);setGalatVerifikasi('');try{const {error}=await db.rpc('verifikasi_pembayaran_manual_pmb',{p_tagihan:konfirmasi.id,p_referensi:form.referensi.trim(),p_konfirmator:form.konfirmator.trim(),p_tanggal_bayar:form.tanggal,p_nominal:sisaTagihan(konfirmasi),p_catatan:form.catatan.trim()});if(error)throw Error(error.message);await muat();setPilih('');setPesan(konfirmasi.jenis==='pendaftaran'?'Biaya daftar lunas. Kembali ke detail calon untuk memulai pemeriksaan Admisi.':'Pembayaran tercatat lunas berdasarkan konfirmasi Keuangan.')}catch(e){setGalatVerifikasi(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKonfirmasi(null)}}
+ async function verifikasi(){if(!konfirmasi)return;setSibuk(true);setGalatVerifikasi('');try{const {error}=await db.rpc('verifikasi_pembayaran_manual_pmb',{p_tagihan:konfirmasi.id,p_referensi:form.referensi.trim(),p_konfirmator:form.konfirmator.trim(),p_tanggal_bayar:form.tanggal,p_nominal:sisaTagihan(konfirmasi),p_catatan:form.catatan.trim()});if(error)throw Error(error.message);await muat();window.dispatchEvent(new Event('pmb:aktivitas-petugas'));setPilih('');setPesan(konfirmasi.jenis==='pendaftaran'?'Biaya daftar lunas. Kembali ke detail calon untuk memulai pemeriksaan Admisi.':'Pembayaran tercatat lunas berdasarkan konfirmasi Keuangan.')}catch(e){setGalatVerifikasi(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKonfirmasi(null)}}
  async function batalkan(){if(!koreksi)return;setSibuk(true);setGalat('');try{const {error}=await db.rpc('batalkan_verifikasi_pembayaran_manual_pmb',{p_tagihan:koreksi.id,p_alasan:alasan.trim()});if(error)throw Error(error.message);await muat();setPesan('Verifikasi manual dibatalkan. Riwayat koreksi tersimpan.')}catch(e){setGalat(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKoreksi(null);setAlasan('')}}
  return <main className="v2-main"><div className="paket-admin-heading"><div><h1>Tagihan dan verifikasi Keuangan</h1><p>VA tetap dikelola Keuangan UTDI. Selama pemberitahuan VA belum terhubung, admin dan operator mencatat konfirmasi Keuangan secara manual.</p></div><button onClick={unduh} disabled={!terlihat.length}>Unduh CSV</button></div>
  {calonDetail&&<p className="v2-note">Biaya pendaftaran <b>{calonDetail.nama}</b> · No. {calonDetail.nomor}. <a href={`${peran==='admin'?'/admin/pendaftaran':'/operator/pendaftaran'}?cari=${encodeURIComponent(calonDetail.nomor)}&detail=${encodeURIComponent(targetDetail??'')}`}>Kembali ke detail calon</a></p>}
@@ -112,8 +114,8 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
    return <tbody className="tagihan-calon" key={id}>
     <tr>
      <th scope="row"><strong>{calon?.nama??'Nama belum tersedia'}</strong><small>No. {calon?.nomor??'—'}</small><small>{prodiNama.get(calon?.kode_prodi??'')??calon?.kode_prodi??'—'}</small></th>
-     <td>{daftar.length?daftar.map(tampilkanTagihan):<span className="tagihan-kosong">Belum ditagihkan</span>}</td>
-     <td>{registrasi.length?registrasi.map(tampilkanTagihan):<span className="tagihan-kosong">Belum ditagihkan</span>}</td>
+     <td data-label="Biaya daftar">{daftar.length?daftar.map(tampilkanTagihan):<span className="tagihan-kosong">Belum ditagihkan</span>}</td>
+     <td data-label="Biaya registrasi">{registrasi.length?registrasi.map(tampilkanTagihan):<span className="tagihan-kosong">Belum ditagihkan</span>}</td>
     </tr>
     {aktif&&<tr className="tagihan-verifikasi-row"><td colSpan={3}>{tampilkanVerifikasi(aktif)}</td></tr>}
    </tbody>;

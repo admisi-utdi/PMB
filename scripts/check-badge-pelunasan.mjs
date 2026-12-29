@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite(),q=(s,a=[])=>db.query(s,a),id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+try{
+await db.exec(`create role authenticated;create role anon;create schema auth;create schema pmb_private;
+create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
+create table pengguna(id uuid primary key,peran text,aktif boolean default true);
+create function petugas_pmb() returns boolean language sql security definer as $$select exists(select 1 from public.pengguna where id=auth.uid() and aktif and peran in('admin','operator'))$$;
+`);
+await db.exec(`create table pendaftaran(id uuid primary key);
+create table tagihan(id uuid primary key,pendaftaran_id uuid references pendaftaran(id),status text default 'belum_bayar',aktif boolean default true,nominal bigint default 100,kredit_pengalihan bigint default 0,pembayar text default 'calon');
+create view tagihan_aktif_pmb with(security_invoker=true) as select * from tagihan where aktif;
+create table riwayat_verifikasi_pembayaran_pmb(id uuid default gen_random_uuid(),tagihan_id uuid,tindakan text,status_sesudah text,dicatat_pada timestamptz default now(),urutan bigint generated always as identity);
+create table rekonsiliasi_penerimaan_pmb(pendaftaran_id uuid,dibuat_pada timestamptz,tagihan_baru jsonb);
+`);
+for(let n=1;n<=3;n++)await q('insert into pengguna values($1,$2,true)',[id(n),n===3?'calon':'admin']);
+await q('insert into pendaftaran values($1)',[id(10)]);
+await q("insert into tagihan(id,pendaftaran_id,status) values($1,$2,'lunas')",[id(20),id(10)]);
+await q("insert into riwayat_verifikasi_pembayaran_pmb(tagihan_id,tindakan,status_sesudah,dicatat_pada) values($1,'verifikasi_manual','lunas','2026-12-29T01:00:00Z')",[id(20)]);
+await db.exec(readFileSync('supabase/migrations/20261229011537_badge_petugas_dan_detail_pelunasan.sql','utf8'));
+const who=n=>q("select set_config('test.uid',$1,false)",[id(n)]),badge=async(menu=null)=>(await q('select badge_menu_petugas_pmb($1) as b',[menu])).rows[0].b;
+assert.equal((await q('select metode_pelunasan from tagihan where id=$1',[id(20)])).rows[0].metode_pelunasan,'manual');
+await who(3);await q('insert into pendaftaran values($1)',[id(11)]);await assert.rejects(badge(),/petugas aktif/);
+await who(1);assert.deepEqual(await badge(),{pendaftar:1,pembayaran:0});assert.equal((await badge('pendaftar')).pendaftar,0);
+await who(2);assert.equal((await badge()).pendaftar,1);await badge('pendaftar');
+await who(3);await q('insert into tagihan(id,pendaftaran_id) values($1,$2)',[id(21),id(11)]);await q("update tagihan set status='lunas',metode_pelunasan='va' where id=$1",[id(21)]);
+await who(1);assert.equal((await badge()).pembayaran,1);await badge('pembayaran');
+await who(2);assert.equal((await badge()).pembayaran,1);await q("update tagihan set status='lunas' where id=$1",[id(21)]);assert.equal((await badge()).pembayaran,1);
+await q("insert into tagihan(id,pendaftaran_id,status,kredit_pengalihan) values($1,$2,'lunas',100)",[id(22),id(11)]);assert.equal((await badge()).pembayaran,1);assert.equal((await q('select metode_pelunasan from tagihan where id=$1',[id(22)])).rows[0].metode_pelunasan,'pengalihan');
+await q('insert into tagihan(id,pendaftaran_id) values($1,$2)',[id(23),id(11)]);await q("update tagihan set status='lunas' where id=$1",[id(23)]);await q("insert into riwayat_verifikasi_pembayaran_pmb(tagihan_id,tindakan,status_sesudah,dicatat_pada) values($1,'verifikasi_manual','lunas','2026-12-29T02:03:00Z')",[id(23)]);
+assert.equal((await q('select metode_pelunasan from tagihan where id=$1',[id(23)])).rows[0].metode_pelunasan,'manual');await q("update tagihan set status='belum_bayar' where id=$1",[id(23)]);assert.equal((await q('select divalidasi_pada from tagihan where id=$1',[id(23)])).rows[0].divalidasi_pada,null);
+await who(1);await badge('pendaftar');await db.exec('begin');await q('insert into pendaftaran values($1)',[id(12)]);await db.exec('rollback');assert.equal((await badge()).pendaftar,0);
+await q("insert into pmb_private.aktivitas_menu_pmb(id,jenis,pendaftaran_id) overriding system value values(100,'pendaftar',$1)",[id(10)]);await badge('pendaftar');await q("insert into pmb_private.aktivitas_menu_pmb(id,jenis,pendaftaran_id) overriding system value values(99,'pendaftar',$1)",[id(10)]);assert.equal((await badge()).pendaftar,1);
+assert.equal((await q("select has_function_privilege('anon','badge_menu_petugas_pmb(text)','execute') as x")).rows[0].x,false);
+console.log('PASS per-user unread badges, transactional events, late-visible events retained, no duplicate paid updates, manual/VA/transfer metadata, cancellation and role denial.');
+}catch(e){console.error({message:e.message,where:e.where,detail:e.detail});process.exitCode=1}finally{await db.close()}
