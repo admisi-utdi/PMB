@@ -1,0 +1,18 @@
+.toolbar { display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px; }
+.toolbar label { width:min(260px,100%); }
+.tabs { display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;margin-bottom:10px; }
+.tabs button { flex:none;white-space:nowrap; }
+:global(html[data-theme]) :global(.app-shell) :global(.app-page) .tabs button[aria-selected=true] { background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary); }
+.summary { font-weight:700;line-height:1.6; }
+.audit .table { width:100%;table-layout:fixed; }
+.audit .table :is(th,td) { text-align:left;vertical-align:top;overflow-wrap:anywhere; }
+.audit .table th:first-child { width:70px;min-width:0; }
+.record { margin-bottom:8px; }
+.record:last-child { margin-bottom:0; }
+.record small,.table td>small { display:block;margin-top:4px; }
+.table details { margin-top:8px;font-size:12px; }
+.table summary { cursor:pointer; }
+.table ul { padding-left:16px;line-height:1.7; }
+.status { display:inline-block;border:1px solid var(--color-border);border-radius:6px;padding:4px 8px;font-size:12px; }
+.status[data-status=terpakai],.status[data-status=dicadangkan] { background:var(--color-primary-soft);color:var(--color-on-surface); }
+.status[data-status=benturan] { color:var(--color-danger);border-color:var(--color-danger); }
