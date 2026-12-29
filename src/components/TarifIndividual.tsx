@@ -42,6 +42,21 @@ export function AdminTarifIndividual({id,nomor,plan,diterima,periodeTerakhir,sel
  const [khusus,setKhusus]=useState(false),[alasan,setAlasan]=useState('');
  useEffect(()=>{onEditingChange(khusus&&!plan&&!diterima);},[khusus,plan,diterima,onEditingChange]);
  const [setujuNol,setSetujuNol]=useState(false);
+ const [koreksi,setKoreksi]=useState(false),[setujuKoreksi,setSetujuKoreksi]=useState(false);
+ const [pratinjau,setPratinjau]=useState<{sidik:string;tagihan_awal_lama:number;tagihan_awal_baru:number;tersedia:number;dialihkan:number;kekurangan:number;kelebihan:number;tagihan:{jenis:string;urutan:number;nominal_lama:number;nominal:number;kredit_pengalihan:number}[]}|null>(null);
+ useEffect(()=>{setPratinjau(null);setSetujuKoreksi(false)},[cara,tiga,items,file,alasan]);
+ function bukaKoreksi(){if(!plan)return;setCara(plan.cara);setTiga(plan.periode_awal===3);setItems(plan.komponen.map(x=>({...x})));setAlasan('');setFile(null);setError('');setPesan('');setKoreksi(true);setPratinjau(null)}
+ async function prosesKoreksi(simpan=false){
+  if(!file)throw Error('Unggah memo koreksi PDF terlebih dahulu.');
+  const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Silakan masuk kembali.');
+  const response=await fetch('/api/admin/koreksi-tarif-khusus',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({data:{id,cara,tiga_bulan:cara==='bulanan'&&tiga,komponen:efektif,alasan:alasan.trim(),konfirmasi:setujuKoreksi},memo:await bacaPdf(file),pratinjau:!simpan,sidik:simpan?pratinjau?.sidik:null})});
+  const result=await response.json();if(!response.ok)throw Error(result.pesan??'Koreksi belum dapat diproses.');
+  if(!simpan){setPratinjau(result.hasil);setSetujuKoreksi(false);return}
+  setKoreksi(false);setPratinjau(null);await selesai();
+  void fetch('/api/berkas/rapikan',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({pendaftaran_id:id})}).catch(()=>{});
+  try{await sinkronMemo();setPesan('Koreksi tarif tersimpan. Pembayaran dialihkan, transaksi dan memo lama tetap tersimpan. Surat diperbarui melalui antrean.')}
+  catch{setPesan('Koreksi tarif tersimpan. Klik Sinkronkan memo ke Drive untuk menyalin memo terbaru. Transaksi dan memo lama tetap tersimpan.')}
+ }
  const jumlah=cara==='bulanan'&&tiga?3:1;
  const efektif=items.map(item=>({...item,nama:item.nama.trim(),basis:cara==='sekaligus'?'sekali' as const:item.basis}));
  const total=efektif.reduce((sum,item)=>sum+biayaAwal(item,cara,jumlah),0);
@@ -79,15 +94,19 @@ export function AdminTarifIndividual({id,nomor,plan,diterima,periodeTerakhir,sel
   <label className="v2-check"><input type="checkbox" checked={khusus&&!diterima} disabled={busy||diterima} onChange={e=>setKhusus(e.target.checked)}/>Biaya khusus</label>
   {diterima&&<small>Biaya khusus terkunci karena calon sudah DITERIMA.</small>}
   {khusus&&!diterima&&<p>Isi biaya sesuai memo Rektor atau Yayasan UTDI. Simpan ketetapan sebelum menetapkan calon diterima. Hapus centang untuk tetap memakai biaya normal.</p>}</>}
-  {plan?<div className="v2-toolbar"><button disabled={busy} onClick={()=>void aksi(unduh)}>Unduh memo PDF</button><button disabled={busy} onClick={()=>void aksi(sinkronMemo)}>Sinkronkan memo ke Drive</button>
+  {plan&&<><div className="v2-toolbar"><button disabled={busy} onClick={()=>void aksi(unduh)}>Unduh memo PDF</button><button disabled={busy} onClick={()=>void aksi(sinkronMemo)}>Sinkronkan memo ke Drive</button>
+   {diterima&&!plan.lulus_pada&&!koreksi&&<button type="button" disabled={busy} onClick={bukaKoreksi}>Koreksi biaya khusus</button>}
+  </div><details className={styles.advanced}><summary>Penagihan lanjutan</summary><p>Kelulusan di sini berarti <strong>lulus kuliah</strong>, bukan diterima PMB. Dicatat untuk menghentikan penerbitan tagihan berikutnya.</p><div className="v2-toolbar">
    {diterima&&!plan.lulus_pada&&<>{plan.cara!=='sekaligus'&&plan.komponen.some(x=>x.basis==='semester'&&x.nominal>0)&&<button disabled={busy} onClick={()=>void aksi(async()=>{
     const {error}=await db.rpc('tagih_periode_individual',{p_id:id,p_periode:berikutnya});if(error)throw Error(error.message);await selesai();setPesan('Tagihan tersimpan.');
    })}>Terbitkan tagihan {periodeLabel(plan.cara,berikutnya).toLowerCase()}</button>}
-   {konfirmasi?<><p>Catat kelulusan dan akhiri penagihan berikutnya untuk calon ini?</p><button disabled={busy} onClick={()=>void aksi(async()=>{
+   {konfirmasi?<><p>Mahasiswa sudah lulus kuliah dan penagihan berikutnya akan dihentikan?</p><button disabled={busy} onClick={()=>void aksi(async()=>{
     const {error}=await db.rpc('selesaikan_tarif_individual',{p_id:id});if(error)throw Error(error.message);await selesai();setKonfirmasi(false);
-   })}>Ya, catat kelulusan</button><button disabled={busy} onClick={()=>setKonfirmasi(false)}>Batal</button></>:<button disabled={busy} onClick={()=>setKonfirmasi(true)}>Catat kelulusan</button>}</>}
-  </div>:khusus&&!diterima?<fieldset disabled={busy||diterima} className={styles.form}><legend>Tarif sesuai memo</legend>
+   })}>Ya, catat lulus kuliah</button><button disabled={busy} onClick={()=>setKonfirmasi(false)}>Batal</button></>:<button disabled={busy} onClick={()=>setKonfirmasi(true)}>Catat lulus kuliah</button>}</>}
+  </div></details></>}
+  {(koreksi||!plan&&khusus&&!diterima)&&<fieldset disabled={busy} className={styles.form}><legend>{koreksi?'Koreksi tarif sesuai memo':'Tarif sesuai memo'}</legend>
    <p>Ketetapan berlaku untuk calon ini sampai lulus. Biaya pendaftaran tetap mengikuti tagihan awal.</p>
+   {koreksi&&<p>Perubahan tagihan kuliah yang sudah terbit dihitung ulang di pratinjau. Jika tagihan lanjutan sudah terbit, cara bayar dan cakupan tagihan awal tetap; nominal komponen masih dapat dikoreksi.</p>}
    <label>Cara bayar<select value={cara} onChange={e=>setCara(e.target.value as Cara)}>{Object.entries(caraLabel).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    {cara==='bulanan'&&<label className="v2-check"><input type="checkbox" checked={tiga} onChange={e=>setTiga(e.target.checked)}/>Tagih 3 bulan pada awal registrasi</label>}
    <div className={styles.paymentHelp}>
@@ -106,8 +125,9 @@ export function AdminTarifIndividual({id,nomor,plan,diterima,periodeTerakhir,sel
    <small>Alasan dicatat dalam riwayat calon. Memo disimpan di folder induk calon dengan nama {nomor} - MEMO KHUSUS.pdf.</small>
    <strong>Tagihan pertama{cara==='bulanan'?' ('+jumlah+' bulan)':''} · {rupiah(total)}</strong>
    {total===0&&<label className="v2-check"><input type="checkbox" checked={setujuNol} onChange={e=>setSetujuNol(e.target.checked)}/>Memo menetapkan tagihan pertama Rp0</label>}
-   <div><button className="v2-primary" disabled={!file||alasan.trim().length<10||!items.length||total===0&&!setujuNol} onClick={()=>void aksi(simpan)}>Simpan ketetapan dan memo</button></div>
-  </fieldset>:null}
+   <div className="v2-toolbar"><button className="v2-primary" disabled={!file||alasan.trim().length<10||!items.length||total===0&&!setujuNol} onClick={()=>void aksi(koreksi?()=>prosesKoreksi():simpan)}>{koreksi?'Pratinjau koreksi tarif':'Simpan ketetapan dan memo'}</button>{koreksi&&<button type="button" onClick={()=>{setKoreksi(false);setPratinjau(null);setError('')}}>Batal koreksi</button>}</div>
+   {koreksi&&pratinjau&&<section className={styles.paymentHelp} aria-label="Pratinjau koreksi tarif"><h4>Pratinjau koreksi biaya khusus</h4><p>Tagihan awal: <strong>{rupiah(pratinjau.tagihan_awal_lama)} → {rupiah(pratinjau.tagihan_awal_baru)}</strong></p><ul>{pratinjau.tagihan.map(t=><li key={t.jenis+t.urutan}>{t.jenis==='kuliah_pertama'?'Registrasi pertama':periodeLabel(cara,t.urutan)}: {rupiah(t.nominal_lama)} → {rupiah(t.nominal)} · {t.nominal===t.nominal_lama?'Tetap':`${t.nominal>t.nominal_lama?'Naik':'Turun'} ${rupiah(Math.abs(t.nominal-t.nominal_lama))}`}</li>)}</ul><p>Pembayaran kuliah tersedia: <b>{rupiah(pratinjau.tersedia)}</b> · dialihkan: <b>{rupiah(pratinjau.dialihkan)}</b></p><p>Kekurangan: <b>{rupiah(pratinjau.kekurangan)}</b> · kelebihan/saldo untuk keputusan Keuangan: <b>{rupiah(pratinjau.kelebihan)}</b></p><label className={styles.confirm}><input type="checkbox" checked={setujuKoreksi} onChange={e=>setSetujuKoreksi(e.target.checked)}/><span>Saya sudah merekonsiliasi dengan Keuangan dan memastikan nomor pembayaran lama dinonaktifkan jika ada. Ini pengalihan pencatatan, bukan refund tunai.</span></label><button type="button" className="v2-primary" disabled={!setujuKoreksi} onClick={()=>void aksi(()=>prosesKoreksi(true))}>Simpan koreksi tarif</button></section>}
+  </fieldset>}
   {error&&<p role="alert" className="v2-error">{error}</p>}{pesan&&<p role="status">{pesan}</p>}
  </section>;
 }

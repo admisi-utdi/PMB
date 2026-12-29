@@ -32,7 +32,7 @@ export async function POST(request:Request){
   const folder=await pastikanFolderCalon(id);
   const nama=`${folder.nomor} - MEMO KHUSUS.pdf`;
   await simpanPdfDriveDenganId(driveId!,await periksaBerkas(Buffer.from(pdf,'base64'),'application/pdf'),nama,folder.id);
-  const {error:save}=await db.rpc('memo_khusus_drive',{p_id:id,p_drive:driveId,p_selesai:true});
+  const {error:save}=await db.rpc('selesaikan_sinkron_memo_khusus',{p_id:id,p_drive:driveId,p_memo:pdf});
   if(save)throw Error('Memo sudah diunggah, tetapi status penyimpanan belum tercatat. Coba sinkronkan lagi.');
   return NextResponse.json({berhasil:true,nama},{headers:{'Cache-Control':'no-store'}});
  }catch(e){return NextResponse.json({pesan:galatPublik('memo_drive_failed')},{status:502})}

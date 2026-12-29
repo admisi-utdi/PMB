@@ -8,3 +8,6 @@
 .paymentHelp p{margin:0;line-height:1.6}
 .initialTotal{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.3rem .75rem;margin-top:.6rem}
 .initialTotal>small{flex-basis:100%;line-height:1.5}
+.advanced{margin-top:12px}.advanced summary{cursor:pointer;font-weight:600}.advanced p{line-height:1.6}
+:global(html[data-theme]) :global(.app-shell) :global(.app-page) .confirm{display:flex;align-items:center;gap:10px;margin:16px 0}
+.confirm input{width:18px;min-width:18px;height:18px;margin:0;flex:none}
