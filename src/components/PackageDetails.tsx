@@ -6,7 +6,7 @@ const rp=(n:number|null|undefined)=>n==null?'Menunggu asesmen':'Rp'+formatNomina
 
 export function RincianPaket({harga}:{harga:Quote}){
  if(harga.verifikasi_tarif_kip==='menunggu')return <div className="paket-status-kip"><strong>KIP tidak lolos · Menunggu verifikasi tarif</strong><p>Admin sedang memeriksa kelayakan tarif Rp500.000 per bulan atau Mandiri normal.</p></div>;
- if(harga.kelompok==='kip'&&harga.hasil==='menunggu')return <div className="paket-status-kip"><strong>KIP diajukan · menunggu hasil seleksi</strong><p>Belum ada tagihan kuliah. Jika lolos, seluruh komponen biaya Rp0. Jika tidak lolos, admin memeriksa kelayakan tarif Rp500.000 per bulan atau Mandiri normal.</p></div>;
+ if(harga.kelompok==='kip'&&harga.hasil==='menunggu')return <div className="paket-status-kip"><strong>KIP diajukan · menunggu hasil seleksi</strong><p>Biaya pendaftaran <strong>{harga.biaya_daftar===0?'gratis (Rp0)':rp(harga.biaya_daftar)}</strong>. Tagihan kuliah menunggu hasil seleksi. Jika lolos, biaya kuliah Rp0. Jika tidak lolos, admin memeriksa kelayakan tarif Rp500.000 per bulan atau Mandiri normal.</p></div>;
  const bulanan=harga.satuan_berkala==='bulan'&&harga.biaya_berkala>0;
  return <div className="paket-rincian">
   <div className="paket-biaya-utama"><article><small>Saat formulir dikirim</small><strong>{rp(harga.biaya_daftar)}</strong><span>Biaya pendaftaran, jika berlaku</span></article><article><small>IPI satu kali</small><strong>{rp(harga.ipi_awal)}</strong><span>Tidak dicicil</span></article><article><small>SPP</small><strong>{rp(harga.biaya_berkala)}</strong><span>{harga.satuan_berkala==='sekali'?'Sekaligus sampai lulus':`Per ${harga.satuan_berkala}`}</span></article></div>

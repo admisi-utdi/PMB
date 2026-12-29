@@ -8,7 +8,7 @@ import {useOrbitBusy} from './OrbitDot';
 type Klien=ReturnType<typeof createPmbClient>;
 type Impor={cocok:number;belum_pmb:number;perlu_periksa:number;tersimpan:number;masalah:{baris:number;masalah:string}[]};
 type Calon={
-  id:string;nomor:string;nama:string;kode_prodi:string;kode_prodi_2:string|null;
+  id:string;nomor:string;nama:string;nik:string|null;jenis_kip:'reguler'|'aspirasi'|null;kode_prodi:string;kode_prodi_2:string|null;
   nomor_kip:string|null;desil:string|null;prodi_1:string|null;prodi_2:string|null;
   status_portal:'cocok'|'belum'|'periksa';nilai_tpa:number|null;jadwal_wawancara:string|null;
   hasil_wawancara:string;catatan:string|null;prodi_dicalonkan:string|null;dicalonkan_pada:string|null;
@@ -47,7 +47,7 @@ function ImporKip({db,tahun,selesai}:{db:Klien;tahun:string;selesai:()=>void}){
     finally{setSibuk(false)}
   }
   return <details className="v2-prodi"><summary>Impor data KIP Kementerian</summary>
-    <p>Unggah ekspor XLSX atau CSV untuk TA {labelTahun(tahun)}. Simpan NIK dan No. Pendaftaran KIP sebagai teks pada file sumber.</p>
+    <p>Unggah ekspor XLSX atau CSV untuk TA {labelTahun(tahun)}. File Excel dari portal KIP bisa langsung diunggah, termasuk nomor pendaftaran dengan titik pemisah.</p>
     <div className="v2-toolbar">
       <label>Ekspor KIP Kementerian<input type="file" accept=".xlsx,.csv" disabled={sibuk}
         onChange={e=>{setFile(e.target.files?.[0]??null);setHasil(null);setPesan('');setGalat('')}}/></label>
@@ -69,6 +69,7 @@ function ImporKip({db,tahun,selesai}:{db:Klien;tahun:string;selesai:()=>void}){
 function DetailKip({db,calon,namaProdi,selesai}:{db:Klien;calon:Calon;namaProdi:(kode:string)=>string;selesai:()=>void}){
   const [nilai,setNilai]=useState(String(calon.nilai_tpa??'')),[jadwal,setJadwal]=useState(keWib(calon.jadwal_wawancara));
   const [hasil,setHasil]=useState(calon.hasil_wawancara),[catatan,setCatatan]=useState(calon.catatan??'');
+  const [jenis,setJenis]=useState(calon.jenis_kip??'');
   const [prodi,setProdi]=useState(calon.prodi_dicalonkan??''),[sibuk,setSibuk]=useOrbitBusy('Menyimpan seleksi KIP…');
   const [galat,setGalat]=useState('');
   const terkunci=!calon.bisa_dicalonkan||calon.pmb_mundur||!!calon.mundur_pada;
@@ -79,7 +80,8 @@ function DetailKip({db,calon,namaProdi,selesai}:{db:Klien;calon:Calon;namaProdi:
     if(tindakan==='mundur'&&!window.confirm('Catat pengunduran diri dari pencalonan KIP?'))return;
     setSibuk(true);setGalat('');
     try{
-      const {error}=await db.rpc('simpan_seleksi_kip_pmb',{
+      const {error}=await db.rpc('simpan_penilaian_kip_pmb',{
+        p_jenis:jenis||null,
         p_id:calon.id,p_revisi:calon.revisi,p_nilai:nilai.trim()===''?null:Number(nilai),
         p_jadwal:jadwal?jadwal+':00+07:00':null,p_hasil:hasil,p_catatan:catatan,
         p_prodi:tindakan==='calonkan'?prodi:null,p_mundur:tindakan==='mundur',
@@ -97,6 +99,7 @@ function DetailKip({db,calon,namaProdi,selesai}:{db:Klien;calon:Calon;namaProdi:
   return <section className="v2-panel" aria-label="Detail seleksi KIP">
     <h2>{calon.nama}</h2>
     <p>{calon.nomor} · Pencocokan Kementerian <strong>{statusPortal[calon.status_portal]}</strong></p>
+    <p>NIK <strong>{calon.nik||'Belum tersedia'}</strong></p>
     {calon.nomor_kip&&<p>No. Pendaftaran KIP {calon.nomor_kip}{calon.desil?' · '+calon.desil:''}</p>}
     {(calon.prodi_1||calon.prodi_2)&&<p>Pilihan di portal KIP · {[calon.prodi_1,calon.prodi_2].filter(Boolean).join(' / ')}</p>}
     {calon.dicalonkan_pada&&calon.prodi_dicalonkan&&<p><strong>{calon.pmb_mundur||calon.mundur_pada?'Mundur':'Dicalonkan'} · {namaProdi(calon.prodi_dicalonkan)}</strong></p>}
@@ -114,8 +117,11 @@ function DetailKip({db,calon,namaProdi,selesai}:{db:Klien;calon:Calon;namaProdi:
           {Array.from(new Set([calon.kode_prodi,calon.kode_prodi_2])).filter((kode):kode is string=>!!kode)
             .map(kode=><option key={kode} value={kode}>{namaProdi(kode)}</option>)}
         </select></label>}
+        <label>Jenis KIP<select value={jenis} onChange={e=>setJenis(e.target.value)}>
+          <option value="">Belum ditentukan</option><option value="reguler">Reguler</option><option value="aspirasi">Aspirasi</option>
+        </select></label>
         <label>Catatan Admin<textarea value={catatan} rows={3} maxLength={1000} onChange={e=>setCatatan(e.target.value)}/></label>
-        <div className="v2-toolbar">
+        <div className="kip-seleksi-actions">
           <button type="submit" value="hasil">Simpan TPA dan wawancara</button>
           {calon.dicalonkan_pada?
             <button type="submit" value="mundur" disabled={catatan.trim().length<3}>Catat mundur</button>:
@@ -177,7 +183,7 @@ export function SeleksiKipAdmin(){
     {tahun&&<section className="v2-panel">
       <h2>Pendaftar KIP</h2>
       <form className="v2-toolbar" onSubmit={e=>{e.preventDefault();setKata(cari.trim());setDipilih('');setHalaman(0);setVersi(v=>v+1)}}>
-        <label>Cari calon<input type="search" maxLength={100} placeholder="Nama, nomor PMB, atau nomor KIP" value={cari} onChange={e=>setCari(e.target.value)}/></label>
+        <label>Cari calon<input type="search" maxLength={100} placeholder="Nama, NIK, nomor PMB, atau nomor KIP" value={cari} onChange={e=>setCari(e.target.value)}/></label>
         <button type="submit" disabled={muat}>Cari</button>
       </form>
       {muat&&<p role="status">Memuat pendaftar KIP…</p>}
@@ -186,8 +192,8 @@ export function SeleksiKipAdmin(){
         <th scope="col">Calon</th><th scope="col">KIP Kementerian</th><th scope="col">TPA</th><th scope="col">Wawancara</th><th scope="col">Pencalonan</th><th scope="col">Tindakan</th>
       </tr></thead><tbody>
         {calon.slice(0,perHalaman).map(item=><tr key={item.id}>
-          <th scope="row">{item.nama}<div><small>{item.nomor} · {namaProdi(item.kode_prodi)}</small></div></th>
-          <td data-label="KIP Kementerian">{statusPortal[item.status_portal]}</td>
+          <th scope="row">{item.nama}<div><small>{item.nomor} · {namaProdi(item.kode_prodi)}</small></div><div><small>NIK {item.nik||'—'}</small></div></th>
+          <td data-label="KIP Kementerian">{statusPortal[item.status_portal]}<div><small>Jenis KIP · {item.jenis_kip==='aspirasi'?'Aspirasi':item.jenis_kip==='reguler'?'Reguler':'Belum ditentukan'}</small></div></td>
           <td data-label="TPA">{item.nilai_tpa??'—'}</td>
           <td data-label="Wawancara">{hasilWawancara[item.hasil_wawancara as keyof typeof hasilWawancara]??'—'}</td>
           <td data-label="Pencalonan">{item.pmb_mundur||item.mundur_pada?'Mundur':item.dicalonkan_pada?'Dicalonkan':'Belum dicalonkan'}</td>

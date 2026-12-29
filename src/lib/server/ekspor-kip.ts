@@ -91,11 +91,16 @@ export async function bacaEksporKip(bytes: Buffer, nama: string) {
   const namaSiswa = kolom('nama siswa','nama'), nisn = kolom('nisn');
   const desil = kolom('desil dtsen','desil','desil p3ke'), prodi1 = kolom('pilihan prodi 1'), prodi2 = kolom('pilihan prodi 2');
 
+  // Ekspor Kementerian menulis nomor pendaftaran sebagai lima kelompok digit.
+  function nomorPendaftaran(value:unknown){
+    const nomor=teks(value);
+    return nomor && /^\d{4}\.\d{3}\.\d{5}\.\d{4}\.\d{3}$/.test(nomor)?nomor.replaceAll('.',''):nomor;
+  }
   return rows.slice(index+1).flatMap((row,i) => row.some(value=>value!==null&&value!==undefined&&value!=='') ? [{
     baris:i+index+2,
     nik:teks(row[nik]),
     // A numeric Excel cell may already have lost digits. Only accept text for a KIP number.
-    nomor_kip:teks(row[nomor]),
+    nomor_kip:nomorPendaftaran(row[nomor]),
     nama:teks(row[namaSiswa])?.slice(0,150),
     nisn:(typeof row[nisn]==='number'&&Number.isSafeInteger(row[nisn])?String(row[nisn]):teks(row[nisn]))?.slice(0,25),
     desil:teks(row[desil])?.slice(0,80),

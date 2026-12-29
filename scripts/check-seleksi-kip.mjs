@@ -11,6 +11,8 @@ const baris=await bacaEksporKip(csv,'kip.csv');
 assert.equal(baris[0].nomor_kip,nomor);
 assert.equal(baris[0].nik,nik);
 assert.equal(baris[0].baris,3);
+const dotted=await bacaEksporKip(Buffer.from('NIK;No. Pendaftaran\n'+nik+';0123.456.78901.2345.678'),'ekspor.csv');
+assert.equal(dotted[0].nomor_kip,nomor);
 if(process.argv[2]){
  const contoh=await bacaEksporKip(readFileSync(process.argv[2]),'kip.xlsx');
  assert.equal(contoh.length,10);
@@ -43,6 +45,7 @@ try{
  await q("insert into public.data_awal_pendaftaran(pendaftaran_id,jenis_identitas,nomor_identitas) values($1,'nik',$2)",[registrasi,nik]);
  await q("insert into data_kip_pendaftaran values($1,'SI')",[registrasi]);
  await db.exec(readFileSync('supabase/migrations/20261229210000_seleksi_dan_berkas_kip.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261229212000_detail_dan_biaya_daftar_kip.sql','utf8'));
  await db.exec('create trigger salin_persyaratan_pmb after insert on public.konfigurasi_pmb for each row execute function public.salin_persyaratan_pmb()');
  await q("insert into konfigurasi_pmb(id,nama,status,tahun_akademik_mulai,kelompok_periode_id) values($1,'Draft Uji','rancangan',2027,$2)",[draft,group]);
  assert.deepEqual((await q('select tahap,count(*)::int n from persyaratan_pmb where konfigurasi_id=$1 group by tahap order by tahap',[draft])).rows,
@@ -52,7 +55,7 @@ try{
  const daftar=async()=>(await q("select antrean_kip_pmb(2027) h")).rows[0].h;
  const status=async()=>(await q('select status_seleksi_kip_calon_pmb() h')).rows[0].h;
  const cekBerkas=async()=>(await q('select * from berkas_pencalonan_kip_pmb($1)',[registrasi])).rows;
- const seleksi=async(prodi=null,revisi=null,mundur=false)=>(await q("select simpan_seleksi_kip_pmb($1,$2,79.25,'2027-01-02T09:00:00+07:00','lulus','Catatan uji',$3,$4) h",[registrasi,revisi,prodi,mundur])).rows[0].h;
+ const seleksi=async(prodi=null,revisi=null,mundur=false)=>(await q("select simpan_penilaian_kip_pmb($1,$2,79.25,'2027-01-02T09:00:00+07:00','lulus','Catatan uji','aspirasi',$3,$4) h",[registrasi,revisi,prodi,mundur])).rows[0].h;
  const lokasi=pemilik+'/drive/simulasi';
  const kirim=()=>q('select kirim_berkas_pencalonan_kip_pmb($1,$2)',[registrasi,JSON.stringify([{jenis,lokasi,nama:'KTP.pdf'}])]);
 
@@ -69,7 +72,12 @@ try{
  assert.equal((await impor([{...baris[0],nomor_kip:'1.23e+19'}])).perlu_periksa,1);
  assert.equal((await daftar())[0].status_portal,'cocok');
  await assert.rejects(seleksi('MTI'),/prodi pilihan/);
+ for(const [nilai,hasil] of [[null,'lulus'],[80,'belum'],[80,'pending'],[80,'tidak_lulus']]){
+  await assert.rejects(q("select simpan_penilaian_kip_pmb($1,null,$2,null,$3,'','reguler','SI')",[registrasi,nilai,hasil]),/nilai TPA, wawancara lulus/);
+ }
  const tpa=await seleksi();
+ assert.equal((await daftar())[0].jenis_kip,'aspirasi');
+ assert.equal((await daftar())[0].nik,nik);
  await assert.rejects(seleksi('SI'),/berubah/);
  await masuk(pemilik);
  assert.equal((await status()).nilai_tpa,79.25);
@@ -107,6 +115,25 @@ try{
  await assert.rejects(kirim(),/belum dapat diunggah/);
  await db.exec('reset role');
  assert.equal((await q('select count(*)::int n from tagihan')).rows[0].n,0);
+ // Pengajuan dengan biaya nol atau berbayar mengikuti nominal paket saat formulir dikirim.
+ await db.exec(`create function pmb_private.calon_aktif(uuid) returns boolean language sql as $$select true$$;
+ create function public.petugas_pmb() returns boolean language sql as $$select true$$;
+ create table public.riwayat_pendaftaran(pendaftaran_id uuid,status text,petugas_id uuid,catatan text);
+ create view public.tagihan_aktif_pmb as select * from public.tagihan;
+ create function public.hitung_paket_biaya_pmb(p uuid,sks integer) returns jsonb language sql as $$
+ select jsonb_build_object('biaya_daftar',biaya_daftar,'gelombang_id',gelombang_id) from public.paket_biaya_pmb where id=p$$;
+ alter table public.pendaftaran alter column kelompok_periode_id set default gen_random_uuid();`);
+ await q("update konfigurasi_pmb set mulai=current_date-1,selesai=current_date+1 where id=$1",[versi]);
+ const buatPaket=async(hasil,biaya)=>(await q("insert into paket_biaya_pmb(konfigurasi_id,kode_prodi,nama,kelompok,program,hasil,jalur,biaya_daftar,tunggu_hasil) values($1,'IF','Uji','kip','KIP',$2,'non_rpl',$3,$2='menunggu') returning id",[versi,hasil,biaya])).rows[0].id;
+ const lolos=await buatPaket('lolos',0);
+ for(const biaya of [0,75000]){
+  const paket=await buatPaket('menunggu',biaya);
+  const p=(await q("select pmb_private.kirim_pendaftaran_paket($1,null,$2,'Uji KIP','08123456789','SMA Uji',public.hitung_paket_biaya_pmb($2,null)) as id",[pemilik,paket])).rows[0].id;
+  await q("select public.tetapkan_hasil_paket($1,'lolos',$2,'Sudah diperiksa')",[p,lolos]);
+  const tagihan=(await q("select nominal::int as nominal from tagihan where pendaftaran_id=$1 and jenis='pendaftaran'",[p])).rows;
+  assert.deepEqual(tagihan,biaya?[{nominal:biaya}]:[]);
+  assert.equal((await q('select rincian_biaya from pendaftaran where id=$1',[p])).rows[0].rincian_biaya.biaya_daftar,biaya);
+ }
  console.log('PASS impor CSV/XLSX, identitas teks, idempoten, TA, TPA, wawancara, pencalonan, akses, unggahan, review, mundur.');
 }catch(error){
  console.error(error.message,error.detail??'',error.where??'');

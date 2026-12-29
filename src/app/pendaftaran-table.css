@@ -31,3 +31,5 @@
 .app-shell .app-page .pendaftaran-detail-navigation {
   margin-bottom: 14px;
 }
+
+.app-shell .kip-seleksi-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
