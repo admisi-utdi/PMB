@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {BerkasTahap3Admin} from './BerkasTahap3';
 import {useOrbitBusy} from './OrbitDot';
@@ -19,6 +19,14 @@ const kolom=['No. PMB','Nama calon','NIK','NIM','Desil','Kartu KIP','Jenis KIP',
 const hasilWawancara={belum:'Belum wawancara',pending:'Menunggu hasil',lulus:'Lulus',tidak_lulus:'Tidak lulus'};
 const labelTahun=(tahun:string)=>tahun+'/'+(Number(tahun)+1);
 const perHalaman=20;
+const tabelKip={
+  pmb:{judul:'Hasil pencocokan pendaftar PMB',kosong:'Belum ada pendaftar KIP di PMB yang sesuai.'},
+  impor:{judul:'Data Kementerian yang belum cocok',kosong:'Tidak ada peserta impor yang belum cocok pada pilihan ini.'},
+} as const;
+type Kelompok=keyof typeof tabelKip;
+type Daftar=Record<Kelompok,Calon[]>;
+const awalHalaman={pmb:0,impor:0};
+const daftarKosong:Daftar={pmb:[],impor:[]};
 
 function keWib(value:string|null){
   return value?new Date(Date.parse(value)+7*3600000).toISOString().slice(0,16):'';
@@ -71,8 +79,9 @@ export function SeleksiKipAdmin(){
   const db=useMemo(createPmbClient,[]);
   const [tahun,setTahun]=useState(''),[daftarTahun,setDaftarTahun]=useState<string[]>([]),[prodi,setProdi]=useState<Record<string,string>>({});
   const [konfirmasi,setKonfirmasi]=useState('');
-  const [cari,setCari]=useState(''),[kata,setKata]=useState(''),[halaman,setHalaman]=useState(0),[versi,setVersi]=useState(0);
-  const [calon,setCalon]=useState<Calon[]>([]),[muat,setMuat]=useState(false),[galat,setGalat]=useState('');
+  const [cari,setCari]=useState(''),[kata,setKata]=useState(''),[halaman,setHalaman]=useState(awalHalaman),[versi,setVersi]=useState(0);
+  const [daftar,setDaftar]=useState<Daftar>(daftarKosong),[muat,setMuat]=useState(false),[galat,setGalat]=useState('');
+  const halamanRef=useRef<HTMLElement>(null);
   useEffect(()=>{
     let hidup=true;
     void Promise.all([
@@ -92,21 +101,38 @@ export function SeleksiKipAdmin(){
   useEffect(()=>{
     if(!tahun)return;
     let hidup=true;
-    setMuat(true);setGalat('');
-    void Promise.resolve(db.rpc('antrean_kip_pmb',{p_tahun:Number(tahun),p_cari:kata,p_offset:halaman*perHalaman})).then(({data,error})=>{
-      if(!hidup)return;
-      if(error){setCalon([]);setGalat(error.message);}
-      else setCalon(data??[]);
-    }).catch(()=>{if(hidup)setGalat('Antrean KIP belum dapat dimuat.');}).finally(()=>{if(hidup)setMuat(false);});
-    return()=>{hidup=false};
+    let berjalan=false;
+    async function baca(otomatis=false){
+      if(berjalan||(otomatis&&(document.hidden||halamanRef.current?.querySelector('[data-sedang-edit="true"]'))))return;
+      berjalan=true;
+      if(!otomatis)setMuat(true);
+      try{
+        const {data,error}=await db.rpc('daftar_pencocokan_kip_pmb',{p_tahun:Number(tahun),p_cari:kata,
+          p_offset_pmb:halaman.pmb*perHalaman,p_offset_impor:halaman.impor*perHalaman});
+        if(!hidup||(otomatis&&halamanRef.current?.querySelector('[data-sedang-edit="true"]')))return;
+        if(error)throw Error(error.message);
+        const baru:Daftar=data;
+        setDaftar(baru);setGalat('');
+        const pmb=halaman.pmb&&!baru.pmb.length?halaman.pmb-1:halaman.pmb;
+        const impor=halaman.impor&&!baru.impor.length?halaman.impor-1:halaman.impor;
+        if(pmb!==halaman.pmb||impor!==halaman.impor)setHalaman({pmb,impor});
+      }catch(error){if(hidup)setGalat(error instanceof Error?error.message:'Pencocokan KIP belum dapat dimuat.');}
+      finally{berjalan=false;if(hidup)setMuat(false);}
+    }
+    const perbarui=()=>void baca(true);
+    void baca();
+    const timer=window.setInterval(perbarui,30000);
+    window.addEventListener('focus',perbarui);
+    document.addEventListener('visibilitychange',perbarui);
+    return()=>{hidup=false;window.clearInterval(timer);window.removeEventListener('focus',perbarui);document.removeEventListener('visibilitychange',perbarui);};
   },[db,tahun,kata,halaman,versi]);
   const namaProdi=(kode:string)=>prodi[kode]??kode;
-  return <main className="v2-main">
+  return <main ref={halamanRef} className="v2-main">
     <h1>Seleksi KIP Kuliah</h1>
     {galat&&<p role="alert" className="v2-error">{galat}</p>}
     <section className="v2-panel">
       <div className="v2-toolbar">
-        <label>Tahun akademik<select value={tahun} onChange={e=>{setTahun(e.target.value);setKonfirmasi('');setHalaman(0);setCalon([])}}>
+        <label>Tahun akademik<select value={tahun} onChange={e=>{setTahun(e.target.value);setKonfirmasi('');setHalaman(awalHalaman);setDaftar(daftarKosong)}}>
           <option value="" disabled>Pilih tahun akademik</option>
           {daftarTahun.map(item=><option key={item} value={item}>{labelTahun(item)}</option>)}
         </select></label>
@@ -114,25 +140,31 @@ export function SeleksiKipAdmin(){
       {tahun&&<ImporKip key={tahun} db={db} tahun={tahun} selesai={()=>setVersi(v=>v+1)}/>}
     </section>
     {tahun&&<section className="v2-panel">
-      <h2>Pendaftar KIP</h2>
-      <form className="v2-toolbar" onSubmit={e=>{e.preventDefault();setKata(cari.trim());setHalaman(0);setVersi(v=>v+1)}}>
+      <form className="v2-toolbar" onSubmit={e=>{e.preventDefault();setKata(cari.trim());setHalaman(awalHalaman);setVersi(v=>v+1)}}>
         <label>Cari calon<input type="search" maxLength={100} placeholder="Nama, NIK, nomor PMB, atau nomor KIP" value={cari} onChange={e=>setCari(e.target.value)}/></label>
         <button type="submit" disabled={muat}>Cari</button>
       </form>
       {konfirmasi&&<p role="status" className="v2-success">{konfirmasi}</p>}
       {muat&&<p role="status">Memuat pendaftar KIP…</p>}
-      {!muat&&calon.length===0&&<p>Belum ada pendaftar KIP yang sesuai.</p>}
-      {calon.length>0&&<div className="v2-scroll kip-antrean-scroll"><table className="portal-responsive-table kip-antrean"><thead><tr>
-        {kolom.map(k=><th key={k} scope="col">{k}</th>)}
-      </tr></thead><tbody>
-        {calon.slice(0,perHalaman).map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi].join(':')} calon={item}
-          tahun={tahun} db={db} namaProdi={namaProdi} selesai={()=>{setKonfirmasi('Data seleksi tersimpan untuk '+(item.nama||item.nomor||'calon ini')+'.');setVersi(v=>v+1)}}/>)}
-      </tbody></table></div>}
-      {(halaman>0||calon.length>perHalaman)&&<div className="v2-toolbar">
-        <button type="button" disabled={muat||halaman===0} onClick={()=>{setHalaman(v=>v-1)}}>Sebelumnya</button>
-        <button type="button" disabled={muat||calon.length<=perHalaman} onClick={()=>{setHalaman(v=>v+1)}}>Berikutnya</button>
-      </div>}
     </section>}
+    {tahun&&(['pmb','impor'] as const).map(k=>{
+      const calon=daftar[k],judul=tabelKip[k].judul;
+      return <section key={k} className="v2-panel" aria-label={judul}>
+        <h2>{judul}</h2>
+        {!muat&&!galat&&!calon.length&&<p>{tabelKip[k].kosong}</p>}
+        {calon.length>0&&<div className="v2-scroll kip-antrean-scroll"><table aria-label={judul} className="portal-responsive-table kip-antrean"><thead><tr>
+          {kolom.map(label=><th key={label} scope="col">{label}</th>)}
+        </tr></thead><tbody>
+          {calon.slice(0,perHalaman).map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi].join(':')} calon={item}
+            tahun={tahun} db={db} namaProdi={namaProdi} selesai={()=>{setKonfirmasi('Data seleksi tersimpan untuk '+(item.nama||item.nomor||'calon ini')+'.');setVersi(v=>v+1)}}/>)}
+        </tbody></table></div>}
+        {(halaman[k]>0||calon.length>perHalaman)&&<div className="v2-toolbar">
+          <button type="button" disabled={muat||halaman[k]===0} onClick={()=>setHalaman(h=>({...h,[k]:h[k]-1}))}>Sebelumnya</button>
+          <span>Halaman {halaman[k]+1}</span>
+          <button type="button" disabled={muat||calon.length<=perHalaman} onClick={()=>setHalaman(h=>({...h,[k]:h[k]+1}))}>Berikutnya</button>
+        </div>}
+      </section>;
+    })}
   </main>;
 }
 
@@ -145,7 +177,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai}:{db:Klien;calon:Calon;tah
   const [sibuk,setSibuk]=useOrbitBusy('Menyimpan seleksi KIP…'),[galat,setGalat]=useState('');
   const [alasanMundur,setAlasanMundur]=useState('');
   const nama=c.nama||'Nama belum tersedia';
-  const terkunci=!!c.ditetapkan_pada||!!c.mundur_pada||c.pmb_mundur||(!!c.id&&!c.bisa_dicalonkan);
+  const terkunci=(!c.id&&c.status_portal==='periksa')||!!c.ditetapkan_pada||!!c.mundur_pada||c.pmb_mundur||(!!c.id&&!c.bisa_dicalonkan);
   const blokir=sibuk||terkunci;
   const sudahWawancara=c.hasil_wawancara!=='belum';
   const bolehCalon=c.status_portal==='cocok'&&nilai!==''&&hasil==='lulus'&&!blokir;
@@ -176,9 +208,9 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai}:{db:Klien;calon:Calon;tah
     finally{setSibuk(false);}
   }
   return <>
-    <tr>
-      <td data-label="No. PMB">{c.nomor||'—'}{!c.id&&<small>Belum PMB UTDI</small>}</td>
-      <th data-label="Nama calon" scope="row">{nama}{c.status_portal==='belum'&&<small>Belum cocok di Kementerian</small>}
+    <tr data-sedang-edit={edit}>
+      <td data-label="No. PMB">{c.nomor||'—'}{c.status_portal==='belum_pmb'&&<small>Belum PMB UTDI</small>}</td>
+      <th data-label="Nama calon" scope="row">{nama}{c.status_portal==='cocok'&&<small><strong>Cocok</strong></small>}{c.status_portal==='belum'&&<small>Belum cocok di Kementerian</small>}
         {c.status_portal==='periksa'&&<small>Periksa NIK ganda</small>}</th>
       <td data-label="NIK">{c.nik||'—'}</td><td data-label="NIM">{c.nim||'—'}</td>
       <td data-label="Desil">{c.desil||'—'}</td><td data-label="Kartu KIP">{c.kartu_kip||'—'}</td>

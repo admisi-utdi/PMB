@@ -4,3 +4,12 @@
 .count { font-size:12px;padding:1px 6px;border:1px solid currentColor;border-radius:999px; }
 .hint { margin:0 0 14px;font-size:13px; }
 .finished { display:inline-block;font-weight:700;padding:4px 7px;border:1px solid var(--color-border);border-radius:6px;background:var(--color-primary-soft); }
+
+:global(.app-shell) .aksi .lihat { display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--color-border);border-radius:7px;color:var(--color-primary); }
+@media(min-width:901px) {
+ :global(.app-shell) :global(.proses-pmb-table) th.aksi:last-child { width:48px;text-align:center; }
+ :global(.app-shell) :global(.proses-pmb-table) td.aksi { text-align:center; }
+}
+@media(max-width:900px) {
+ :global(.app-shell) .aksi .lihat { width:44px;height:44px; }
+}

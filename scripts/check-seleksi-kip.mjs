@@ -51,6 +51,8 @@ try{
  await db.exec(readFileSync('supabase/migrations/20261229212000_detail_dan_biaya_daftar_kip.sql','utf8'));
  await db.exec("create table public.penerbitan_nim_pmb(pendaftaran_id uuid primary key,nim text,status_nim text)");
  await db.exec(readFileSync('supabase/migrations/20261229213000_antrean_terpadu_kip.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261229220000_dua_tabel_seleksi_kip.sql','utf8'));
+ const kelompok=async(cari='',offsetPmb=0,offsetImpor=0)=>(await q('select daftar_pencocokan_kip_pmb(2027,$1,$2,$3) h',[cari,offsetPmb,offsetImpor])).rows[0].h;
  await db.exec('create trigger salin_persyaratan_pmb after insert on public.konfigurasi_pmb for each row execute function public.salin_persyaratan_pmb()');
  await q("insert into konfigurasi_pmb(id,nama,status,tahun_akademik_mulai,kelompok_periode_id) values($1,'Draft Uji','rancangan',2027,$2)",[draft,group]);
  assert.deepEqual((await q('select tahap,count(*)::int n from persyaratan_pmb where konfigurasi_id=$1 group by tahap order by tahap',[draft])).rows,
@@ -80,12 +82,20 @@ try{
  assert.equal(semua.length,4);
  assert.equal(semua[0].kartu_kip,kartu);
  assert.equal(semua.filter(u=>u.status_portal==='belum_pmb'&&u.nomor===null&&u.nim===null).length,3);
+ const awal=await kelompok();
+ assert.deepEqual(awal.pmb.map(r=>r.status_portal),['cocok']);
+ assert.equal(awal.impor.length,3);
+ assert(awal.impor.every(r=>r.nomor===null&&r.status_portal==='belum_pmb'));
+ assert.deepEqual((await kelompok(extras[0].nik)).impor.map(r=>r.nik),[extras[0].nik]);
+ assert.equal((await kelompok('',20)).impor.length,3);
+ assert.equal((await kelompok('',0,20)).pmb.length,1);
  const simpanPortal=rev=>q("select simpan_penilaian_portal_kip(2027,$1,$2,'reguler',80,null,'lulus','Sudah wawancara')",[extras[0].nik,rev]);
  await simpanPortal(null);
  await assert.rejects(simpanPortal(null),/berubah/);
  await impor(empat,true);
  assert.equal((await daftar()).find(c=>c.nik===extras[0].nik).nilai_tpa,80);
  await masuk(pemilik);
+ await assert.rejects(kelompok(),/Admin/);
  await assert.rejects(simpanPortal(null),/Admin/);
  await db.exec('reset role');
  const baru=id(78);
@@ -96,10 +106,16 @@ try{
  semua=await daftar();
  assert.equal(semua.length,4);
  assert.equal(semua.find(r=>r.id===baru).hasil_wawancara,'lulus');
+ const pindah=await kelompok();
+ assert.equal(pindah.impor.length,2);
+ assert.equal(pindah.pmb.find(r=>r.nik===extras[0].nik).nilai_tpa,80);
+ assert.equal(pindah.impor.some(r=>r.nik===extras[0].nik),false);
  await assert.rejects(simpanPortal(null),/pencocokan berubah/);
  await db.exec('reset role');
  await q('delete from data_kip_pendaftaran where pendaftaran_id=$1',[baru]);
  await masuk(admin);
+ assert.equal((await kelompok()).impor.length,3);
+ assert.equal((await kelompok()).pmb.length,1);
  const duplikat=[baris[0],{...baris[0],baris:6}];
  assert.equal((await impor(duplikat,true)).perlu_periksa,2);
  assert.equal((await impor([{...baris[0],nik:'0000000000000000'}])).perlu_periksa,1);
