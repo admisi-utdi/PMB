@@ -98,12 +98,12 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
   {pesan&&<p className="v2-success" role="status">{pesan}</p>}
   <div className={styles.grid}>{data.map(berkas=>{
    const dapatUnggah=bisaUnggah&&(berkas.status==='perbaiki'||berkas.status==='belum_unggah');
-   return <article className={styles.item} key={berkas.jenis}>
+   return <article className={kip?`${styles.item} ${styles.kartuKip}`:styles.item} key={berkas.jenis}>
     <h3>{berkas.nama}</h3>
     {kip&&<p className={styles.catatan}>{[berkas.kategori_kip,berkas.wajib?'Wajib':null,berkas.prioritas_kip?'Prioritas '+berkas.prioritas_kip:!berkas.wajib?'Opsional':null].filter(Boolean).join(' · ')}</p>}
-    <StatusBerkasTahap3 berkas={berkas}/>
+    <div><StatusBerkasTahap3 berkas={berkas}/></div>
     {dapatUnggah&&<div className={styles.isian}>
-     <label>{berkas.status==='perbaiki'?'Berkas pengganti':'Unggah berkas'} · {berkas.nama}
+     <label>{berkas.status==='perbaiki'?'Berkas pengganti':'Unggah berkas'}<span className={kip?'pmb-sr-only':undefined}> · {berkas.nama}</span>
       <input key={berkas.revisi??berkas.jenis} type="file" accept={berkas.format_berkas.join(',')} disabled={sibuk}
        onChange={e=>setFile(sebelum=>({...sebelum,[berkas.jenis]:e.target.files?.[0]}))}/>
      </label>
