@@ -52,6 +52,8 @@ try{
  await db.exec("create table public.penerbitan_nim_pmb(pendaftaran_id uuid primary key,nim text,status_nim text)");
  await db.exec(readFileSync('supabase/migrations/20261229213000_antrean_terpadu_kip.sql','utf8'));
  await db.exec(readFileSync('supabase/migrations/20261229220000_dua_tabel_seleksi_kip.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261229230941_rekap_pencalonan_kip_pmb.sql','utf8'));
+ const rekap=async(tahun=2027)=>(await q('select public.rekap_pencalonan_kip_pmb($1) h',[tahun])).rows[0].h;
  const kelompok=async(cari='',offsetPmb=0,offsetImpor=0)=>(await q('select daftar_pencocokan_kip_pmb(2027,$1,$2,$3) h',[cari,offsetPmb,offsetImpor])).rows[0].h;
  await db.exec('create trigger salin_persyaratan_pmb after insert on public.konfigurasi_pmb for each row execute function public.salin_persyaratan_pmb()');
  await q("insert into konfigurasi_pmb(id,nama,status,tahun_akademik_mulai,kelompok_periode_id) values($1,'Draft Uji','rancangan',2027,$2)",[draft,group]);
@@ -96,6 +98,10 @@ try{
  assert.equal((await daftar()).find(c=>c.nik===extras[0].nik).nilai_tpa,80);
  await masuk(pemilik);
  await assert.rejects(kelompok(),/Admin/);
+ await assert.rejects(rekap(),/Admin/);
+ await masuk(null,'anon');
+ await assert.rejects(rekap(),/permission denied/);
+ await masuk(pemilik);
  await assert.rejects(simpanPortal(null),/Admin/);
  await db.exec('reset role');
  const baru=id(78);
@@ -136,7 +142,35 @@ try{
  await assert.rejects(kirim(),/belum dapat diunggah/);
  await assert.rejects(impor(baris,true),/Admin/);
  await masuk(admin);
+ assert.deepEqual(await rekap(),[]);
  const calonkan=await seleksi('SI',tpa);
+ await db.exec('reset role');
+ const terima=()=>q("update public.pendaftaran set status='diterima' where id=$1",[registrasi]);
+ const lolosKip=()=>q("update public.pendaftaran set hasil_pembiayaan='lolos' where id=$1",[registrasi]);
+ await assert.rejects(terima(),/pembiayaan KIP/);
+ await assert.rejects(lolosKip(),/Kelola KIP/);
+ await db.exec('begin');
+ await q("update public.pendaftaran set hasil_pembiayaan='tidak_lolos' where id=$1",[registrasi]);
+ await terima();
+ await db.exec('rollback');
+ await masuk(admin);
+ assert.deepEqual(await rekap(2026),[]);
+ const desilBaru=[{...baris[0],desil:'Desil 1'}];
+ assert.equal((await impor(desilBaru,true)).tersimpan,1);
+ assert.equal((await impor(desilBaru,true)).tersimpan,0);
+ const [hasilBaru]=await rekap();
+ assert.equal(hasilBaru.prodi_dicalonkan,'SI');
+ assert.equal(hasilBaru.status,'dicalonkan');
+ assert.equal(hasilBaru.jenis_kip,'aspirasi');
+ assert.equal(hasilBaru.desil,'Desil 1');
+ assert.equal(hasilBaru.ditetapkan_pada,null);
+ assert.equal(hasilBaru.nik,undefined);
+ assert.equal(hasilBaru.catatan,undefined);
+ const setelahImpor=(await kelompok()).pmb[0];
+ assert.equal(setelahImpor.revisi,calonkan);
+ assert.equal(setelahImpor.nilai_tpa,79.25);
+ assert.equal(setelahImpor.hasil_wawancara,'lulus');
+ assert.equal(setelahImpor.catatan,'Catatan uji');
 
  await masuk(null,'service_role');
  assert.equal((await q('select * from aturan_unggah_kip_pmb($1,$2,$3)',[registrasi,pemilik,jenis])).rows.length,1);
@@ -165,12 +199,19 @@ try{
  await masuk(admin);
  await tetapkan();
  assert((await daftar())[0].ditetapkan_pada);
+ assert.deepEqual((await rekap()).map(c=>[c.status,c.prodi_dicalonkan]),[['ditetapkan','SI']]);
+ await db.exec('reset role');
+ assert.equal((await q('select status from public.pendaftaran where id=$1',[registrasi])).rows[0].status,'dikirim');
+ await lolosKip();
+ await terima();
+ assert.equal((await q('select status from public.pendaftaran where id=$1',[registrasi])).rows[0].status,'diterima');
  await masuk(pemilik);
  assert.equal((await status()).bisa_unggah,false);
  assert.equal((await status()).ditetapkan,true);
  await db.exec('rollback');
  await masuk(admin);
  await seleksi(null,calonkan,true);
+ assert.deepEqual((await rekap()).map(c=>c.status),['mundur']);
  await masuk(pemilik);
  assert.equal((await status()).bisa_unggah,false);
  assert.equal((await status()).mundur,true);
@@ -197,7 +238,7 @@ try{
   assert.deepEqual(tagihan,biaya?[{nominal:biaya}]:[]);
   assert.equal((await q('select rincian_biaya from pendaftaran where id=$1',[p])).rows[0].rincian_biaya.biaya_daftar,biaya);
  }
- console.log('PASS impor CSV/XLSX, identitas teks, idempoten, TA, TPA, wawancara, pencalonan, akses, unggahan, review, mundur.');
+ console.log('PASS impor, Desil, TA, TPA, wawancara, pencalonan, akses, unggahan, rekap, penetapan, urutan penerimaan, mundur.');
 }catch(error){
  console.error(error.message,error.detail??'',error.where??'');
  process.exitCode=1;

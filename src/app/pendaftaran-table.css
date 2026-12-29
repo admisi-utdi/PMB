@@ -34,6 +34,34 @@
 
 .app-shell .kip-seleksi-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 
+.kip-bagian { display: flex; gap: .75rem; justify-content: space-between; flex-wrap: wrap; align-items: end; }
+.kip-bagian > label { flex: 0 1 14rem; min-width: 0; }
+.app-shell .app-page .kip-tabs { padding: 0; flex-wrap: wrap; overflow: visible; }
+.app-shell .app-page .kip-tabs button { white-space: normal; }
+.kip-filter-rekap { display: grid; gap: .75rem; grid-template-columns: 1fr 1.25fr 1.5fr; margin-bottom: 1rem; }
+.kip-filter-rekap > label { min-width: 0; }
+@media (min-width: 1280px) {
+  html[data-theme] .app-shell .app-page table.kip-rekap { table-layout: fixed; width: 100%; min-width: 0; }
+  html[data-theme] .app-shell .app-page table.kip-rekap tr>:is(th,td) {
+    min-width: 0; padding: .6rem .45rem; overflow-wrap: anywhere; text-align: left;
+  }
+  html[data-theme] .app-shell .app-page table.kip-rekap thead th:first-child { width: 9%; }
+  html[data-theme] .app-shell .app-page table.kip-rekap thead th:nth-child(2) { width: 19%; }
+  html[data-theme] .app-shell .app-page table.kip-rekap thead th:nth-child(4) { width: 8%; }
+  html[data-theme] .app-shell .app-page table.kip-rekap thead th:nth-child(5) { width: 16%; }
+}
+@media (max-width: 760px) {
+  .kip-bagian > label { flex-basis: 100%; }
+  .app-shell .app-page .kip-tabs { display: grid; width: 100%; grid-template-columns: 1fr 2fr; }
+  .kip-filter-rekap { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .kip-filter-rekap > label:last-child { grid-column: 1 / -1; }
+  .app-shell .kip-filter-status { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .app-shell .app-page .kip-filter-status button { min-width: 0; padding-inline: .4rem; justify-content: space-between; }
+}
+@media (max-width: 450px) {
+  .kip-filter-rekap { grid-template-columns: minmax(0,1fr); }
+}
+
 .app-shell .kip-antrean small { display: block; font-weight: 400; }
 .kip-antrean .kip-nama { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; text-align: left; }
 .kip-antrean .kip-nama > :first-child { min-width: 0; }
@@ -93,11 +121,11 @@ html[data-theme] .app-shell .app-page .kip-antrean button.kip-aksi {
 }
 
 @media (min-width: 761px) and (max-width: 1279px) {
-  .app-shell .app-page table.kip-antrean, .app-shell .kip-antrean tbody { display: block; }
-  .app-shell .app-page table.kip-antrean { min-width: 0; width: 100%; }
-  .app-shell .kip-antrean thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .app-shell .kip-antrean tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: .5rem; border-bottom: 1px solid var(--color-border); }
-  .app-shell .app-page .kip-antrean tbody tr>:is(th,td) { position: static; text-align: left; border: 0; }
-  .app-shell .kip-antrean [data-label]::before { content: attr(data-label); display: block; color: var(--color-on-surface-muted); font-size: .75rem; }
+  .app-shell .app-page table:is(.kip-antrean,.kip-rekap), .app-shell :is(.kip-antrean,.kip-rekap) tbody { display: block; }
+  .app-shell .app-page table:is(.kip-antrean,.kip-rekap) { min-width: 0; width: 100%; }
+  .app-shell :is(.kip-antrean,.kip-rekap) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-shell :is(.kip-antrean,.kip-rekap) tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: .5rem; border-bottom: 1px solid var(--color-border); }
+  .app-shell .app-page :is(.kip-antrean,.kip-rekap) tbody tr>:is(th,td) { position: static; text-align: left; border: 0; overflow-wrap: anywhere; }
+  .app-shell :is(.kip-antrean,.kip-rekap) [data-label]::before { content: attr(data-label); display: block; color: var(--color-on-surface-muted); font-size: .75rem; }
   .app-shell .kip-antrean .portal-table-wide { grid-column: 1 / -1; }
 }

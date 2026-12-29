@@ -3,7 +3,9 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Check,Eye,Save} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
+import {pindahTabDenganKeyboard} from '@/lib/tab-keyboard';
 import {BerkasTahap3Admin} from './BerkasTahap3';
+import {RekapPencalonanKip,type PencalonanKip} from './RekapPencalonanKip';
 import {useOrbitBusy} from './OrbitDot';
 
 type Klien=ReturnType<typeof createPmbClient>;
@@ -20,6 +22,7 @@ const kolom=['No. PMB','Nama calon','NIK','NIM','Desil','Kartu KIP','Jenis KIP',
 const hasilWawancara={belum:'Belum wawancara',pending:'Menunggu hasil',lulus:'Lulus',tidak_lulus:'Tidak lulus'};
 const labelTahun=(tahun:string)=>tahun+'/'+(Number(tahun)+1);
 const perHalaman=15;
+const tabKip={seleksi:'Seleksi',rekap:'Pencalonan & Penetapan'};
 const tabelKip={
   pmb:{judul:'Hasil pencocokan pendaftar PMB',kosong:'Belum ada pendaftar KIP di PMB yang sesuai.'},
   impor:{judul:'Data Kementerian yang belum cocok',kosong:'Tidak ada peserta impor yang belum cocok pada pilihan ini.'},
@@ -65,6 +68,7 @@ function ImporKip({db,tahun,selesai}:{db:Klien;tahun:string;selesai:()=>void}){
   }
   return <details className="v2-prodi"><summary>Impor data KIP Kementerian</summary>
     <p>Unggah ekspor XLSX atau CSV untuk TA {labelTahun(tahun)}. File Excel dari portal KIP bisa langsung diunggah, termasuk nomor pendaftaran dengan titik pemisah.</p>
+    <p className="v2-note">Impor ulang memperbarui Desil dan data Kementerian untuk NIK yang sama. Jenis KIP, nilai TPA, wawancara, dan keputusan UTDI tetap tersimpan.</p>
     <div className="v2-toolbar">
       <label>Ekspor KIP Kementerian<input type="file" accept=".xlsx,.csv" disabled={sibuk}
         onChange={e=>{setFile(e.target.files?.[0]??null);setHasil(null);setPesan('');setGalat('')}}/></label>
@@ -85,6 +89,8 @@ function ImporKip({db,tahun,selesai}:{db:Klien;tahun:string;selesai:()=>void}){
 
 export function SeleksiKipAdmin(){
   const db=useMemo(createPmbClient,[]);
+  const [tab,setTab]=useState<keyof typeof tabKip>('seleksi');
+  const [rekap,setRekap]=useState<PencalonanKip[]|null>(null);
   const [tahun,setTahun]=useState(''),[daftarTahun,setDaftarTahun]=useState<string[]>([]),[prodi,setProdi]=useState<Record<string,string>>({});
   const [konfirmasi,setKonfirmasi]=useState('');
   const [cari,setCari]=useState(''),[kata,setKata]=useState(''),[halaman,setHalaman]=useState(awalHalaman),[versi,setVersi]=useState(0);
@@ -111,13 +117,21 @@ export function SeleksiKipAdmin(){
     let hidup=true;
     let berjalan=false;
     async function baca(otomatis=false){
-      if(berjalan||(otomatis&&(document.hidden||halamanRef.current?.querySelector('[data-sedang-edit="true"]'))))return;
+      const sedangEdit=()=>halamanRef.current?.querySelector('[data-sedang-edit="true"]');
+      if(berjalan||(otomatis&&document.hidden)||(tab==='seleksi'&&sedangEdit()&&otomatis))return;
       berjalan=true;
       if(!otomatis)setMuat(true);
       try{
+        if(tab==='rekap'){
+          const {data,error}=await db.rpc('rekap_pencalonan_kip_pmb',{p_tahun:Number(tahun)});
+          if(!hidup)return;
+          if(error)throw Error(error.message);
+          setRekap(data);setGalat('');
+          return;
+        }
         const {data,error}=await db.rpc('daftar_pencocokan_kip_pmb',{p_tahun:Number(tahun),p_cari:kata,
           p_offset_pmb:halaman.pmb*perHalaman,p_offset_impor:halaman.impor*perHalaman});
-        if(!hidup||(otomatis&&halamanRef.current?.querySelector('[data-sedang-edit="true"]')))return;
+        if(!hidup||(otomatis&&sedangEdit()))return;
         if(error)throw Error(error.message);
         const baru:Daftar=data;
         setDaftar(baru);setGalat('');
@@ -133,20 +147,30 @@ export function SeleksiKipAdmin(){
     window.addEventListener('focus',perbarui);
     document.addEventListener('visibilitychange',perbarui);
     return()=>{hidup=false;window.clearInterval(timer);window.removeEventListener('focus',perbarui);document.removeEventListener('visibilitychange',perbarui);};
-  },[db,tahun,kata,halaman,versi]);
+  },[db,tahun,kata,halaman,versi,tab]);
   const namaProdi=(kode:string)=>prodi[kode]??kode;
   return <main ref={halamanRef} className="v2-main">
-    <h1>Seleksi KIP Kuliah</h1>
+    <h1>Kelola KIP Kuliah</h1>
     {galat&&<p role="alert" className="v2-error">{galat}</p>}
     <section className="v2-panel">
-      <div className="v2-toolbar">
-        <label>Tahun akademik<select value={tahun} onChange={e=>{setTahun(e.target.value);setKonfirmasi('');setHalaman(awalHalaman);setDaftar(daftarKosong)}}>
+      <div className="kip-bagian">
+        <div role="tablist" aria-label="Kelola KIP" className="v2-tabs kip-tabs" onKeyDown={pindahTabDenganKeyboard}>
+          {(['seleksi','rekap'] as const).map(k=><button key={k} type="button" role="tab" id={'tab-kip-'+k}
+            aria-selected={tab===k} aria-controls={'panel-kip-'+k} tabIndex={tab===k?0:-1} className={tab===k?'aktif':''}
+            onClick={()=>setTab(k)}>{tabKip[k]}</button>)}
+        </div>
+        <label>Tahun akademik<select value={tahun} onChange={e=>{setTahun(e.target.value);setKonfirmasi('');setHalaman(awalHalaman);setDaftar(daftarKosong);setRekap(null)}}>
           <option value="" disabled>Pilih tahun akademik</option>
           {daftarTahun.map(item=><option key={item} value={item}>{labelTahun(item)}</option>)}
         </select></label>
       </div>
-      {tahun&&<ImporKip key={tahun} db={db} tahun={tahun} selesai={()=>setVersi(v=>v+1)}/>}
+      <div hidden={tab!=='seleksi'}>{tahun&&<ImporKip key={tahun} db={db} tahun={tahun} selesai={()=>setVersi(v=>v+1)}/>}</div>
     </section>
+    <div role="tabpanel" id="panel-kip-rekap" aria-labelledby="tab-kip-rekap" hidden={tab!=='rekap'}>
+      {tab==='rekap'&&muat&&<p role="status">Memuat rekap KIP…</p>}
+      {rekap&&<RekapPencalonanKip key={tahun} daftar={rekap} namaProdi={namaProdi} perHalaman={perHalaman}/>}
+    </div>
+    <div role="tabpanel" id="panel-kip-seleksi" aria-labelledby="tab-kip-seleksi" hidden={tab!=='seleksi'}>
     {tahun&&<section className="v2-panel">
       <form className="v2-toolbar" onSubmit={e=>{e.preventDefault();setKata(cari.trim());setHalaman(awalHalaman);setVersi(v=>v+1)}}>
         <label>Cari calon<input type="search" maxLength={100} placeholder="Nama, NIK, nomor PMB, atau nomor KIP" value={cari} onChange={e=>setCari(e.target.value)}/></label>
@@ -184,6 +208,7 @@ export function SeleksiKipAdmin(){
         </div>}
       </section>;
     })}
+    </div>
   </main>;
 }
 
@@ -196,6 +221,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai}:{db:Klien;calon:Calon;tah
   const [sibuk,setSibuk]=useOrbitBusy('Menyimpan seleksi KIP…'),[galat,setGalat]=useState('');
   const [alasanMundur,setAlasanMundur]=useState('');
   const nama=c.nama||'Nama belum tersedia';
+  const tujuan=c.prodi_dicalonkan?namaProdi(c.prodi_dicalonkan):'—';
   const labelAksi=(edit?'Simpan':'Edit')+' seleksi '+nama;
   const cocok=c.status_portal==='cocok';
   const statusCocok=cocok?'Cocok dengan data Kementerian':c.status_portal==='belum_pmb'?'Belum cocok dengan data PMB':'Belum cocok di Kementerian';
@@ -214,7 +240,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai}:{db:Klien;calon:Calon;tah
     }
     if(panel==='wawancara'&&hasil==='belum'&&catatan.trim()!==''&&!jadwal){setGalat('Pilih hasil wawancara, termasuk Menunggu hasil jika penilaian masih berlangsung.');return;}
     const keputusan=mode==='baris'&&tetapkan;
-    if(keputusan&&!window.confirm('Tetapkan '+nama+' sebagai penerima KIP?'))return;
+    if(keputusan&&!window.confirm('Tetapkan '+nama+' sebagai penerima KIP di '+tujuan+'? Keputusan penerimaan PMB tetap terpisah.'))return;
     if(mode==='mundur'&&!window.confirm('Catat pengunduran diri '+nama+' dari pencalonan KIP?'))return;
     setSibuk(true);setGalat('');
     try{
@@ -248,14 +274,17 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai}:{db:Klien;calon:Calon;tah
         value={nilai} disabled={blokir} onChange={e=>setNilai(e.target.value)}/>}</td>
       <td data-label="Wawancara">{sudahWawancara?'Sudah':'Belum'} {(edit||sudahWawancara)&&<button type="button" aria-expanded={panel==='wawancara'}
         onClick={()=>buka('wawancara')}>{edit?'Isi':'Lihat'}</button>}</td>
-      <td data-label="Pencalonan">{c.dicalonkan_pada?<>{c.mundur_pada||c.pmb_mundur?'Mundur':'Dicalonkan'}
-        <small>{namaProdi(c.prodi_dicalonkan??'')}</small><button type="button" aria-expanded={panel==='berkas'} onClick={()=>buka('berkas')}>Berkas</button>
+      <td data-label="Pencalonan">{c.dicalonkan_pada?<><div>{tujuan}</div>
+        {(c.mundur_pada||c.pmb_mundur)&&<small>Mundur</small>}<button type="button" aria-expanded={panel==='berkas'} onClick={()=>buka('berkas')}>Berkas</button>
         {edit&&!blokir&&<button type="button" onClick={()=>buka('mundur')}>Mundur</button>}</>:!edit?'—':
-        <select aria-label={'Pencalonan '+nama} disabled={!bolehCalon} value={prodi} onChange={e=>setProdi(e.target.value)}>
+        <select aria-label={'Pencalonan '+nama} title={prodi?namaProdi(prodi):'Pilih prodi tujuan'} disabled={!bolehCalon} value={prodi} onChange={e=>setProdi(e.target.value)}>
           <option value="">—</option>{Array.from(new Set([c.kode_prodi,c.kode_prodi_2])).filter((k):k is string=>!!k)
-            .map(k=><option key={k} value={k}>Calonkan · {namaProdi(k)}</option>)}</select>}</td>
-      <td data-label="Penetapan">{c.ditetapkan_pada?'Ditetapkan':!edit?'—':<select aria-label={'Penetapan '+nama} title={c.dicalonkan_pada?'Periksa berkas pencalonan sebelum menetapkan.':'Calonkan dahulu sebelum menetapkan.'} disabled={blokir||!c.dicalonkan_pada||!c.berkas_siap}
-        value={tetapkan?'ya':''} onChange={e=>setTetapkan(e.target.value==='ya')}><option value="">—</option><option value="ya">Tetapkan</option></select>}</td>
+            .map(k=><option key={k} value={k}>{namaProdi(k)}</option>)}</select>}</td>
+      <td data-label="Penetapan">{c.ditetapkan_pada?tujuan:!edit?'—':<select aria-label={'Penetapan '+nama}
+        title={!c.dicalonkan_pada?'Pilih prodi pencalonan terlebih dahulu.':!c.berkas_siap?'Periksa berkas pencalonan sebelum menetapkan.':tujuan}
+        disabled={blokir||!c.prodi_dicalonkan||!c.dicalonkan_pada||!c.berkas_siap||!cocok}
+        value={tetapkan?'ya':''} onChange={e=>setTetapkan(e.target.value==='ya')}><option value="">—</option>
+        {c.prodi_dicalonkan&&<option value="ya">{tujuan}</option>}</select>}</td>
       <td data-label="Aksi">
         <button type="button" className={edit?'kip-aksi v2-primary':'kip-aksi'} disabled={blokir||!!prodi&&!bolehCalon}
           aria-label={labelAksi} title={labelAksi} onClick={()=>{if(edit)void simpan('baris');else setEdit(true)}}>
