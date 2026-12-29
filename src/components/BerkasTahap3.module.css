@@ -9,6 +9,7 @@
 .catatan{margin:.45rem 0;line-height:1.5}
 .isian{display:grid;gap:.45rem;margin-top:.75rem}
 .isian button{justify-self:start}
+.isian input[type=file]::file-selector-button{box-sizing:border-box;height:var(--portal-control-height)}
 .kartuKip{overflow-wrap:anywhere}
 .salahFormat{display:block;color:var(--color-danger);font-weight:600}
 .kartuKip .isian{grid-template-columns:minmax(0,1fr)}
@@ -28,18 +29,35 @@
 }
 .pemeriksaan .item{
  display:grid;
- grid-row:span 6;
+ grid-row:span 4;
+ grid-template-columns:minmax(0,1fr);
  grid-template-rows:subgrid;
  align-items:start;
+ text-align:left;
+ background:var(--color-surface);
  row-gap:.5rem;
 }
 .pemeriksaan .item h3{grid-row:1;margin:0;overflow-wrap:anywhere}
 .statusPemeriksaan{grid-row:2}
-.pemeriksaan .nama{grid-row:3;margin:0}
-.lihat{grid-row:4;justify-self:start}
-.isianCatatan{grid-row:5;min-width:0}
-.pemeriksaan .isianCatatan textarea{width:100%;margin:0}
-.item .aksiPemeriksaan{grid-row:6;margin:0}
+.pemeriksaan .nama{margin:.4rem 0 0;font-size:.875em}
+.pemeriksaan .item textarea.isianCatatan{
+ grid-row:3;
+ width:100%;
+ min-width:0;
+ min-height:var(--portal-control-height);
+ max-height:9rem;
+ field-sizing:content;
+ resize:vertical;
+ margin:0;
+}
+.aksiPemeriksaan{grid-row:4;display:flex;align-items:center;gap:.5rem}
+:global(html[data-theme]) :global(.app-shell) :global(.app-page) .pemeriksaan .aksiPemeriksaan button[type=button]{
+ flex:none;
+ width:var(--portal-control-height);
+ height:var(--portal-control-height);
+ min-width:0;
+ padding:0;
+}
 
 @media (width > 760px){
  .antrean{table-layout:fixed}

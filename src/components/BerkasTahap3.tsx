@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
+import {Check,Eye,FilePenLine} from 'lucide-react';
 import {bacaBerkasTahap3,hapusUnggahanCalon,statusBerkasTahap3,unggahBerkasCalon,type BerkasTahap3 as Berkas,type UnggahanCalon} from '@/lib/berkas-calon';
 import type {createPmbClient} from '@/lib/supabase';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
@@ -165,22 +166,32 @@ export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{d
   {pesan&&<p role="status" className="v2-success">{pesan}</p>}
   <div className={`${styles.grid} ${styles.pemeriksaan}`}>{data.map(berkas=><article className={styles.item} key={berkas.jenis} aria-label={berkas.nama}>
    <h3>{berkas.nama}</h3>
-   <div className={styles.statusPemeriksaan}><StatusBerkasTahap3 berkas={berkas}/></div>
+   <div className={styles.statusPemeriksaan}>
+    <StatusBerkasTahap3 berkas={berkas}/>
+    {berkas.berkas_id&&<p className={styles.nama}>{berkas.nama_asli}</p>}
+   </div>
    {berkas.berkas_id&&<>
-    <p className={styles.nama}>{berkas.nama_asli}</p>
-    <button type="button" className={styles.lihat} disabled={sibuk}
-     aria-label={`Lihat berkas ${berkas.nama} di tab baru`} onClick={()=>void aksi(()=>lihatBerkas(db,berkas))}>Lihat berkas</button>
-    {bisaPeriksa&&<><label className={styles.isianCatatan}>Catatan untuk calon
-     <textarea aria-label={`Catatan untuk calon · ${berkas.nama}`} value={catatan[berkas.jenis]??''} maxLength={1000} rows={3} disabled={sibuk}
-      onChange={e=>setCatatan(sebelum=>({...sebelum,[berkas.jenis]:e.target.value}))}/>
-    </label>
-    <div className={`v2-toolbar ${styles.aksiPemeriksaan}`}>
-     <button type="button" disabled={sibuk||(catatan[berkas.jenis]?.trim().length??0)<3}
-      onClick={()=>void periksa(berkas,'perbaiki')}>Minta perbaikan</button>
-     <button type="button" className={berkas.status==='sesuai'?undefined:'v2-primary'}
-      disabled={sibuk||berkas.status==='sesuai'}
-      onClick={()=>void periksa(berkas,'sesuai')}>Tandai sesuai</button>
-    </div></>}
+    {bisaPeriksa&&<textarea className={styles.isianCatatan} placeholder="Catatan untuk calon"
+     aria-label={`Catatan untuk calon · ${berkas.nama}`} value={catatan[berkas.jenis]??''} maxLength={1000} rows={1} disabled={sibuk}
+     onChange={e=>setCatatan(sebelum=>({...sebelum,[berkas.jenis]:e.target.value}))}/>}
+    <div className={styles.aksiPemeriksaan} role="group" aria-label={`Tindakan berkas · ${berkas.nama}`}>
+     <button type="button" disabled={sibuk} title="Lihat berkas di tab baru"
+      aria-label={`Lihat berkas ${berkas.nama} di tab baru`} onClick={()=>void aksi(()=>lihatBerkas(db,berkas))}>
+      <Eye size={18} aria-hidden="true"/>
+     </button>
+     {bisaPeriksa&&<>
+      <button type="button" disabled={sibuk||(catatan[berkas.jenis]?.trim().length??0)<3}
+       title="Minta perbaikan (isi catatan minimal 3 karakter)" aria-label={`Minta perbaikan · ${berkas.nama}`}
+       onClick={()=>void periksa(berkas,'perbaiki')}>
+       <FilePenLine size={18} aria-hidden="true"/>
+      </button>
+      <button type="button" className={berkas.status==='sesuai'?undefined:'v2-primary'}
+       title={berkas.status==='sesuai'?'Sudah sesuai':'Tandai sesuai'} aria-label={`Tandai sesuai · ${berkas.nama}`}
+       disabled={sibuk||berkas.status==='sesuai'} onClick={()=>void periksa(berkas,'sesuai')}>
+       <Check size={19} strokeWidth={2.5} aria-hidden="true"/>
+      </button>
+     </>}
+    </div>
    </>}
   </article>)}</div>
  </div>;
