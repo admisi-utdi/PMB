@@ -7,6 +7,7 @@ import {createPmbClient} from '@/lib/supabase';
 import {useAkunPortal} from './PortalShell';
 import {SuratPenerimaanButton} from './SuratPenerimaanButton';
 import {PilihanWilayah} from './PilihanWilayah';
+import {InputRupiah} from './InputRupiah';
 import {dokumenTahap3,hapusUnggahanCalon,unggahBerkasCalon,type UnggahanCalon} from '@/lib/berkas-calon';
 
 type Pendaftaran={id:string;nomor:string;nama:string;asal_sekolah:string;kode_prodi:string;status:string};
@@ -18,7 +19,7 @@ const orangTua:Kolom[]=[
  {key:'nama',label:'Nama lengkap',hint:'Isi sesuai dokumen keluarga.'},
  {key:'telepon',label:'Nomor telepon/WhatsApp',type:'tel',hint:'Contoh +628123456789. Kosongkan jika tidak ada nomor.'},
  {key:'pekerjaan',label:'Pekerjaan',hint:'Contoh wiraswasta atau tidak bekerja.'},
- {key:'penghasilan',label:'Penghasilan per bulan (Rp)',type:'number',hint:'Isi angka rupiah. Masukkan 0 jika tidak berpenghasilan.'},
+ {key:'penghasilan',label:'Penghasilan per bulan (Rp)',hint:'Ketik 1000000 → 1.000.000. Titik ribuan otomatis; isi 0 jika tidak berpenghasilan.'},
  {key:'alamat',label:'Alamat jalan dan nomor rumah',hint:'Isi jalan, nomor rumah, atau dusun.'},
 ];
 const pendidikan:Kolom[]=[
@@ -111,13 +112,13 @@ export function FormulirRegistrasi(){
   const galatNomor=nomor&&teleponDiperiksa[key]&&!!nilai.trim()&&!formatInternasional.test(nilai.trim());
   const wajib=['nama_ayah','nama_ibu','jenis_pendidikan','nama_institusi','jurusan_atau_prodi','nama_wali','telepon_wali'].includes(key);
   return <label key={key}>{k.label}{wajib&&<span className="signup-wajib" aria-hidden="true"> *</span>}
-   <input type={k.type??'text'} min={key==='tahun_lulus'?'1950':k.type==='number'?'0':undefined}
+   {k.key==='penghasilan'?<InputRupiah label={k.label} nilai={nilai===''?null:Number(nilai)} kosong ubah={n=>ubah(key,n===null?'':String(n))}/>:<input type={k.type??'text'} min={key==='tahun_lulus'?'1950':k.type==='number'?'0':undefined}
     required={wajib} minLength={wajib?2:undefined}
     max={key==='tahun_lulus'?String(new Date().getFullYear()):undefined}
     inputMode={nomor?'tel':k.type==='number'?'numeric':undefined}
     value={nilai} onChange={e=>ubah(key,e.target.value)}
     onBlur={nomor?()=>setTeleponDiperiksa(sebelum=>({...sebelum,[key]:true})):undefined}
-    aria-invalid={galatNomor||undefined} aria-describedby={galatNomor?`galat-${key}`:undefined}/>
+    aria-invalid={galatNomor||undefined} aria-describedby={galatNomor?`galat-${key}`:undefined}/>}
    {k.hint&&<small>{k.hint}</small>}
    {galatNomor&&<small className="registrasi-galat-telepon" id={`galat-${key}`} role="alert">{petunjukTelepon}</small>}
   </label>;
