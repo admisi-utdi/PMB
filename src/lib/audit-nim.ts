@@ -1,4 +1,7 @@
-export type RekamAuditNim={nim:string;nama:string;nomor_daftar:string;pendaftaran_id:string;status:string;sumber:'penerbitan'|'koreksi';diterbitkan_pada?:string|null;diaktivasi_pada?:string|null;dilepas_pada?:string|null;alasan?:string|null};
+export type PembayaranAuditNim={status:string;nominal:number;divalidasi_pada:string|null;metode:string|null};
+export type RekamAuditNim={nim:string;nama:string;nomor_daftar:string;pendaftaran_id:string;status:string;sumber:'penerbitan'|'koreksi';diterbitkan_pada?:string|null;diaktivasi_pada?:string|null;dilepas_pada?:string|null;alasan?:string|null;
+ dikirim_pada?:string|null;pembayaran_pendaftaran?:PembayaranAuditNim|null;pembayaran_registrasi?:PembayaranAuditNim|null;
+ pindah_prodi?:{dari:string;ke:string;dicatat_pada:string}[]};
 export function jumlahSlotAuditNim(data:readonly RekamAuditNim[]){
  const tertinggi=data.reduce((n,r)=>Math.max(n,Number(r.nim.slice(-3))||0),0);
  return Math.min(999,tertinggi<=35?35:35+Math.ceil((tertinggi-35)/10)*10);

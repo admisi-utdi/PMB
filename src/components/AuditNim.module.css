@@ -21,6 +21,13 @@
 .table details { margin-top:8px;font-size:12px; }
 .table summary { cursor:pointer; }
 .table ul { padding-left:16px;line-height:1.7; }
+.historyOwner { margin-top:10px; }
+.historyOwner+.historyOwner { padding-top:10px;border-top:1px solid var(--color-border); }
+.history dl { margin:0 0 10px; }
+.history dl>div { margin-bottom:8px; }
+.history dt { font-weight:600; }
+.history dd { margin:2px 0 0;line-height:1.6; }
+.history li small { display:block; }
 .status { display:inline-block;border:1px solid var(--color-border);border-radius:6px;padding:4px 8px;font-size:12px; }
 .status[data-status=terpakai],.status[data-status=dicadangkan] { background:var(--color-primary-soft);color:var(--color-on-surface); }
 .status[data-status=benturan] { color:var(--color-danger);border-color:var(--color-danger); }

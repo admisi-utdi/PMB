@@ -2,13 +2,35 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {formatTanggalWaktuId} from '@/lib/format-tanggal-id';
-import {jumlahSlotAuditNim,slotAuditNim,cocokFilterAuditNim,type FilterAuditNim,type RekamAuditNim} from '@/lib/audit-nim';
+import {jumlahSlotAuditNim,slotAuditNim,cocokFilterAuditNim,type FilterAuditNim,type RekamAuditNim,type PembayaranAuditNim} from '@/lib/audit-nim';
 import styles from './AuditNim.module.css';
 type Prodi={kode:string;nama:string;jenjang:string};
 type Periode={tahun_akademik_mulai:number;status:string};
 type Snapshot={prefix:string;rekam:RekamAuditNim[];tahun:number;kode:string;waktu:Date};
 const filterKosong:FilterAuditNim={urutan:'',nim:'',nama:'',nomor:'',kelas:'',status:''};
 const label={terpakai:'Terpakai',kosong:'Kosong',dicadangkan:'Dicadangkan · koreksi',benturan:'Periksa benturan'};
+function waktuRiwayat(value:string|null|undefined){return value?`${formatTanggalWaktuId(value)} WIB`:'Belum tercatat'}
+function waktuBayar(bayar:PembayaranAuditNim|null|undefined){
+ if(!bayar)return 'Belum ditagihkan';
+ if(Number(bayar.nominal)===0)return 'Tidak dikenakan biaya';
+ if(bayar.status!=='lunas')return 'Belum lunas';
+ const metode=({manual:'Manual',va:'VA',pengalihan:'Pengalihan'} as Record<string,string>)[bayar.metode??''];
+ return `${bayar.divalidasi_pada?waktuRiwayat(bayar.divalidasi_pada):'Lunas · waktu validasi belum tercatat'}${metode?` · ${metode}`:''}`;
+}
+function RiwayatAudit({rekam,utama}:{rekam:RekamAuditNim[];utama:RekamAuditNim[]}){
+ const pemilik=[...new Map(rekam.map(r=>[r.pendaftaran_id,r])).values()];
+ return <details className={styles.history}><summary>Riwayat</summary>{pemilik.map(r=>{
+  const sebelumnya=!utama.some(u=>u.pendaftaran_id===r.pendaftaran_id);
+  return <div key={r.pendaftaran_id} className={styles.historyOwner}>
+   {(pemilik.length>1||sebelumnya)&&<b>{sebelumnya?'Pemakaian sebelumnya':'Pemakaian saat ini'} · {r.nama} · No. {r.nomor_daftar}</b>}
+   <dl><div><dt>Daftar</dt><dd>{waktuRiwayat(r.dikirim_pada)}</dd></div>
+    <div><dt>Validasi biaya daftar</dt><dd>{waktuBayar(r.pembayaran_pendaftaran)}</dd></div>
+    <div><dt>Validasi registrasi</dt><dd>{waktuBayar(r.pembayaran_registrasi)}</dd></div>
+   </dl>
+   {!!r.pindah_prodi?.length&&<><b>Pindah prodi</b><ul>{r.pindah_prodi.map((p,i)=><li key={i}>{p.dari} → {p.ke}<small>{waktuRiwayat(p.dicatat_pada)}</small></li>)}</ul></>}
+  </div>;
+ })}</details>;
+}
 export function AuditNim(){
  const db=useMemo(()=>createPmbClient(),[]),urutan=useRef(0);
  const [prodi,setProdi]=useState<Prodi[]>([]),[periode,setPeriode]=useState<Periode[]>([]),[tahun,setTahun]=useState(0),[kode,setKode]=useState('');
@@ -46,7 +68,7 @@ export function AuditNim(){
   <label>Kelas<select aria-label="Filter kelas" value={filter.kelas} onChange={e=>ubahFilter('kelas',e.target.value)}><option value="">Semua kelas</option><option value="pagi">Pagi</option><option value="karyawan">Karyawan (malam)</option><option value="tanpa_kelas">Tanpa pembagian kelas (S2)</option><option value="kosong">Belum dialokasikan</option></select></label>
   <label>Status<select aria-label="Filter status" value={filter.status} onChange={e=>ubahFilter('status',e.target.value)}><option value="">Semua status</option>{Object.entries(label).map(([value,nama])=><option key={value} value={value}>{nama}</option>)}</select></label>
  </div><div className={styles.filterActions}><small>{terlihat.length} dari {kapasitas} urutan sesuai filter · pencarian pemakaian saat ini</small><button type="button" disabled={!filterAktif} onClick={()=>{setFilter(filterKosong);setHalaman(0)}}>{filterAktif?`Reset filter (${filterAktif})`:'Reset filter'}</button></div>
- <div className="v2-scroll"><table className={`portal-responsive-table ${styles.table}`} aria-label="Peta urutan NIM"><thead><tr><th scope="col">Urutan</th><th scope="col">NIM</th><th scope="col">Nama</th><th scope="col">No Daftar</th><th scope="col">Kelas</th><th scope="col">Status</th></tr></thead><tbody>{terlihat.slice(awal,awal+20).map(s=><tr key={s.urutan}><th scope="row" data-label="Urutan">{String(s.urutan).padStart(3,'0')}</th><td data-label="NIM">{s.utama.length?s.utama.map((r,i)=><div className={styles.record} key={i}><strong>{r.nim}</strong></div>):<span>Belum dialokasikan</span>}</td><td data-label="Nama">{s.utama.length?s.utama.map((r,i)=><div className={styles.record} key={i}><b>{r.nama}</b></div>):<span>—</span>}{s.riwayat.length>0&&<details><summary>Riwayat ({s.riwayat.length})</summary><ul>{s.riwayat.map((r,i)=><li key={i}>{r.nim} · {r.nama} · No. {r.nomor_daftar} · {r.sumber==='koreksi'?'Dicadangkan setelah koreksi':r.status==='dilepas'?'Dilepas; dapat dipakai ulang':r.diaktivasi_pada?'Aktif':'Terbit; menunggu aktivasi'}{r.dilepas_pada?` · ${formatTanggalWaktuId(r.dilepas_pada)} WIB`:''}</li>)}</ul></details>}</td><td data-label="No Daftar">{s.utama.length?s.utama.map((r,i)=><div className={styles.record} key={i}>{r.nomor_daftar}</div>):'—'}</td><td data-label="Kelas">{s.utama.length?s.utama.map((r,i)=><div className={styles.record} key={i}>{kelas(r.nim)}</div>):'—'}</td><td data-label="Status"><strong className={styles.status} data-status={s.status}>{label[s.status]}</strong>{s.status==='kosong'&&s.riwayat.length>0&&<small>Ada riwayat pelepasan</small>}</td></tr>)}</tbody></table></div>
+ <div className="v2-scroll"><table className={`portal-responsive-table ${styles.table}`} aria-label="Peta urutan NIM"><thead><tr><th scope="col">Urutan</th><th scope="col">NIM</th><th scope="col">Nama</th><th scope="col">No Daftar</th><th scope="col">Kelas</th><th scope="col">Status</th></tr></thead><tbody>{terlihat.slice(awal,awal+20).map(s=><tr key={s.urutan}><th scope="row" data-label="Urutan">{String(s.urutan).padStart(3,'0')}</th><td data-label="NIM">{s.utama.length?s.utama.map((r,i)=><div className={styles.record} key={i}><strong>{r.nim}</strong></div>):<span>Belum dialokasikan</span>}</td><td data-label="Nama">{s.utama.length?s.utama.map((r,i)=><div className={styles.record} key={i}><b>{r.nama}</b></div>):<span>—</span>}{s.riwayat.length>0&&<RiwayatAudit rekam={s.riwayat} utama={s.utama}/>}</td><td data-label="No Daftar">{s.utama.length?s.utama.map((r,i)=><div className={styles.record} key={i}>{r.nomor_daftar}</div>):'—'}</td><td data-label="Kelas">{s.utama.length?s.utama.map((r,i)=><div className={styles.record} key={i}>{kelas(r.nim)}</div>):'—'}</td><td data-label="Status"><strong className={styles.status} data-status={s.status}>{label[s.status]}</strong>{s.status==='kosong'&&s.riwayat.length>0&&<small>Ada riwayat pelepasan</small>}</td></tr>)}</tbody></table></div>
  <div role="navigation" className="nim-pagination" aria-label="Halaman audit NIM"><span role="status">{terlihat.length?`${filterAktif?'Menampilkan':'Urutan'} ${awal+1}–${Math.min(awal+20,terlihat.length)} dari ${terlihat.length} · Halaman ${halamanAktif+1} dari ${jumlahHalaman}`:'Tidak ada urutan yang sesuai dengan filter.'}</span><div><button disabled={halamanAktif===0} onClick={()=>setHalaman(h=>Math.max(0,h-1))}>Sebelumnya</button><button disabled={halamanAktif+1>=jumlahHalaman} onClick={()=>setHalaman(h=>h+1)}>Berikutnya</button></div></div></>}
  </div>}</section></main>;
 }
