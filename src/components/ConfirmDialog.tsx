@@ -1,12 +1,13 @@
 'use client';
 
-import {useEffect,useId,useRef} from 'react';
+import {useEffect,useId,useRef,type ReactNode} from 'react';
 import {CircleHelp,TriangleAlert} from 'lucide-react';
 
 type ConfirmDialogProps={
  open:boolean;
  title:string;
  description:string;
+ children?:ReactNode;
  confirmLabel:string;
  cancelLabel?:string;
  busy?:boolean;
@@ -16,7 +17,7 @@ type ConfirmDialogProps={
  onCancel:()=>void;
 };
 
-export function ConfirmDialog({open,title,description,confirmLabel,cancelLabel='Batal',busy=false,danger=false,alertOnly=false,onConfirm,onCancel}:ConfirmDialogProps){
+export function ConfirmDialog({open,title,description,children,confirmLabel,cancelLabel='Batal',busy=false,danger=false,alertOnly=false,onConfirm,onCancel}:ConfirmDialogProps){
  const ref=useRef<HTMLDialogElement>(null);
  const titleId=useId();
  const descriptionId=useId();
@@ -27,7 +28,7 @@ export function ConfirmDialog({open,title,description,confirmLabel,cancelLabel='
    <span className="pmb-confirm-icon" aria-hidden="true">{danger?<TriangleAlert size={23} strokeWidth={1.8}/>:<CircleHelp size={23} strokeWidth={1.8}/>}</span>
    <span className="pmb-confirm-eyebrow">{alertOnly?'Periksa formulir':'Konfirmasi'}</span>
    <h2 id={titleId}>{title}</h2>
-   <p id={descriptionId}>{description}</p>
+   {children?<div id={descriptionId}>{children}<p>{description}</p></div>:<p id={descriptionId}>{description}</p>}
    <div className="pmb-confirm-actions">
     {!alertOnly&&<button type="button" autoFocus disabled={busy} onClick={onCancel}>{cancelLabel}</button>}
     <button type="button" autoFocus={alertOnly} className={danger?'pmb-confirm-danger':'v2-primary'} disabled={busy} onClick={onConfirm}>{busy?'Memproses…':confirmLabel}</button>

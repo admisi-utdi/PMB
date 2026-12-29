@@ -7,12 +7,17 @@ import {pindahTabDenganKeyboard} from '@/lib/tab-keyboard';
 import {BerkasTahap3Admin} from './BerkasTahap3';
 import {RekapPencalonanKip,type PencalonanKip} from './RekapPencalonanKip';
 import {useOrbitBusy} from './OrbitDot';
+import {ConfirmDialog} from './ConfirmDialog';
 import {GrupKipAdmin} from './GrupKipAdmin';
 import {PenjadwalanKip} from './PenjadwalanKip';
 import {ModalDetailCalon,pemicuDetailCalon,type BukaDetailCalon,type RingkasanCalon} from './ModalDetailCalon';
 import {useAkunPortal} from './PortalShell';
 
 type Klien=ReturnType<typeof createPmbClient>;
+type KonfirmasiKip={
+  nama:string;nomor:string|null;tujuan:string;jenis:string;mundur:boolean;alasan:string;
+  proses:()=>void;
+};
 type Impor={cocok:number;belum_pmb:number;perlu_periksa:number;tersimpan:number;masalah:{baris:number;masalah:string}[]};
 type Calon={
   id:string|null;nomor:string|null;nama:string|null;nim:string|null;kartu_kip:string|null;
@@ -149,6 +154,7 @@ export function SeleksiKipAdmin(){
   const db=useMemo(createPmbClient,[]);
   const [tab,setTab]=useState<keyof typeof tabKip>('seleksi');
   const [detail,setDetail]=useState<RingkasanCalon|null>(null);
+  const [keputusan,setKeputusan]=useState<KonfirmasiKip|null>(null);
   const [rekap,setRekap]=useState<PencalonanKip[]|null>(null);
   const [tahun,setTahun]=useState(''),[daftarTahun,setDaftarTahun]=useState<string[]>([]),[prodi,setProdi]=useState<Record<string,string>>({});
   const [konfirmasi,setKonfirmasi]=useState('');
@@ -211,6 +217,19 @@ export function SeleksiKipAdmin(){
   const namaProdi=(kode:string)=>prodi[kode]??kode;
   return <main ref={halamanRef} className="v2-main">
     <h1>Kelola KIP Kuliah</h1>
+    {keputusan&&<ConfirmDialog open danger={keputusan.mundur}
+      title={keputusan.mundur?'Catat pengunduran diri?':'Tetapkan penerima KIP?'}
+      description={keputusan.mundur?'Pencalonan KIP calon ini akan ditutup.':'Admisi tetap memproses keputusan penerimaan PMB secara terpisah.'}
+      confirmLabel={keputusan.mundur?'Catat pengunduran diri':'Tetapkan penerima KIP'}
+      onCancel={()=>setKeputusan(null)} onConfirm={()=>{setKeputusan(null);keputusan.proses()}}>
+      <dl className="kip-konfirmasi">
+        <div><dt>Nama calon</dt><dd>{keputusan.nama}</dd></div>
+        <div><dt>No. PMB</dt><dd>{keputusan.nomor||'—'}</dd></div>
+        <div><dt>Program studi</dt><dd>{keputusan.tujuan}</dd></div>
+        <div><dt>Jenis KIP</dt><dd>{keputusan.jenis==='reguler'?'Reguler':keputusan.jenis==='aspirasi'?'Aspirasi':'Belum dipilih'}</dd></div>
+        {keputusan.mundur&&<div><dt>Alasan mundur</dt><dd>{keputusan.alasan}</dd></div>}
+      </dl>
+    </ConfirmDialog>}
     {detail&&<ModalDetailCalon db={db} calon={detail} namaProdi={namaProdi} tutup={()=>setDetail(null)}/>}
     {periksa&&<DialogProdiKip db={db} calon={periksa} namaProdi={namaProdi}
       tutup={()=>{setPeriksa(null);setVersi(v=>v+1)}} selesai={()=>{
@@ -278,7 +297,7 @@ export function SeleksiKipAdmin(){
         {calon.length>0&&<div className="v2-scroll kip-antrean-scroll"><table aria-label={judul} className="portal-responsive-table kip-antrean"><thead><tr>
           {kolom.map(label=><th key={label} scope="col">{label}</th>)}
         </tr></thead><tbody>
-          {tampil.map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi].join(':')} calon={item} periksa={setPeriksa} bukaDetail={setDetail}
+          {tampil.map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi].join(':')} calon={item} periksa={setPeriksa} bukaDetail={setDetail} konfirmasi={setKeputusan}
             tahun={tahun} db={db} namaProdi={namaProdi} selesai={()=>{setKonfirmasi('Data seleksi tersimpan untuk '+(item.nama||item.nomor||'calon ini')+'.');setVersi(v=>v+1)}}/>)}
         </tbody></table></div>}
         {tampil.length>0&&<div role="navigation" aria-label={'Halaman '+judul} className="nim-pagination">
@@ -294,7 +313,10 @@ export function SeleksiKipAdmin(){
   </main>;
 }
 
-function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail}:{db:Klien;calon:Calon;tahun:string;namaProdi:(kode:string)=>string;selesai:()=>void;periksa:(calon:Calon)=>void;bukaDetail:BukaDetailCalon}){
+function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirmasi}:{
+  db:Klien;calon:Calon;tahun:string;namaProdi:(kode:string)=>string;selesai:()=>void;
+  periksa:(calon:Calon)=>void;bukaDetail:BukaDetailCalon;konfirmasi:(data:KonfirmasiKip)=>void;
+}){
   const [edit,setEdit]=useState(false);
   const [jenis,setJenis]=useState(c.jenis_kip??''),[nilai,setNilai]=useState(String(c.nilai_tpa??''));
   const [jadwal,setJadwal]=useState(keWib(c.jadwal_wawancara)),[hasil,setHasil]=useState(c.hasil_wawancara);
@@ -325,16 +347,22 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail}:{db:Kl
   const adaPerubahan=jenis!==(c.jenis_kip??'')||nilai!==String(c.nilai_tpa??'')||jadwal!==keWib(c.jadwal_wawancara)
     ||hasil!==c.hasil_wawancara||catatan!==(c.catatan??'')||!!prodi||tetapkan;
   function buka(target:typeof panel){setPanel(panel===target?null:target);setGalat('');}
-  async function simpan(mode:'baris'|'mundur'){
+  function simpan(mode:'baris'|'mundur'){
     if(blokir||!edit)return;
     if(mode==='baris'&&!adaPerubahan){setPanel(null);setEdit(false);return;}
     if(nilai!==''&&(!Number.isFinite(Number(nilai))||Number(nilai)<0||Number(nilai)>999999.99)){
       setGalat('Periksa nilai TPA.');return;
     }
     if(panel==='wawancara'&&hasil==='belum'&&catatan.trim()!==''&&!jadwal){setGalat('Pilih hasil wawancara, termasuk Menunggu hasil jika penilaian masih berlangsung.');return;}
+    if(tetapkan||mode==='mundur'){
+      konfirmasi({nama,nomor:c.nomor,tujuan,jenis,mundur:mode==='mundur',alasan:alasanMundur.trim(),
+        proses:()=>void kirim(mode)});
+      return;
+    }
+    void kirim(mode);
+  }
+  async function kirim(mode:'baris'|'mundur'){
     const keputusan=mode==='baris'&&tetapkan;
-    if(keputusan&&!window.confirm('Tetapkan '+nama+' sebagai penerima KIP di '+tujuan+'? Keputusan penerimaan PMB tetap terpisah.'))return;
-    if(mode==='mundur'&&!window.confirm('Catat pengunduran diri '+nama+' dari pencalonan KIP?'))return;
     setSibuk(true);setGalat('');
     try{
       const input={p_revisi:c.revisi,p_jenis:jenis||null,p_nilai:nilai===''?null:Number(nilai),
