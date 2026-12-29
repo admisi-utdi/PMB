@@ -10,3 +10,13 @@ export function slotAuditNim(urutan:number,data:readonly RekamAuditNim[]){
  const benturan=berlaku.length>1||berlaku.length>0&&cadangan.length>0;
  return {urutan,riwayat,utama:berlaku.length?berlaku:cadangan,status:benturan?'benturan':berlaku.length?'terpakai':cadangan.length?'dicadangkan':'kosong'} as const;
 }
+export type FilterAuditNim={urutan:string;nim:string;nama:string;nomor:string;kelas:string;status:string};
+export function cocokFilterAuditNim(slot:ReturnType<typeof slotAuditNim>,filter:FilterAuditNim,jenjang:string){
+ if(filter.urutan&&slot.urutan!==Number(filter.urutan))return false;
+ if(filter.status&&slot.status!==filter.status)return false;
+ const kelas=(r:RekamAuditNim)=>jenjang==='S2'?'tanpa_kelas':r.nim[5]==='1'?'karyawan':r.nim[5]==='0'?'pagi':'tidak_dikenal';
+ if(filter.kelas==='kosong'&&slot.utama.length)return false;
+ const nim=filter.nim.trim(),nama=filter.nama.trim().toLocaleLowerCase('id'),nomor=filter.nomor.trim();
+ if(!nim&&!nama&&!nomor&&(!filter.kelas||filter.kelas==='kosong'))return true;
+ return slot.utama.some(r=>(!nim||r.nim.includes(nim))&&(!nama||r.nama.toLocaleLowerCase('id').includes(nama))&&(!nomor||r.nomor_daftar.includes(nomor))&&(!filter.kelas||kelas(r)===filter.kelas));
+}

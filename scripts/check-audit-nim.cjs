@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),assert=require('node:assert/strict');
 const m={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/audit-nim.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{module:m,exports:m.exports});
-const {jumlahSlotAuditNim:kapasitas,slotAuditNim:slot}=m.exports;
+const {jumlahSlotAuditNim:kapasitas,slotAuditNim:slot,cocokFilterAuditNim:cocok}=m.exports;
 const rekam=(urut,kelas='0',status='berlaku',sumber='penerbitan')=>({nim:'27582'+kelas+String(urut).padStart(3,'0'),nama:'Calon',nomor_daftar:'2700001',pendaftaran_id:'id',status,sumber});
 for(const [n,total] of [[0,35],[20,35],[35,35],[36,45],[45,45],[46,55],[999,999]])assert.equal(kapasitas(n?[rekam(n)]:[]),total);
 assert.equal(slot(1,[rekam(1)]).status,'terpakai');assert.equal(slot(2,[rekam(1)]).status,'kosong');
@@ -8,3 +8,14 @@ assert.equal(slot(1,[rekam(1,'0','dilepas')]).status,'kosong');assert.equal(slot
 assert.equal(slot(1,[rekam(1),rekam(1,'1')]).status,'benturan');assert.equal(slot(1,[rekam(1),rekam(1,'0','dicadangkan','koreksi')]).status,'benturan');
 const reused=slot(1,[rekam(1,'0','dilepas'),rekam(1,'1')]);assert.equal(reused.utama.length,1);assert.equal(reused.riwayat.length,2);assert.equal(reused.utama[0].nim,'275821001');
 console.log('PASS base 35, twenty-slot pagination capacity, ten-slot extension, shared class sequence, released/reused/reserved numbers and collision flags.');
+
+const kosong={urutan:'',nim:'',nama:'',nomor:'',kelas:'',status:''};
+const row=slot(36,[{...rekam(36,'1'),nama:'Kuindra Iriyanta',nomor_daftar:'2700036'}]);
+assert(cocok(row,{...kosong,urutan:'036',nama:'kUinDRa',nomor:'0036',kelas:'karyawan',status:'terpakai'},'S1'));
+assert(!cocok(row,{...kosong,urutan:'1'},'S1'));assert(!cocok(row,{...kosong,kelas:'pagi'},'S1'));
+assert(cocok(row,{...kosong,kelas:'tanpa_kelas'},'S2'));assert(!cocok(row,{...kosong,kelas:'karyawan'},'S2'));
+assert(cocok(slot(2,[]),{...kosong,status:'kosong',kelas:'kosong'},'S1'));
+const clash=slot(1,[{...rekam(1),nama:'Orang A',nomor_daftar:'A'},{...rekam(1,'1'),nama:'Orang B',nomor_daftar:'B'}]);
+assert(!cocok(clash,{...kosong,nim:'275820001',nama:'Orang B'},'S1'));
+assert(cocok(clash,{...kosong,nim:'275820001',nama:'Orang A'},'S1'));
+console.log('PASS combined filters use same current owner, exact sequence, case-insensitive name, class/S2/empty status.');
