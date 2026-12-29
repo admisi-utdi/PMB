@@ -35,11 +35,32 @@
 .app-shell .kip-seleksi-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 
 .app-shell .kip-antrean small { display: block; font-weight: 400; }
-.app-shell .kip-antrean :is(input,select) { width: 100%; }
-@media (min-width: 769px) {
-  .app-shell .kip-antrean-scroll { max-width: 100%; overflow-x: auto; }
-  html[data-theme] .app-shell .app-page table.kip-antrean { min-width: 78rem; table-layout: auto; }
-  .app-shell .kip-antrean td:nth-child(3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .app-shell .kip-antrean td:nth-child(7) { min-width: 6.5rem; }
-  .app-shell .kip-antrean td:nth-child(8) { min-width: 5.5rem; }
+.app-shell .app-page .kip-antrean :is(select,input,textarea,fieldset) { min-width: 0; max-width: 100%; }
+.app-shell .app-page .kip-antrean td input:not([type=checkbox]) { min-width: 0; width: 100%; }
+.app-shell .app-page .kip-antrean :is(td,th,small) { overflow-wrap: anywhere; }
+@media (min-width: 761px) {
+  html[data-theme] .app-shell .app-page table.kip-antrean { width: 100%; min-width: 0; table-layout: fixed; }
+  .app-shell .app-page .kip-antrean tr>:is(th,td) { min-width: 0; padding: .45rem .25rem; }
+  .app-shell .app-page .kip-antrean thead th:first-child { width: 7%; min-width: 0; }
+  .app-shell .app-page .kip-antrean thead th:nth-child(2) { width: 12%; }
+  .app-shell .app-page .kip-antrean thead th:nth-child(3) { width: 13%; }
+  .app-shell .app-page .kip-antrean thead th:nth-child(5) { width: 5%; }
+  .app-shell .app-page .kip-antrean thead th:nth-child(8) { width: 6%; }
+  .app-shell .app-page .kip-antrean tbody button { min-width: 0; max-width: 100%; padding-inline: .35rem; white-space: normal; }
+  .app-shell .app-page .kip-antrean select { width: 100%; }
+}
+
+@media (max-width: 760px) {
+  .app-shell .app-page .kip-antrean .v2-form { grid-template-columns: minmax(0, 1fr); }
+  .app-shell .app-page .kip-antrean .v2-form label { min-width: 0; }
+  .app-shell .app-page .kip-antrean input[type=datetime-local] { display: block; width: 100%; }
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .app-shell .app-page table.kip-antrean, .app-shell .kip-antrean tbody { display: block; }
+  .app-shell .kip-antrean thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-shell .kip-antrean tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: .5rem; border-bottom: 1px solid var(--color-border); }
+  .app-shell .app-page .kip-antrean tbody tr>:is(th,td) { position: static; text-align: left; border: 0; }
+  .app-shell .kip-antrean [data-label]::before { content: attr(data-label); display: block; color: var(--color-on-surface-muted); font-size: .75rem; }
+  .app-shell .kip-antrean .portal-table-wide { grid-column: 1 / -1; }
 }
