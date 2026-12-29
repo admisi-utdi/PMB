@@ -21,11 +21,18 @@ export async function POST(request:Request){
   const form=await bacaForm(request);const file=form.get('berkas');const jenis=form.get('jenis');
   if(!(file instanceof File)||typeof jenis!=='string'||!/^[a-z][a-z0-9_]{1,49}$/.test(jenis)||!types[file.type]||file.size<1||file.size>6291456)
    return NextResponse.json({pesan:'Jenis, format, atau ukuran berkas tidak sesuai.'},{status:400});
-  await kuotaUnggah(s.user.id,file.size);
-  let bytes:Uint8Array;try{bytes=await periksaBerkas(new Uint8Array(await file.arrayBuffer()),file.type)}catch{return NextResponse.json({pesan:'Dokumen tidak dapat diproses. Gunakan PDF tanpa skrip/lampiran atau gambar JPG/PNG yang valid.'},{status:400})}
-  if(!cocokIsi(bytes,file.type))return NextResponse.json({pesan:'Isi berkas tidak cocok dengan format PDF/JPG/PNG.'},{status:400});
+  const khususKip=jenis.startsWith('kip_pasca_');
   const id=form.get('pendaftaran_id');
-  if(jenis.startsWith('kip_pasca_')&&!id)return NextResponse.json({pesan:'Pilih pendaftaran untuk unggahan Khusus KIP.'},{status:400});
+  if(khususKip&&!id)return NextResponse.json({pesan:'Pilih pendaftaran untuk unggahan Khusus KIP.'},{status:400});
+  if(khususKip&&file.type!=='application/pdf')return NextResponse.json({pesan:'Berkas Khusus KIP harus berupa PDF.'},{status:400});
+  await kuotaUnggah(s.user.id,file.size);
+  let bytes:Uint8Array;
+  try{
+   bytes=await periksaBerkas(new Uint8Array(await file.arrayBuffer()),file.type);
+   if(!cocokIsi(bytes,file.type))throw Error('Isi berkas tidak cocok.');
+  }catch{
+   return NextResponse.json({pesan:khususKip?'Gunakan PDF yang valid tanpa kata sandi, skrip, atau lampiran.':'Dokumen tidak dapat diproses. Gunakan PDF tanpa skrip/lampiran atau gambar JPG/PNG yang valid.'},{status:400});
+  }
   const tujuan=id?await tujuanUnggahRegistrasi(id,s.user.id,jenis,types[file.type]):null;
   if(process.env.NEXT_PUBLIC_DRIVE_UPLOAD_ENABLED!=='true'){
    const lokasi=`${s.user.id}/${jenis}/${crypto.randomUUID()}.${types[file.type]}`;

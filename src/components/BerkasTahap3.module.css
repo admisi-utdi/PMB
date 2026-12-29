@@ -10,6 +10,7 @@
 .isian{display:grid;gap:.45rem;margin-top:.75rem}
 .isian button{justify-self:start}
 .kartuKip{overflow-wrap:anywhere}
+.salahFormat{display:block;color:var(--color-danger);font-weight:600}
 .kartuKip .isian{grid-template-columns:minmax(0,1fr)}
 .kartuKip .isian input{width:100%;margin-bottom:0}
 @supports (grid-template-rows:subgrid){

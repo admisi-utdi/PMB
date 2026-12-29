@@ -94,21 +94,27 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
 
  return <section className={styles.panel} id={kip?'berkas-kip':'berkas-tahap3'} aria-label={judul}>
   <h2>{judul}</h2>
+  {kip&&bisaUnggah&&<p>Unggah satu PDF untuk setiap syarat. Gabungkan semua halaman dokumen dalam satu file.</p>}
   {galat&&<p className="v2-error" role="alert">{galat}</p>}
   {pesan&&<p className="v2-success" role="status">{pesan}</p>}
   <div className={styles.grid}>{data.map(berkas=>{
    const dapatUnggah=bisaUnggah&&(berkas.status==='perbaiki'||berkas.status==='belum_unggah');
+   const pilihan=file[berkas.jenis];
+   const bukanPdf=kip&&!!pilihan&&pilihan.type!=='application/pdf';
    return <article className={kip?`${styles.item} ${styles.kartuKip}`:styles.item} key={berkas.jenis}>
     <h3>{berkas.nama}</h3>
     {kip&&<p className={styles.catatan}>{[berkas.kategori_kip,berkas.wajib?'Wajib':null,berkas.prioritas_kip?'Prioritas '+berkas.prioritas_kip:!berkas.wajib?'Opsional':null].filter(Boolean).join(' · ')}</p>}
     <div><StatusBerkasTahap3 berkas={berkas}/></div>
     {dapatUnggah&&<div className={styles.isian}>
      <label>{berkas.status==='perbaiki'?'Berkas pengganti':'Unggah berkas'}<span className={kip?'pmb-sr-only':undefined}> · {berkas.nama}</span>
-      <input key={berkas.revisi??berkas.jenis} type="file" accept={berkas.format_berkas.join(',')} disabled={sibuk}
+      <input key={berkas.revisi??berkas.jenis} type="file" accept={kip?'application/pdf':berkas.format_berkas.join(',')} disabled={sibuk}
+       aria-invalid={bukanPdf||undefined} aria-describedby={`petunjuk-${berkas.jenis}`}
        onChange={e=>setFile(sebelum=>({...sebelum,[berkas.jenis]:e.target.files?.[0]}))}/>
      </label>
-     <small>{berkas.keterangan} Maksimal 6 MB.</small>
-     <button type="button" disabled={sibuk||!file[berkas.jenis]} onClick={()=>void kirim(berkas)}>
+     <small id={`petunjuk-${berkas.jenis}`}>{berkas.keterangan} {kip?'PDF saja, maksimal 6 MB.':'Maksimal 6 MB.'}
+      {bukanPdf&&<span role="alert" className={styles.salahFormat}>Pilih file PDF. Jika dokumen berupa foto, simpan sebagai PDF terlebih dahulu.</span>}
+     </small>
+     <button type="button" disabled={sibuk||!pilihan||bukanPdf} onClick={()=>void kirim(berkas)}>
       {berkas.status==='perbaiki'?'Kirim perbaikan':'Kirim berkas'}
      </button>
     </div>}

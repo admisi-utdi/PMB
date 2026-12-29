@@ -60,6 +60,11 @@ try{
  select jsonb_build_object('biaya_daftar',biaya_daftar,'gelombang_id',gelombang_id,'tagihan_pertama',biaya_berkala)
  from public.paket_biaya_pmb where id=p$$;`);
  await db.exec(readFileSync('supabase/migrations/20261229233817_kecocokan_prodi_web_kip.sql','utf8'));
+ // Versi lama menerima gambar. Hanya persyaratan setelah pencalonan yang berubah.
+ await db.exec("alter table persyaratan_pmb alter column format_berkas set default array['application/pdf','image/jpeg','image/png']; update persyaratan_pmb set format_berkas=default");
+ await db.exec(readFileSync('supabase/migrations/20261230045951_berkas_khusus_kip_pdf.sql','utf8'));
+ assert.equal((await q("select count(*)::int n from persyaratan_pmb where tahap=4 and format_berkas=array['application/pdf']")).rows[0].n,11);
+ assert.equal((await q("select count(*)::int n from persyaratan_pmb where tahap in (2,3) and 'image/jpeg'=any(format_berkas)")).rows[0].n,2);
  const rekap=async(tahun=2027)=>(await q('select public.rekap_pencalonan_kip_pmb($1) h',[tahun])).rows[0].h;
  const kelompok=async(cari='',offsetPmb=0,offsetImpor=0)=>(await q('select daftar_pencocokan_kip_pmb(2027,$1,$2,$3) h',[cari,offsetPmb,offsetImpor])).rows[0].h;
  await db.exec('create trigger salin_persyaratan_pmb after insert on public.konfigurasi_pmb for each row execute function public.salin_persyaratan_pmb()');
@@ -67,13 +72,18 @@ try{
  assert.deepEqual((await q('select tahap,count(*)::int n from persyaratan_pmb where konfigurasi_id=$1 group by tahap order by tahap',[draft])).rows,
   [{tahap:2,n:1},{tahap:3,n:1},{tahap:4,n:11}]);
  assert.equal((await q("select prioritas_kip from persyaratan_pmb where konfigurasi_id=$1 and jenis='kip_pasca_desil'",[draft])).rows[0].prioritas_kip,1);
+ await db.exec('begin');
+ await q("insert into persyaratan_pmb(konfigurasi_id,tahap,jenis,nama,kelompok,kategori_kip) values($1,4,'kip_pasca_baru','Syarat baru','kip','KIP')",[draft]);
+ await q("update persyaratan_pmb set format_berkas=array['image/jpeg'] where konfigurasi_id=$1 and jenis=$2",[draft,jenis]);
+ assert.equal((await q("select count(*)::int n from persyaratan_pmb where konfigurasi_id=$1 and tahap=4 and format_berkas=array['application/pdf']",[draft])).rows[0].n,12);
+ await db.exec('rollback');
  const impor=async(records,simpan=false,tahun=2027)=>(await q('select impor_portal_kip_pmb($1,$2,$3) h',[tahun,JSON.stringify(records),simpan])).rows[0].h;
  const daftar=async()=>(await q("select antrean_kip_pmb(2027) h")).rows[0].h;
  const status=async()=>(await q('select status_seleksi_kip_calon_pmb() h')).rows[0].h;
  const cekBerkas=async()=>(await q('select * from berkas_pencalonan_kip_pmb($1)',[registrasi])).rows;
  const seleksi=async(prodi=null,revisi=null,mundur=false)=>(await q("select simpan_penilaian_kip_pmb($1,$2,79.25,'2027-01-02T09:00:00+07:00','lulus','Catatan uji','aspirasi',$3,$4) h",[registrasi,revisi,prodi,mundur])).rows[0].h;
  const lokasi=pemilik+'/drive/simulasi';
- const kirim=()=>q('select kirim_berkas_pencalonan_kip_pmb($1,$2)',[registrasi,JSON.stringify([{jenis,lokasi,nama:'KTP.pdf'}])]);
+ const kirim=(path=lokasi)=>q('select kirim_berkas_pencalonan_kip_pmb($1,$2)',[registrasi,JSON.stringify([{jenis,lokasi:path,nama:'KTP.pdf'}])]);
 
  await masuk(admin);
  assert.equal((await daftar())[0].status_portal,'belum');
@@ -237,16 +247,22 @@ try{
  assert.equal(setelahImpor.catatan,'Catatan uji');
 
  await masuk(null,'service_role');
- assert.equal((await q('select * from aturan_unggah_kip_pmb($1,$2,$3)',[registrasi,pemilik,jenis])).rows.length,1);
+ assert.deepEqual((await q('select format_berkas from aturan_unggah_kip_pmb($1,$2,$3)',[registrasi,pemilik,jenis])).rows,[{format_berkas:['application/pdf']}]);
  assert.equal((await q('select * from aturan_unggah_kip_pmb($1,$2,$3)',[registrasi,lain,jenis])).rows.length,0);
  await db.exec('reset role');
  await q("insert into unggahan_drive_pmb(pengguna_id,lokasi_berkas,jenis,mime,nama_asli) values($1,$2,$3,'application/pdf','KTP.pdf')",[pemilik,lokasi,jenis]);
+ const gambarStorage=pemilik+'/'+jenis+'/uji.png',gambarDrive=lokasi+'-gambar';
+ await q("insert into unggahan_drive_pmb(pengguna_id,lokasi_berkas,jenis,mime,nama_asli) values($1,$2,$3,'image/jpeg','KTP.jpg')",[pemilik,gambarDrive,jenis]);
+ await q("insert into storage.objects(bucket_id,name,metadata) values('berkas-pmb',$1,$2)",[gambarStorage,JSON.stringify({mimetype:'image/png',size:200})]);
  await masuk(lain);
  await assert.rejects(cekBerkas(),/tidak tersedia/);
  assert.equal(await status(),null);
  await masuk(pemilik);
  assert.equal((await status()).bisa_unggah,true);
  assert.equal((await cekBerkas()).length,11);
+ assert((await cekBerkas()).every(b=>b.format_berkas.join(',')==='application/pdf'));
+ await assert.rejects(kirim(gambarDrive),/formatnya tidak sesuai/);
+ await assert.rejects(kirim(gambarStorage),/formatnya tidak sesuai/);
  await kirim();
  await kirim();
  let berkas=(await cekBerkas()).find(r=>r.jenis===jenis);
@@ -254,6 +270,10 @@ try{
 
  await masuk(admin);
  await q("select periksa_berkas_pencalonan_kip_pmb($1,$2,$3,'perbaiki','Lebih jelas')",[registrasi,berkas.berkas_id,berkas.revisi]);
+ await masuk(pemilik);
+ await assert.rejects(kirim(gambarDrive),/formatnya tidak sesuai/);
+ assert.equal((await cekBerkas()).find(r=>r.jenis===jenis).lokasi_berkas,lokasi);
+ await masuk(admin);
  await assert.rejects(q("select periksa_berkas_pencalonan_kip_pmb($1,$2,$3,'sesuai','')",[registrasi,berkas.berkas_id,berkas.revisi]),/sudah berubah/);
  const tetapkan=()=>q("select tetapkan_seleksi_kip($1,$2,'aspirasi',79.25,null,'lulus','Uji')",[registrasi,calonkan]);
  await assert.rejects(tetapkan(),/Periksa berkas/);
