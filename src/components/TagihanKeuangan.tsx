@@ -1,4 +1,5 @@
 'use client';
+import {sisaTagihan} from '@/lib/sisa-tagihan';
 import {formatTanggalId,tanggalHariIniWib} from '@/lib/format-tanggal-id';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -6,7 +7,7 @@ import {createPmbClient} from '@/lib/supabase';
 import {formatNominal} from './InputRupiah';
 import {ConfirmDialog} from './ConfirmDialog';
 
-type Baris={id:string;jenis:string;urutan:number;nominal:number;jatuh_tempo:string;status:string;rincian:unknown;nomor_keuangan:string|null;pembayar:string;pendaftaran_id:string;pendaftaran:{nomor:string;nama:string;telepon:string;kode_prodi:string;status:string}|null};
+type Baris={id:string;jenis:string;urutan:number;nominal:number;kredit_pengalihan?:number;jatuh_tempo:string;status:string;rincian:unknown;nomor_keuangan:string|null;pembayar:string;pendaftaran_id:string;pendaftaran:{nomor:string;nama:string;telepon:string;kode_prodi:string;status:string}|null};
 type Audit={id:string;tagihan_id:string;tindakan:string;nomor_referensi_keuangan:string|null;tanggal_bayar:string|null;catatan:string};
 type Prodi={kode:string;nama:string;jenjang:string};
 type Form={referensi:string;konfirmator:string;tanggal:string;catatan:string};
@@ -26,7 +27,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  async function muat(){
   const target=new URLSearchParams(window.location.search).get('pendaftaran_id');
   const idValid=target&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target);
-  const query=db.from('tagihan').select('id,jenis,urutan,nominal,jatuh_tempo,status,rincian,nomor_keuangan,pembayar,pendaftaran_id,pendaftaran:pendaftaran_id(nomor,nama,telepon,kode_prodi,status)').order('jatuh_tempo',{ascending:false}).limit(300);
+  const query=db.from('tagihan').select('id,jenis,urutan,nominal,kredit_pengalihan,jatuh_tempo,status,rincian,nomor_keuangan,pembayar,pendaftaran_id,pendaftaran:pendaftaran_id(nomor,nama,telepon,kode_prodi,status)').order('jatuh_tempo',{ascending:false}).limit(300);
   if(idValid)query.eq('pendaftaran_id',target);
   const [{data,error},{data:riwayat,error:galatAudit},{data:daftarProdi,error:galatProdi}]=await Promise.all([
    query,
@@ -60,7 +61,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  const calonDetail=targetDetail?baris.find(t=>t.pendaftaran_id===targetDetail)?.pendaftaran:null;
  function tampilkanVerifikasi(t:Baris){
   return <div className="tagihan-verifikasi tagihan-verifikasi-ringkas" id="form-verifikasi-manual" role="region" aria-labelledby="judul-verifikasi-manual" tabIndex={-1}>
-   <div className="tagihan-verifikasi-heading"><div><h2 id="judul-verifikasi-manual">Verifikasi {t.jenis==='kuliah_pertama'?'biaya registrasi':namaJenis[t.jenis]?.toLocaleLowerCase('id-ID')??t.jenis} · {t.pendaftaran?.nomor}</h2><p>{t.pendaftaran?.nama} · {prodiNama.get(t.pendaftaran?.kode_prodi??'')??t.pendaftaran?.kode_prodi} · Rp{formatNominal(t.nominal)}</p></div><small>Isi setelah Keuangan UTDI mengonfirmasi pembayaran.</small></div>
+   <div className="tagihan-verifikasi-heading"><div><h2 id="judul-verifikasi-manual">Verifikasi {t.jenis==='kuliah_pertama'?'biaya registrasi':namaJenis[t.jenis]?.toLocaleLowerCase('id-ID')??t.jenis} · {t.pendaftaran?.nomor}</h2><p>{t.pendaftaran?.nama} · {prodiNama.get(t.pendaftaran?.kode_prodi??'')??t.pendaftaran?.kode_prodi} · Rp{formatNominal(sisaTagihan(t))}</p></div><small>Isi setelah Keuangan UTDI mengonfirmasi pembayaran.</small></div>
    {galatVerifikasi&&<p className="v2-error" role="alert">{galatVerifikasi}</p>}
    <div className="tagihan-verifikasi-grid">
     <label>Referensi dari Keuangan *<input value={form.referensi} maxLength={100} onChange={e=>setForm({...form,referensi:e.target.value})} placeholder="Nomor transaksi atau konfirmasi"/></label>
@@ -75,7 +76,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
   const a=terakhir.get(t.id);
   return <div className="tagihan-item" key={t.id}>
    {!['pendaftaran','kuliah_pertama'].includes(t.jenis)&&<strong>{namaJenis[t.jenis]??t.jenis}{t.jenis==='berkala'?' '+t.urutan:''}</strong>}
-   <b className="tagihan-nominal">Rp{formatNominal(t.nominal)}</b>
+   <b className="tagihan-nominal">Rp{formatNominal(t.nominal)}</b>{!!t.kredit_pengalihan&&<small>Pengalihan Rp{formatNominal(t.kredit_pengalihan)} · Sisa bayar Rp{formatNominal(sisaTagihan(t))}</small>}
    {t.nominal>0&&<span>Jatuh tempo {formatTanggalId(t.jatuh_tempo)}</span>}
    <span>{t.nominal===0?'Tidak ditagihkan':namaStatus[t.status]??t.status}{t.pembayar!=='calon'?' · '+t.pembayar:''}</span>
    {t.nomor_keuangan&&<small>VA / referensi: {t.nomor_keuangan}</small>}
@@ -85,7 +86,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  }
 
  const terakhir=new Map<string,Audit>();for(const item of audit)if(!terakhir.has(item.tagihan_id))terakhir.set(item.tagihan_id,item);
- const keluaran=(t:Baris)=>({id_tagihan_pmb:t.id,nomor_pendaftaran:t.pendaftaran?.nomor,nomor_keuangan:t.nomor_keuangan,jenis:t.jenis,urutan:t.urutan,pembayar:t.pembayar,nominal:t.nominal,jatuh_tempo:t.jatuh_tempo,status:t.status,rincian:t.rincian,calon:{nama:t.pendaftaran?.nama,telepon:t.pendaftaran?.telepon,prodi:t.pendaftaran?.kode_prodi}});
+ const keluaran=(t:Baris)=>({id_tagihan_pmb:t.id,nomor_pendaftaran:t.pendaftaran?.nomor,nomor_keuangan:t.nomor_keuangan,jenis:t.jenis,urutan:t.urutan,pembayar:t.pembayar,nominal:t.nominal,kredit_pengalihan:t.kredit_pengalihan??0,sisa_bayar:sisaTagihan(t),jatuh_tempo:t.jatuh_tempo,status:t.status,rincian:t.rincian,calon:{nama:t.pendaftaran?.nama,telepon:t.pendaftaran?.telepon,prodi:t.pendaftaran?.kode_prodi}});
  async function salin(t:Baris){try{await navigator.clipboard.writeText(JSON.stringify(keluaran(t),null,2));setPesan('Data tagihan disalin.')}catch{setGalat('Browser tidak mengizinkan salin otomatis.')}}
  function unduh(){const rows=[['id_tagihan_pmb','nomor_pendaftaran','nama','prodi','jenis','urutan','pembayar','nominal','jatuh_tempo','nomor_keuangan','status'],...terlihat.map(t=>[t.id,t.pendaftaran?.nomor??'',t.pendaftaran?.nama??'',t.pendaftaran?.kode_prodi??'',t.jenis,String(t.urutan),t.pembayar,String(t.nominal),t.jatuh_tempo,t.nomor_keuangan??'',t.status])];const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='tagihan-pmb-keuangan.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  function mulai(t:Baris){setPilih(t.id);setForm({referensi:'',konfirmator:'',tanggal:hariIni(),catatan:''});setGalatVerifikasi('')}
@@ -95,7 +96,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
   setGalatVerifikasi('');
  }
  function mintaKonfirmasi(t:Baris){if(form.referensi.trim().length<4||form.konfirmator.trim().length<3||!form.tanggal||form.catatan.trim().length<10){setGalatVerifikasi('Isi referensi, nama petugas Keuangan, tanggal pembayaran, dan alasan pengesahan minimal 10 karakter.');return}if(form.tanggal>hariIni()){setGalatVerifikasi('Tanggal pembayaran tidak boleh melewati hari ini (WIB).');return}setGalatVerifikasi('');setKonfirmasi(t)}
- async function verifikasi(){if(!konfirmasi)return;setSibuk(true);setGalatVerifikasi('');try{const {error}=await db.rpc('verifikasi_pembayaran_manual_pmb',{p_tagihan:konfirmasi.id,p_referensi:form.referensi.trim(),p_konfirmator:form.konfirmator.trim(),p_tanggal_bayar:form.tanggal,p_nominal:konfirmasi.nominal,p_catatan:form.catatan.trim()});if(error)throw Error(error.message);await muat();setPilih('');setPesan(konfirmasi.jenis==='pendaftaran'?'Biaya daftar lunas. Kembali ke detail calon untuk memulai pemeriksaan Admisi.':'Pembayaran tercatat lunas berdasarkan konfirmasi Keuangan.')}catch(e){setGalatVerifikasi(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKonfirmasi(null)}}
+ async function verifikasi(){if(!konfirmasi)return;setSibuk(true);setGalatVerifikasi('');try{const {error}=await db.rpc('verifikasi_pembayaran_manual_pmb',{p_tagihan:konfirmasi.id,p_referensi:form.referensi.trim(),p_konfirmator:form.konfirmator.trim(),p_tanggal_bayar:form.tanggal,p_nominal:sisaTagihan(konfirmasi),p_catatan:form.catatan.trim()});if(error)throw Error(error.message);await muat();setPilih('');setPesan(konfirmasi.jenis==='pendaftaran'?'Biaya daftar lunas. Kembali ke detail calon untuk memulai pemeriksaan Admisi.':'Pembayaran tercatat lunas berdasarkan konfirmasi Keuangan.')}catch(e){setGalatVerifikasi(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKonfirmasi(null)}}
  async function batalkan(){if(!koreksi)return;setSibuk(true);setGalat('');try{const {error}=await db.rpc('batalkan_verifikasi_pembayaran_manual_pmb',{p_tagihan:koreksi.id,p_alasan:alasan.trim()});if(error)throw Error(error.message);await muat();setPesan('Verifikasi manual dibatalkan. Riwayat koreksi tersimpan.')}catch(e){setGalat(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKoreksi(null);setAlasan('')}}
  return <main className="v2-main"><div className="paket-admin-heading"><div><h1>Tagihan dan verifikasi Keuangan</h1><p>VA tetap dikelola Keuangan UTDI. Selama pemberitahuan VA belum terhubung, admin dan operator mencatat konfirmasi Keuangan secara manual.</p></div><button onClick={unduh} disabled={!terlihat.length}>Unduh CSV</button></div>
  {calonDetail&&<p className="v2-note">Biaya pendaftaran <b>{calonDetail.nama}</b> · No. {calonDetail.nomor}. <a href={`${peran==='admin'?'/admin/pendaftaran':'/operator/pendaftaran'}?cari=${encodeURIComponent(calonDetail.nomor)}&detail=${encodeURIComponent(targetDetail??'')}`}>Kembali ke detail calon</a></p>}
@@ -121,6 +122,6 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  {!terlihat.length&&<p>Tidak ada tagihan pada filter ini.</p>}
  </section>
  {koreksi&&<div className="tagihan-verifikasi"><label>Alasan koreksi verifikasi manual *<input value={alasan} maxLength={1000} onChange={e=>setAlasan(e.target.value)} placeholder="Minimal 10 karakter"/></label><button disabled={alasan.trim().length<10||sibuk} onClick={()=>void batalkan()}>Batalkan verifikasi dan simpan riwayat</button><button onClick={()=>setKoreksi(null)}>Tutup</button></div>}
- <ConfirmDialog open={!!konfirmasi} title={konfirmasi?.jenis==='pendaftaran'?'Verifikasi biaya pendaftaran?':`Verifikasi pembayaran ${konfirmasi?.jenis==='kuliah_pertama'?'registrasi':(namaJenis[konfirmasi?.jenis??'']??'').toLocaleLowerCase('id-ID')}?`} description={konfirmasi?`Keuangan mengonfirmasi Rp${formatNominal(konfirmasi.nominal)} dengan referensi ${form.referensi.trim()}. Pencatatan ini membuka tahap berikutnya sesuai jenis tagihan.`:''} confirmLabel="Ya, tandai lunas" busy={sibuk} onCancel={()=>setKonfirmasi(null)} onConfirm={()=>void verifikasi()}/>
+ <ConfirmDialog open={!!konfirmasi} title={konfirmasi?.jenis==='pendaftaran'?'Verifikasi biaya pendaftaran?':`Verifikasi pembayaran ${konfirmasi?.jenis==='kuliah_pertama'?'registrasi':(namaJenis[konfirmasi?.jenis??'']??'').toLocaleLowerCase('id-ID')}?`} description={konfirmasi?`Keuangan mengonfirmasi Rp${formatNominal(sisaTagihan(konfirmasi))} dengan referensi ${form.referensi.trim()}. Pencatatan ini membuka tahap berikutnya sesuai jenis tagihan.`:''} confirmLabel="Ya, tandai lunas" busy={sibuk} onCancel={()=>setKonfirmasi(null)} onConfirm={()=>void verifikasi()}/>
  </main>;
 }

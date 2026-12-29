@@ -31,13 +31,15 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,selesai}:{ca
  const [konfirmasi,setKonfirmasi]=useState(false),[sibuk,setSibuk]=useOrbitBusy('Menyimpan koreksi pilihan…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  const [pemeriksaan,setPemeriksaan]=useState<Pemeriksaan|null>(null),[validasiBerkas,setValidasiBerkas]=useState(false);
 
+ const setelahDiterima=calon.status==='diterima';
+ const [pratinjau,setPratinjau]=useState<{sidik:string;berubah_pilihan:boolean;tersedia:number;dialihkan:number;kekurangan:number;kelebihan:number;nim_lama?:string;nim_baru?:string;tagihan:{jenis:string;nominal:number;kredit_pengalihan:number;status:string}[]}|null>(null),[setujuPengalihan,setSetujuPengalihan]=useState(false),[sksKoreksi,setSksKoreksi]=useState('');
  const awal=prodi.find(p=>p.kode===calon.kode_prodi);
  const paketAwal=paket.find(p=>p.id===calon.paket_biaya_id);
  const hargaLama=(calon.rincian_biaya??{}) as {kelompok?:string;jalur?:string;kelas?:Kelas;kategori_rpl?:string;biaya_daftar?:number};
  const kelompokAwal=paketAwal?.kelompok??hargaLama.kelompok??'reguler';
  const jalurAwal:Jalur=(paketAwal?.jalur??hargaLama.jalur)==='rpl'?'rpl':'non_rpl';
  const jalur=jalurPilihan??jalurAwal;
- const bisaPindah=admin&&awal?.jenjang==='S1'&&['reguler','karyawan','rpl'].includes(kelompokAwal);
+ const bisaPindah=admin&&(awal?.jenjang==='S1'||setelahDiterima&&awal?.jenjang==='S2')&&['reguler','karyawan','rpl'].includes(kelompokAwal);
  const pindah=jalur!==jalurAwal;
  const kelasAwal=paketAwal?.kelas??hargaLama.kelas??'reguler';
  const kelas=kelasPilihan??kelasAwal;
@@ -69,7 +71,7 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,selesai}:{ca
  const pilihanSiap=!!kode&&(!perluPaket||!!paketId)&&(!ubahJalurKelas||jalur==='rpl'||!!seleksi)
   &&(!tanpaPaket||!pilihanBerubah||!!tarifTujuan?.dibuka)
   &&(!bisaPindah||!pilihanBerubah||opsiKelas.includes(kelas));
- const sksTujuan=pindah||kode!==calon.kode_prodi?null:calon.sks_anvullen??null;
+ const sksTujuan=setelahDiterima&&sksKoreksi!==''?Number(sksKoreksi):pindah||kode!==calon.kode_prodi?null:calon.sks_anvullen??null;
  const kunciPilihan=[kode,paketId,seleksiTujuan,calon.konfigurasi_id,calon.klaim_biaya_s2??'',ubahJalurKelas,kelas,sksTujuan].join('|');
  const hasil=pemeriksaan?.id===kunciPilihan?pemeriksaan:null;
  const syaratMuat=terbuka&&pilihanBerubah&&pilihanSiap&&!hasil;
@@ -108,6 +110,7 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,selesai}:{ca
   return()=>{hidup=false};
  },[db,terbuka,pilihanSiap,pilihanBerubah,ubahJalurKelas,paketId,kode,seleksiTujuan,kunciPilihan,sksTujuan,calon.konfigurasi_id,calon.klaim_biaya_s2]);
 
+ useEffect(()=>{setPratinjau(null);setSetujuPengalihan(false)},[kode,seleksi,kuliah,paketId,jalurPilihan,kelasPilihan,nama,telepon,sekolah,alasan,validasiBerkas,sksKoreksi]);
  function buka(){
   setKode(calon.kode_prodi);setSeleksi(calon.dasar_seleksi);setKuliah(calon.cara_kuliah);
   setPaketId(calon.paket_biaya_id??'');setJalurPilihan(undefined);setKelasPilihan(undefined);setAlasan('');
@@ -143,12 +146,15 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,selesai}:{ca
    setKode(p.kode_prodi);setKuliah(p.cara_kuliah);
   }
  }
+ function dataKoreksi(){return {p_pendaftaran:calon.id,p_prodi:kode,p_seleksi:pilihanBerubah?seleksiTujuan:calon.dasar_seleksi,p_kuliah:pilihanBerubah?kuliahTujuan:calon.cara_kuliah,p_paket:paketId||null,p_nama:nama.trim(),p_telepon:telepon.trim(),p_sekolah:sekolah.trim(),p_alasan:alasan.trim(),p_ubah_jalur:ubahJalurKelas,p_validasi_berkas:validasiBerkas,p_sks:sksTujuan,p_konfirmasi_pengalihan:setujuPengalihan};}
+ async function bukaPratinjau(){setSibuk(true);setGalat('');try{const {data,error}=await db.rpc('koreksi_penerimaan_pmb',{p_data:dataKoreksi(),p_pratinjau:true,p_sidik:null});if(error)throw error;setPratinjau(data);setSetujuPengalihan(false)}catch(e){setGalat(e&&typeof e==='object'&&'message'in e?String(e.message):'Pratinjau belum dapat dibaca.')}finally{setSibuk(false)}}
  async function simpan(){
   setSibuk(true);setGalat('');setPesan('');
   try{
    const data={p_pendaftaran:calon.id,p_prodi:kode,p_seleksi:pilihanBerubah?seleksiTujuan:calon.dasar_seleksi,
     p_kuliah:pilihanBerubah?kuliahTujuan:calon.cara_kuliah,p_paket:paketId||null,
     p_nama:nama.trim(),p_telepon:telepon.trim(),p_sekolah:sekolah.trim(),p_alasan:alasan.trim()};
+   if(setelahDiterima){const {error}=await db.rpc('koreksi_penerimaan_pmb',{p_data:dataKoreksi(),p_pratinjau:false,p_sidik:pratinjau?.sidik??null});if(error)throw error;const {data:{session}}=await db.auth.getSession();if(session)void fetch('/api/berkas/rapikan',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:calon.id})}).catch(()=>{});await selesai();setTerbuka(false);setPratinjau(null);setPesan('Koreksi tersimpan. Riwayat pembayaran tetap tersimpan; surat dan bukti NIM diperbarui melalui antrean.');return;}
    const {error}=ubahJalurKelas?await db.rpc('koreksi_jalur_pmb',{...data,p_validasi_berkas:validasiBerkas}):
     await db.rpc('koreksi_pilihan_pmb',data);
    if(error)throw error;
@@ -160,7 +166,7 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,selesai}:{ca
   }finally{setSibuk(false);setKonfirmasi(false)}
  }
 
- if(!['dikirim','diperiksa'].includes(calon.status))return null;
+ if(!['dikirim','diperiksa','diterima'].includes(calon.status)||setelahDiterima&&!admin)return null;
  const jenisPilihan=bisaPindah&&jalur==='rpl'?'Asal pendidikan dan paket RPL':'Paket tujuan';
  const pilihanProdi=bisaPindah?kandidatProdiTujuan:kandidatProdi;
  const paketTampil=bisaPindah?perluPaket:!!calon.paket_biaya_id;
@@ -172,9 +178,9 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,selesai}:{ca
  ].filter(Boolean).join(' · ');
  const batal=()=>{setTerbuka(false);setGalat('')};
  return <section className="v2-verifikasi">
-  <h3>Koreksi data pendaftaran</h3>
-  <p>Perubahan dapat dilakukan sebelum keputusan penerimaan. Alasan perubahan disimpan dalam riwayat.</p>
-  {!terbuka?<button type="button" onClick={buka}>Koreksi data</button>:<div className="v2-form">
+  <h3>{setelahDiterima?'Koreksi setelah diterima · Admin':'Koreksi data pendaftaran'}</h3>
+  <p>{setelahDiterima?'Koreksi nama, prodi, atau jalur melalui pratinjau. Pembayaran dialihkan ke tagihan baru; transaksi asli tetap tersimpan. Surat diterbitkan ulang setelah koreksi.':'Perubahan dapat dilakukan sebelum keputusan penerimaan. Alasan perubahan disimpan dalam riwayat.'}</p>
+  {!terbuka?<button type="button" onClick={()=>{setPratinjau(null);setSetujuPengalihan(false);setSksKoreksi('');buka()}}>{setelahDiterima?'Koreksi penerimaan':'Koreksi data'}</button>:<div className="v2-form">
    <label>Nama lengkap<input value={nama} maxLength={180} onChange={e=>setNama(e.target.value)}/></label>
    <label>Nomor kontak<input value={telepon} maxLength={30} onChange={e=>setTelepon(e.target.value)}/></label>
    <label>Asal sekolah atau perguruan tinggi<input value={sekolah} maxLength={180} onChange={e=>setSekolah(e.target.value)}/></label>
@@ -186,10 +192,10 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,selesai}:{ca
     <label>Jalur masuk<select value={jalur} disabled={!siap||sibuk} onChange={e=>pilihJalur(e.target.value as Jalur)}>
      <option value="non_rpl">Non-RPL</option><option value="rpl">RPL</option>
     </select></label>
-    <label>Kelas kuliah<select value={kelas} disabled={!siap||sibuk} onChange={e=>pilihKelas(e.target.value as Kelas)}>
+    {awal?.jenjang==='S1'&&<label>Kelas kuliah<select value={kelas} disabled={!siap||sibuk} onChange={e=>pilihKelas(e.target.value as Kelas)}>
      {!opsiKelas.includes(kelas)&&<option value={kelas} disabled>{labelKelasPmb(kelas)} · tidak tersedia</option>}
      {opsiKelas.map(k=><option key={k} value={k}>{labelKelasPmb(k)}</option>)}
-    </select></label>
+    </select></label>}
    </>}
    {paketTampil&&<label>{jenisPilihan}<select value={paketId} disabled={!siap||sibuk} onChange={e=>pilihPaket(e.target.value)}>
     <option value="">Pilih paket</option>
@@ -218,12 +224,20 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,selesai}:{ca
       Saya sudah memeriksa berkas tersebut. Hasil pemeriksaan saya catat dalam alasan koreksi.
      </label>
     </div>}
+   {setelahDiterima&&pilihanBerubah&&jalur==='rpl'&&<label>SKS Anvullen hasil asesmen<input type="number" min="0" max="60" value={sksKoreksi} onChange={e=>setSksKoreksi(e.target.value)}/><small>Isi hasil asesmen Admin, termasuk 0 jika tidak ada.</small></label>}
+   {setelahDiterima&&pilihanBerubah&&<label className={`v2-check ${styles.lebar}`}><input type="checkbox" checked={validasiBerkas} onChange={e=>setValidasiBerkas(e.target.checked)}/> Saya sudah memeriksa kelayakan, berkas, dan hasil seleksi tujuan.</label>}
    <label className={styles.lebar}>Alasan koreksi <span className="signup-wajib">*</span><textarea value={alasan} minLength={10} maxLength={1000}
     onChange={e=>setAlasan(e.target.value)} placeholder="Jelaskan alasan perubahan dan hasil pemeriksaan berkas."/></label>
+   {setelahDiterima&&pratinjau&&<div className={`${styles.lebar} ${styles.preview}`} role="region" aria-label="Pratinjau koreksi penerimaan">
+    <h4>Pratinjau koreksi penerimaan</h4><p>{calon.nama} → {nama.trim()} · {prodi.find(p=>p.kode===calon.kode_prodi)?.nama} → {prodi.find(p=>p.kode===kode)?.nama}</p>
+    {pratinjau.berubah_pilihan&&<><dl>{pratinjau.tagihan.map(t=><div key={t.jenis}><dt>{t.jenis==='pendaftaran'?'Biaya daftar':'Registrasi'}</dt><dd>{uang.format(t.nominal)} · pengalihan {uang.format(t.kredit_pengalihan)} · sisa {uang.format(Math.max(0,t.nominal-t.kredit_pengalihan))}</dd></div>)}</dl><p>Pembayaran tersedia: <strong>{uang.format(pratinjau.tersedia)}</strong> · Dialihkan: <strong>{uang.format(pratinjau.dialihkan)}</strong></p><p>Kekurangan: <strong>{uang.format(pratinjau.kekurangan)}</strong> · Kelebihan untuk keputusan Keuangan: <strong>{uang.format(pratinjau.kelebihan)}</strong></p><label className="v2-check"><input type="checkbox" checked={setujuPengalihan} onChange={e=>setSetujuPengalihan(e.target.checked)}/> Saya sudah merekonsiliasi dengan Keuangan dan memastikan nomor pembayaran lama dinonaktifkan jika ada. Ini pengalihan pencatatan, bukan refund tunai.</label></>}
+    {pratinjau.nim_lama&&<p>NIM {pratinjau.nim_lama} → {pratinjau.nim_baru}. Bukti lama diganti; aktivasi ulang diperlukan bila nomor berubah.</p>}
+    <button type="button" className="v2-primary" disabled={sibuk||pratinjau.berubah_pilihan&&!setujuPengalihan} onClick={()=>void simpan()}>Simpan koreksi dan terbitkan ulang</button>
+   </div>}
    <div className={`v2-toolbar ${styles.lebar} ${styles.tindakan}`}>
     <button type="button" className="v2-primary" disabled={sibuk||!siap||!pilihanSiap||syaratMuat||!!hasil?.galat||
-     (berkasKurang.length>0&&!validasiBerkas)||!kuliahTujuan||nama.trim().length<3||telepon.trim().length<8||
-     sekolah.trim().length<2||alasan.trim().length<10} onClick={()=>setKonfirmasi(true)}>Simpan koreksi</button>
+     (berkasKurang.length>0&&!validasiBerkas)||(setelahDiterima&&pilihanBerubah&&!validasiBerkas)||!kuliahTujuan||nama.trim().length<3||telepon.trim().length<8||
+     sekolah.trim().length<2||alasan.trim().length<10} onClick={()=>setelahDiterima?void bukaPratinjau():setKonfirmasi(true)}>{setelahDiterima?'Pratinjau koreksi':'Simpan koreksi'}</button>
     <button type="button" disabled={sibuk} onClick={batal}>Batal</button>
    </div>
   </div>}

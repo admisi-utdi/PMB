@@ -8,11 +8,11 @@ export default async function Page({searchParams}:{searchParams:Promise<{token?:
  const {token}=await searchParams;
  if(!token||!uuid.test(token))return <Hasil sah={false}/>;
  const db=adminDb();
- const {data:n}=await db.from('penerbitan_nim_pmb').select('pendaftaran_id,nim,status_nim,id_drive').eq('verifikasi_token',token).maybeSingle();
+ const {data:n}=await db.from('penerbitan_nim_pmb').select('pendaftaran_id,nim,status_nim,id_drive,perlu_pdf_ulang').eq('verifikasi_token',token).maybeSingle();
  if(!n)return <Hasil sah={false}/>;
  const {data:p}=await db.from('pendaftaran').select('nomor,nama,kode_prodi,mundur_pada').eq('id',n.pendaftaran_id).maybeSingle();
  const {data:prodi}=p?await db.from('program_studi').select('nama,jenjang').eq('kode',p.kode_prodi).maybeSingle():{data:null};
- return <Hasil sah={n.status_nim==='berlaku'&&!!n.id_drive&&!p?.mundur_pada} nomor={p?.nomor} nama={p?.nama} nim={n.nim} prodi={prodi?`${prodi.nama} - ${prodi.jenjang}`:p?.kode_prodi}/>;
+ return <Hasil sah={n.status_nim==='berlaku'&&!n.perlu_pdf_ulang&&!!n.id_drive&&!p?.mundur_pada} nomor={p?.nomor} nama={p?.nama} nim={n.nim} prodi={prodi?`${prodi.nama} - ${prodi.jenjang}`:p?.kode_prodi}/>;
 }
 
 function Hasil({sah,nomor,nama,nim,prodi}:{sah:boolean;nomor?:string;nama?:string;nim?:string;prodi?:string}){

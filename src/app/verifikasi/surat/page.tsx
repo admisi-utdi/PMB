@@ -11,9 +11,9 @@ export default async function Page({searchParams}:{searchParams:Promise<{token?:
  if (!validToken) return <HasilSurat valid={false}/>;
  const db = adminDb();
  const {data:surat} = await db.from('surat_penerimaan_pmb')
-  .select('pendaftaran_id,id_drive')
+  .select('pendaftaran_id,id_drive,revisi_diminta,revisi_terbit')
   .eq('verifikasi_token',token).maybeSingle();
- if (!surat?.id_drive) return <HasilSurat valid={false}/>;
+ if (!surat?.id_drive||surat.revisi_diminta>surat.revisi_terbit) return <HasilSurat valid={false}/>;
  const {data:pendaftaran} = await db.from('pendaftaran')
   .select('nomor,nama,kode_prodi,status,diterima_pada,mundur_pada')
   .eq('id',surat.pendaftaran_id).maybeSingle();

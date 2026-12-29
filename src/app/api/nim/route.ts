@@ -48,14 +48,15 @@ export async function POST(request:Request){
   if(!p||p.status!=='diterima'||p.mundur_pada)return NextResponse.json({pesan:'Calon belum diterima atau sudah mengundurkan diri.'},{status:409});
   if(!await biayaDaftarLunasUntukSurat(id))return NextResponse.json({pesan:'Biaya daftar belum dinyatakan lunas oleh Keuangan.'},{status:409});
   if(p.hasil_pembiayaan==='menunggu')return NextResponse.json({pesan:'Keputusan pembiayaan calon masih menunggu.'},{status:409});
-  const {data:belumLunas,error:galatTagihan}=await db.from('tagihan').select('id').eq('pendaftaran_id',id).eq('jenis','kuliah_pertama').eq('pembayar','calon').gt('nominal',0).neq('status','lunas').limit(1);
+  const {data:belumLunas,error:galatTagihan}=await db.from('tagihan').select('id').eq('aktif',true).eq('pendaftaran_id',id).eq('jenis','kuliah_pertama').eq('pembayar','calon').gt('nominal',0).neq('status','lunas').limit(1);
   if(galatTagihan)throw Error('Status pembayaran belum dapat diperiksa.');
   if(belumLunas?.length)return NextResponse.json({pesan:'Pembayaran awal belum dikonfirmasi Keuangan.'},{status:409});
-  let {data:record,error:galatRecord}=await db.from('penerbitan_nim_pmb').select('nim,id_drive,diterbitkan_pada,verifikasi_token,status_nim').eq('pendaftaran_id',id).maybeSingle();
+  let {data:record,error:galatRecord}=await db.from('penerbitan_nim_pmb').select('nim,id_drive,diterbitkan_pada,verifikasi_token,status_nim,perlu_pdf_ulang').eq('pendaftaran_id',id).maybeSingle();
   if(galatRecord)throw Error('Riwayat NIM belum dapat diperiksa.');
   if(record?.status_nim==='dilepas')return NextResponse.json({pesan:'NIM pendaftaran ini sudah dilepas; pendaftaran telah ditutup.'},{status:409});
   if(!record){const {data:baru,error}=await db.rpc('terbitkan_nim_otomatis_pmb',{p_pendaftaran:id,p_petugas:s.user.id,p_catatan:catatan});if(error||!baru?.[0])throw Error(error?.message??'NIM belum dapat dialokasikan.');record={...baru[0],id_drive:null,status_nim:'berlaku'}}
   if(!record)throw Error('Penerbitan NIM belum tercatat.');
+  if(record.id_drive&&record.perlu_pdf_ulang)return NextResponse.json({pesan:'Bukti NIM sedang diperbarui setelah koreksi Admin. Tunggu hingga revisi selesai sebelum mengirim ulang WA.'},{status:409});
   const nim=record.nim;
   if(record.id_drive)return NextResponse.json({nim,sudah:true,pesan_wa:body?.kirim_wa===true?await beriKabarNim(db,{...p,nim},true):'PDF NIM sudah tersedia.'});
   const folder=await pastikanFolderCalon(id);
@@ -78,7 +79,8 @@ export async function GET(request:Request){
   const {data:status,error}=await s.db.rpc('status_nim_pmb',{p_pendaftaran:id});
   if(error||!status?.[0]?.aktif)return NextResponse.json({pesan:'Lengkapi data registrasi dan aktifkan NIM dahulu.'},{status:403});
  }else if(!['admin','operator'].includes(akses.peran))return NextResponse.json({pesan:'Akses ditolak.'},{status:403});
- const {data:row}=await s.db.from('penerbitan_nim_pmb').select('id_drive,nama_berkas').eq('pendaftaran_id',id).eq('status_nim','berlaku').maybeSingle();
+ const {data:row}=await s.db.from('penerbitan_nim_pmb').select('id_drive,nama_berkas,perlu_pdf_ulang').eq('pendaftaran_id',id).eq('status_nim','berlaku').maybeSingle();
+ if(row?.perlu_pdf_ulang)return NextResponse.json({pesan:'Bukti NIM sedang diperbarui setelah koreksi Admin.'},{status:409});
  if(!row?.id_drive)return NextResponse.json({pesan:'Bukti NIM belum tersedia.'},{status:404});
  try{const file=await ambilDrive(row.id_drive);return new Response(Buffer.from(file.bytes),{headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(row.nama_berkas??'Bukti NIM PMB UTDI.pdf')}`,'Cache-Control':'private, no-store'}})}
  catch{return NextResponse.json({pesan:'Bukti NIM belum dapat diunduh.'},{status:502})}

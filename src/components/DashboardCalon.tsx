@@ -66,6 +66,8 @@ export function DashboardCalon(){
   p.status==='diterima'?{judul:`Selamat, ${p.nama}!`,isi:`Anda dinyatakan diterima di Universitas Teknologi Digital Indonesia pada program studi ${ringkasan?.prodi}. Surat penerimaan Anda sudah tersedia.\n\nSilakan lanjutkan registrasi dengan memeriksa tagihan dan mengikuti petunjuk pembayaran dari Keuangan UTDI.`,url:'/calon/tagihan',aksi:'Lihat tagihan registrasi'}:
   !ringkasan?.biayaDaftarLunas?{judul:`Halo, ${p.nama}!`,isi:`Terima kasih telah memilih Universitas Teknologi Digital Indonesia untuk melanjutkan pendidikan. Pendaftaran Anda pada program studi ${ringkasan?.prodi} sudah kami terima.\n\nLangkah berikutnya, silakan bayar biaya pendaftaran ${uang(ringkasan?.biayaDaftar??0)}. Setelah pembayaran dikonfirmasi oleh Keuangan UTDI, tim Admisi akan memeriksa berkas Anda.`,url:'/calon/tagihan',aksi:'Lihat cara pembayaran'}:
   {judul:'Menunggu pemeriksaan Admisi',isi:`Biaya pendaftaran ${uang(ringkasan?.biayaDaftar??0)} sudah dikonfirmasi oleh Keuangan UTDI. Tim Admisi akan memeriksa berkas Anda untuk program studi ${ringkasan?.prodi}.`,url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'};
+ const isiArahan=arahan.isi.replace(/^Selamat bergabung di UTDI! /,'');
+ const isiTampil=isiArahan.startsWith('Anda dinyatakan diterima')?<>{'Anda dinyatakan '}<strong>diterima</strong>{isiArahan.slice('Anda dinyatakan diterima'.length)}</>:isiArahan;
  const selesai=!!p&&!p.mundur_pada&&p.status==='diterima';
  const nimAktif=selesai&&!!ringkasan?.nimAktif;
  const nimTerbit=selesai&&!!ringkasan?.nimTerbit;
@@ -80,7 +82,7 @@ export function DashboardCalon(){
      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
      Pemberitahuan {statusBaru&&<span className="calon-stage-badge">Baru</span>}
     </summary>
-    <p><strong>{arahan.judul}</strong> · {arahan.isi.replace(/^Selamat bergabung di UTDI! /,'')}</p>
+    <p><strong>{arahan.judul}</strong> · {isiTampil}</p>
     <Link href={arahan.url}>{arahan.aksi}</Link>
    </details>}
    <div className="calon-bento">
@@ -88,7 +90,7 @@ export function DashboardCalon(){
     <div>
      <span className="calon-home-status">{tahap}</span>
      <h2>{nimTerbit||nimAktif?`Selamat bergabung di UTDI, ${p?.nama}!`:arahan.judul}</h2>
-     <p>{arahan.isi.replace(/^Selamat bergabung di UTDI! /,'')}</p>
+     <p>{isiTampil}</p>
      <Link href={arahan.url} className="v2-primary calon-hero-action">{arahan.aksi}</Link>
     </div>
 

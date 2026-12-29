@@ -23,7 +23,8 @@ export async function GET(request:Request){
  if(!id||!uuid.test(id))return NextResponse.json({pesan:'ID pendaftaran tidak valid.'},{status:400});
  const {data:pendaftaran,error:statusError}=await s.db.from('pendaftaran').select('status,mundur_pada').eq('id',id).maybeSingle();
  if(statusError||!pendaftaran||pendaftaran.status!=='diterima'||pendaftaran.mundur_pada)return NextResponse.json({pesan:'Surat penerimaan tidak berlaku.'},{status:404});
- const {data,error}=await s.db.from('surat_penerimaan_pmb').select('id_drive,nama_berkas').eq('pendaftaran_id',id).single();
+ const {data,error}=await s.db.from('surat_penerimaan_pmb').select('id_drive,nama_berkas,revisi_diminta,revisi_terbit').eq('pendaftaran_id',id).single();
+ if(data&&data.revisi_diminta>data.revisi_terbit)return NextResponse.json({pesan:'Surat sedang diterbitkan ulang setelah koreksi Admin. Coba kembali sebentar lagi.'},{status:409});
  if(error||!data?.id_drive)return NextResponse.json({pesan:'Surat belum tersedia.'},{status:404});
  try{if(!await biayaDaftarLunasUntukSurat(id))return NextResponse.json({pesan:'Surat penerimaan menunggu pelunasan biaya daftar.'},{status:409})}
  catch{return NextResponse.json({pesan:'Status biaya daftar belum dapat diperiksa.'},{status:503})}

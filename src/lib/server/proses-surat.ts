@@ -16,17 +16,25 @@ export async function prosesSuratPenerimaan(id:string,perbaruiPdf=false){
  const [{data:surat},{data:program},{data:tagihan}]=await Promise.all([
   db.from('surat_penerimaan_pmb').select('*').eq('pendaftaran_id',id).single(),
   db.from('program_studi').select('nama').eq('kode',p.kode_prodi).single(),
-  db.from('tagihan').select('nominal,jatuh_tempo').eq('pendaftaran_id',id).eq('jenis','kuliah_pertama').order('jatuh_tempo',{ascending:true}).limit(1).maybeSingle()
+  db.from('tagihan').select('nominal,jatuh_tempo').eq('aktif',true).eq('pendaftaran_id',id).eq('jenis','kuliah_pertama').order('jatuh_tempo',{ascending:true}).limit(1).maybeSingle()
  ]);
  let catatan=surat;
  if(!catatan){const {data:baru,error:buat}=await db.from('surat_penerimaan_pmb').upsert({pendaftaran_id:id},{onConflict:'pendaftaran_id'}).select('*').single();if(buat||!baru)throw Error('Antrean surat belum tersedia. Jalankan migrasi surat penerimaan.');catatan=baru}
  if(!catatan.verifikasi_token)throw Error('Token validasi surat belum tersedia. Jalankan migrasi verifikasi surat.');
  const folder=await rapikanBerkasCalon(id);
- if(catatan.id_drive)await pindahDanNamaiDrive(catatan.id_drive,`${p.nomor} - Surat Pemberitahuan Diterima.pdf`,folder.id);
+ if(catatan.id_drive&&Number(catatan.revisi_diminta??0)<=Number(catatan.revisi_terbit??0))await pindahDanNamaiDrive(catatan.id_drive,`${p.nomor} - Surat Pemberitahuan Diterima.pdf`,folder.id);
  const buatPdf=()=>buatSuratPenerimaan({nomor:p.nomor,nama:p.nama,prodi:program?.nama??p.kode_prodi,jalur:awal.jalur_masuk==='rpl'?'RPL':p.paket_biaya_id?'Paket khusus':'Reguler',diterima:p.diterima_pada??new Date().toISOString(),tagihan:Number(tagihan?.nominal??0),tempo:tagihan?.jatuh_tempo??null,urlVerifikasi:`${process.env.NEXT_PUBLIC_SITE_URL??'https://pmb-xi.vercel.app'}/verifikasi/surat?token=${catatan.verifikasi_token}`});
+ if(Number(catatan.revisi_diminta??0)>Number(catatan.revisi_terbit??0)){
+  const revisi=Number(catatan.revisi_diminta),namaBerkas=`${p.nomor} - Surat Pemberitahuan Diterima - Revisi ${revisi}.pdf`;
+  const baru=await unggahDrive(await buatPdf(),namaBerkas,'application/pdf',folder.id);
+  const {data:diterbitkan,error:terbit}=await db.from('surat_penerimaan_pmb').update({id_drive:baru,nama_berkas:namaBerkas,versi_pdf:2,revisi_terbit:revisi}).eq('pendaftaran_id',id).eq('verifikasi_token',catatan.verifikasi_token).eq('revisi_diminta',revisi).eq('revisi_terbit',Number(catatan.revisi_terbit??0)).select('pendaftaran_id').maybeSingle();
+  if(terbit||!diterbitkan)throw Error('Data surat berubah ketika diterbitkan ulang; antrean akan memeriksa revisi terbaru.');
+  catatan={...catatan,id_drive:baru,nama_berkas:namaBerkas,revisi_terbit:revisi,versi_pdf:2};
+  if(catatan.email_terkirim_pada)return {sudah:true,pdfDiperbarui:true};
+ }
  if(catatan.id_drive&&(perbaruiPdf||Number(catatan.versi_pdf??1)<2)){
   await gantiIsiDrive(catatan.id_drive,await buatPdf(),'application/pdf');
-  const {error:perbarui}=await db.from('surat_penerimaan_pmb').update({versi_pdf:2}).eq('pendaftaran_id',id);
+  const {error:perbarui}=await db.from('surat_penerimaan_pmb').update({versi_pdf:2,revisi_terbit:Number(catatan.revisi_diminta??0)}).eq('pendaftaran_id',id).eq('revisi_diminta',Number(catatan.revisi_diminta??0));
   if(perbarui)throw Error('PDF diperbarui, tetapi versi surat belum tercatat.');
  }
  if(catatan.email_terkirim_pada)return {sudah:true,pdfDiperbarui:!!catatan.id_drive&&(perbaruiPdf||Number(catatan.versi_pdf??1)<2)};
@@ -38,7 +46,7 @@ export async function prosesSuratPenerimaan(id:string,perbaruiPdf=false){
   const bytes=await buatPdf();
   const namaBerkas=`${p.nomor} - Surat Pemberitahuan Diterima.pdf`;
   fileId=await unggahDrive(bytes,namaBerkas,'application/pdf',folder.id);
-  const {error:simpan}=await db.from('surat_penerimaan_pmb').update({id_drive:fileId,nama_berkas:namaBerkas,versi_pdf:2}).eq('pendaftaran_id',id);
+  const {error:simpan}=await db.from('surat_penerimaan_pmb').update({id_drive:fileId,nama_berkas:namaBerkas,versi_pdf:2,revisi_terbit:Number(catatan.revisi_diminta??0)}).eq('pendaftaran_id',id);
   if(simpan){await hapusDrive(fileId).catch(()=>{});throw Error('Catatan surat gagal disimpan.');}
  }
  const url=`${process.env.NEXT_PUBLIC_SITE_URL??'https://pmb-xi.vercel.app'}/calon/status`;

@@ -22,3 +22,9 @@
 .app-shell .prospek-table td:nth-child(3){min-width:200px}
 @media(max-width:700px){.app-shell .pendaftaran-table-head{display:none}.app-shell .pendaftaran-table-item{border-radius:10px;margin:8px 0}.app-shell .pendaftaran-table-row{grid-template-columns:1fr auto;gap:3px 8px}.app-shell .pendaftaran-table-row span:nth-child(3){grid-column:1}.app-shell .pendaftaran-table-status{grid-column:2;grid-row:1/4;margin-right:12px}.app-shell .pendaftaran-table-row::after{right:8px}}
 
+
+/* Status merupakan badge; beri ruang agar fase pendaftaran tidak menjadi pil bertingkat. */
+.app-shell .pendaftaran-table-head,.app-shell .pendaftaran-table-row{grid-template-columns:90px minmax(0,1fr) minmax(0,1fr) max-content}
+.app-shell .pendaftaran-table-status{display:inline-flex;align-items:center;white-space:nowrap;border-radius:6px;line-height:1.4;letter-spacing:normal}
+.app-shell .pendaftaran-table-status.is-accepted{letter-spacing:normal}
+@media(max-width:700px){.app-shell .pendaftaran-table-row{grid-template-columns:minmax(0,1fr)}.app-shell .pendaftaran-table-row .pendaftaran-table-status{grid-column:1;grid-row:auto;margin:3px 0 0;justify-self:start}.app-shell .pendaftaran-table-row span:nth-child(3){grid-column:1}}
