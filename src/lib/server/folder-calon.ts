@@ -22,12 +22,12 @@ const labelTahapTiga:Record<string,string>={
  pas_foto:'Pas foto',kartu_keluarga:'Kartu Keluarga',surat_bebas_narkoba:'Surat Keterangan Bebas Narkoba'
 };
 export async function tujuanUnggahRegistrasi(pendaftaranId:unknown,pemilik:string,jenis:string,ext:string){
- if(typeof pendaftaranId!=='string'||!Object.hasOwn(labelTahapTiga,jenis))throw Error('Dokumen registrasi tidak valid.');
- const {data,error}=await adminDb().from('pendaftaran').select('id').eq('id',pendaftaranId)
-  .eq('pengguna_id',pemilik).eq('status','diterima').is('mundur_pada',null).maybeSingle();
- if(error||!data)throw Error('Pendaftaran untuk unggahan ini tidak ditemukan.');
- const folder=await pastikanFolderCalon(data.id);
- return {parent:folder.id,nama:`${folder.nomor} - ${labelTahapTiga[jenis]}.${ext}`};
+ if(typeof pendaftaranId!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pendaftaranId))throw Error('Dokumen registrasi tidak valid.');
+ const mime=ext==='pdf'?'application/pdf':ext==='png'?'image/png':'image/jpeg';
+ const {data,error}=await adminDb().rpc('aturan_unggah_tahap3_pmb',{p_id:pendaftaranId,p_pemilik:pemilik,p_jenis:jenis}).maybeSingle<{nama:string;format_berkas:string[]}>();
+ if(error||!data?.format_berkas.includes(mime))throw Error('Dokumen atau format unggahan Tahap 3 tidak tersedia.');
+ const folder=await pastikanFolderCalon(pendaftaranId);
+ return {parent:folder.id,nama:`${folder.nomor} - ${namaDriveAman(data.nama)}.${ext}`};
 }
 
 export async function rapikanBerkasCalon(pendaftaranId:string){

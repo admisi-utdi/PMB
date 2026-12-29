@@ -40,7 +40,7 @@ export function CalonProgress(){
   const registrasiLunas=registration.status==='diterima'&&registrasiTerverifikasi(registration,bills.data??[]);
   const stop=!!registration.mundur_pada||registration.status==='ditolak';
   const complete=!stop&&!!nim.data?.[0]?.aktif;
-  const step=stop?3:complete||registrasiLunas||!!nim.data?.[0]?.ada_pdf?6:registration.status==='diterima'&&!!letter.data?.id_drive?5:registration.status==='diterima'?4:daftarLunas?3:2;
+  const step=stop?3:complete||registrasiLunas?6:registration.status==='diterima'&&(!!letter.data?.id_drive||!!nim.data?.[0]?.terbit)?5:registration.status==='diterima'?4:daftarLunas?3:2;
   if(active)setProgress({step,complete,status:stop?registration.mundur_pada?'Mengundurkan diri':'Tidak diterima':complete?'Selesai':`Tahap ${step} dari 6`});
  })().catch(()=>{if(active)setError(true)});return()=>{active=false}},[akun?.id,db,path,versi]);
  if(error)return <div className="calon-progress-shell" role="status">Perkembangan pendaftaran belum dapat dimuat. Buka Beranda untuk melihat status terbaru.</div>;

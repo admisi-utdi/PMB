@@ -19,7 +19,7 @@ export function useAkunPortal(){return useContext(AkunContext)}
 export const tujuanPortal=(peran:string)=>peran==='admin'?'/admin':peran==='operator'?'/operator':'/calon';
 const petugas:Item[]=[
  {url:'/admin',label:'Pengaturan PMB',icon:'settings',children:[{url:'/admin',label:'Data PMB'},{url:'/admin/tema',label:'Tema tampilan PMB'},{url:'/admin/kode-negara',label:'Kode negara'},{url:'/admin/pengguna',label:'Pengguna & Hak Akses'}]},
- {url:'/admin/proses',label:'Proses PMB',icon:'groups',children:[{url:'/admin/proses',label:'Ringkasan proses'},{url:'/admin/tagihan',label:'Pembayaran'},{url:'/admin/nim',label:'NIM'},{url:'/admin/audit-nim',label:'Audit NIM'},{url:'/admin/calon-baru',label:'Calon baru (FU)'}]},
+ {url:'/admin/proses',label:'Proses PMB',icon:'groups',children:[{url:'/admin/proses',label:'Ringkasan proses'},{url:'/admin/tagihan',label:'Pembayaran'},{url:'/admin/nim',label:'NIM'},{url:'/admin/audit-nim',label:'Audit NIM'},{url:'/admin/berkas-tahap-3',label:'Berkas Tahap 3'},{url:'/admin/calon-baru',label:'Calon baru (FU)'}]},
  {url:'/admin/konten',label:'Kelola Konten Web',icon:'web'},
  {url:'/admin/akun',label:'Akun',icon:'person'}
 ];

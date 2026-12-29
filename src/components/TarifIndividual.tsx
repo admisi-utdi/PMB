@@ -35,7 +35,7 @@ async function bacaPdf(file:File){
  });
 }
 
-export function AdminTarifIndividual({id,nomor,plan,diterima,periodeTerakhir,selesai,normalAwal,onEditingChange}:{normalAwal:number;nomor:string;onEditingChange:(value:boolean)=>void;id:string;plan?:Ketetapan;diterima:boolean;periodeTerakhir:number;selesai:()=>Promise<void>}){
+export function AdminTarifIndividual({id,nomor,plan,diterima,selesai,normalAwal,onEditingChange}:{normalAwal:number;nomor:string;onEditingChange:(value:boolean)=>void;id:string;plan?:Ketetapan;diterima:boolean;selesai:()=>Promise<void>}){
  const [db]=useState(createPmbClient),[cara,setCara]=useState<Cara>('bulanan'),[tiga,setTiga]=useState(true);
  const [items,setItems]=useState<Komponen[]>([{nama:'IPI',basis:'sekali',nominal:0},{nama:'SPP',basis:'semester',nominal:0},{nama:'Biaya SKS',basis:'semester',nominal:0},{nama:'Dana kemahasiswaan',basis:'sekali',nominal:0}]);
  const [file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[pesan,setPesan]=useState(''),[konfirmasi,setKonfirmasi]=useState(false);
@@ -60,7 +60,6 @@ export function AdminTarifIndividual({id,nomor,plan,diterima,periodeTerakhir,sel
  const jumlah=cara==='bulanan'&&tiga?3:1;
  const efektif=items.map(item=>({...item,nama:item.nama.trim(),basis:cara==='sekaligus'?'sekali' as const:item.basis}));
  const total=efektif.reduce((sum,item)=>sum+biayaAwal(item,cara,jumlah),0);
- const berikutnya=Math.max(periodeTerakhir,plan?.periode_awal??0)+1;
  function ubah(index:number,patch:Partial<Komponen>){setItems(old=>old.map((item,i)=>i===index?{...item,...patch}:item))}
  async function aksi(fn:()=>Promise<void>){if(busy)return;setBusy(true);setPesan('');setError('');try{await fn()}catch(e){setError(e instanceof Error?e.message:'Perubahan gagal disimpan.')}finally{setBusy(false)}}
  async function simpan(){
@@ -96,11 +95,9 @@ export function AdminTarifIndividual({id,nomor,plan,diterima,periodeTerakhir,sel
   {khusus&&!diterima&&<p>Isi biaya sesuai memo Rektor atau Yayasan UTDI. Simpan ketetapan sebelum menetapkan calon diterima. Hapus centang untuk tetap memakai biaya normal.</p>}</>}
   {plan&&<><div className="v2-toolbar"><button disabled={busy} onClick={()=>void aksi(unduh)}>Unduh memo PDF</button><button disabled={busy} onClick={()=>void aksi(sinkronMemo)}>Sinkronkan memo ke Drive</button>
    {diterima&&!plan.lulus_pada&&!koreksi&&<button type="button" disabled={busy} onClick={bukaKoreksi}>Koreksi biaya khusus</button>}
-  </div><details className={styles.advanced}><summary>Penagihan lanjutan</summary><p>Kelulusan di sini berarti <strong>lulus kuliah</strong>, bukan diterima PMB. Dicatat untuk menghentikan penerbitan tagihan berikutnya.</p><div className="v2-toolbar">
-   {diterima&&!plan.lulus_pada&&<>{plan.cara!=='sekaligus'&&plan.komponen.some(x=>x.basis==='semester'&&x.nominal>0)&&<button disabled={busy} onClick={()=>void aksi(async()=>{
-    const {error}=await db.rpc('tagih_periode_individual',{p_id:id,p_periode:berikutnya});if(error)throw Error(error.message);await selesai();setPesan('Tagihan tersimpan.');
-   })}>Terbitkan tagihan {periodeLabel(plan.cara,berikutnya).toLowerCase()}</button>}
-   {konfirmasi?<><p>Mahasiswa sudah lulus kuliah dan penagihan berikutnya akan dihentikan?</p><button disabled={busy} onClick={()=>void aksi(async()=>{
+  </div><details className={styles.advanced}><summary>Penagihan lanjutan</summary><p>Kelulusan di sini berarti <strong>lulus kuliah</strong>, bukan diterima PMB. Penagihan rutin selanjutnya dikelola Keuangan UTDI.</p><div className="v2-toolbar">
+   {diterima&&!plan.lulus_pada&&<>
+   {konfirmasi?<><p>Mahasiswa sudah lulus kuliah? Tindakan ini menutup ketetapan biaya khusus di PMB.</p><button disabled={busy} onClick={()=>void aksi(async()=>{
     const {error}=await db.rpc('selesaikan_tarif_individual',{p_id:id});if(error)throw Error(error.message);await selesai();setKonfirmasi(false);
    })}>Ya, catat lulus kuliah</button><button disabled={busy} onClick={()=>setKonfirmasi(false)}>Batal</button></>:<button disabled={busy} onClick={()=>setKonfirmasi(true)}>Catat lulus kuliah</button>}</>}
   </div></details></>}

@@ -4,11 +4,21 @@ import {headerCalonPendaftaran} from './pendaftaran-admin';
 type Klien = ReturnType<typeof createPmbClient>;
 export type UnggahanCalon = {jenis:string;lokasi:string;nama:string};
 
-export const dokumenTahap3 = [
- {jenis:'pas_foto',nama:'Pas foto',format:['image/jpeg','image/png'],petunjuk:'JPG atau PNG. Foto wajah terbaru dengan latar polos.'},
- {jenis:'kartu_keluarga',nama:'Kartu Keluarga',format:['application/pdf','image/jpeg','image/png'],petunjuk:'PDF, JPG, atau PNG. Pastikan seluruh data terbaca.'},
- {jenis:'surat_bebas_narkoba',nama:'Surat Keterangan Bebas Narkoba',format:['application/pdf','image/jpeg','image/png'],petunjuk:'PDF, JPG, atau PNG. Pastikan surat terbaca dengan jelas.'},
-];
+export type BerkasTahap3 = {
+ jenis:string;nama:string;keterangan:string;format_berkas:string[];wajib:boolean;
+ berkas_id:string|null;nama_asli:string|null;lokasi_berkas:string|null;
+ status:'belum_unggah'|'menunggu'|'sesuai'|'perbaiki';catatan:string;revisi:string|null;
+};
+
+export const statusBerkasTahap3:Record<BerkasTahap3['status'],string>={
+ belum_unggah:'Belum diunggah',menunggu:'Menunggu pemeriksaan',sesuai:'Sesuai',perbaiki:'Perlu perbaikan',
+};
+
+export async function bacaBerkasTahap3(db:Klien,id:string):Promise<BerkasTahap3[]>{
+ const {data,error}=await db.rpc('berkas_tahap3_pmb',{p_id:id});
+ if(error)throw Error(error.message);
+ return data??[];
+}
 const ekstensi:Record<string,string>={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
 const driveAktif=process.env.NEXT_PUBLIC_DRIVE_UPLOAD_ENABLED==='true';
 

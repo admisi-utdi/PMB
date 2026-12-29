@@ -19,7 +19,7 @@ export function PembayaranCalon(){
  const akun=useAkunPortal(),db=useMemo(()=>createPmbClient(),[]);
  const [validasi,setValidasi]=useState<Record<string,string>>({});
  const [saldo,setSaldo]=useState(0);
- const [nimStatus,setNimStatus]=useState<{aktif:boolean;ada_pdf:boolean}|null>(null);
+ const [nimStatus,setNimStatus]=useState<{terbit:boolean;aktif:boolean;ada_pdf:boolean}|null>(null);
  const [pendaftaran,setPendaftaran]=useState<Pendaftaran|null>(null),[tagihan,setTagihan]=useState<Tagihan[]>([]),[surat,setSurat]=useState(false),[petunjuk,setPetunjuk]=useState(''),[muat,setMuat]=useState(true),[galat,setGalat]=useState('');
  useEffect(()=>{if(!akun?.id)return;let hidup=true;void(async()=>{
   const {data,error}=await db.from('pendaftaran').select('id,nomor,nama,status,mundur_pada,hasil_pembiayaan,rincian_biaya').eq('pengguna_id',akun.id).order('dikirim_pada',{ascending:false}).limit(1);
@@ -43,8 +43,9 @@ export function PembayaranCalon(){
  const verifikasiKip=kipMenunggu&&pendaftaran?.rincian_biaya?.verifikasi_tarif_kip==='menunggu';
  const terlihat=tagihan.filter(t=>t.jenis==='pendaftaran'||t.jenis==='ipi'||diterima);
  const registrasiLunas=diterima&&registrasiTerverifikasi(pendaftaran,tagihan);
- const statusPendaftaran=pendaftaran?.mundur_pada?'Mengundurkan diri':pendaftaran?.status==='ditolak'?'Tidak diterima':nimStatus?.aktif?'NIM aktif':nimStatus?.ada_pdf?'NIM terbit · menunggu aktivasi':registrasiLunas?'Registrasi lunas':verifikasiKip?'KIP tidak lolos · Menunggu verifikasi tarif':kipMenunggu?'Menunggu seleksi KIP':diterima?'Diterima · menunggu registrasi':daftarLunas?'Menunggu pemeriksaan':'Menunggu pembayaran pendaftaran';
- const tahap=pendaftaran?.mundur_pada||pendaftaran?.status==='ditolak'?'Buka Pendaftaran untuk membaca status dan arahan Admisi.':nimStatus?.aktif?'Bukti NIM tersedia di halaman Registrasi & NIM.':nimStatus?.ada_pdf?'Lengkapi data keluarga dan pendidikan untuk mengaktifkan NIM.':registrasiLunas?'Pembayaran registrasi selesai. Admisi sedang menyiapkan NIM.':verifikasiKip?'Admin sedang menetapkan tarif berdasarkan hasil verifikasi kedua.':kipMenunggu?'Biaya pendaftaran Rp0. Pantau hasil seleksi KIP di akun PMB.':diterima?'Anda diterima. Periksa tagihan registrasi untuk melanjutkan ke penerbitan NIM.':daftarLunas?'Biaya pendaftaran sudah lunas. Berkas dan keputusan penerimaan diproses Admisi.':'Selesaikan biaya pendaftaran terlebih dahulu. Setelah lunas, Admisi memeriksa berkas dan menetapkan keputusan.';
+ const perluLunasiSelisih=!!nimStatus?.terbit&&!nimStatus.aktif&&diterima&&!registrasiLunas;
+ const statusPendaftaran=pendaftaran?.mundur_pada?'Mengundurkan diri':pendaftaran?.status==='ditolak'?'Tidak diterima':nimStatus?.aktif?'NIM aktif':perluLunasiSelisih?'Menunggu pelunasan registrasi':nimStatus?.ada_pdf?'NIM terbit · menunggu aktivasi':registrasiLunas?'Registrasi lunas':verifikasiKip?'KIP tidak lolos · Menunggu verifikasi tarif':kipMenunggu?'Menunggu seleksi KIP':diterima?'Diterima · menunggu registrasi':daftarLunas?'Menunggu pemeriksaan':'Menunggu pembayaran pendaftaran';
+ const tahap=pendaftaran?.mundur_pada||pendaftaran?.status==='ditolak'?'Buka Pendaftaran untuk membaca status dan arahan Admisi.':nimStatus?.aktif?'Bukti NIM tersedia di halaman Registrasi & NIM.':perluLunasiSelisih?'Periksa sisa pembayaran registrasi. Setelah lunas, lanjutkan aktivasi NIM di halaman Registrasi & NIM.':nimStatus?.ada_pdf?'Lengkapi data keluarga dan pendidikan untuk mengaktifkan NIM.':registrasiLunas?'Pembayaran registrasi selesai. Admisi sedang menyiapkan NIM.':verifikasiKip?'Admin sedang menetapkan tarif berdasarkan hasil verifikasi kedua.':kipMenunggu?'Biaya pendaftaran Rp0. Pantau hasil seleksi KIP di akun PMB.':diterima?'Anda diterima. Periksa tagihan registrasi untuk melanjutkan ke penerbitan NIM.':daftarLunas?'Biaya pendaftaran sudah lunas. Berkas dan keputusan penerimaan diproses Admisi.':'Selesaikan biaya pendaftaran terlebih dahulu. Setelah lunas, Admisi memeriksa berkas dan menetapkan keputusan.';
  return <main className="v2-main pembayaran-calon">
   <h1>Tagihan saya</h1>
   {galat&&<p className="v2-error" role="alert">{galat}</p>}

@@ -9,33 +9,36 @@ import {SkeletonLoader} from './SkeletonLoader';
 
 type Pendaftaran={id:string;nomor:string;nama:string;kode_prodi:string;status:string;hasil_pembiayaan:string;mundur_pada:string|null;rincian_biaya:{tagihan_pertama?:number;biaya_daftar?:number;kelompok?:string;verifikasi_tarif_kip?:string}|null};
 type Tagihan={jenis:string;nominal:number;status:string;pembayar:string};
-type Ringkasan={pendaftaran:Pendaftaran|null;prodi:string;biayaDaftar:number;biayaDaftarLunas:boolean;tagihanLunas:boolean;suratTersedia:boolean;nimTerbit:boolean;nimAktif:boolean;nomorNim:string|null};
+type Ringkasan={pendaftaran:Pendaftaran|null;prodi:string;biayaDaftar:number;biayaDaftarLunas:boolean;tagihanLunas:boolean;suratTersedia:boolean;nimTerbit:boolean;nimSudahDiterbitkan:boolean;nimAktif:boolean;nomorNim:string|null};
 const uang=(nilai:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(nilai);
 
 export function DashboardCalon(){
  const db=useMemo(()=>createPmbClient(),[]),akun=useAkunPortal();
+ const [perbaikanBerkas,setPerbaikanBerkas]=useState(0);
  const [ringkasan,setRingkasan]=useState<Ringkasan|null>(null),[muat,setMuat]=useState(true),[galat,setGalat]=useState(''),[statusBaru,setStatusBaru]=useState(false),[refresh,setRefresh]=useState(0);
  useEffect(()=>{const perbarui=()=>{if(document.visibilityState==='visible')setRefresh(n=>n+1)};window.addEventListener('focus',perbarui);document.addEventListener('visibilitychange',perbarui);const timer=window.setInterval(perbarui,30000);return()=>{window.removeEventListener('focus',perbarui);document.removeEventListener('visibilitychange',perbarui);window.clearInterval(timer)}},[]);
  useEffect(()=>{if(!akun?.id)return;let hidup=true;setGalat('');void (async()=>{
   const {data:p,error}=await db.from('pendaftaran').select('id,nomor,nama,kode_prodi,status,hasil_pembiayaan,mundur_pada,rincian_biaya').eq('pengguna_id',akun.id).order('dikirim_pada',{ascending:false}).limit(1);
   if(error)throw error;
   const calon=(p?.[0]??null) as Pendaftaran|null;
-  if(!calon){if(hidup)setRingkasan({pendaftaran:null,prodi:'',biayaDaftar:0,biayaDaftarLunas:false,tagihanLunas:false,suratTersedia:false,nimTerbit:false,nimAktif:false,nomorNim:null});return}
-  const [prodi,tagihan,surat,nim,identitasNim]=await Promise.all([
+  if(!calon){if(hidup)setRingkasan({pendaftaran:null,prodi:'',biayaDaftar:0,biayaDaftarLunas:false,tagihanLunas:false,suratTersedia:false,nimTerbit:false,nimSudahDiterbitkan:false,nimAktif:false,nomorNim:null});return}
+  const [prodi,tagihan,surat,nim,identitasNim,berkasTahap3]=await Promise.all([
    db.from('program_studi').select('nama,jenjang').eq('kode',calon.kode_prodi).maybeSingle(),
    db.from('tagihan').select('jenis,urutan,nominal,status,pembayar').eq('pendaftaran_id',calon.id).in('jenis',['pendaftaran','kuliah_pertama','ipi']),
    db.from('surat_penerimaan_pmb').select('id_drive').eq('pendaftaran_id',calon.id).maybeSingle(),
    db.rpc('status_nim_pmb',{p_pendaftaran:calon.id}),
-   db.from('penerbitan_nim_pmb').select('nim').eq('pendaftaran_id',calon.id).eq('status_nim','berlaku').not('diaktivasi_pada','is',null).maybeSingle()
+   db.from('penerbitan_nim_pmb').select('nim').eq('pendaftaran_id',calon.id).eq('status_nim','berlaku').not('diaktivasi_pada','is',null).maybeSingle(),
+   calon.status==='diterima'?db.rpc('berkas_tahap3_pmb',{p_id:calon.id}):Promise.resolve({data:null})
   ]);
   if(prodi.error||tagihan.error||surat.error||nim.error)throw prodi.error??tagihan.error??surat.error??nim.error;
   const semua=(tagihan.data??[]) as Tagihan[],daftar=semua.filter(t=>t.jenis==='pendaftaran'&&t.nominal>0);
   const biayaDaftar=daftar.reduce((jumlah,t)=>jumlah+t.nominal,0)||Number(calon.rincian_biaya?.biaya_daftar??0);
+  if(hidup)setPerbaikanBerkas((berkasTahap3.data??[]).filter((b:{status:string})=>b.status==='perbaiki').length);
   if(hidup)setRingkasan({pendaftaran:calon,prodi:prodi.data?`${prodi.data.jenjang} ${prodi.data.nama}`:calon.kode_prodi,biayaDaftar,
    biayaDaftarLunas:biayaDaftar===0||daftar.length>0&&daftar.every(t=>t.status==='lunas'),
    tagihanLunas:calon.status==='diterima'&&registrasiTerverifikasi(calon,semua),
    suratTersedia:calon.status==='diterima'&&!!surat.data?.id_drive,
-   nimTerbit:!!nim.data?.[0]?.ada_pdf,nimAktif:!!nim.data?.[0]?.aktif,nomorNim:nim.data?.[0]?.aktif?identitasNim.data?.nim??null:null});
+   nimTerbit:!!nim.data?.[0]?.ada_pdf,nimSudahDiterbitkan:!!nim.data?.[0]?.terbit,nimAktif:!!nim.data?.[0]?.aktif,nomorNim:nim.data?.[0]?.aktif?identitasNim.data?.nim??null:null});
  })().catch(e=>{if(hidup)setGalat(e instanceof Error?e.message:'Ringkasan belum dapat dibaca.')}).finally(()=>{if(hidup)setMuat(false)});return()=>{hidup=false}},[akun?.id,db,refresh]);
  const p=ringkasan?.pendaftaran;
  const kipMenunggu=p?.hasil_pembiayaan==='menunggu'&&p.rincian_biaya?.kelompok==='kip';
@@ -54,10 +57,12 @@ export function DashboardCalon(){
   localStorage.setItem(kunciPemberitahuan,statusPemberitahuan);
   setStatusBaru(false);
  }
+ const perluLunasiSelisih=!!ringkasan?.nimSudahDiterbitkan&&!ringkasan.nimAktif&&!ringkasan.tagihanLunas;
  const arahan=!p?{judul:akun?.nama?.trim()?`Selamat datang, ${akun.nama.trim()}!`:'Selamat datang!',isi:'Akun PMB Anda sudah siap. Mulai perjalanan kuliah di Universitas Teknologi Digital Indonesia (UTDI) dengan memilih jalur masuk dan program studi, lalu lengkapi data pribadi serta dokumen persyaratan.',url:'/calon/pendaftaran',aksi:'Mulai pendaftaran'}:
   p.mundur_pada?{judul:'Pendaftaran telah ditutup',isi:'Pengunduran diri telah dicatat oleh Admisi. Hubungi Admisi jika ada pertanyaan.',url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
   p.status==='ditolak'?{judul:'Pendaftaran belum diterima',isi:'Buka pendaftaran untuk membaca keputusan dan arahan Admisi.',url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
   ringkasan?.nimAktif?{judul:'NIM sudah aktif',isi:'Selamat bergabung di UTDI! Nomor dan bukti registrasi dapat dibuka dari akun ini.',url:'/calon/nim',aksi:'Lihat bukti NIM'}:
+  perluLunasiSelisih?{judul:'Selesaikan sisa tagihan registrasi',isi:'NIM sudah diterbitkan. Setelah Keuangan mengonfirmasi pelunasan, lanjutkan aktivasi NIM.',url:'/calon/tagihan',aksi:'Lihat sisa tagihan'}:
   ringkasan?.nimTerbit?{judul:'NIM sudah diterbitkan',isi:'Selamat bergabung di UTDI! Lengkapi data keluarga dan pendidikan. Data ini diperlukan untuk mengaktifkan NIM dan membuka bukti PDF.',url:'/calon/registrasi',aksi:'Lengkapi'}:
   ringkasan?.tagihanLunas?{judul:'Pembayaran terkonfirmasi',isi:'Petugas akan menerbitkan NIM. Pantau halaman ini untuk langkah berikutnya.',url:'/calon/registrasi',aksi:'Lihat registrasi'}:
   verifikasiKip?{judul:'Menunggu penetapan tarif',isi:'Pengajuan KIP belum lolos. Admisi sedang memeriksa tarif yang berlaku untuk Anda.',url:'/calon/tagihan',aksi:'Lihat pembiayaan'}:
@@ -71,12 +76,13 @@ export function DashboardCalon(){
  const selesai=!!p&&!p.mundur_pada&&p.status==='diterima';
  const nimAktif=selesai&&!!ringkasan?.nimAktif;
  const nimTerbit=selesai&&!!ringkasan?.nimTerbit;
- const perluAktivasi=nimTerbit&&!nimAktif;
+ const perluAktivasi=nimTerbit&&!nimAktif&&!perluLunasiSelisih;
  const registrasiLunas=selesai&&!!ringkasan?.tagihanLunas;
- const tahap=nimAktif?'NIM aktif':nimTerbit?'NIM terbit · menunggu aktivasi':registrasiLunas?'Registrasi lunas':p?.mundur_pada?'Mengundurkan diri':p?.status==='ditolak'?'Tidak diterima':verifikasiKip?'Menunggu penetapan tarif':kipMenunggu?'Menunggu seleksi KIP':selesai?'Diterima':p?'Pendaftaran terkirim':'Mulai pendaftaran';
+ const tahap=nimAktif?'NIM aktif':perluLunasiSelisih?'Menunggu pelunasan registrasi':nimTerbit?'NIM terbit · menunggu aktivasi':registrasiLunas?'Registrasi lunas':p?.mundur_pada?'Mengundurkan diri':p?.status==='ditolak'?'Tidak diterima':verifikasiKip?'Menunggu penetapan tarif':kipMenunggu?'Menunggu seleksi KIP':selesai?'Diterima':p?'Pendaftaran terkirim':'Mulai pendaftaran';
  return <main className="v2-main calon-dashboard">
   <div className="calon-dashboard-title"><h1>Beranda calon</h1></div>
   {galat&&<p className="v2-error" role="alert">{galat} <button type="button" onClick={()=>setRefresh(n=>n+1)}>Coba lagi</button></p>}
+  {perbaikanBerkas>0&&<p className="v2-note"><strong>{perbaikanBerkas} berkas Tahap 3 perlu diperbaiki.</strong> <Link href="/calon/registrasi#berkas-tahap3">Lihat catatan Admin</Link>.</p>}
   {muat?<SkeletonLoader label="Memuat perkembangan pendaftaran"/>:ringkasan&&<>
    {p&&<details className="calon-notification calon-notification-bar" onToggle={event=>{if(event.currentTarget.open)bacaPemberitahuan()}}>
     <summary aria-label={statusBaru?'Pemberitahuan baru':'Pemberitahuan perkembangan pendaftaran'}>
@@ -91,7 +97,7 @@ export function DashboardCalon(){
     <div>
      <span className="calon-home-status">{tahap}</span>
      {perluAktivasi&&<p className="calon-aktivasi-sapaan">Selamat bergabung di UTDI, {p?.nama}!</p>}
-     <h2>{perluAktivasi?'SEGERA AKTIVASI NIM':nimTerbit||nimAktif?`Selamat bergabung di UTDI, ${p?.nama}!`:arahan.judul}</h2>
+     <h2>{perluAktivasi?'SEGERA AKTIVASI NIM':(nimTerbit||nimAktif)&&!perluLunasiSelisih?`Selamat bergabung di UTDI, ${p?.nama}!`:arahan.judul}</h2>
      {perluAktivasi?<p className="calon-aktivasi-petunjuk"><strong>Lengkapi dan simpan data Tahap 3.</strong><br/>NIM akan aktif otomatis setelah seluruh data wajib berhasil disimpan.</p>:<p>{isiTampil}</p>}
      <Link href={arahan.url} className="v2-primary calon-hero-action">{perluAktivasi?'Lengkapi sekarang':arahan.aksi}</Link>
     </div>
@@ -103,7 +109,7 @@ export function DashboardCalon(){
     </article>
     <article className="v2-panel"><small>Penerimaan</small><h3>{p.mundur_pada?'Ditutup':p.status==='ditolak'?'Tidak diterima':selesai?'Diterima':'Dalam proses'}</h3><Link href="/calon/pendaftaran">{ringkasan.suratTersedia?'Pendaftaran dan surat':'Lihat pendaftaran'}</Link></article>
     <article className="v2-panel"><small>Pembayaran registrasi</small><h3>{registrasiLunas?'Lunas':selesai?'Periksa tagihan':'Menunggu penerimaan'}</h3><Link href="/calon/tagihan">{registrasiLunas?'Riwayat pembayaran':'Lihat pembayaran'}</Link></article>
-    <article className="v2-panel calon-bento-regis"><small>Registrasi &amp; NIM</small><h3>{nimAktif?'NIM aktif':nimTerbit?'Lengkapi data':registrasiLunas?'Menunggu penerbitan':'Belum tersedia'}</h3>{nimTerbit||nimAktif?<p>{nimAktif?'Bukti NIM tersedia.':'Aktifkan NIM setelah data tersimpan.'}</p>:<p>{registrasiLunas?'Admisi sedang menyiapkan NIM.':'NIM diproses setelah registrasi selesai.'}</p>}</article>
+    <article className="v2-panel calon-bento-regis"><small>Registrasi &amp; NIM</small><h3>{nimAktif?'NIM aktif':perluLunasiSelisih?'Menunggu pelunasan registrasi':nimTerbit?'Lengkapi data':registrasiLunas?'Menunggu penerbitan':'Belum tersedia'}</h3>{nimTerbit||nimAktif?<p>{nimAktif?'Bukti NIM tersedia.':'Aktifkan NIM setelah data tersimpan.'}</p>:<p>{registrasiLunas?'Admisi sedang menyiapkan NIM.':'NIM diproses setelah registrasi selesai.'}</p>}</article>
    </>}
    </div>
   </>}
