@@ -24,7 +24,10 @@ async function run(){
    const row={...base,status_pmb:'dikirim',hasil_pembiayaan:'menunggu',status_portal:'cocok',status_prodi:'cocok',
      jenis_kip:'reguler',nilai_tpa:99,hasil_wawancara:'lulus',dicalonkan_pada:'2027-01-01',prodi_dicalonkan:'IF',
      web1:'IF',web2:'SI',berkas_siap:true,revisi:id(21)};
-   const calls=[];
+   const calls=[],previews=[];
+   const subsidi=width===1366
+    ?{paket_id:id(82),biaya_berkala:625000,bulan_awal:1,ipi:0,kemahasiswaan:300000,tagihan_pertama:925000}
+    :width===320?{paket_id:id(83),biaya_berkala:500000,bulan_awal:3,ipi:1000000,kemahasiswaan:0,tagihan_pertama:2500000}:null;
    const {context,user}=await contextFor(browser,width,'admin');
    const page=await context.newPage();
    page.setDefaultTimeout(20000);
@@ -44,7 +47,8 @@ async function run(){
     if(p==='/rest/v1/data_kip_pendaftaran')result=[{pendaftaran_id:row.id,kode_prodi_2:'SI'}];
     if(p==='/rest/v1/pendaftaran')result=[{id:row.id,nomor:row.nomor,nama:row.nama,kode_prodi:row.kode_prodi,status:row.status_pmb,
      hasil_pembiayaan:row.hasil_pembiayaan,rincian_biaya:{kelompok:row.verifikasi_tarif_kip==='normal'?undefined:'kip',
-     biaya_daftar:0,tagihan_pertama:0,verifikasi_tarif_kip:row.verifikasi_tarif_kip},kip:[{pendaftaran_id:row.id}]}];
+     biaya_daftar:0,verifikasi_tarif_kip:row.verifikasi_tarif_kip,...(row.biaya_berkala?
+      {...subsidi,ipi_awal:subsidi.ipi,pembayar:'calon',satuan_berkala:'bulan',hasil:'tidak_lolos'}:{tagihan_pertama:0})},kip:[{pendaftaran_id:row.id}]}];
     if(p.endsWith('/daftar_pencocokan_kip_pmb'))result={pmb:[row],impor:[]};
     if(p.endsWith('/status_seleksi_kip_calon_pmb'))result=row.verifikasi_tarif_kip?null:{id:row.id,dicalonkan:true,mundur:!!row.mundur_pada};
     if(p.endsWith('/panduan_kip_calon_pmb'))result=null;
@@ -54,9 +58,14 @@ async function run(){
      Object.assign(row,{verifikasi_tarif_kip:'menunggu',bisa_dicalonkan:false});
      result=null;
     }
+    if(p.endsWith('/pratinjau_subsidi_kip_pmb')){
+     previews.push(req.postDataJSON());
+     if(width===1280)return route.fulfill({status:400,headers:cors,body:JSON.stringify({message:'Uji pratinjau gagal'})});
+     result=subsidi;
+    }
     if(p.endsWith('/verifikasi_tarif_kip')){
      calls.push(req.postDataJSON());
-     Object.assign(row,{verifikasi_tarif_kip:req.postDataJSON().p_tarif,hasil_pembiayaan:'tidak_lolos'});
+     Object.assign(row,{verifikasi_tarif_kip:req.postDataJSON().p_tarif,biaya_berkala:subsidi?.biaya_berkala,hasil_pembiayaan:'tidak_lolos'});
      result=null;
     }
     await route.fulfill({status:200,headers:cors,body:JSON.stringify(result)});
@@ -76,13 +85,26 @@ async function run(){
     const verifikasi=page.getByRole('button',{name:/Verifikasi tarif ·/});
     await verifikasi.waitFor();await check();
     assert.deepEqual(calls,[{p_pendaftaran:row.id,p_hasil:'tidak_lolos',p_paket_tujuan:null,p_catatan:'Hasil seleksi tidak memenuhi syarat'}]);
-    await verifikasi.click();await modal.waitFor();await check();
+    assert.equal(previews.length,0);
+    await verifikasi.click();await modal.waitFor();
+    const label=tarif==='subsidi'?(width===1366?'Rp625.000 per bulan':'Rp500.000 per bulan'):'Mandiri normal';
+    if(subsidi){
+     const detail=modal.locator('dl[aria-label="Pratinjau subsidi"]');
+     await detail.waitFor();
+     assert.deepEqual(await detail.locator('dd').allTextContents(),width===1366
+      ?['Rp300.000','Rp625.000 × 1 bulan','Rp925.000']:['Rp1.000.000','Rp500.000 × 3 bulan','Rp2.500.000']);
+     assert.equal(await modal.locator('option[value="subsidi"]').textContent(),'Subsidi · '+label);
+    }else{
+     await modal.getByText(/Tarif subsidi belum tersedia/).waitFor();
+     assert(await modal.locator('option[value="subsidi"]').evaluate(o=>o.disabled));
+     assert.equal(await modal.locator('option[value="normal"]').evaluate(o=>o.disabled),false);
+    }
+    assert.deepEqual(previews,[{p_pendaftaran:row.id}]);await check();
     await modal.getByRole('button',{name:'Tetapkan tarif'}).click();await modal.getByRole('alert').waitFor();
     assert.equal(calls.length,1);
     await modal.getByRole('combobox').selectOption(tarif);
     await modal.getByRole('textbox').fill('Verifikasi simulasi');
     await modal.getByRole('button',{name:'Tetapkan tarif'}).click();
-    const label=tarif==='subsidi'?'Rp500.000 per bulan':'Mandiri normal';
     await page.getByText(label,{exact:true}).first().waitFor();await check();
     assert.equal(calls.length,2);
     assert.deepEqual(calls[1],{p_pendaftaran:row.id,p_tarif:tarif,p_catatan:'Verifikasi simulasi'});
@@ -93,6 +115,20 @@ async function run(){
     await page.goto(origin+'/calon');
     await page.locator('.calon-home-hero').getByText('Tarif kuliah sudah ditetapkan').waitFor();
     assert((await page.locator('.calon-home-hero').innerText()).includes(label));await check();
+    await page.goto(origin+'/calon/tagihan');
+    await page.getByText(label,{exact:true}).first().waitFor();
+    if(subsidi){
+     await page.goto(origin+'/calon/biaya');
+     const rincian=page.locator('.paket-rincian');
+     await rincian.waitFor();
+     const isi=await rincian.innerText();
+     assert(isi.includes('SPP '+subsidi.bulan_awal+' bulan'));
+     assert(isi.includes('Tagihan kuliah pertama Rp'+subsidi.tagihan_pertama.toLocaleString('id-ID')));
+     assert(isi.includes(subsidi.ipi?'IPI satu kali':'Dana kemahasiswaan'));
+     await check();
+    }
+    await page.goto(origin+'/calon');
+    await page.locator('.calon-home-hero').getByText('Tarif kuliah sudah ditetapkan').waitFor();
     row.verifikasi_tarif_kip='menunggu';row.hasil_pembiayaan='menunggu';
     await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
     await page.locator('.calon-home-hero').getByText('Menunggu verifikasi tarif').waitFor();

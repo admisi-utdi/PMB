@@ -535,7 +535,7 @@ try{
  assert.deepEqual((await rincian('dicalonkan','SI')).map(r=>r.id),[registrasi]);
  assert.ok((await kuota(2028)).every(k=>k.kuota===null&&k.pendaftar===0));
  await simpanKuota([{...batasSi,kuota:1,revisi:(await kuotaSi()).revisi}]);
- await (await import('./uji-paket-kip.mjs')).ujiPaketKip({db,q,masuk,admin,registrasi,versi,matriks,tetapkan,kelompok});
+ await (await import('./uji-paket-kip.mjs')).ujiPaketKip({db,q,masuk,admin,pemilik,registrasi,versi,matriks,tetapkan,kelompok});
  await gagal(()=>q("select tetapkan_seleksi_kip($1,$2,null,79.25,null,'lulus','Uji')",[registrasi,calonkan]),/jenis KIP/i);
  await db.exec('savepoint sebelum_impor');
  await ekspor('Teknik Komputer','Sistem Informasi');

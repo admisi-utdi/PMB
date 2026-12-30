@@ -12,7 +12,7 @@ import {useStatusSeleksiKip} from './JadwalKipCalon';
 import {labelTarifPenggantiKip} from '@/lib/progres-kip';
 import {usePembaruanCalon} from './usePembaruanCalon';
 
-type Pendaftaran={id:string;nomor:string;nama:string;status:string;mundur_pada:string|null;hasil_pembiayaan:string|null;rincian_biaya:{biaya_daftar?:number;tagihan_pertama?:number;kelompok?:string;verifikasi_tarif_kip?:string;individual?:{cara:string}}|null};
+type Pendaftaran={id:string;nomor:string;nama:string;status:string;mundur_pada:string|null;hasil_pembiayaan:string|null;rincian_biaya:{biaya_daftar?:number;tagihan_pertama?:number;biaya_berkala?:number;kelompok?:string;verifikasi_tarif_kip?:string;individual?:{cara:string}}|null};
 type Tagihan={kredit_pengalihan?:number;rincian?:{kode:string;nama?:string;nominal:number;pertama?:boolean}[];id:string;jenis:string;urutan:number;nominal:number;jatuh_tempo:string;status:string;nomor_keuangan:string|null;pembayar:string};
 const namaTagihan:Record<string,string>={pendaftaran:'Biaya pendaftaran',kuliah_pertama:'Tagihan registrasi',ipi:'Angsuran IPI',berkala:'Biaya kuliah berkala'};
 const rupiah=(nilai:number)=>`Rp ${new Intl.NumberFormat('id-ID').format(nilai)}`;
@@ -43,7 +43,7 @@ export function PembayaranCalon(){
  const penerimaKip=registrasiDitanggungKip(pendaftaran);
  const tungguPmb=penerimaKip&&!diterima;
  const verifikasiKip=kipMenunggu&&pendaftaran?.rincian_biaya?.verifikasi_tarif_kip==='menunggu';
- const tarifPengganti=labelTarifPenggantiKip(pendaftaran?.rincian_biaya?.verifikasi_tarif_kip);
+ const tarifPengganti=labelTarifPenggantiKip(pendaftaran?.rincian_biaya?.verifikasi_tarif_kip,pendaftaran?.rincian_biaya?.biaya_berkala);
  const {seleksi}=useStatusSeleksiKip(db,kipMenunggu&&!verifikasiKip);
  const mundurKip=seleksi?.id===pendaftaran?.id&&!!seleksi?.mundur;
  const terlihat=tagihan.filter(t=>t.jenis==='pendaftaran'||t.jenis==='ipi'||diterima);

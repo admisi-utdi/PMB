@@ -1,5 +1,14 @@
 
 .section{min-width:0}
+.kipShortcut,.scope,.fields{display:grid;align-items:center;gap:.85rem;margin:.8rem 0}
+.kipShortcut,.scope{grid-template-columns:minmax(0,1fr) auto;padding:.85rem 1rem;border:1px solid var(--color-border);border-radius:.65rem;background:var(--portal-table-stripe)}
+.fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.fields label,.scope label{display:grid;gap:.35rem;min-width:0}
+.kipShortcut small,.scope small,.fields small{display:block;line-height:1.5;margin-top:.2rem}
+.bulk,.bulk fieldset,.bulk input,.bulk select{min-width:0;max-width:100%}
+.bulk legend{font-weight:700;padding-right:.5rem}
+.bulk fieldset>button{white-space:normal}
+@media(max-width:650px){.kipShortcut,.scope,.fields{grid-template-columns:minmax(0,1fr)}.kipShortcut button{justify-self:start}}
 .heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
 .heading span{font-size:.85em}
 .pagination{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}

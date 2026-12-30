@@ -32,7 +32,7 @@ type Calon=StatusPmbKip&{
   status_portal:'cocok'|'belum'|'periksa'|'belum_pmb';nilai_tpa:number|null;jadwal_wawancara:string|null;
   hasil_wawancara:string;catatan:string|null;dicalonkan_pada:string|null;
   mundur_pada:string|null;pmb_mundur:boolean;bisa_dicalonkan:boolean;
-  alasan_mundur?:string|null;verifikasi_tarif_kip?:'menunggu'|'subsidi'|'normal'|null;
+  alasan_mundur?:string|null;verifikasi_tarif_kip?:'menunggu'|'subsidi'|'normal'|null;biaya_berkala?:number|null;
   riwayat_wawancara?:{jadwal_lama:string|null;jadwal_baru:string;hasil_lama:string;catatan_lama:string;dicatat_pada:string}[]|null;
 };
 const kolom=['No. PMB','Nama calon','NIK','NIM','Desil','Kartu KIP','Jenis KIP','TPA','Wawancara','Pencalonan','Penetapan','Aksi'];

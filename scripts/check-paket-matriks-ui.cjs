@@ -59,6 +59,7 @@ async function buatHalaman(browser,width,role,{tersimpan=false}={}){
   else if(url.pathname.includes('/rpc/')){
    panggilan.push([ident,body]);
    switch(ident){
+    case 'simpan_tarif_kip_s1':value=body.p_prodi?1:3;break;
     case 'simpan_paket_biaya_pmb':{
  const {kunci_matriks,sebelum,...p}=body.p_data;const idx=paketAktif.findIndex(x=>x.id===p.id);
  p.id=p.id||id(800+paketAktif.length);if(idx<0)paketAktif.push(p);else paketAktif[idx]=p;value=p.id;break;
@@ -118,11 +119,73 @@ const field=(where,name)=>where.getByRole('combobox',{name,exact:true});
 
 function simulasiS2(cara){return {...quote,skema_s2:true,cara_bayar_s2:cara,rincian:[],jadwal_s2:[]}}
 async function cWait(page){await page.waitForFunction(()=>document.querySelector('[aria-label="Total SPP sampai lulus"]').value.replace(/\D/g,'')==='12000000')}
+async function tarifKip(browser,width){
+ const nonKip=paketAktif.filter(p=>p.kelompok!=='kip');
+ const kip=prodi.filter(p=>p.jenjang==='S1').flatMap((p,i)=>['menunggu','lolos','tidak_lolos'].map((h,j)=>({
+  ...paket(300+i*3+j,p.kode,'kip','reguler',h),biaya_berkala:h==='tidak_lolos'?500000:0,ipi:h==='tidak_lolos'?1000000:0
+ })));
+ paketAktif.splice(0,paketAktif.length,...nonKip,...kip);
+ const {ctx,page,panggilan,errors}=await buatHalaman(browser,width,'admin');
+ await page.goto(origin+'/admin');await page.getByRole('tab',{name:'Paket Jalur',exact:true}).click();
+ const list=page.getByRole('region',{name:'Paket dari Matriks'});
+ await list.getByRole('button',{name:'Lihat biaya'}).first().waitFor();
+ await field(list,'Gelombang paket').selectOption({label:'Semua gelombang'});
+ await field(list,'Filter pembiayaan paket').selectOption('kip');
+ await list.locator('tbody').getByText('Gelombang 2',{exact:true}).first().waitFor();
+ assert.equal(await list.locator('tbody tr').count(),6);
+ await list.getByRole('button',{name:'Atur tarif KIP'}).click();
+ const editor=page.getByRole('region',{name:'Tarif KIP S1'});
+ await editor.getByText('3 prodi × 2 gelombang').waitFor();
+ const scope=field(editor,'Cakupan tarif KIP');
+ assert.equal(await scope.locator('option').count(),4);
+ await scope.selectOption('IF');
+ await editor.getByText('1 prodi × 2 gelombang').waitFor();
+ await scope.selectOption('');
+ await editor.getByText('Tagihan pertama subsidi · Rp2.500.000').waitFor();
+ await editor.getByRole('button',{name:'Dana kemahasiswaan + 1 bulan SPP'}).click();
+ const save=editor.getByRole('button',{name:'Simpan tarif KIP',exact:true});
+ assert(await save.isDisabled());
+ assert.equal(await field(editor,'Bulan awal subsidi').inputValue(),'1');
+ await editor.getByLabel('Dana kemahasiswaan',{exact:true}).fill('150000');
+ await editor.getByText('Tagihan pertama subsidi · Rp650.000').waitFor();
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await editor.screenshot({path:(process.env.PMB_QA_ARTIFACTS||'../')+'/qa-tarif-kip-'+width+'.png'});
+ await editor.getByLabel('SPP subsidi per bulan').fill('475000');
+ await editor.getByLabel('Biaya pendaftaran KIP').fill('25000');
+ await editor.getByText('Tagihan pertama subsidi · Rp625.000').waitFor();
+ await save.click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('button',{name:'Batal'}).click();
+ const calls=()=>panggilan.filter(([n])=>n==='simpan_tarif_kip_s1');
+ assert.equal(calls().length,0);
+ await save.click();
+ await dialog.getByRole('button',{name:'Simpan di rancangan'}).click();
+ await page.getByText('Tarif KIP untuk 3 prodi S1',{exact:false}).waitFor();
+ assert.equal(calls().length,1);
+ const post=calls()[0][1];
+ assert.equal(post.p_prodi,null);assert.equal(post.p_konfigurasi,period.id);
+ assert.deepEqual(post.p_tarif,{biaya_berkala:475000,biaya_daftar:25000,ipi:0,kemahasiswaan:150000,bulan_awal:1});
+ assert.deepEqual(post.p_sebelum,kip);
+ kip.at(-1).biaya_berkala=425000;
+ await page.reload();await page.getByRole('tab',{name:'Paket Jalur',exact:true}).click();
+ await list.getByRole('button',{name:'Atur tarif KIP'}).click();
+ await editor.getByText('Tarif saat ini berbeda.',{exact:false}).waitFor();
+ assert(await save.isDisabled());
+ await editor.getByRole('button',{name:'Gunakan tarif ini'}).last().click();
+ assert.equal(await editor.getByLabel('SPP subsidi per bulan').inputValue(),'425.000');
+ await editor.getByText('Tagihan pertama subsidi · Rp2.275.000').waitFor();
+ assert(await save.isEnabled());
+ await editor.getByRole('button',{name:'Batal'}).click();
+ assert.equal(calls().length,1);
+ assert.deepEqual(errors,[]);await ctx.close();
+ console.log(width,'PASS tarif KIP S1, semua gelombang, cakupan, simulasi, konfirmasi');
+}
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
  const initial=structuredClone(paketAktif);
  try{for(const width of [390,1440]){
  closed.clear();
+ await tarifKip(browser,width);
  paketAktif.splice(0,paketAktif.length,...structuredClone(initial));
  const a=await buatHalaman(browser,width,'admin'),page=a.page;
  await page.goto(origin+'/admin');await page.getByRole('tab',{name:'Paket Jalur',exact:true}).click();

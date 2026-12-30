@@ -1,17 +1,25 @@
 'use client';
 
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {createPmbClient} from '@/lib/supabase';
 import {pesanPembiayaanKip} from '@/lib/pembayaran-pmb';
 import {labelTarifPenggantiKip} from '@/lib/progres-kip';
 import {ConfirmDialog} from './ConfirmDialog';
+import {formatNominal} from './InputRupiah';
 import {useAkunPortal} from './PortalShell';
 import type {StatusPmbKip} from './PenerimaanKip';
 
 type Calon=Pick<StatusPmbKip,'id'|'nomor'|'nama'|'status_pmb'|'hasil_pembiayaan'>&{
-  verifikasi_tarif_kip?:string|null;ditetapkan_pada?:string|null;nim?:string|null;
+  verifikasi_tarif_kip?:string|null;biaya_berkala?:number|null;ditetapkan_pada?:string|null;nim?:string|null;
   mundur_pada?:string|null;pmb_mundur?:boolean;
 };
+type Subsidi={
+  paket_id:string;biaya_berkala:number;ipi:number;kemahasiswaan:number;bulan_awal:number;tagihan_pertama:number;
+};
+function tarifLengkap(data:Subsidi|null):data is Subsidi{
+  return !!data?.paket_id&&[data.biaya_berkala,data.bulan_awal,data.tagihan_pertama].every(n=>Number.isSafeInteger(n)&&n>0)
+    &&[data.ipi,data.kemahasiswaan].every(n=>Number.isSafeInteger(n)&&n>=0);
+}
 
 export function AksiTidakLolosKip({db,calon:c,edit,diblokir,selesai}:{
   db:ReturnType<typeof createPmbClient>;calon:Calon;edit:boolean;diblokir:boolean;selesai:(pesan:string)=>void;
@@ -19,23 +27,33 @@ export function AksiTidakLolosKip({db,calon:c,edit,diblokir,selesai}:{
   const akun=useAkunPortal();
   const [buka,setBuka]=useState(false),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState('');
   const [catatan,setCatatan]=useState(''),[tarif,setTarif]=useState('');
+  const [subsidi,setSubsidi]=useState<Subsidi|null>();
+  const verifikasi=c.verifikasi_tarif_kip==='menunggu';
   const memproses=useRef(false);
+  useEffect(()=>{
+    if(!buka||!verifikasi||!c.id||akun?.peran!=='admin')return;
+    let aktif=true;
+    void db.rpc('pratinjau_subsidi_kip_pmb',{p_pendaftaran:c.id}).then(({data,error})=>{
+      if(aktif)setSubsidi(!error&&tarifLengkap(data)?data:null);
+    },()=>{if(aktif)setSubsidi(null)});
+    return ()=>{aktif=false};
+  },[akun?.peran,buka,c.id,db,verifikasi]);
   if(!c.id||c.ditetapkan_pada||c.mundur_pada||c.pmb_mundur)return null;
-  const pengganti=labelTarifPenggantiKip(c.verifikasi_tarif_kip);
+  const pengganti=labelTarifPenggantiKip(c.verifikasi_tarif_kip,c.biaya_berkala);
   if(c.hasil_pembiayaan==='tidak_lolos'||pengganti)return <>
     <strong>Tidak lolos</strong>{pengganti&&<small>{pengganti}</small>}
   </>;
   if(c.nim||c.hasil_pembiayaan!=='menunggu'||!['dikirim','diperiksa'].includes(c.status_pmb??''))return null;
-  const verifikasi=c.verifikasi_tarif_kip==='menunggu';
   if(!verifikasi&&!edit)return null;
   if(verifikasi&&akun?.peran!=='admin')return <><strong>Tidak lolos</strong><small>Menunggu verifikasi tarif oleh Admin</small></>;
   const aksi=verifikasi?'Verifikasi tarif':'Tidak lolos';
   function tutup(){
-    setBuka(false);setGalat('');setTarif('');setCatatan('');
+    setBuka(false);setGalat('');setTarif('');setCatatan('');setSubsidi(undefined);
   }
   async function simpan(){
     if(memproses.current||diblokir||!c.id)return;
     if(verifikasi&&!labelTarifPenggantiKip(tarif)){setGalat('Pilih tarif yang sudah diverifikasi.');return;}
+    if(verifikasi&&tarif==='subsidi'&&!subsidi){setGalat('Tarif subsidi belum tersedia.');return;}
     if(catatan.trim().length<5){setGalat('Masukkan catatan minimal 5 karakter.');return;}
     memproses.current=true;
     setSibuk(true);setGalat('');
@@ -47,7 +65,7 @@ export function AksiTidakLolosKip({db,calon:c,edit,diblokir,selesai}:{
       if(error)throw Error(pesanPembiayaanKip(error.message));
       tutup();
       selesai(verifikasi
-        ?'Tarif '+labelTarifPenggantiKip(tarif)+' untuk '+c.nama+' tersimpan. Lanjutkan pemeriksaan penerimaan di Ringkasan proses.'
+        ?'Tarif '+labelTarifPenggantiKip(tarif,subsidi?.biaya_berkala)+' untuk '+c.nama+' tersimpan. Lanjutkan pemeriksaan penerimaan di Ringkasan proses.'
         :c.nama+' tidak lolos KIP. Lanjutkan dengan verifikasi tarif oleh Admin.');
     }catch(error){
       setGalat(error instanceof Error?error.message:'Keputusan belum dapat disimpan. Muat ulang untuk memeriksa status.');
@@ -72,10 +90,18 @@ export function AksiTidakLolosKip({db,calon:c,edit,diblokir,selesai}:{
         {verifikasi&&<label>Tarif setelah verifikasi
           <select required disabled={sibuk} value={tarif} onChange={e=>{setTarif(e.target.value);setGalat('')}}>
             <option value="">Pilih tarif</option>
-            <option value="subsidi">Rp500.000 per bulan</option>
+            <option value="subsidi" disabled={!subsidi}>{subsidi?'Subsidi · '+labelTarifPenggantiKip('subsidi',subsidi.biaya_berkala):'Subsidi'}</option>
             <option value="normal">Mandiri normal</option>
           </select>
         </label>}
+        {verifikasi&&tarif!=='normal'&&(subsidi?
+          <dl className="kip-konfirmasi kip-konfirmasi-seleksi" aria-label="Pratinjau subsidi">
+            {subsidi.ipi>0&&<div><dt>IPI</dt><dd>Rp{formatNominal(subsidi.ipi)}</dd></div>}
+            {subsidi.kemahasiswaan>0&&<div><dt>Kemahasiswaan</dt><dd>Rp{formatNominal(subsidi.kemahasiswaan)}</dd></div>}
+            <div><dt>SPP awal</dt><dd>Rp{formatNominal(subsidi.biaya_berkala)} × {subsidi.bulan_awal} bulan</dd></div>
+            <div><dt>Total awal</dt><dd>Rp{formatNominal(subsidi.tagihan_pertama)}</dd></div>
+          </dl>
+          :<p role="status">{subsidi===undefined?'Memuat tarif subsidi…':'Tarif subsidi belum tersedia. Periksa paket prodi dan gelombang calon atau pilih Mandiri normal.'}</p>)}
         <label>{verifikasi?'Catatan verifikasi':'Alasan tidak lolos KIP'}
           <textarea required minLength={5} maxLength={1000} rows={3} disabled={sibuk} value={catatan}
             placeholder="Minimal 5 karakter" onChange={e=>{setCatatan(e.target.value);setGalat('')}}/>

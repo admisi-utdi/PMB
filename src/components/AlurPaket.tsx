@@ -13,6 +13,7 @@ import {FormulirAwal} from './FormulirAwal';
 import type {AkunPendaftaranAdmin} from '@/lib/pendaftaran-admin';
 import {PilihanDasarSeleksi} from './PilihanDasarSeleksi';
 import {seleksiTerbuka} from '@/lib/pilihan-pendaftaran';
+import {scholarshipOutcomes} from '@/lib/landing-scholarships';
 
 import {RincianPaket,type Quote} from './PackageDetails';
 export {RincianPaket,type Quote} from './PackageDetails';
@@ -29,7 +30,23 @@ export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,k
  useEffect(()=>{if(kelompok!=='kip'||!kode||!gelombang)return;const cocok=paket.filter(p=>p.kode_prodi===kode&&p.kelompok==='kip'&&(!pilihan||pilihan.paketId.includes(p.id))&&(p.gelombang_id===null||p.gelombang_id===gelombang)&&p.hasil==='menunggu');setPaketId(cocok.length===1?cocok[0].id:'');},[kelompok,kode,gelombang,paket,pilihan]);
  const kip=kelompok==='kip'||paket.some(p=>p.id===paketId&&p.kelompok==='kip');
  useEffect(()=>{if(kip||!kode||prodi.find(p=>p.kode===kode)?.jenjang!=='S1'){setOpsiSeleksi([]);setDasarSeleksi('');return}let aktif=true;void db.from('pengaturan_prodi').select('seleksi').eq('konfigurasi_id',konfigurasi.id).eq('kode_prodi',kode).maybeSingle().then(({data,error})=>{if(!aktif)return;if(error){setGalat(error.message);return}const opsi=((data?.seleksi??[]) as string[]).filter(s=>!pilihan?.metodeTutup.includes(s));setOpsiSeleksi(opsi);setDasarSeleksi(seleksiTerbuka(opsi)[0]??'')});return()=>{aktif=false}},[db,konfigurasi.id,kode,prodi,pilihan,kip]);
- useEffect(()=>{setHarga(null);setSkenario([]);if(!paketId)return;let aktif=true;const p=paket.find(x=>x.id===paketId);void db.rpc('hitung_paket_biaya_pmb',{p_paket:paketId,p_sks:null}).then(async r=>{if(!aktif)return;if(r.error){setGalat(r.error.message);return}setHarga(r.data);if(p?.hasil==='menunggu'){const hasil=await Promise.all(paket.filter(x=>x.program===p.program&&x.kode_prodi===p.kode_prodi&&['lolos','tidak_lolos'].includes(x.hasil)).map(x=>db.rpc('hitung_paket_biaya_pmb',{p_paket:x.id,p_sks:null})));if(aktif)setSkenario(hasil.flatMap(x=>x.data?[x.data]:[]))}});return()=>{aktif=false}},[db,paketId,paket]);
+ useEffect(()=>{
+  setHarga(null);setSkenario([]);if(!paketId)return;
+  let aktif=true;
+  const p=paket.find(x=>x.id===paketId);
+  void db.rpc('hitung_paket_biaya_pmb',{p_paket:paketId,p_sks:null}).then(async r=>{
+   if(!aktif)return;
+   if(r.error){setGalat(r.error.message);return}
+   setHarga(r.data);
+   if(p?.hasil==='menunggu'){
+    const opsi=p.kelompok==='kip'?scholarshipOutcomes(paket,p,gelombang)
+     :paket.filter(x=>x.program===p.program&&x.kode_prodi===p.kode_prodi&&['lolos','tidak_lolos'].includes(x.hasil));
+    const hasil=await Promise.all(opsi.map(x=>db.rpc('hitung_paket_biaya_pmb',{p_paket:x.id,p_sks:null})));
+    if(aktif)setSkenario(hasil.flatMap(x=>x.data?[x.data]:[]));
+   }
+  });
+  return()=>{aktif=false};
+ },[db,paketId,paket,gelombang]);
  const tersedia=paket.filter(p=>p.kode_prodi===kode&&(!kelompok||p.kelompok===kelompok)&&(!pilihan||pilihan.paketId.includes(p.id))&&(p.gelombang_id===null||p.gelombang_id===gelombang)&&['langsung','menunggu'].includes(p.hasil));
  const rpl=pilihan?paket.some(p=>pilihan.paketId.includes(p.id)&&p.jalur==='rpl'):kelompok==='rpl';
  const perluDasarSeleksi=prodi.find(p=>p.kode===kode)?.jenjang==='S1'&&!rpl&&!kip;
@@ -49,7 +66,14 @@ export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,k
  },[pilihan,paket,kelompok]);
  if(!paket.length)return null;
  const simulasi=harga&&<>
-  <RincianPaket harga={harga}/>{skenario.length>0&&<div className="paket-skenario"><h3>Kemungkinan setelah hasil keluar</h3>{skenario.map(s=><p key={s.paket_id}><b>{hasilLabel[s.hasil]??s.hasil}:</b> IPI {rp(s.ipi_awal)} sekali, biaya {rp(s.biaya_berkala)}/{s.satuan_berkala}. {s.hasil==='lolos'&&s.kelompok==='kip'?'Semua komponen Rp0.':''}</p>)}</div>}
+  <RincianPaket harga={harga}/>
+  {skenario.length>0&&<div className="paket-skenario"><h3>Kemungkinan setelah hasil keluar</h3>{skenario.map(s=><p key={s.paket_id}>
+   <b>{hasilLabel[s.hasil]??s.hasil}</b> · {s.kelompok!=='kip'?<>IPI {rp(s.ipi_awal)} sekali, biaya {rp(s.biaya_berkala)}/{s.satuan_berkala}.</>
+    :s.hasil==='lolos'?'Biaya kuliah Rp0.':<>Jika subsidi disetujui, SPP {rp(s.biaya_berkala)} per {s.satuan_berkala}.
+     {s.tagihan_pertama!=null&&<> Tagihan pertama <strong>{rp(s.tagihan_pertama)}</strong>
+      {s.bulan_awal!=null&&<> (SPP {s.bulan_awal} bulan{s.ipi_awal>0&&<> + IPI {rp(s.ipi_awal)}</>}{s.kemahasiswaan>0&&<> + dana kemahasiswaan {rp(s.kemahasiswaan)}</>})</>}.</>}
+    </>}
+  </p>)}</div>}
  </>;
  return <section className="v2-panel paket-publik" id="paket-pmb"><div className="paket-admin-heading"><div><span className="paket-eyebrow">JALUR, KELAS & PEMBIAYAAN</span><h2>{kelompok?({'mandiri':'Mandiri','rpl':'RPL','karyawan':'Kelas Karyawan','kip':'KIP Kuliah','kerjasama':'Kerja sama'} as Record<string,string>)[kelompok]:'RPL, Karyawan, kerja sama, dan KIP'}</h2><p>{kelompok==='kip'?'Pilih program studi untuk melihat biaya dan persyaratan KIP Kuliah.':kelompok==='rpl'?'Pilih asal pendidikan untuk melihat biaya dan syarat RPL.':'Periksa biaya dan persyaratan pilihanmu.'}</p>{kelompok==='kip'&&<div className="paket-kip-info"><strong>Siapa yang dapat mendaftar?</strong><span><strong>Wajib terdaftar dalam DTSEN Desil 1–4.</strong> KIP Kuliah ditujukan bagi lulusan SMA/SMK/MA sederajat tahun {konfigurasi.tahun_akademik_mulai}, {konfigurasi.tahun_akademik_mulai-1}, atau {konfigurasi.tahun_akademik_mulai-2}.</span><span>Jika dinyatakan lolos, pembiayaan mencakup IPI, SPP, dan SKS hingga maksimal 4 tahun sesuai ketentuan KIP Kuliah.</span></div>}</div></div>{galat&&<div className="v2-error" role="alert">{galat}</div>}{pesan&&<div className="v2-success">{pesan}</div>}{!gelombang&&<p>Belum ada gelombang aktif untuk paket ini.</p>}
  <div className="v2-form">

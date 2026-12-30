@@ -4,7 +4,8 @@ import {createPmbClient} from '@/lib/supabase';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {InputRupiah,formatNominal} from './InputRupiah';
 import {labelMatriks} from '@/lib/matriks-pilihan';
-import PaketMatriks,{kunciPaket,type PilihanBiayaMatriks} from './PaketMatriks';
+import PaketMatriks,{kunciPaket,type PilihanBiayaMatriks,type GelombangPaket} from './PaketMatriks';
+import TarifKipS1 from './TarifKipS1';
 import styles from './PaketBelumTarif.module.css';
 
 export type Paket={id:string;konfigurasi_id:string;gelombang_id:string|null;kode_prodi:string;nama:string;kelompok:'rpl'|'karyawan'|'kerjasama'|'kip'|'mandiri';program:string;hasil:'langsung'|'menunggu'|'lolos'|'tidak_lolos';jalur:'rpl'|'non_rpl';kategori_rpl:'internal'|'eksternal'|null;kelas:'reguler'|'karyawan';cara_kuliah:'tatap_muka'|'smart_learning'|'hybrid';sumber_pembiayaan:string;pembayar:'calon'|'mitra'|'program';biaya_daftar:number;ipi:number;kemahasiswaan:number;anvullen_per_sks:number;biaya_berkala:number;satuan_berkala:'bulan'|'semester'|'tahun'|'sekali';bulan_awal:number;ipi_saat_daftar:boolean;tunggu_hasil:boolean;syarat:string;aktif:boolean};
@@ -18,6 +19,7 @@ const unitLabel={bulan:'Bulanan',semester:'Semesteran',sekali:'Sekaligus',tahun:
 export function PengaturanPaket({konfigurasi,prodi,bukaReguler,onEditingChange}:{konfigurasi:{id:string;status:string};prodi:{kode:string;nama:string;jenjang:string}[];bukaReguler:()=>void;onEditingChange?:(value:boolean)=>void}){
  const db=useMemo(()=>createPmbClient(),[]);
  const [paket,setPaket]=useState<Paket[]>([]),[context,setContext]=useState<PilihanBiayaMatriks|null>(null);
+ const [gelombangKip,setGelombangKip]=useState<GelombangPaket[]|null>(null);
  const [pilih,setPilih]=useState<Paket|null>(null),[sebelum,setSebelum]=useState<Paket|null>(null),[edit,setEdit]=useState(false),[lekat,setLekat]=useState(false),[review,setReview]=useState(false);
  const [sibuk,setSibuk]=useOrbitBusy('Menyimpan biaya paket…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  const rancangan=konfigurasi.status==='rancangan',locked=!rancangan||!edit||sibuk;
@@ -35,7 +37,7 @@ export function PengaturanPaket({konfigurasi,prodi,bukaReguler,onEditingChange}:
    kelompok:kel,program:r.dana==='kip'?'KIP':'',hasil,jalur:r.jalur as Paket['jalur'],kategori_rpl:r.asal==='-'?null:r.asal as Paket['kategori_rpl'],
    kelas:r.kelas==='-'?'reguler':r.kelas as Paket['kelas'],cara_kuliah:'tatap_muka',sumber_pembiayaan:labelMatriks[r.dana],
    pembayar:hasil==='lolos'?'program':'calon',biaya_daftar:0,ipi:0,kemahasiswaan:0,anvullen_per_sks:0,
-   biaya_berkala:hasil==='tidak_lolos'?500000:0,satuan_berkala:r.dana==='kip'?'bulan':r.bayar==='bulanan'?'bulan':r.bayar==='lunas'?'sekali':'semester',
+   biaya_berkala:0,satuan_berkala:r.dana==='kip'?'bulan':r.bayar==='bulanan'?'bulan':r.bayar==='lunas'?'sekali':'semester',
    bulan_awal:3,ipi_saat_daftar:false,tunggu_hasil:hasil==='menunggu',syarat:'',aktif:false
   };
   setContext(row);setPilih(value);setSebelum(found??null);setLekat(value.ipi===0&&value.kemahasiswaan>0);setEdit(!found&&rancangan);setReview(false);setGalat('');setPesan('');
@@ -51,16 +53,26 @@ export function PengaturanPaket({konfigurasi,prodi,bukaReguler,onEditingChange}:
    setPesan('Biaya tersimpan di rancangan. Periksa Pratinjau Biaya, lalu Terbitkan agar berlaku untuk calon.');
   }catch(e){setGalat(e instanceof Error?e.message:String(e))}finally{setSibuk(false)}
  }
- useEffect(()=>{onEditingChange?.(edit&&!!pilih&&rancangan);return()=>onEditingChange?.(false)},[edit,!!pilih,rancangan,onEditingChange]);
+ useEffect(()=>{onEditingChange?.(rancangan&&(!!gelombangKip||edit&&!!pilih));return()=>onEditingChange?.(false)},[edit,!!pilih,gelombangKip,rancangan,onEditingChange]);
  const s2=prodi.find(p=>p.kode===pilih?.kode_prodi)?.jenjang==='S2';
  const tanpaIpi=s2||pilih?.jalur==='rpl'||pilih?.kelas==='karyawan';
  const lolos=pilih?.kelompok==='kip'&&pilih.hasil==='lolos';
  const menunggu=pilih?.kelompok==='kip'&&pilih.hasil==='menunggu';
+ const subsidi=pilih?.kelompok==='kip'&&pilih.hasil==='tidak_lolos';
+ if(gelombangKip)return <TarifKipS1 konfigurasi={konfigurasi} prodi={prodi} paket={paket} gelombang={gelombangKip}
+  tutup={()=>setGelombangKip(null)} simpan={async(kode,tarif,sebelum)=>{
+   const {data,error}=await db.rpc('simpan_tarif_kip_s1',{p_konfigurasi:konfigurasi.id,p_prodi:kode,p_tarif:tarif,p_sebelum:sebelum});
+   if(error)throw Error(error.message);
+   setPesan('Tarif KIP untuk '+data+' prodi S1 di semua gelombang tersimpan di rancangan. Periksa Pratinjau sebelum menerbitkan.');
+   await muat().catch(()=>setGalat('Tarif tersimpan. Muat ulang halaman untuk melihat perubahan.'));
+   setGelombangKip(null);
+  }}/>;
  return <div className="paket-admin">
   <h2>Biaya paket dari Matriks</h2>
   <p>Prodi, jalur, kelas, pembiayaan, dan skema bayar ditentukan sekali di Matriks. Di sini admin melengkapi nominal biaya. Tarif Prodi dan potongan yang sudah ada tetap digunakan oleh kombinasi tarif dasar.</p>
   {galat&&<p className="v2-error" role="alert">{galat}</p>}{pesan&&<p className="v2-success" role="status">{pesan}</p>}
-  <PaketMatriks id={konfigurasi.id} prodi={prodi} paket={paket} pilih={r=>isi(r)}/>
+  <PaketMatriks id={konfigurasi.id} prodi={prodi} paket={paket} pilih={r=>isi(r)} terkunci={sibuk||edit&&!!pilih} rancangan={rancangan}
+   bukaKip={waves=>{setPilih(null);setContext(null);setPesan('');setGalat('');setGelombangKip(waves)}}/>
   {pilih&&context&&<section id="editor-paket" className="paket-editor" aria-label="Detail biaya paket">
    <div className="paket-editor-head"><h3>{pilih.id?'Detail biaya':'Lengkapi biaya'}</h3><button disabled={sibuk} onClick={()=>{setPilih(null);setContext(null)}}>Tutup</button></div>
    <div className={styles.locked}>
@@ -88,6 +100,7 @@ export function PengaturanPaket({konfigurasi,prodi,bukaReguler,onEditingChange}:
      {pilih.satuan_berkala==='bulan'&&!lolos&&!menunggu&&<label>Jumlah bulan pada tagihan pertama<input aria-label="Jumlah bulan pada tagihan pertama" type="number" min="1" max="12" value={pilih.bulan_awal} onChange={e=>ubah({bulan_awal:Number(e.target.value)})}/><small>Isi 1 untuk menonaktifkan pembayaran 3 bulan di awal. SPP awal: {rp(pilih.biaya_berkala*pilih.bulan_awal)}.</small></label>}
     </div>
     {lolos&&<p>KIP lolos: seluruh komponen Rp0 dan dibayar program.</p>}
+    {subsidi&&<p>{pilih.biaya_berkala>0?'Tagihan pertama subsidi '+rp(pilih.ipi+pilih.kemahasiswaan+pilih.biaya_berkala*pilih.bulan_awal)+'.':'Isi SPP per bulan lebih dari Rp0 sebelum mengaktifkan subsidi.'}</p>}
     {menunggu&&<p>Isi biaya daftar dengan 0 untuk pendaftaran gratis. Nominal di atas 0 menjadi tagihan saat pendaftaran dikirim. Tagihan kuliah menunggu hasil KIP.</p>}
     {pilih.satuan_berkala==='sekali'&&<p>SPP dibayar sekaligus sampai lulus. Tidak ada tagihan SPP berkala berikutnya.</p>}
     <label>Keterangan / syarat<input value={pilih.syarat} onChange={e=>ubah({syarat:e.target.value})}/></label>
@@ -99,7 +112,7 @@ export function PengaturanPaket({konfigurasi,prodi,bukaReguler,onEditingChange}:
      {edit&&pilih.aktif&&<label className={styles.optionLabel}><input type="checkbox" checked={review} onChange={e=>setReview(e.target.checked)}/><span>Saya sudah memeriksa nominal, termasuk komponen Rp0 dan tagihan pertama.</span></label>}
     </div>
    </fieldset>
-   {edit&&<div className="v2-toolbar"><button className="v2-primary" disabled={locked||pilih.nama.trim().length<3||pilih.aktif&&!review||lekat&&pilih.ipi===0&&pilih.kemahasiswaan<=0||!Number.isInteger(pilih.bulan_awal)||pilih.bulan_awal<1||pilih.bulan_awal>12} onClick={()=>void simpan()}>Simpan biaya</button><button disabled={sibuk} onClick={()=>{if(sebelum){setPilih(sebelum);setLekat(sebelum.ipi===0&&sebelum.kemahasiswaan>0);setEdit(false)}else{setPilih(null);setContext(null)}}}>Batal</button></div>}
+   {edit&&<div className="v2-toolbar"><button className="v2-primary" disabled={locked||pilih.nama.trim().length<3||pilih.aktif&&(!review||subsidi&&pilih.biaya_berkala<=0)||lekat&&pilih.ipi===0&&pilih.kemahasiswaan<=0||!Number.isInteger(pilih.bulan_awal)||pilih.bulan_awal<1||pilih.bulan_awal>12} onClick={()=>void simpan()}>Simpan biaya</button><button disabled={sibuk} onClick={()=>{if(sebelum){setPilih(sebelum);setLekat(sebelum.ipi===0&&sebelum.kemahasiswaan>0);setEdit(false)}else{setPilih(null);setContext(null)}}}>Batal</button></div>}
   </section>}
  </div>;
 }

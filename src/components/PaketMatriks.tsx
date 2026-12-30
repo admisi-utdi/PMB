@@ -20,7 +20,7 @@ export function kunciPaket(p:Paket,jenjang:string){
  return [p.kode_prodi,p.jalur,jenjang==='S2'?'-':p.kelas,p.kelompok==='kip'?'kip':p.kelompok==='kerjasama'?'kerjasama':'mandiri',p.kategori_rpl??'-',p.kelompok==='kip'?'hasil':({bulan:'bulanan',semester:'semesteran',sekali:'lunas',tahun:'tahunan'} as const)[p.satuan_berkala]].join('|');
 }
 export type PilihanBiayaMatriks={baris:BarisMatriks;gelombang:GelombangPaket;paket?:Paket;dasar:boolean};
-export default function PaketMatriks({id,prodi,paket,pilih}:{id:string;prodi:ProdiMatriks[];paket:Paket[];pilih:(r:PilihanBiayaMatriks)=>void}){
+export default function PaketMatriks({id,prodi,paket,pilih,bukaKip,terkunci,rancangan}:{id:string;prodi:ProdiMatriks[];paket:Paket[];pilih:(r:PilihanBiayaMatriks)=>void;bukaKip:(waves:GelombangPaket[])=>void;terkunci:boolean;rancangan:boolean}){
  const db=useMemo(()=>createPmbClient(),[]);
  const [waves,setWaves]=useState<GelombangPaket[]>([]),[matrix,setMatrix]=useState<Record<string,BarisMatriks[]>>({});
  const [wave,setWave]=useState(''),[kode,setKode]=useState(''),[status,setStatus]=useState('dibuka');
@@ -36,12 +36,12 @@ export default function PaketMatriks({id,prodi,paket,pilih}:{id:string;prodi:Pro
     const r=await db.rpc('matriks_pilihan_pmb',{p_gelombang:w.id});if(r.error)throw Error(r.error.message);
     return [w.id,r.data??[]] as const;
    }));
-   if(live){setWaves(rows);setMatrix(Object.fromEntries(m));setWave(v=>rows.some(w=>w.id===v)?v:rows[0]?.id??'')}
+   if(live){setWaves(rows);setMatrix(Object.fromEntries(m));setWave(v=>v==='semua'||rows.some(w=>w.id===v)?v:rows[0]?.id??'')}
   })().catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setLoading(false)});
   return()=>{live=false};
  },[id,db,paket]);
  const hasil=useMemo(()=>{
-  const g=waves.find(w=>w.id===wave);if(!g)return [];
+  return waves.filter(w=>wave==='semua'||w.id===wave).flatMap(g=>{
   const tarif=matrix[g.id]??[];
   return prodi.filter(p=>!kode||p.kode===kode).flatMap(p=>
    kemungkinanMatriks(p,tarif.filter(r=>r.kode===p.kode)).flatMap(baris=>{
@@ -59,14 +59,19 @@ export default function PaketMatriks({id,prodi,paket,pilih}:{id:string;prodi:Pro
     if(status==='dibuka'&&!dipilih||status==='belum'&&(!dipilih||siap)||status==='ditutup'&&dipilih)return [];
     return [{baris,gelombang:g,paket:cocok[0],dasar,prodi:p,dipilih,siap}];
    }));
+  });
  },[waves,wave,matrix,prodi,paket,kode,status,filter,biaya]);
  useEffect(()=>setPage(1),[wave,kode,status,filter,biaya]);
  const jumlahFilter=Object.values(filter).filter(Boolean).length+Number(!!biaya);
  const total=Math.max(1,Math.ceil(hasil.length/10)),halaman=Math.min(page,total);
  return <section className={styles.section} aria-label="Paket dari Matriks">
-  <p>Kombinasi mengikuti Matriks yang sudah disimpan. Pilih <strong>Isi biaya</strong> untuk melengkapi tarif, atau <strong>Lihat biaya</strong> untuk memeriksa tarif yang tersedia.</p>
+  <div className={styles.kipShortcut}>
+   <div><strong>KIP Kuliah dan subsidi KIP tidak lolos</strong><small>Atur biaya pendaftaran dan tagihan pertama untuk satu atau semua prodi S1 di seluruh gelombang.</small></div>
+   <button type="button" className="v2-primary" disabled={terkunci||loading||!!error||!waves.length} onClick={()=>bukaKip(waves)}>{rancangan?'Atur tarif KIP':'Lihat tarif KIP'}</button>
+  </div>
+  <p>Pilih kombinasi dari Matriks untuk memeriksa atau mengubah biaya per paket.</p>
   <div className={styles.filters}>
-   <label>Gelombang<select aria-label="Gelombang paket" value={wave} onChange={e=>setWave(e.target.value)}>{waves.map(w=><option key={w.id} value={w.id}>{w.nama}</option>)}</select></label>
+   <label>Gelombang<select aria-label="Gelombang paket" value={wave} onChange={e=>setWave(e.target.value)}><option value="semua">Semua gelombang</option>{waves.map(w=><option key={w.id} value={w.id}>{w.nama}</option>)}</select></label>
    <label>Program studi<select aria-label="Program studi paket" value={kode} onChange={e=>setKode(e.target.value)}><option value="">Semua prodi</option>{prodi.map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}</select></label>
    <label>Status biaya<select aria-label="Status biaya paket" value={status} onChange={e=>setStatus(e.target.value)}><option value="dibuka">Dicentang di Matriks</option><option value="belum">Dicentang · belum ada tarif aktif</option><option value="ditutup">Ditutup di Matriks</option><option value="semua">Semua yang sudah diatur</option></select></label>
   </div>
@@ -82,14 +87,14 @@ export default function PaketMatriks({id,prodi,paket,pilih}:{id:string;prodi:Pro
      </select>)}{j==='Status biaya'&&<select aria-label="Filter ketersediaan biaya paket" value={biaya} onChange={e=>setBiaya(e.target.value)}>
       <option value="">Semua biaya</option><option value="sudah">Sudah punya biaya</option><option value="belum">Belum punya biaya</option>
      </select>}</th>)}</tr></thead>
-     <tbody>{hasil.slice((halaman-1)*10,halaman*10).map(r=><tr key={r.baris.kunci}>
-      <th scope="row">{r.prodi.jenjang} {r.prodi.nama}</th>
+     <tbody>{hasil.slice((halaman-1)*10,halaman*10).map(r=><tr key={r.gelombang.id+r.baris.kunci}>
+      <th scope="row">{r.prodi.jenjang} {r.prodi.nama}{wave==='semua'&&<small>{r.gelombang.nama}</small>}</th>
       <td>{labelMatriks[r.baris.jalur]}{r.baris.asal!=='-'&&<small>{labelMatriks[r.baris.asal]}</small>}</td>
       <td>{labelMatriks[r.baris.kelas]}</td>
       <td>{labelMatriks[r.baris.dana]}</td>
       <td>{labelMatriks[r.baris.bayar]}</td>
       <td>{r.dasar?'Tarif Prodi':r.siap?'Biaya aktif':r.paket?'Biaya belum aktif':'Belum diisi'}<small>{r.dipilih?'Dicentang':'Ditutup'}</small></td>
-      <td><button type="button" disabled={!r.dipilih&&!r.paket&&!r.dasar} onClick={()=>pilih(r)}>{r.dasar||r.paket?'Lihat biaya':'Isi biaya'}</button></td>
+      <td><button type="button" disabled={terkunci||!r.dipilih&&!r.paket&&!r.dasar} onClick={()=>pilih(r)}>{r.dasar||r.paket?'Lihat biaya':'Isi biaya'}</button></td>
      </tr>)}</tbody>
     </table>
    </div>

@@ -13,8 +13,10 @@ type Pendaftaran={
 };
 type Berkas=Pick<BerkasTahap3,'berkas_id'|'wajib'|'prioritas_kip'|'status'>;
 
-export function labelTarifPenggantiKip(tarif?:string|null){
- return tarif==='subsidi'?'Rp500.000 per bulan':tarif==='normal'?'Mandiri normal':null;
+export function labelTarifPenggantiKip(tarif?:string|null,biayaBerkala?:number|null){
+ if(tarif!=='subsidi')return tarif==='normal'?'Mandiri normal':null;
+ return biayaBerkala!=null&&Number.isSafeInteger(biayaBerkala)&&biayaBerkala>0
+  ?'Rp'+biayaBerkala.toLocaleString('id-ID')+' per bulan':'Subsidi';
 }
 
 export function menggunakanProgresKip(p:Pick<Pendaftaran,'hasil_pembiayaan'|'rincian_biaya'>){

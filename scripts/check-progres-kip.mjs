@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {menggunakanProgresKip,progresKip,tahapKip} from '../src/lib/progres-kip.ts';
+import {labelTarifPenggantiKip,menggunakanProgresKip,progresKip,tahapKip} from '../src/lib/progres-kip.ts';
 
 const p={id:'a',status:'dikirim',hasil_pembiayaan:'menunggu',rincian_biaya:{kelompok:'kip'}};
 const seleksi={id:p.id,portal_cocok:true,nilai_tpa:0,hasil_wawancara:'lulus'};
@@ -11,6 +11,11 @@ const sosial=[{...wajib,prioritas_kip:1},{...sesuai,prioritas_kip:2,berkas_id:'s
 const progres=(s,berkas=[])=>progresKip(p,true,undefined,s,berkas);
 
 assert.equal(tahapKip.length,7);
+assert.equal(labelTarifPenggantiKip('menunggu',600000),null);
+assert.equal(labelTarifPenggantiKip('normal',600000),'Mandiri normal');
+assert.equal(labelTarifPenggantiKip('subsidi',600000),'Rp600.000 per bulan');
+assert.equal(labelTarifPenggantiKip('subsidi',500000),'Rp500.000 per bulan');
+for(const nominal of [null,undefined,NaN,0,-1])assert.equal(labelTarifPenggantiKip('subsidi',nominal),'Subsidi');
 assert(menggunakanProgresKip(p));
 assert(!menggunakanProgresKip({...p,rincian_biaya:{kelompok:'beasiswa'}}));
 for(const tarif of ['normal','subsidi']){

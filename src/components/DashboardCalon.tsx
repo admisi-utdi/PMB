@@ -15,7 +15,7 @@ import {usePembaruanCalon} from './usePembaruanCalon';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
 import {SuratPenerimaanButton} from './SuratPenerimaanButton';
 
-type Pendaftaran={id:string;nomor:string;nama:string;kode_prodi:string;status:string;hasil_pembiayaan:string;mundur_pada:string|null;rincian_biaya:{tagihan_pertama?:number;biaya_daftar?:number;kelompok?:string;verifikasi_tarif_kip?:string}|null};
+type Pendaftaran={id:string;nomor:string;nama:string;kode_prodi:string;status:string;hasil_pembiayaan:string;mundur_pada:string|null;rincian_biaya:{tagihan_pertama?:number;biaya_daftar?:number;biaya_berkala?:number;kelompok?:string;verifikasi_tarif_kip?:string}|null};
 type Tagihan={jenis:string;nominal:number;status:string;pembayar:string};
 type Ringkasan={pendaftaran:Pendaftaran|null;prodi:string;biayaDaftar:number;biayaDaftarLunas:boolean;tagihanLunas:boolean;suratTersedia:boolean;nimTerbit:boolean;nimSudahDiterbitkan:boolean;nimAktif:boolean;nomorNim:string|null};
 const uang=(nilai:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(nilai);
@@ -58,7 +58,7 @@ export function DashboardCalon(){
  const kipMenunggu=p?.hasil_pembiayaan==='menunggu'&&p.rincian_biaya?.kelompok==='kip';
  const penerimaKip=p?.hasil_pembiayaan==='lolos'&&p.rincian_biaya?.kelompok==='kip'&&p.rincian_biaya.tagihan_pertama===0&&!p.mundur_pada&&p.status!=='ditolak';
  const verifikasiKip=kipMenunggu&&p?.rincian_biaya?.verifikasi_tarif_kip==='menunggu';
- const tarifPengganti=labelTarifPenggantiKip(p?.rincian_biaya?.verifikasi_tarif_kip);
+ const tarifPengganti=labelTarifPenggantiKip(p?.rincian_biaya?.verifikasi_tarif_kip,p?.rincian_biaya?.biaya_berkala);
  const {seleksi,galat:galatJadwal}=useStatusSeleksiKip(db,kipMenunggu&&!verifikasiKip&&!p?.mundur_pada&&p?.status!=='ditolak'&&!panduan?.dicalonkan);
  const seleksiAktif=seleksi?.id===p?.id?seleksi:null;
  const mundurKip=!!seleksiAktif?.mundur;

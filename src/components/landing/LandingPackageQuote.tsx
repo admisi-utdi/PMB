@@ -28,7 +28,13 @@ export default function LandingPackageQuote({quote,outcomes,prodiName,jenjang,be
   <h3>KIP Kuliah · {prodiName}</h3>
   <p className="landing-cost-notice">Pengajuan KIP Kuliah menunggu hasil seleksi. Biaya kuliah belum menjadi tagihan sebelum keputusan resmi.</p>
   <p><strong>Syarat wajib:</strong> {kipDesil??'Wajib terdaftar dalam DTSEN Desil 1–4.'} <a href="#beasiswa">Lihat seluruh persyaratan KIP Kuliah</a>.</p>
-  <div className="landing-cost-estimate"><h4>Jika KIP Kuliah tidak lolos</h4>{cadangan?<><p>Admin memeriksa kembali kelayakan biaya. Jika disetujui, tarif subsidi berikut berlaku. Jika tarif subsidi tidak disetujui, biaya mengikuti tarif Mandiri normal prodi.</p>{row('IPI sekali bayar',cadangan.ipi_awal,'ipi')}{row(`SPP per ${cadangan.satuan_berkala}`,cadangan.biaya_berkala,'spp')}</>:<p>Admin akan memverifikasi tarif subsidi atau Mandiri normal.</p>}</div>
+  <div className="landing-cost-estimate"><h4>Jika KIP Kuliah tidak lolos</h4>{cadangan?<>
+   <p>Tarif berikut berlaku jika Admisi menyetujui subsidi. Jika tidak, biaya mengikuti tarif Mandiri normal prodi.</p>
+   {cadangan.ipi_awal>0&&row('IPI sekali bayar',cadangan.ipi_awal,'ipi')}
+   {cadangan.kemahasiswaan>0&&row('Dana kemahasiswaan sekali bayar',cadangan.kemahasiswaan,'kemahasiswaan')}
+   {row(`SPP per ${cadangan.satuan_berkala}`,cadangan.biaya_berkala,'spp')}
+   {cadangan.tagihan_pertama!=null&&row('Tagihan pertama'+(cadangan.bulan_awal!=null?` (termasuk SPP ${cadangan.bulan_awal} bulan)`:''),cadangan.tagihan_pertama,'awal',true)}
+  </>:<p>Admisi akan memverifikasi tarif subsidi atau Mandiri normal.</p>}</div>
   <p className="landing-cost-disclaimer">Jika KIP Kuliah lolos, pembiayaan mengikuti keputusan program. Nilai resmi akan muncul pada tagihan calon.</p>
   <Link prefetch={false} className="landing-cost-cta" href="/masuk">Lanjut ke akun pendaftaran</Link>
  </>;

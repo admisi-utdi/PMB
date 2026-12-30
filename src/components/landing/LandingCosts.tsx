@@ -7,6 +7,7 @@ import type {Harga,Tarif} from '../PmbV2';
 import type {Paket} from '../PengaturanPaket';
 import type {Quote} from '../PackageDetails';
 import {gelombangUtama,type Gelombang,type TarifGelombang} from '@/lib/landing-wave';
+import {scholarshipOutcomes} from '@/lib/landing-scholarships';
 
 
 import type {BarisMatriks} from '@/lib/matriks-pilihan';
@@ -77,7 +78,9 @@ export function LandingCosts({konfigurasi,prodi,tarif,waves=[],overrides=[],maxD
  },[db,konfigurasi?.id,kode,seleksi,cara,alumni,aktif,kategori,retry,skemaBayar,selectedProdi?.jenjang]);
  useEffect(()=>{let alive=true;setQuote(null);setOutcomes([]);setPackageError('');setPackageBusy(false);if(!effectiveSelected||kategori==='reguler')return;
   setPackageBusy(true);const p=packages.find(p=>p.id===effectiveSelected);
-  const requests=[effectiveSelected,...(p?.hasil==='menunggu'?packages.filter(x=>x.program===p.program&&x.kode_prodi===p.kode_prodi&&(x.gelombang_id===null||x.gelombang_id===wave)&&['lolos','tidak_lolos'].includes(x.hasil)).map(x=>x.id):[])];
+  const opsi=p?.kelompok==='kip'?scholarshipOutcomes(packages,p,wave)
+   :p?.hasil==='menunggu'?packages.filter(x=>x.program===p.program&&x.kode_prodi===p.kode_prodi&&(x.gelombang_id===null||x.gelombang_id===wave)&&['lolos','tidak_lolos'].includes(x.hasil)):[];
+  const requests=[effectiveSelected,...opsi.map(x=>x.id)];
   void Promise.all(requests.map(id=>db.rpc('hitung_paket_biaya_pmb',{p_paket:id,p_sks:null}))).then(results=>{if(!alive)return;if(results.some(r=>r.error||!r.data))throw Error('Biaya paket belum tersedia.');setQuote(results[0].data);setOutcomes(results.slice(1).map(r=>r.data))}).catch(()=>{if(alive)setPackageError('Biaya paket belum dapat dihitung. Silakan coba lagi.')}).finally(()=>{if(alive)setPackageBusy(false)});
   return()=>{alive=false};
  },[db,effectiveSelected,packages,wave,kategori,retry]);
