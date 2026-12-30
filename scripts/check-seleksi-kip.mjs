@@ -84,16 +84,34 @@ try{
  const badge=readFileSync('supabase/migrations/20261229013039_badge_nim_siap_diterbitkan.sql','utf8');
  await db.exec(badge.slice(0,badge.indexOf('do $migrasi$')));
  await db.exec(readFileSync('supabase/migrations/20261230063000_registrasi_dan_penerimaan_kip.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261230080000_kuota_kip_pmb.sql','utf8'));
+ const matriks=readFileSync('supabase/migrations/20261228150000_paket_dari_matriks.sql','utf8');
+ await db.exec(matriks.slice(matriks.indexOf('CREATE OR REPLACE FUNCTION pmb_private.hitung_biaya_gelombang('),
+   matriks.indexOf('CREATE OR REPLACE FUNCTION pmb_private.kirim_pendaftaran_paket(')));
+ await db.exec(`alter table public.tagihan add column divalidasi_pada timestamptz,
+  add column metode_pelunasan text check(metode_pelunasan in('manual','va','pengalihan'));`);
+ const voucherSql=readFileSync('supabase/migrations/20261230081000_voucher_kip_registrasi.sql','utf8');
+ await db.exec(voucherSql);
+ const kuota=async(tahun=2027)=>(await q("select kuota_kip_pmb($1) h",[tahun])).rows[0].h;
+ const kuotaSi=async()=>(await kuota()).find(k=>k.jenis_kip==='aspirasi'&&k.kode_prodi==='SI');
+ const simpanKuota=rows=>q("select simpan_kuota_kip_pmb(2027,$1)",[JSON.stringify(rows)]);
+ const rincian=async(kelompok,prodi=null,jenis='aspirasi')=>(await q("select rincian_kuota_kip_pmb(2027,$1,$2,$3) h",[jenis,prodi,kelompok])).rows[0].h;
+ const batasSi={kode_prodi:'SI',jenis_kip:'aspirasi',kuota:0,revisi:null};
  const panduan=async()=>(await q('select panduan_kip_calon_pmb($1) h',[registrasi])).rows[0].h;
  const ambil=async()=>(await q('select ambil_tugas_kip_pmb($1) h',[registrasi])).rows[0].h;
  const selesaiTugas=async(t,ok)=>(await q('select selesaikan_tugas_kip_pmb($1,$2,$3) h',[t.id,t.kunci,ok])).rows[0].h;
  const undangan='https://chat.whatsapp.com/GrupKipSimulasi1234567';
  await masuk('','anon');
+ await assert.rejects(kuota(),/permission denied/);
  await assert.rejects(panduan(),/permission denied/);
  await masuk(admin);
  await assert.rejects(q("insert into grup_kip_pmb values(2027,'https://chat.whatsapp.com.invalid/abcdefghi')"),/constraint/);
  await q('insert into grup_kip_pmb values(2027,$1),(2028,$2)',[undangan,undangan+'X']);
  await masuk(lain);
+ await assert.rejects(kuota(),/Admin/);
+ await assert.rejects(q("select pmb_private.rincian_tarif_gelombang(null,'SI',null)"),/permission denied/);
+ await assert.rejects(simpanKuota([batasSi]),/Admin/);
+ await assert.rejects(rincian('pendaftar'),/Admin/);
  assert.equal(await panduan(),null);
  assert.equal((await q('select * from grup_kip_pmb')).rows.length,0);
  await assert.rejects(q('insert into grup_kip_pmb values(2029,$1)',[undangan]),/row-level/);
@@ -176,6 +194,8 @@ try{
  await assert.rejects(simpanPortal(null),/berubah/);
  await impor(empat,true);
  assert.equal((await daftar()).find(c=>c.nik===extras[0].nik).nilai_tpa,80);
+ assert.equal((await kuota()).reduce((n,k)=>n+k.pendaftar,0),1,'Impor tanpa PMB tidak dihitung');
+ assert.deepEqual((await rincian('pendaftar','IF',null)).map(r=>r.id),[registrasi]);
  await masuk(pemilik);
  await assert.rejects(kelompok(),/Admin/);
  await assert.rejects(rekap(),/Admin/);
@@ -465,7 +485,27 @@ try{
  await db.exec(`create trigger jaga_biaya_daftar_sebelum_pemeriksaan_pmb before update of status on public.pendaftaran
  for each row execute function public.jaga_biaya_daftar_sebelum_pemeriksaan_pmb();`);
  await q("update public.paket_biaya_pmb set pembayar='program' where id=$1",[id(51)]);
+ const gelombangAsli=id(400);
+ await q("insert into gelombang_pmb(id,konfigurasi_id,nama,mulai,selesai,potongan_ipi_persen) values($1,$2,'Awal',now()-interval '45 days',now()-interval '2 days',20)",[gelombangAsli,versi]);
+ await q('update pendaftaran set gelombang_id=$1 where id=$2',[gelombangAsli,registrasi]);
+ await q("insert into pengaturan_prodi(konfigurasi_id,kode_prodi,ipi,spp_tetap) values ($1,'IF',9000000,2000000),($1,'SI',8000000,2000000)",[versi]);
+ await q("insert into tarif_gelombang_reguler(gelombang_id,kode_prodi,spp_tetap) values($1,'SI',1900000)",[gelombangAsli]);
  await masuk(admin);
+ // Pilihan pertama IF, pencalonan SI, jenis Aspirasi. Pencalonan tidak memakan kuota.
+ assert.equal((await kuotaSi()).kuota,null);
+ assert.equal((await kuotaSi()).dicalonkan,1);
+ assert.equal((await kuotaSi()).ditetapkan,0);
+ await gagal(tetapkan,/kuota.*belum/i);
+ await gagal(()=>simpanKuota([{...batasSi,kuota:-1}]),/kuota/i);
+ await gagal(()=>simpanKuota([{...batasSi,kode_prodi:'XX'}]),/prodi/i);
+ await simpanKuota([batasSi,{...batasSi,jenis_kip:'reguler',kuota:9},{...batasSi,kode_prodi:'IF',kuota:7}]);
+ await gagal(tetapkan,/kuota.*penuh/i);
+ await gagal(()=>simpanKuota([{...batasSi,kuota:1}]),/berubah/);
+ assert.equal((await kuotaSi()).kuota,0);
+ assert.deepEqual((await rincian('dicalonkan','SI')).map(r=>r.id),[registrasi]);
+ assert.ok((await kuota(2028)).every(k=>k.kuota===null&&k.pendaftar===0));
+ await simpanKuota([{...batasSi,kuota:1,revisi:(await kuotaSi()).revisi}]);
+ await gagal(()=>q("select tetapkan_seleksi_kip($1,$2,null,79.25,null,'lulus','Uji')",[registrasi,calonkan]),/jenis KIP/i);
  await db.exec('savepoint sebelum_impor');
  await ekspor('Teknik Komputer','Sistem Informasi');
  await assert.rejects(tetapkan(),/Web KIP/);
@@ -481,6 +521,11 @@ try{
  await masuk(admin);
  await assert.rejects(tetapkan(),/Ada tagihan registrasi lain/);
  await db.exec('rollback to sebelum_impor');
+ await db.exec("reset role;delete from pengaturan_prodi where kode_prodi='SI'");
+ await masuk(admin);
+ await assert.rejects(tetapkan(),/Nominal voucher KIP belum tersedia/);
+ await db.exec('rollback to sebelum_impor');
+ assert.equal((await kuotaSi()).ditetapkan,0);
  // Simulasi penetapan lama yang belum mempunyai tagihan, lalu kembali ke kondisi sebelum penetapan.
  await db.exec('reset role; alter table pmb_private.kip_seleksi_pmb disable trigger registrasi_setelah_penetapan_kip');
  await q("update pendaftaran set rincian_biaya=rincian_biaya||'{\"biaya_daftar\":0}'::jsonb where id=$1",[registrasi]);
@@ -492,10 +537,49 @@ try{
  await db.exec('reset role');
  const tagihanKip=async()=>(await q("select nominal::int,status,pembayar from tagihan where pendaftaran_id=$1 and jenis='kuliah_pertama'",[registrasi])).rows;
  const lunas=[{nominal:0,status:'lunas',pembayar:'program'}];
+ const cekVoucher=async()=>{
+  const {rows}=await q("select metode_pelunasan,divalidasi_pada,rincian->0 as voucher from tagihan where pendaftaran_id=$1 and jenis='kuliah_pertama'",[registrasi]);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].metode_pelunasan,'voucher_kip');
+  assert.ok(rows[0].divalidasi_pada);
+  const v=rows[0].voucher;
+  assert.equal(v.kode_prodi,'SI');
+  assert.equal(v.gelombang_id,gelombangAsli);
+  assert.equal(v.persen_voucher,100);
+  assert.equal(v.nominal_voucher,3500000,'25% IPI bersih setelah potongan 20% + SPP gelombang awal prodi penetapan');
+ };
+ assert.deepEqual(await tagihanKip(),lunas);
+ await cekVoucher();
+ // Tagihan lama tetap dapat dinilai dari arsip oleh migrasi tanpa sesi pengguna.
+ await q("update konfigurasi_pmb set status='arsip' where id=$1",[versi]);
+ await q("select set_config('test.uid','',true)");
+ assert.equal((await q("select pmb_private.hitung_biaya_gelombang($1,'SI',$2) h",[versi,gelombangAsli])).rows[0].h,null);
+ await q(`update tagihan set metode_pelunasan=null,rincian='[{"kode":"kip","nominal":0}]',divalidasi_pada=null
+           where pendaftaran_id=$1 and jenis='kuliah_pertama'`,[registrasi]);
+ const lengkapi=()=>db.exec(voucherSql.slice(voucherSql.indexOf('with sumber as materialized')));
+ await lengkapi();
+ await cekVoucher();
+ await q("update tarif_gelombang_reguler set spp_tetap=2300000 where kode_prodi='SI'");
+ await lengkapi();
+ await cekVoucher();
  assert.deepEqual(await tagihanKip(),lunas);
  await db.exec('rollback to sebelum_impor');
  await tetapkan();
  await db.exec('savepoint sesudah_penetapan');
+ const capaian=await kuotaSi();
+ assert.deepEqual([capaian.pendaftar,capaian.dicalonkan,capaian.ditetapkan],[0,1,1]);
+ assert.deepEqual((await rincian('pendaftar','IF')).map(r=>r.id),[registrasi]);
+ assert.deepEqual((await rincian('ditetapkan','SI')).map(r=>r.id),[registrasi]);
+ assert.deepEqual(await rincian('ditetapkan','SI','reguler'),[]);
+ await gagal(()=>simpanKuota([{...batasSi,revisi:capaian.revisi}]),/ditetapkan/);
+ await db.exec('reset role');
+ assert.equal((await q("select count(*)::int n from pmb_private.riwayat_kuota_kip where kode_prodi='SI' and jenis_kip='aspirasi'")).rows[0].n,2);
+ await q("update pendaftaran set mundur_pada=now() where id=$1",[registrasi]);
+ await masuk(admin);
+ assert.equal((await kuotaSi()).ditetapkan,0);
+ assert.equal((await kuotaSi()).dicalonkan,0);
+ assert.equal((await rincian('pendaftar','IF'))[0].status,'mundur');
+ await db.exec('rollback to sesudah_penetapan');
  await assert.rejects(sesuaikan(pmb,web,calonkan,'SI'),/ditutup/);
  await db.exec('rollback to sesudah_penetapan');
  assert.equal((await filterProdi('cocok')).pmb[0].kode_prodi,'IF');
@@ -506,6 +590,8 @@ try{
  assert.equal((await q('select status from public.pendaftaran where id=$1',[registrasi])).rows[0].status,'dikirim');
  assert.deepEqual(await tagihanKip(),lunas);
  const antrean=async()=>Number((await q('select pmb_private.hitung_nim_siap() n')).rows[0].n);
+ await cekVoucher();
+ await q("update tarif_gelombang_reguler set spp_tetap=2300000 where kode_prodi='SI'");
  assert.equal(await antrean(),0);
  assert.deepEqual((await q("select kode_prodi,paket_biaya_id,rincian_biaya->>'biaya_daftar' daftar from pendaftaran where id=$1",[registrasi])).rows[0],
    {kode_prodi:'SI',paket_biaya_id:id(51),daftar:'75000'});
@@ -532,6 +618,7 @@ try{
  await assert.rejects(terimaKip(siap.revisi),/sudah ditutup/);
  await db.exec('rollback to sudah_diterima;reset role');
  assert.deepEqual(await tagihanKip(),lunas);
+ await cekVoucher();
  assert.equal(await antrean(),1);
  assert.equal((await q('select public.saran_nim_pmb($1) nim',[registrasi])).rows[0].nim,'275120001');
  assert.equal((await q('select count(*)::int n from penerbitan_nim_pmb')).rows[0].n,0);

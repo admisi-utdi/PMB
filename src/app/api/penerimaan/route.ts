@@ -13,7 +13,8 @@ export async function POST(request:Request){
  const s=await petugas(request);if(!s)return NextResponse.json({pesan:'Hanya petugas PMB.'},{status:403});
  const body=await bacaJson(request).catch(()=>null);const id=body?.pendaftaran_id;
  if(typeof id!=='string'||!uuid.test(id))return NextResponse.json({pesan:'ID pendaftaran tidak valid.'},{status:400});
- try{return NextResponse.json(await prosesSuratPenerimaan(id,body?.perbarui_pdf===true))}
+ const mode=body?.konfirmasi_belum_terkirim===true?'konfirmasi_belum_terkirim':'manual';
+ try{return NextResponse.json(await prosesSuratPenerimaan(id,body?.perbarui_pdf===true,mode))}
  catch(error){const pesan=galatPublik('acceptance_letter_failed');return NextResponse.json({pesan},{status:pesan.includes('menunggu pelunasan')?409:503})}
 }
 

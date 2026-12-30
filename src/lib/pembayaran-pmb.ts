@@ -13,6 +13,12 @@ export function registrasiKipLunas(t:TagihanRegistrasi & {rincian?:unknown}){
  return t.jenis==='kuliah_pertama' && t.nominal===0 && t.status==='lunas' && t.pembayar==='program'
   && Array.isArray(t.rincian) && t.rincian.some(item=>item?.kode==='kip');
 }
+// Tagihan lama bisa sudah lunas tanpa informasi bruto. Jangan menebak nominalnya.
+export function nominalVoucherKip(t:TagihanRegistrasi & {rincian?:unknown}){
+ if(!registrasiKipLunas(t)||!Array.isArray(t.rincian))return null;
+ const nilai=t.rincian.find(item=>item?.kode==='kip'&&item.persen_voucher===100)?.nominal_voucher;
+ return Number.isSafeInteger(nilai)&&nilai>0?Number(nilai):null;
+}
 type PembiayaanRegistrasi = {hasil_pembiayaan?:string|null; rincian_biaya?:{individual?:unknown; tagihan_pertama?:number|null}|null};
 
 // Hanya tagihan awal yang menjadi syarat NIM. Angsuran semester berikutnya tetap berjalan sendiri.

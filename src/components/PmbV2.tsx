@@ -62,7 +62,28 @@ type DataAwal={nisn_pengganti?:boolean;nisn?:string|null;pendaftaran_id:string;e
 type DataKip={pendaftaran_id:string;kode_prodi_1?:string|null;kode_prodi_2:string;nisn:string;jenis_kelamin:string;telepon_calon:string;telepon_orang_tua:string;whatsapp_orang_tua:string;nomor_kk:string;nama_ibu_kandung:string;nama_ayah?:string;telepon_seluler_ayah?:string;whatsapp_ayah?:string;telepon_seluler_ibu?:string;whatsapp_ibu?:string;rt:string;rw:string;dusun:string;nilai_rapor_4:number;nilai_rapor_5:number;nilai_rapor_6:number|null;prestasi_khusus:string};
 type RegistrasiLanjutan={nama_wali?:string|null;telepon_wali?:string|null;ayah_meninggal?:boolean;ibu_meninggal?:boolean;pendaftaran_id:string;nama_ayah:string;telepon_ayah:string;pekerjaan_ayah:string;penghasilan_ayah:number|null;alamat_ayah:string;desa_kelurahan_ayah:string;kecamatan_ayah:string;kabupaten_ayah:string;provinsi_ayah:string;nama_ibu:string;telepon_ibu:string;pekerjaan_ibu:string;penghasilan_ibu:number|null;alamat_ibu:string;desa_kelurahan_ibu:string;kecamatan_ibu:string;kabupaten_ibu:string;provinsi_ibu:string;jumlah_saudara_kandung:number|null;jenis_pendidikan:string;nama_institusi:string;jurusan_atau_prodi:string;nomor_ijazah:string;tahun_lulus:number|null};
 type BerkasAwal={id:string;pendaftaran_id:string;jenis:string;lokasi_berkas:string;nama_asli:string};
-type SuratPenerimaan={pendaftaran_id:string;id_drive:string|null;email_terkirim_pada:string|null;galat_pengiriman:string|null;versi_pdf:number};
+type SuratPenerimaan={pendaftaran_id:string;id_drive:string|null;email_terkirim_pada:string|null;galat_pengiriman:string|null;versi_pdf:number;otomatis_kip?:boolean;dicoba_pada?:string|null};
+
+function StatusSuratPenerimaan({surat,sibuk,kirim,periksa}:{
+ surat?:SuratPenerimaan;sibuk:boolean;kirim:(konfirmasi:boolean)=>void;periksa:()=>void;
+}){
+ const [konfirmasi,setKonfirmasi]=useState(false);
+ const otomatis=!!surat?.otomatis_kip;
+ const cek=surat?.galat_pengiriman==='cek_smtp_kip';
+ const sibukKirim=(otomatis||cek)&&!!surat?.dicoba_pada&&Date.now()-Date.parse(surat.dicoba_pada)<300_000;
+ if(surat?.email_terkirim_pada)return otomatis?<p className="v2-note">Surat penerimaan tersedia. Email terkirim pada {formatTanggalId(surat.email_terkirim_pada)}.</p>:null;
+ return <div className="v2-panel pendaftaran-kirim-surat">
+  <h3>Surat penerimaan</h3>
+  <p>{cek&&!sibukKirim?'Status pengiriman belum terkonfirmasi. Periksa folder email terkirim sebelum mengirim ulang.':
+   otomatis?(surat?.id_drive?'Surat tersedia. Sistem sedang memproses email penerimaan.':'Sistem sedang menyiapkan surat dan email penerimaan secara otomatis.'):
+   'Keputusan DITERIMA sudah tercatat. Kirim surat dan email penerimaan setelah pemeriksaan selesai.'}</p>
+  {(otomatis||cek)&&<button type="button" disabled={sibuk} onClick={periksa}>Periksa status</button>}
+  {cek&&!sibukKirim&&<label><input type="checkbox" checked={konfirmasi} onChange={e=>setKonfirmasi(e.target.checked)}/> Saya sudah memastikan email belum terkirim.</label>}
+  {!sibukKirim&&<button type="button" className="v2-primary" disabled={sibuk||cek&&!konfirmasi} onClick={()=>kirim(cek&&konfirmasi)}>
+   {otomatis?'Coba proses sekarang':'Proses surat dan email penerimaan'}
+  </button>}
+ </div>;
+}
 const namaBerkas=(jenis:string)=>({rapor:'Rapor',ijazah_skl:'Ijazah / SKL',ijazah_s1:'Ijazah S1',transkrip_s1:'Transkrip S1',pas_foto:'Pas foto',kartu_keluarga:'Kartu Keluarga',bukti_desil:'Bukti Desil 1–4',foto_rumah:'Foto rumah tampak depan',surat_bebas_narkoba:'Surat Keterangan Bebas Narkoba'} as Record<string,string>)[jenis]??jenis.replaceAll('_',' ').replace(/\b\w/g,s=>s.toUpperCase());
 const uang=(n:number|null)=>n==null?'Belum ditetapkan':new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
 
@@ -205,7 +226,7 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
   if(halaman==='operator'&&bagian==='status')query=query.in('status',['diterima','ditolak']);
   const [p,t,d,b,r,k,surat]=await Promise.all([
    query,db.from('tagihan').select('*'),db.from('data_awal_pendaftaran').select('*'),
-   db.from('berkas_pendaftaran').select('*'),db.from('registrasi_lanjutan').select('*'),db.from('data_kip_pendaftaran').select('*'),db.from('surat_penerimaan_pmb').select('pendaftaran_id,id_drive,email_terkirim_pada,galat_pengiriman,versi_pdf')
+   db.from('berkas_pendaftaran').select('*'),db.from('registrasi_lanjutan').select('*'),db.from('data_kip_pendaftaran').select('*'),db.from('surat_penerimaan_pmb').select('pendaftaran_id,id_drive,email_terkirim_pada,galat_pengiriman,versi_pdf,otomatis_kip,dicoba_pada')
   ]);
   if(p.error||t.error||d.error||b.error||r.error||k.error)throw Error(p.error?.message??t.error?.message??d.error?.message??b.error?.message??r.error?.message??k.error?.message);
   if(halaman==='calon'){
@@ -225,7 +246,15 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
   setBerkasAwal(perCalon);
  }
  async function unduhSurat(id:string){const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Sesi berakhir. Silakan masuk kembali.');const res=await fetch(`/api/penerimaan?pendaftaran_id=${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${session.access_token}`}});if(!res.ok)throw Error('Surat penerimaan belum dapat diunduh.');const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download=namaUnduhan(res,'Surat Penerimaan PMB UTDI.pdf');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
- async function prosesSurat(id:string,perbaruiPdf=false){const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Sesi berakhir. Silakan masuk kembali.');const res=await fetch('/api/penerimaan',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:id,perbarui_pdf:perbaruiPdf})});const result=await res.json();if(!res.ok)throw Error(result.pesan??'Surat atau email belum berhasil diproses.');await bacaDaftar()}
+ async function prosesSurat(id:string,perbaruiPdf=false,konfirmasi=false){
+  const {data:{session}}=await db.auth.getSession();
+  if(!session)throw Error('Sesi berakhir. Silakan masuk kembali.');
+  const res=await fetch('/api/penerimaan',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},
+   body:JSON.stringify({pendaftaran_id:id,perbarui_pdf:perbaruiPdf,konfirmasi_belum_terkirim:konfirmasi})});
+  const result=await res.json();
+  await bacaDaftar();
+  if(!res.ok)throw Error(result.pesan??'Surat atau email belum berhasil diproses.');
+ }
  async function unduhBerkas(berkas:BerkasAwal){let blob:Blob,namaFile=berkas.nama_asli;if(berkas.lokasi_berkas.includes('/drive/')){const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Sesi berakhir. Silakan masuk kembali.');const res=await fetch(`/api/berkas?id=${encodeURIComponent(berkas.id)}`,{headers:{Authorization:`Bearer ${session.access_token}`}});if(!res.ok)throw Error('Berkas Drive belum dapat diunduh.');blob=await res.blob();namaFile=namaUnduhan(res,namaFile)}else{const hasil=await db.storage.from('berkas-pmb').download(berkas.lokasi_berkas);if(hasil.error)throw Error(hasil.error.message);blob=hasil.data}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=namaFile;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  async function baca(){setGalat('');const {data:a}=await db.auth.getUser();setAkun(a.user?.id??'');let role='';if(a.user){const {data:p}=await db.from('pengguna').select('peran').eq('id',a.user.id).single();role=p?.peran??'';setPeran(role)}const p=await db.from('program_studi').select('*').order('nama');if(p.error)throw Error(p.error.message);setProdi(p.data??[]);if(halaman==='admin'&&role!=='admin')return;if(halaman==='operator'){if(['admin','operator'].includes(role))await bacaDaftar();return}let q=db.from('konfigurasi_pmb').select('*').order('dibuat_pada',{ascending:false});if(halaman==='publik'||halaman==='calon')q=q.eq('status','terbit');const v=await q;if(v.error)throw Error(v.error.message);setVersi(v.data??[]);setPilihanVersi(x=>v.data?.some(item=>item.id===x)?x:v.data?.find(item=>item.status==='rancangan'||item.status==='terbit')?.id??v.data?.[0]?.id??'');if(a.user&&halaman==='calon'&&!pendaftaranAdmin)await bacaDaftar()}
  useEffect(()=>{void baca().catch(e=>setGalat(e.message)).finally(()=>setMuat(false))},[db,halaman,bagian,pendaftaranAdmin]);
@@ -387,7 +416,9 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
     ?'Selesaikan verifikasi tarif KIP sebelum menetapkan DITERIMA.'
     :'Untuk penerima KIP, selesaikan penetapan lalu pilih Terima di PMB melalui Kelola KIP.'
  }</p>}
- <label>Catatan pemeriksaan<textarea value={catatan[p.id]??''} onChange={e=>setCatatan({...catatan,[p.id]:e.target.value})}/></label><div className="v2-toolbar pendaftaran-keputusan">{['diperiksa','diterima','ditolak'].map(s=><button className={s==='diterima'?'v2-primary pendaftaran-terima':undefined} disabled={sibuk||!!biayaKhususEdit[p.id]||!biayaDaftarTerverifikasi(p,tagihan)||(s==='diterima'&&(menungguHasilKip(p)||penerimaKip(p)&&peran!=='admin'))} key={s} onClick={()=>{setStatusGalat(null);setStatusDitinjau({id:p.id,status:s})}} title={!biayaDaftarTerverifikasi(p,tagihan)?'Biaya pendaftaran harus diverifikasi Keuangan dahulu':undefined}>{s==='diterima'?'Tetapkan DITERIMA':s==='diperiksa'?'Tandai diperiksa':'Tolak'}</button>)}</div>{statusGalat?.id===p.id&&<p className="v2-error pendaftaran-keputusan-error" role="alert">{statusGalat.pesan}</p>}</>}{integrasiDriveAktif&&halaman==='operator'&&p.status==='diterima'&&biayaDaftarTerverifikasi(p,tagihan)&&!suratPenerimaan[p.id]?.email_terkirim_pada&&<div className="v2-panel pendaftaran-kirim-surat"><h3>Surat penerimaan</h3><p>Keputusan DITERIMA sudah tercatat. Kirim surat dan email penerimaan setelah pemeriksaan selesai.</p><button type="button" className="v2-primary" disabled={sibuk} onClick={()=>void aksi(async()=>{await prosesSurat(p.id);setPesan('Surat tersedia dan email dikirim.')})}>Proses surat dan email penerimaan</button></div>}</details>)}</section>}
+ <label>Catatan pemeriksaan<textarea value={catatan[p.id]??''} onChange={e=>setCatatan({...catatan,[p.id]:e.target.value})}/></label><div className="v2-toolbar pendaftaran-keputusan">{['diperiksa','diterima','ditolak'].map(s=><button className={s==='diterima'?'v2-primary pendaftaran-terima':undefined} disabled={sibuk||!!biayaKhususEdit[p.id]||!biayaDaftarTerverifikasi(p,tagihan)||(s==='diterima'&&(menungguHasilKip(p)||penerimaKip(p)&&peran!=='admin'))} key={s} onClick={()=>{setStatusGalat(null);setStatusDitinjau({id:p.id,status:s})}} title={!biayaDaftarTerverifikasi(p,tagihan)?'Biaya pendaftaran harus diverifikasi Keuangan dahulu':undefined}>{s==='diterima'?'Tetapkan DITERIMA':s==='diperiksa'?'Tandai diperiksa':'Tolak'}</button>)}</div>{statusGalat?.id===p.id&&<p className="v2-error pendaftaran-keputusan-error" role="alert">{statusGalat.pesan}</p>}</>}{integrasiDriveAktif&&halaman==='operator'&&p.status==='diterima'&&biayaDaftarTerverifikasi(p,tagihan)&&<StatusSuratPenerimaan surat={suratPenerimaan[p.id]} sibuk={sibuk}
+  periksa={()=>void aksi(async()=>{await bacaDaftar()})}
+  kirim={konfirmasi=>void aksi(async()=>{await prosesSurat(p.id,false,konfirmasi);setPesan('Surat tersedia dan email dikirim.')})}/>}</details>)}</section>}
  {halaman==='admin'&&peran!=='admin'&&!muat&&<p>Masuk sebagai admin melalui <a href="/masuk">halaman akun</a>.</p>}{halaman==='operator'&&!['admin','operator'].includes(peran)&&!muat&&<p>Halaman ini untuk operator dan admin. <a href="/masuk">Masuk</a></p>}
  <ConfirmDialog open={!!statusDitinjau} title={statusDitinjau?.status==='diterima'?'Tetapkan status DITERIMA?':`Ubah status menjadi ${statusDitinjau?.status??''}?`} description={`Keputusan untuk ${daftar.find(p=>p.id===statusDitinjau?.id)?.nama??'calon'} akan tersimpan dan dapat memengaruhi tagihan serta pemberitahuan.`} confirmLabel={statusDitinjau?.status==='diterima'?'Ya, tetapkan DITERIMA':'Ya, ubah status'} busy={sibuk} danger={statusDitinjau?.status==='ditolak'} onCancel={()=>setStatusDitinjau(null)} onConfirm={()=>void putuskanStatus()}/>
  {halaman==='publik'&&<LandingContact startsOn={konfig?.mulai} endsOn={konfig?.selesai} loading={muat}/>} </div>{halaman==='publik'&&chrome&&<footer className="v2-footer"><span>PMB UTDI · Universitas Teknologi Digital Indonesia</span><span>Versi {process.env.NEXT_PUBLIC_PMB_VERSION} · build {process.env.NEXT_PUBLIC_PMB_BUILD || 'drive-ta-38'}</span></footer>}</main>

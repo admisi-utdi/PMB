@@ -1,7 +1,7 @@
 'use client';
 import {useRouter} from 'next/navigation';
 import {sisaTagihan} from '@/lib/sisa-tagihan';
-import {registrasiKipLunas} from '@/lib/pembayaran-pmb';
+import {nominalVoucherKip,registrasiKipLunas} from '@/lib/pembayaran-pmb';
 import {formatTanggalId,formatTanggalWaktuId,tanggalHariIniWib} from '@/lib/format-tanggal-id';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -29,7 +29,8 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  async function muat(){
   const target=new URLSearchParams(window.location.search).get('pendaftaran_id');
   const idValid=target&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target);
-  const query=db.from('tagihan').select('id,jenis,urutan,nominal,kredit_pengalihan,divalidasi_pada,metode_pelunasan,jatuh_tempo,status,rincian,nomor_keuangan,pembayar,pendaftaran_id,pendaftaran:pendaftaran_id(nomor,nama,telepon,kode_prodi,status)').order('jatuh_tempo',{ascending:false}).limit(300);
+  const bacaTagihan=()=>db.from('tagihan').select('id,jenis,urutan,nominal,kredit_pengalihan,divalidasi_pada,metode_pelunasan,jatuh_tempo,status,rincian,nomor_keuangan,pembayar,pendaftaran_id,pendaftaran:pendaftaran_id(nomor,nama,telepon,kode_prodi,status)').order('jatuh_tempo',{ascending:false}).order('id');
+  const query=bacaTagihan().limit(300);
   if(idValid)query.eq('pendaftaran_id',target);
   const [{data,error},{data:riwayat,error:galatAudit},{data:daftarProdi,error:galatProdi}]=await Promise.all([
    query,
@@ -38,6 +39,19 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
   ]);
   if(error||galatAudit||galatProdi)throw Error(error?.message??galatAudit?.message??galatProdi?.message??'Tagihan belum dapat dimuat.');
   const hasil=(data??[]) as unknown as Baris[];
+  // Tagihan reguler yang jatuh tempo lebih lambat tidak boleh menggeser
+  // voucher lama dari rekap dan ekspor KIP.
+  if(!idValid&&hasil.length===300){
+   const ada=new Set(hasil.map(t=>t.id));
+   for(let awal=0; ;awal+=300){
+    const {data:kip,error:galatKip}=await bacaTagihan().eq('jenis','kuliah_pertama').eq('pembayar','program')
+      .eq('nominal',0).eq('status','lunas').range(awal,awal+299);
+    if(galatKip)throw Error('Rekap voucher KIP belum dapat dimuat. Coba muat ulang.');
+    const tambahan=(kip??[]) as unknown as Baris[];
+    for(const t of tambahan)if(!ada.has(t.id)&&registrasiKipLunas(t)){ada.add(t.id);hasil.push(t)}
+    if(tambahan.length<300)break;
+   }
+  }
   setBaris(hasil);setAudit((riwayat??[]) as Audit[]);setProdi((daftarProdi??[]) as Prodi[]);
   if(idValid&&!bukaDariDetail.current){
    bukaDariDetail.current=true;
@@ -54,7 +68,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
   panel?.scrollIntoView({block:'start'});
  },[pilih]);
  const relevan=baris.filter(t=>t.jenis==='pendaftaran'||t.jenis==='ipi'||t.pendaftaran?.status==='diterima'||registrasiKipLunas(t));
- const terlihat=relevan.filter(t=>filter==='semua'||filter==='lunas'&&registrasiKipLunas(t)||t.nominal>0&&(filter==='belum'&&!t.nomor_keuangan||filter==='tercatat'&&!!t.nomor_keuangan||filter==='menunggu'&&t.status!=='lunas'||filter==='lunas'&&t.status==='lunas'));
+ const terlihat=relevan.filter(t=>filter==='semua'||(filter==='lunas'||filter==='kip')&&registrasiKipLunas(t)||t.nominal>0&&(filter==='belum'&&!t.nomor_keuangan||filter==='tercatat'&&!!t.nomor_keuangan||filter==='menunggu'&&t.status!=='lunas'||filter==='lunas'&&t.status==='lunas'));
  const kelompok=new Map<string,Baris[]>();
  const calonTerpilih=new Set(terlihat.map(t=>t.pendaftaran_id));
  for(const tagihan of relevan.filter(t=>calonTerpilih.has(t.pendaftaran_id))){const isi=kelompok.get(tagihan.pendaftaran_id)??[];isi.push(tagihan);kelompok.set(tagihan.pendaftaran_id,isi)}
@@ -76,10 +90,16 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  }
  function tampilkanTagihan(t:Baris){
   const a=terakhir.get(t.id);
-  if(registrasiKipLunas(t))return <div className="tagihan-info" key={t.id}>
-   <b>Rp0 · Lunas</b><span>Ditanggung KIP Kuliah</span>
-   {t.divalidasi_pada&&<small>{formatTanggalWaktuId(t.divalidasi_pada)} WIB</small>}
-  </div>;
+  if(registrasiKipLunas(t)){
+   const voucher=nominalVoucherKip(t);
+   return <div className="tagihan-info" key={t.id}>
+    <b>Lunas · Voucher KIP Kuliah (100%)</b>
+    {voucher!==null?<span>Registrasi Rp{formatNominal(voucher)} · Voucher Rp{formatNominal(voucher)}</span>:
+      <small>Nominal tarif normal belum tercatat.</small>}
+    <span>Kewajiban calon <strong>Rp0</strong></span>
+    {t.divalidasi_pada&&<small>Penetapan Admin · {formatTanggalWaktuId(t.divalidasi_pada)} WIB</small>}
+   </div>;
+  }
   return <div className="tagihan-item" key={t.id}><div className="tagihan-info">
    {!['pendaftaran','kuliah_pertama'].includes(t.jenis)&&<strong>{namaJenis[t.jenis]??t.jenis}{t.jenis==='berkala'?' '+t.urutan:''}</strong>}
    <b className="tagihan-nominal">Rp{formatNominal(t.nominal)}</b>{!!t.kredit_pengalihan&&<small>Pengalihan Rp{formatNominal(t.kredit_pengalihan)} · Sisa bayar Rp{formatNominal(sisaTagihan(t))}</small>}
@@ -96,7 +116,13 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  const terakhir=new Map<string,Audit>();for(const item of audit)if(!terakhir.has(item.tagihan_id))terakhir.set(item.tagihan_id,item);
  const keluaran=(t:Baris)=>({id_tagihan_pmb:t.id,nomor_pendaftaran:t.pendaftaran?.nomor,nomor_keuangan:t.nomor_keuangan,jenis:t.jenis,urutan:t.urutan,pembayar:t.pembayar,nominal:t.nominal,kredit_pengalihan:t.kredit_pengalihan??0,sisa_bayar:sisaTagihan(t),jatuh_tempo:t.jatuh_tempo,status:t.status,rincian:t.rincian,calon:{nama:t.pendaftaran?.nama,telepon:t.pendaftaran?.telepon,prodi:t.pendaftaran?.kode_prodi}});
  async function salin(t:Baris){try{await navigator.clipboard.writeText(JSON.stringify(keluaran(t),null,2));setPesan('Data tagihan disalin.')}catch{setGalat('Browser tidak mengizinkan salin otomatis.')}}
- function unduh(){const rows=[['id_tagihan_pmb','nomor_pendaftaran','nama','prodi','jenis','urutan','pembayar','nominal','jatuh_tempo','nomor_keuangan','status'],...terlihat.map(t=>[t.id,t.pendaftaran?.nomor??'',t.pendaftaran?.nama??'',t.pendaftaran?.kode_prodi??'',t.jenis,String(t.urutan),t.pembayar,String(t.nominal),t.jatuh_tempo,t.nomor_keuangan??'',t.status])];const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='tagihan-pmb-keuangan.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ function unduh(){
+  const rows=[['id_tagihan_pmb','nomor_pendaftaran','nama','prodi','jenis','urutan','pembayar','nominal','jatuh_tempo','nomor_keuangan','status','metode_pelunasan','nominal_voucher_kip','divalidasi_pada'],
+   ...terlihat.map(t=>[t.id,t.pendaftaran?.nomor??'',t.pendaftaran?.nama??'',t.pendaftaran?.kode_prodi??'',t.jenis,String(t.urutan),t.pembayar,String(t.nominal),t.jatuh_tempo,t.nomor_keuangan??'',t.status,t.metode_pelunasan??'',nominalVoucherKip(t)??'',t.divalidasi_pada??''])];
+  const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='tagihan-pmb-keuangan.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+ }
  function mulai(t:Baris){setPilih(t.id);setForm({referensi:'',konfirmator:'',tanggal:hariIni(),catatan:''});setGalatVerifikasi('')}
  function tutupVerifikasi(){
   document.getElementById(`verifikasi-${pilih}`)?.focus();
@@ -109,7 +135,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  return <main className="v2-main"><div className="paket-admin-heading"><div><h1>Tagihan dan verifikasi Keuangan</h1><p>VA tetap dikelola Keuangan UTDI. Selama pemberitahuan VA belum terhubung, admin dan operator mencatat konfirmasi Keuangan secara manual.</p></div><button onClick={unduh} disabled={!terlihat.length}>Unduh CSV</button></div>
  {calonDetail&&<p className="v2-note">Biaya pendaftaran <b>{calonDetail.nama}</b> · No. {calonDetail.nomor}. <a href={`${peran==='admin'?'/admin/pendaftaran':'/operator/pendaftaran'}?cari=${encodeURIComponent(calonDetail.nomor)}&detail=${encodeURIComponent(targetDetail??'')}`}>Kembali ke detail calon</a></p>}
  {galat&&<div className="v2-error" role="alert">{galat}</div>}{pesan&&<div className="v2-success" role="status">{pesan}</div>}
- <section className="v2-panel"><div className="v2-toolbar"><label>Tampilkan<select value={filter} onChange={e=>{setFilter(e.target.value);setPilih('')}}><option value="belum">Belum punya nomor Keuangan</option><option value="tercatat">Nomor Keuangan tercatat</option><option value="menunggu">Belum lunas</option><option value="lunas">Lunas</option><option value="semua">Semua tagihan</option></select></label><span>{kelompok.size} calon · {terlihat.length} tagihan sesuai filter</span></div>
+ <section className="v2-panel"><div className="v2-toolbar"><label>Tampilkan<select value={filter} onChange={e=>{setFilter(e.target.value);setPilih('')}}><option value="belum">Belum punya nomor Keuangan</option><option value="tercatat">Nomor Keuangan tercatat</option><option value="menunggu">Belum lunas</option><option value="lunas">Lunas</option><option value="kip">Lunas · Voucher KIP</option><option value="semua">Semua tagihan</option></select></label><span>{kelompok.size} calon · {terlihat.length} tagihan sesuai filter</span></div>
  <div className="v2-scroll"><table className="tagihan-grup">
   <thead><tr><th scope="col">Calon / nomor daftar</th><th scope="col">Biaya daftar</th><th scope="col">Biaya registrasi</th></tr></thead>
   {[...kelompok].map(([id,tagihanCalon])=>{

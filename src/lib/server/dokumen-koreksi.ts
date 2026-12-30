@@ -7,9 +7,11 @@ import {pastikanFolderCalon} from './folder-calon';
 
 export async function perbaruiDokumenKoreksi(id:string){
  const db=adminDb();
- const {data:surat,error}=await db.from('surat_penerimaan_pmb').select('revisi_diminta,revisi_terbit').eq('pendaftaran_id',id).maybeSingle();
+ const {data:surat,error}=await db.from('surat_penerimaan_pmb').select('revisi_diminta,revisi_terbit,otomatis_kip,email_terkirim_pada').eq('pendaftaran_id',id).maybeSingle();
  if(error)throw Error('Status revisi surat belum dapat dibaca.');
- if(surat&&surat.revisi_diminta>surat.revisi_terbit)await prosesSuratPenerimaan(id,true);
+ const revisi=!!surat&&surat.revisi_diminta>surat.revisi_terbit;
+ const kirimKip=!!surat?.otomatis_kip&&!surat.email_terkirim_pada;
+ if(revisi||kirimKip)await prosesSuratPenerimaan(id,revisi,kirimKip?'otomatis_kip':'manual');
  const {data:n,error:nError}=await db.from('penerbitan_nim_pmb').select('nim,id_drive,verifikasi_token,diterbitkan_pada,perlu_pdf_ulang').eq('pendaftaran_id',id).eq('status_nim','berlaku').maybeSingle();
  if(nError)throw Error('Status revisi NIM belum dapat dibaca.');
  if(!n?.perlu_pdf_ulang)return;

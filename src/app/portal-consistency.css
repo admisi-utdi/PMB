@@ -29,11 +29,19 @@
 .app-shell .calon-home-hero :is(h2,p,small) { color: inherit; }
 .app-shell .calon-home-hero h2 { font-size: clamp(22px,3vw,34px); line-height: 1.2; margin: 10px 0; overflow-wrap: anywhere; }
 .calon-home-hero p { margin: 0 0 16px; max-width: 60ch; }
+.calon-home-hero .calon-kip-ditetapkan p { margin-bottom: 10px; }
+.calon-kip-ditetapkan dl {
+  margin: 14px 0; padding: 10px 0; display: grid; gap: 5px;
+  border-block: 1px solid color-mix(in srgb,currentColor 26%,transparent);
+}
+.calon-kip-ditetapkan dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.calon-kip-ditetapkan dd { margin: 0; text-align: right; }
+.calon-kip-ditetapkan dd strong { font-weight: 800; font-size: 1.08em; }
 .calon-home-status,.nim-status {
   display: inline-block; padding: 3px 10px; border-radius: 999px;
   background: var(--color-primary-soft); color: var(--color-on-surface); font-size: 12px;
 }
-html[data-theme] .app-shell.portal-calon .app-page .calon-home-hero a.calon-hero-action {
+html[data-theme] .app-shell.portal-calon .app-page .calon-home-hero :is(a.calon-hero-action,button.v2-primary) {
   background: var(--color-surface); color: var(--color-on-surface);
   border-color: var(--color-surface); white-space: normal;
 }

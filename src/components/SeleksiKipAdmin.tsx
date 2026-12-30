@@ -10,6 +10,7 @@ import {useOrbitBusy} from './OrbitDot';
 import {ConfirmDialog} from './ConfirmDialog';
 import {GrupKipAdmin} from './GrupKipAdmin';
 import {PenjadwalanKip} from './PenjadwalanKip';
+import {KuotaKip,bacaKuotaKip} from './KuotaKip';
 import {ModalDetailCalon,pemicuDetailCalon,type BukaDetailCalon,type RingkasanCalon} from './ModalDetailCalon';
 import {useAkunPortal} from './PortalShell';
 import {AksiPenerimaanKip,DialogPenerimaanKip,type KonfirmasiPmbKip,type StatusPmbKip} from './PenerimaanKip';
@@ -17,6 +18,7 @@ import {AksiPenerimaanKip,DialogPenerimaanKip,type KonfirmasiPmbKip,type StatusP
 type Klien=ReturnType<typeof createPmbClient>;
 type KonfirmasiKip={
   nama:string;nomor:string|null;tujuan:string;jenis:string;mundur:boolean;alasan:string;
+  kodeProdi:string|null;
   proses:()=>void;
 };
 type Impor={cocok:number;belum_pmb:number;perlu_periksa:number;tersimpan:number;masalah:{baris:number;masalah:string}[]};
@@ -33,7 +35,7 @@ const kolom=['No. PMB','Nama calon','NIK','NIM','Desil','Kartu KIP','Jenis KIP',
 const hasilWawancara={belum:'Belum wawancara',pending:'Menunggu hasil',lulus:'Lulus',tidak_lulus:'Tidak lulus'};
 const labelTahun=(tahun:string)=>tahun+'/'+(Number(tahun)+1);
 const perHalaman=15;
-const tabKip={seleksi:'Seleksi',jadwal:'Penjadwalan',rekap:'Pencalonan & Penetapan'};
+const tabKip={seleksi:'Seleksi',jadwal:'Penjadwalan',rekap:'Pencalonan & Penetapan',kuota:'Kuota KIP'};
 const tabelKip={
   pmb:{judul:'Hasil pencocokan pendaftar PMB',kosong:'Belum ada pendaftar KIP di PMB yang sesuai.'},
   impor:{judul:'Data Kementerian yang belum cocok',kosong:'Tidak ada peserta impor yang belum cocok pada pilihan ini.'},
@@ -150,6 +152,45 @@ function ImporKip({db,tahun,selesai}:{db:Klien;tahun:string;selesai:()=>void}){
   </details>;
 }
 
+function DialogKeputusanKip({db,tahun,keputusan:k,tutup}:{db:Klien;tahun:number;keputusan:KonfirmasiKip;tutup:()=>void}){
+  const [kursi,setKursi]=useState<{kuota:number;sisa:number}|null>(null);
+  const [galat,setGalat]=useState('');
+  useEffect(()=>{
+    if(k.mundur)return;
+    if(!k.jenis){setGalat('Pilih jenis KIP sebelum menetapkan calon.');return}
+    let aktif=true;
+    // Ambil kuota terbaru saat membuka dialog. Database memeriksanya lagi ketika disimpan.
+    void bacaKuotaKip(db,tahun).then(rows=>{
+      if(!aktif)return;
+      const q=rows.find(item=>item.kode_prodi===k.kodeProdi&&item.jenis_kip===k.jenis);
+      if(q?.kuota==null)setGalat('Kuota prodi ini belum diatur. Buka tab Kuota KIP terlebih dahulu.');
+      else if(q.ditetapkan>=q.kuota)setGalat('Kuota penuh. Sudah ditetapkan '+q.ditetapkan+' dari '+q.kuota+' kursi.');
+      else setKursi({kuota:q.kuota,sisa:q.kuota-q.ditetapkan});
+    }).catch(()=>{if(aktif)setGalat('Kuota belum dapat diperiksa. Tutup dan coba lagi.')});
+    return()=>{aktif=false};
+  },[db,k,tahun]);
+  const memuat=!k.mundur&&!galat&&!kursi;
+  return <ConfirmDialog open danger={k.mundur} alertOnly={!!galat} busy={memuat}
+    title={k.mundur?'Catat pengunduran diri?':galat?'Penetapan belum bisa dilakukan':'Tetapkan penerima KIP?'}
+    description={k.mundur?'Pencalonan KIP calon ini akan ditutup.':galat||(memuat?'Memeriksa kuota…':
+      'Penetapan ini sekaligus memverifikasi pelunasan dengan Voucher KIP Kuliah (100%). Calon tidak perlu transfer. Selanjutnya, pilih Terima di PMB.')}
+    confirmLabel={galat?'Tutup':k.mundur?'Catat pengunduran diri':'Tetapkan penerima KIP'}
+    onCancel={tutup} onConfirm={()=>{if(memuat)return;tutup();if(!galat)k.proses()}}>
+    <dl className="kip-konfirmasi kip-konfirmasi-seleksi">
+      <div><dt>Nama calon</dt><dd>{k.nama}</dd></div>
+      <div><dt>No. PMB</dt><dd>{k.nomor||'—'}</dd></div>
+      <div><dt>Program studi</dt><dd>{k.tujuan}</dd></div>
+      <div><dt>Jenis KIP</dt><dd>{k.jenis==='reguler'?'Reguler':k.jenis==='aspirasi'?'Aspirasi':'Belum dipilih'}</dd></div>
+      {k.mundur&&<div><dt>Alasan mundur</dt><dd>{k.alasan}</dd></div>}
+      {kursi&&<>
+        <div><dt>Kuota prodi</dt><dd>{kursi.kuota} · TA {labelTahun(String(tahun))}</dd></div>
+        <div><dt>Sisa kuota</dt><dd>{kursi.sisa} → {kursi.sisa-1}{kursi.sisa===1?' · Kursi terakhir':''}</dd></div>
+        <div><dt>Tagihan calon</dt><dd>Rp0 · Lunas KIP</dd></div>
+      </>}
+    </dl>
+  </ConfirmDialog>;
+}
+
 export function SeleksiKipAdmin(){
   const akun=useAkunPortal();
   const db=useMemo(createPmbClient,[]);
@@ -181,7 +222,7 @@ export function SeleksiKipAdmin(){
     return()=>{hidup=false};
   },[db]);
   useEffect(()=>{
-    if(!tahun||tab==='jadwal')return;
+    if(!tahun||tab==='jadwal'||tab==='kuota')return;
     let hidup=true;
     let berjalan=false;
     async function baca(otomatis=false){
@@ -219,19 +260,7 @@ export function SeleksiKipAdmin(){
   const namaProdi=(kode:string)=>prodi[kode]??kode;
   return <main ref={halamanRef} className="v2-main">
     <h1>Kelola KIP Kuliah</h1>
-    {keputusan&&<ConfirmDialog open danger={keputusan.mundur}
-      title={keputusan.mundur?'Catat pengunduran diri?':'Tetapkan penerima KIP?'}
-      description={keputusan.mundur?'Pencalonan KIP calon ini akan ditutup.':'Registrasi Rp0 otomatis dicatat Lunas. Untuk menerima calon, lanjutkan dengan tombol Terima di PMB.'}
-      confirmLabel={keputusan.mundur?'Catat pengunduran diri':'Tetapkan penerima KIP'}
-      onCancel={()=>setKeputusan(null)} onConfirm={()=>{setKeputusan(null);keputusan.proses()}}>
-      <dl className="kip-konfirmasi">
-        <div><dt>Nama calon</dt><dd>{keputusan.nama}</dd></div>
-        <div><dt>No. PMB</dt><dd>{keputusan.nomor||'—'}</dd></div>
-        <div><dt>Program studi</dt><dd>{keputusan.tujuan}</dd></div>
-        <div><dt>Jenis KIP</dt><dd>{keputusan.jenis==='reguler'?'Reguler':keputusan.jenis==='aspirasi'?'Aspirasi':'Belum dipilih'}</dd></div>
-        {keputusan.mundur&&<div><dt>Alasan mundur</dt><dd>{keputusan.alasan}</dd></div>}
-      </dl>
-    </ConfirmDialog>}
+    {keputusan&&<DialogKeputusanKip db={db} tahun={Number(tahun)} keputusan={keputusan} tutup={()=>setKeputusan(null)}/>}
     {penerimaan&&<DialogPenerimaanKip calon={penerimaan} db={db} prodi={namaProdi(penerimaan.prodi_dicalonkan!)}
       tutup={()=>{setPenerimaan(null);setVersi(v=>v+1)}}/>}
     {detail&&<ModalDetailCalon db={db} calon={detail} namaProdi={namaProdi} tutup={()=>setDetail(null)}/>}
@@ -244,7 +273,7 @@ export function SeleksiKipAdmin(){
     <section className="v2-panel">
       <div className="kip-bagian">
         <div role="tablist" aria-label="Kelola KIP" className="v2-tabs kip-tabs" onKeyDown={pindahTabDenganKeyboard}>
-          {(['seleksi','jadwal','rekap'] as const).map(k=><button key={k} type="button" role="tab" id={'tab-kip-'+k}
+          {(['seleksi','jadwal','rekap','kuota'] as const).map(k=><button key={k} type="button" role="tab" id={'tab-kip-'+k}
             aria-selected={tab===k} aria-controls={'panel-kip-'+k} tabIndex={tab===k?0:-1} className={tab===k?'aktif':''}
             onClick={()=>{if(k!==tab){setGalat('');setKonfirmasi('');setTab(k)}}}>{tabKip[k]}</button>)}
         </div>
@@ -256,6 +285,9 @@ export function SeleksiKipAdmin(){
       <div hidden={tab!=='seleksi'}>{tahun&&<ImporKip key={tahun} db={db} tahun={tahun} selesai={()=>setVersi(v=>v+1)}/>}</div>
       {tab==='seleksi'&&tahun&&akun?.peran==='admin'&&<GrupKipAdmin key={tahun} db={db} tahun={tahun}/>}
     </section>
+    <div role="tabpanel" id="panel-kip-kuota" aria-labelledby="tab-kip-kuota" hidden={tab!=='kuota'}>
+      {tab==='kuota'&&tahun&&<KuotaKip key={tahun} db={db} tahun={Number(tahun)} perHalaman={perHalaman} bukaDetail={setDetail}/>}
+    </div>
     <div role="tabpanel" id="panel-kip-jadwal" aria-labelledby="tab-kip-jadwal" hidden={tab!=='jadwal'}>
       {tab==='jadwal'&&tahun&&<PenjadwalanKip key={tahun} db={db} tahun={Number(tahun)} namaProdi={namaProdi} perHalaman={perHalaman} bukaDetail={setDetail}/>}
     </div>
@@ -303,7 +335,7 @@ export function SeleksiKipAdmin(){
         </tr></thead><tbody>
           {tampil.map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi].join(':')} calon={item} periksa={setPeriksa} bukaDetail={setDetail} konfirmasi={setKeputusan}
             tahun={tahun} db={db} namaProdi={namaProdi} terima={setPenerimaan} selesai={ditetapkan=>{
-              setKonfirmasi(ditetapkan?'KIP ditetapkan untuk '+item.nama+'. Registrasi Rp0 sudah lunas. Lanjutkan dengan Terima di PMB.':'Data seleksi tersimpan untuk '+(item.nama||item.nomor||'calon ini')+'.');
+              setKonfirmasi(ditetapkan?'KIP ditetapkan untuk '+item.nama+'. Registrasi lunas melalui Voucher KIP (100%). Lanjutkan dengan Terima di PMB.':'Data seleksi tersimpan untuk '+(item.nama||item.nomor||'calon ini')+'.');
               setVersi(v=>v+1);
             }}/>)}
         </tbody></table></div>}
@@ -362,7 +394,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
     }
     if(panel==='wawancara'&&hasil==='belum'&&catatan.trim()!==''&&!jadwal){setGalat('Pilih hasil wawancara, termasuk Menunggu hasil jika penilaian masih berlangsung.');return;}
     if(tetapkan||mode==='mundur'){
-      konfirmasi({nama,nomor:c.nomor,tujuan,jenis,mundur:mode==='mundur',alasan:alasanMundur.trim(),
+      konfirmasi({nama,nomor:c.nomor,tujuan,kodeProdi:c.prodi_dicalonkan,jenis,mundur:mode==='mundur',alasan:alasanMundur.trim(),
         proses:()=>void kirim(mode)});
       return;
     }

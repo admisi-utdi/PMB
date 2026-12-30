@@ -12,6 +12,7 @@ const label={terpakai:'Terpakai',kosong:'Kosong',dicadangkan:'Dicadangkan · kor
 function waktuRiwayat(value:string|null|undefined){return value?`${formatTanggalWaktuId(value)} WIB`:'Belum tercatat'}
 function waktuBayar(bayar:PembayaranAuditNim|null|undefined){
  if(!bayar)return 'Belum ditagihkan';
+ if(bayar.metode==='voucher_kip'&&bayar.status==='lunas')return `Lunas · Voucher KIP (100%) · ${waktuRiwayat(bayar.divalidasi_pada)}`;
  if(Number(bayar.nominal)===0)return 'Tidak dikenakan biaya';
  if(bayar.status!=='lunas')return 'Belum lunas';
  const metode=({manual:'Manual',va:'VA',pengalihan:'Pengalihan'} as Record<string,string>)[bayar.metode??''];

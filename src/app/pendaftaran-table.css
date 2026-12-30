@@ -53,7 +53,6 @@
 @media (max-width: 760px) {
   .kip-bagian > label { flex-basis: 100%; }
   .app-shell .app-page .kip-tabs { display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .app-shell .app-page .kip-tabs button:last-child { grid-column: 1 / -1; }
   .kip-filter-rekap { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .kip-filter-rekap > label:last-child { grid-column: 1 / -1; }
   .app-shell .kip-filter-status { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -92,6 +91,8 @@ html[data-theme] .app-shell .app-page table.kip-antrean button.kip-periksa-prodi
 @media(max-width:470px){
  .app-shell .pmb-confirm-content:has(.kip-konfirmasi) { padding:18px; }
  .kip-konfirmasi>div { grid-template-columns:minmax(0,1fr);gap:2px; }
+ .kip-konfirmasi-seleksi>div { grid-template-columns:5.8rem minmax(0,1fr);gap:8px; }
+ .kip-konfirmasi-seleksi :is(dt,dd) { font-size:13px; }
  .app-shell .app-page .pmb-confirm-dialog:has(.kip-konfirmasi) .pmb-confirm-actions button { flex-basis:100%; }
 }
 .app-shell .kip-dialog-prodi .pmb-confirm-content { display:grid; gap:.8rem; min-width:0; overflow-wrap:anywhere; }

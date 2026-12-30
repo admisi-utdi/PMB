@@ -5,7 +5,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {usePathname} from 'next/navigation';
 import {createPmbClient} from '@/lib/supabase';
 import {useAkunPortal} from './PortalShell';
-import {PERKEMBANGAN_CALON_BERUBAH} from '@/lib/perkembangan-calon';
+import {usePembaruanCalon} from './usePembaruanCalon';
 import {bacaBerkasTahap3} from '@/lib/berkas-calon';
 import {menggunakanProgresKip,progresKip,tahapKip,type SeleksiKipCalon} from '@/lib/progres-kip';
 
@@ -15,16 +15,7 @@ type Progress={step:number;complete:boolean;status:string;pesan?:string};
 export function CalonProgress(){
  const akun=useAkunPortal(),path=usePathname(),db=useMemo(()=>createPmbClient(),[]);
  const [progress,setProgress]=useState<Progress|null>(null),[error,setError]=useState(false);
- const [versi,setVersi]=useState(0);
- useEffect(()=>{
-  const perbarui=()=>setVersi(n=>n+1);
-  window.addEventListener(PERKEMBANGAN_CALON_BERUBAH,perbarui);
-  window.addEventListener('focus',perbarui);
-  return()=>{
-   window.removeEventListener(PERKEMBANGAN_CALON_BERUBAH,perbarui);
-   window.removeEventListener('focus',perbarui);
-  };
- },[]);
+ const versi=usePembaruanCalon();
  useEffect(()=>{if(!akun?.id)return;let active=true;setError(false);void (async()=>{
   const {data:rows,error:registrationError}=await db.from('pendaftaran').select('id,status,mundur_pada,rincian_biaya,hasil_pembiayaan').eq('pengguna_id',akun.id).order('dikirim_pada',{ascending:false}).limit(1);
   if(registrationError)throw registrationError;

@@ -7,7 +7,7 @@ import {formatTanggalId} from '@/lib/format-tanggal-id';
 const rupiah=(n:number)=>'Rp '+new Intl.NumberFormat('id-ID').format(n);
 const teks=(value:unknown)=>String(value??'').replace(/[\r\n\t]+/g,' ').normalize('NFKD').replace(/[^\x20-\x7E\xA0-\xFF]/g,'?');
 
-export async function buatSuratPenerimaan(data:{nomor:string;nama:string;prodi:string;jalur:string;diterima:string;tagihan:number;tempo:string|null;urlVerifikasi:string}){
+export async function buatSuratPenerimaan(data:{nomor:string;nama:string;prodi:string;jalur:string;diterima:string;tagihan:number;tempo:string|null;urlVerifikasi:string;kip?:boolean}){
  const pdf=await PDFDocument.create();
  const page=pdf.addPage([595.28,841.89]);
  const regular=await pdf.embedFont(StandardFonts.Helvetica);
@@ -52,16 +52,22 @@ export async function buatSuratPenerimaan(data:{nomor:string;nama:string;prodi:s
 
  page.drawRectangle({x:left,y:304,width,height:118,color:pale,borderColor:lineColor,borderWidth:1});
  draw('Langkah berikutnya',left+14,398,11,bold,blue);
- draw('1. Masuk ke akun PMB untuk membaca tagihan resmi.',left+14,376,9);
- draw('2. Selesaikan pembayaran sesuai petunjuk Keuangan UTDI.',left+14,357,9);
- draw('3. Lengkapi data registrasi setelah NIM diterbitkan.',left+14,338,9);
+ if(data.kip){
+  draw('1. Biaya registrasi ditanggung sepenuhnya oleh KIP Kuliah. Anda tidak perlu transfer.',left+14,376,9);
+  draw('2. Pantau penerbitan Nomor Induk Mahasiswa (NIM) di akun PMB Anda.',left+14,357,9);
+  draw('3. Setelah NIM terbit, lengkapi data registrasi untuk mengaktifkannya.',left+14,338,9);
+ }else{
+  draw('1. Masuk ke akun PMB untuk membaca tagihan resmi.',left+14,376,9);
+  draw('2. Selesaikan pembayaran sesuai petunjuk Keuangan UTDI.',left+14,357,9);
+  draw('3. Lengkapi data registrasi setelah NIM diterbitkan.',left+14,338,9);
+ }
  draw('Simpan surat ini sebagai bukti keputusan penerimaan.',left+14,319,9,regular,muted);
 
  page.drawRectangle({x:left,y:244,width,height:46,borderColor:lineColor,borderWidth:1});
- draw('Tagihan kuliah pertama',left+12,270,9,regular,muted);
- draw(rupiah(data.tagihan),left+174,270,11,bold);
- draw('Batas pembayaran',left+12,252,9,regular,muted);
- draw(data.tempo?formatTanggalId(data.tempo):'Lihat akun PMB',left+174,252,9);
+ draw(data.kip?'Status registrasi':'Tagihan kuliah pertama',left+12,270,9,regular,muted);
+ draw(data.kip?'LUNAS - Voucher KIP Kuliah (100%)':rupiah(data.tagihan),left+174,270,11,bold);
+ draw(data.kip?'Kewajiban pembayaran':'Batas pembayaran',left+12,252,9,regular,muted);
+ draw(data.kip?'Rp0':data.tempo?formatTanggalId(data.tempo):'Lihat akun PMB',left+174,252,9);
 
  const qr=await QRCode.toDataURL(data.urlVerifikasi,{errorCorrectionLevel:'M',margin:0,width:256});
  const qrImage=await pdf.embedPng(Buffer.from(qr.split(',')[1],'base64'));

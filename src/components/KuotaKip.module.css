@@ -1,0 +1,61 @@
+.panel,.isi {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.panel .baris h2,.panel p,.panel :global(.v2-scroll),.dialog h2,.dialog p {margin:0}
+.baris,.jenis {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.baris {justify-content:space-between}
+.total {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;padding:16px;border-radius:12px;
+  background:var(--color-primary-soft);color:var(--color-on-surface)}
+.total strong {display:block;margin-top:4px;font-size:1.4rem;line-height:1.5}
+:global(html[data-theme] .app-shell .app-page) .panel button.angka {
+  min-height:32px;min-width:1.75rem;width:auto;height:auto;display:inline-block;border:0;padding:0;box-shadow:none;background:none;
+  color:var(--color-primary-strong);font:inherit;font-weight:700;text-align:inherit;vertical-align:baseline;
+  text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)
+}
+:global(html[data-theme] .app-shell .app-page) .panel button.angka:hover {text-decoration-color:currentColor}
+:global(html[data-theme] .app-shell .app-page) .panel .peringatan {
+  display:inline-block;border-radius:6px;padding:4px 6px;background:#fff1d1;color:#804109;font-size:.83rem
+}
+:global(html[data-theme] .app-shell .app-page) .panel :is(table.tabel,table.rincian) {width:100%;min-width:0;table-layout:fixed}
+:global(html[data-theme] .app-shell .app-page) .panel :is(table.tabel,table.rincian) :is(th,td) {
+  min-width:0;white-space:normal;overflow-wrap:anywhere;vertical-align:middle
+}
+@media(min-width:761px){
+  .panel .tabel thead th:first-child {width:18%}
+  .panel .tabel thead th:is(:nth-child(6),:nth-child(7)) {width:9%}
+  .panel .rincian thead th:first-child {width:17%}
+  .panel .rincian :is(th,td) {text-align:left}
+}
+@media(min-width:761px) and (max-width:1100px) {
+  .panel .tabel thead th:is(:nth-child(6),:nth-child(7)) {width:11%}
+  :global(html[data-theme] .app-shell .app-page) .panel table.tabel :is(th,td) {padding-inline:4px;font-size:12px}
+}
+.sel {display:grid;gap:4px;align-items:center;grid-template-columns:minmax(0,1fr) minmax(1.75rem,max-content);text-align:right}
+.sel>span {min-width:0}
+.lintasan,.lintasan>span {display:block;height:9px;border-radius:5px}
+.lintasan {background:color-mix(in srgb,var(--color-primary) 14%,var(--color-surface))}
+.pendaftar {background:var(--color-primary)}
+.kuota {background:#71788c}
+.dicalonkan {background:#2683bc}
+.ditetapkan {background:#117a5b}
+:global(.app-shell .app-page) dialog.dialog {
+  width:min(660px,calc(100vw - 28px));max-height:calc(100dvh - 32px);overscroll-behavior:contain;
+}
+.isi {padding:20px;gap:12px}
+.dialog .baris {position:sticky;top:0;z-index:3;background:var(--color-surface);margin-block:-10px;padding-block:10px}
+:global(.app-shell .app-page) .isi label.isian {
+  display:grid;grid-template-columns:minmax(0,1fr) 7rem;align-items:center;gap:12px;
+  border-bottom:1px solid var(--color-border);padding-bottom:8px;
+}
+.isian small {display:block;font-weight:400}
+.isian [role=alert] {color:var(--color-danger)}
+:global(.app-shell .app-page) .isian input {margin:0;min-width:0}
+:global(.app-shell .app-page) .isi :global(.pmb-confirm-actions) {margin:0;border:0;padding:0}
+@media(max-width:900px){
+  .total {grid-template-columns:repeat(3,minmax(0,1fr));font-size:.82rem}
+  .total strong {font-size:1.2rem}
+}
+@media(max-width:500px){
+  .total {grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+  .isi {padding:14px}
+  :global(.app-shell .app-page) .isi label.isian {grid-template-columns:minmax(0,1fr) 5rem}
+  .panel .baris button {white-space:normal}
+}

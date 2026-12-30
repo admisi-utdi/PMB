@@ -39,6 +39,12 @@ export function DialogPenerimaanKip({calon,db,prodi,tutup}:{
     try{
       const {error}=await db.rpc('terima_kip_pmb',{p_id:calon.id,p_revisi:calon.revisi,p_prodi:calon.prodi_dicalonkan});
       if(error)throw Error(error.message);
+      // Jika browser ditutup, pekerja berkala tetap mengambil antrean dari transaksi PMB.
+      const id=calon.id;
+      void db.auth.getSession().then(({data:{session}})=>session&&fetch('/api/berkas/rapikan',{
+        method:'POST',keepalive:true,headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+        body:JSON.stringify({pendaftaran_id:id})
+      })).catch(()=>{});
       router.push('/admin/nim?pendaftaran_id='+calon.id);
     }catch(e){
       setGalat(e instanceof Error?e.message:'Penerimaan belum dapat diproses. Muat ulang untuk memeriksa status.');
@@ -46,13 +52,13 @@ export function DialogPenerimaanKip({calon,db,prodi,tutup}:{
     }
   }
   return <ConfirmDialog open title="Terima calon di PMB?" confirmLabel="Terima di PMB" busy={sibuk}
-    description="Status PMB akan menjadi Diterima. Periksa kembali nomor di menu NIM sebelum menerbitkannya."
+    description="PMB akan mencatat calon sebagai Diterima. Sistem otomatis menyiapkan surat dan mengirim email. Calon tidak perlu transfer. Periksa nomor di menu NIM sebelum menerbitkannya."
     onCancel={tutup} onConfirm={()=>void terima()}>
     <dl className="kip-konfirmasi">
       <div><dt>Nama calon</dt><dd>{calon.nama}</dd></div>
       <div><dt>No. PMB</dt><dd>{calon.nomor}</dd></div>
       <div><dt>Program studi</dt><dd>{prodi}</dd></div>
-      <div><dt>Registrasi</dt><dd>Rp0 · Ditanggung KIP</dd></div>
+      <div><dt>Registrasi</dt><dd>Lunas · Voucher KIP Kuliah (100%)</dd></div>
     </dl>
     {galat&&<p className="v2-error" role="alert">{galat}</p>}
   </ConfirmDialog>;
