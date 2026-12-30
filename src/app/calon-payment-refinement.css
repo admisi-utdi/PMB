@@ -1,8 +1,5 @@
-.pembayaran-calon-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
 .pembayaran-calon-head small{color:var(--color-on-surface-muted)}
-.pembayaran-calon-head h2{margin:6px 0}
-.pembayaran-surat{max-width:230px}.pembayaran-surat button{width:100%}
-.pembayaran-surat span{display:block;padding:10px 12px;border-radius:9px;background:var(--color-primary-soft);color:var(--color-on-surface-muted)}
+.pembayaran-calon-head h2{margin:6px 0 0}
 .bayar-sekarang{margin-top:12px}
 .petunjuk-pembayaran{margin-top:12px;padding:16px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-primary-soft);overflow-wrap:anywhere}
 .petunjuk-pembayaran h3{font-size:15px}.petunjuk-pembayaran p{margin:10px 0;line-height:1.55}
@@ -39,8 +36,6 @@
  .app-shell .tagihan-grup td{font-size:12px}
 }
 @media(max-width:640px){
- .pembayaran-calon-head{grid-template-columns:1fr}
- .pembayaran-surat{max-width:none}
  .calon-next-actions>a,.calon-next-actions>button,.pendaftaran-calon-actions>a,.app-shell.portal-calon .pendaftaran-berkas .pendaftaran-surat-utama{width:100%;max-width:none}
  .app-shell .tagihan-grup th,.app-shell .tagihan-grup td{padding:8px 5px}
  .app-shell .tagihan-grup th:first-child{width:31%}
@@ -78,7 +73,12 @@
 
 /* The bill list shows one payment at a time with consistent action hierarchy. */
 .pembayaran-calon-head{background:var(--color-primary-soft)}
-.pembayaran-calon-head p{max-width:64ch;line-height:1.55}
+.pembayaran-calon .calon-tagihan-summary h3{margin:0}
+.pembiayaan-kip{margin:12px 0;font-variant-numeric:tabular-nums}
+.pembiayaan-kip>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--color-border)}
+.pembiayaan-kip dd{margin:0 0 0 auto;font-weight:600}
+.pembiayaan-kip>div:last-child{border:0;font-weight:700}
+.pembiayaan-kip>div:last-child dd{font-size:18px;font-weight:700}
 .calon-tagihan-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
 .calon-tagihan-heading h2{margin:0 0 5px}
 .calon-tagihan-heading p{margin:0;color:var(--color-on-surface-muted);line-height:1.5}

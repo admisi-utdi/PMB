@@ -9,6 +9,14 @@ export function biayaDaftarTerverifikasi(pendaftaran:PendaftaranBiaya,tagihan:re
 }
 
 type TagihanRegistrasi = {jenis:string; nominal:number; status:string; pembayar:string; urutan?:number};
+export function registrasiDitanggungKip(p:{
+ status:string;mundur_pada?:string|null;hasil_pembiayaan:string|null;
+ rincian_biaya?:{kelompok?:string;tagihan_pertama?:number|null}|null;
+}|null){
+ return p?.hasil_pembiayaan==='lolos' && p.rincian_biaya?.kelompok==='kip' &&
+  p.rincian_biaya.tagihan_pertama===0 && !p.mundur_pada && p.status!=='ditolak';
+}
+
 export function registrasiKipLunas(t:TagihanRegistrasi & {rincian?:unknown}){
  return t.jenis==='kuliah_pertama' && t.nominal===0 && t.status==='lunas' && t.pembayar==='program'
   && Array.isArray(t.rincian) && t.rincian.some(item=>item?.kode==='kip');
