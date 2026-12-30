@@ -3,6 +3,7 @@ import {LabelIsian} from './LabelIsian';
 import {petunjukDokumenPendaftaran} from '@/lib/petunjuk-pendaftaran';
 import {labelTesBelumDibuka} from '@/lib/pilihan-pendaftaran';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
+import {useToastCalon} from './ToastCalon';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import Link from 'next/link';
@@ -25,6 +26,7 @@ const jurusanMenurutSekolah:Record<string,string[]>={
 };
 
 export function FormulirAwal({simulasi,konfigurasiId,kodeProdi,kodeProdi2,kelompok,jenjang,jalur,harga,dasarSeleksi,caraKuliah,paketId,alumni=false,caraBayarS2,klaimS2,pendaftaranAdmin,selesai}:Props){
+ const toast=useToastCalon();
  const db=useMemo(()=>createPmbClient(),[]);
  const [email,setEmail]=useState(pendaftaranAdmin?.email??''),[nama,setNama]=useState(pendaftaranAdmin?.nama??''),[telepon,setTelepon]=useState(pendaftaranAdmin?.whatsapp??'');
  const [jenisIdentitas,setJenisIdentitas]=useState<'nik'|'paspor'>('nik'),[nomorIdentitas,setNomorIdentitas]=useState('');
@@ -100,11 +102,14 @@ export function FormulirAwal({simulasi,konfigurasiId,kodeProdi,kodeProdi2,kelomp
     return;
    }
    const hasil=await db.rpc(kelompok==='kip'?'kirim_pendaftaran_kip':'kirim_pendaftaran_tahap2',{p_data:data,p_harga:harga});if(hasil.error)throw Error(hasil.error.message);lokasi.length=0;
+   toast('sukses','Pendaftaran berhasil dikirim.');
    kabarkanPerkembanganCalon();
    // Antrean sudah tersimpan oleh trigger; pemicu ini hanya mempercepat pekerjaan latar.
    if(session)void fetch('/api/berkas/rapikan',{method:'POST',keepalive:true,headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:hasil.data})}).catch(()=>{});
    await selesaiTersimpan();
-  }catch(error){if(lokasi.length){if(driveAktif){const {data:{session}}=await db.auth.getSession();if(session)await Promise.allSettled(lokasi.map(path=>fetch(`/api/berkas?lokasi=${encodeURIComponent(path)}`,{method:'DELETE',headers:{Authorization:`Bearer ${session.access_token}`,...(pendaftaranAdmin?{[headerCalonPendaftaran]:pendaftaranAdmin.id}:{})}})))}else await db.storage.from('berkas-pmb').remove(lokasi)}setGalat(error instanceof Error?error.message:'Pendaftaran belum dapat dikirim.')}finally{setSedangMengunggah(false);setSibuk(false)}}
+  }catch(error){
+   toast('galat','Pendaftaran belum terkirim. Periksa pesan pada formulir.');
+   if(lokasi.length){if(driveAktif){const {data:{session}}=await db.auth.getSession();if(session)await Promise.allSettled(lokasi.map(path=>fetch(`/api/berkas?lokasi=${encodeURIComponent(path)}`,{method:'DELETE',headers:{Authorization:`Bearer ${session.access_token}`,...(pendaftaranAdmin?{[headerCalonPendaftaran]:pendaftaranAdmin.id}:{})}})))}else await db.storage.from('berkas-pmb').remove(lokasi)}setGalat(error instanceof Error?error.message:'Pendaftaran belum dapat dikirim.')}finally{setSedangMengunggah(false);setSibuk(false)}}
  return <form className="v2-form pendaftaran-awal" noValidate onSubmit={e=>void kirim(e)}><ConfirmDialog open={!!pesanValidasi} alertOnly title="Periksa data pendaftaran" description={pesanValidasi} confirmLabel="Mengerti" onCancel={tutupValidasi} onConfirm={tutupValidasi}/><div className="pendaftaran-awal-judul"><h3>Tahap 2 · Data pribadi dan pendaftaran</h3><p>Tanda * merah wajib diisi. Berkas “jika sudah ada” boleh menyusul.</p></div>
   <LabelIsian petunjuk="Sesuai ijazah atau dokumen kelulusan.">Nama lengkap sesuai ijazah<input required minLength={3} value={nama} onChange={e=>setNama(e.target.value)} autoComplete="name"/></LabelIsian>
   <LabelIsian petunjuk="Nomor aktif dengan kode negara, contoh +628123456789.">Nomor WhatsApp<input required type="tel" value={telepon} onChange={e=>setTelepon(e.target.value)} autoComplete="tel"/></LabelIsian>

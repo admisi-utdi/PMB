@@ -1,0 +1,136 @@
+.wadah {
+  position: relative;
+  color: var(--color-on-surface);
+}
+:global(.app-shell .app-top-actions) .wadah .tombol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px 3px 3px;
+  min-height: 44px;
+  border-radius: 24px;
+  border: 1px solid var(--color-border);
+  color: inherit;
+  box-shadow: none;
+  cursor: pointer;
+}
+:global(.app-shell .app-top-actions) .wadah .tombol:is(:hover,[aria-expanded=true]) {
+  background: var(--color-primary-soft);
+}
+.avatar, .inisial {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  font-weight: 750;
+}
+.avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+  border-radius: 50%;
+}
+.nama {
+  max-width: min(18vw, 190px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 7px);
+  width: min(260px, calc(100vw - 32px));
+  max-height: calc(100dvh - 85px - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgb(11 33 61 / .17);
+  padding: 6px;
+}
+.info {
+  padding: 8px 10px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.info span {
+  display: block;
+  font-size: 12px;
+  color: var(--color-on-surface-muted);
+}
+:global(.app-shell .app-top-actions) .menu [role=menuitem] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  box-shadow: none;
+  outline-offset: -2px;
+}
+:global(.app-shell .app-top-actions) .menu button[role=menuitem] {
+  color: var(--color-danger);
+}
+:global(.app-shell .app-top-actions) .menu [role=menuitem]:is(:hover,:focus-visible) {
+  background: var(--color-primary-soft);
+}
+.kartu {
+  scroll-margin: 14px;
+  overflow-wrap: anywhere;
+}
+.kartu:target {
+  border-color: var(--color-primary);
+  box-shadow: inset 3px 0 var(--color-primary);
+}
+.kartu + .kartu {
+  margin-top: 14px;
+}
+.kartu a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+}
+.profil {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-top: 16px;
+}
+.inisial {
+  width: 76px;
+  height: 96px;
+  border-radius: 10px;
+  font-size: 24px;
+}
+.profil > :first-child { flex: none; }
+.profil dl {
+  display: grid;
+  grid-template-columns: 78px minmax(0,1fr);
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+.profil dt { color: var(--color-on-surface-muted); }
+.profil dd { margin: 0; font-weight: 650; }
+@media (max-width: 599px) {
+  .nama { display: none; }
+  :global(.app-shell .app-top-actions) .wadah .tombol { gap: 5px; padding-right: 7px; }
+  .profil { gap: 12px; }
+  .profil dl { grid-template-columns: minmax(0,1fr); gap: 2px; }
+  .profil dt:not(:first-child) { margin-top: 6px; }
+  .kartu:last-child { margin-bottom: 66px; }
+  .menu { max-height: calc(100dvh - 144px - env(safe-area-inset-bottom)); }
+}

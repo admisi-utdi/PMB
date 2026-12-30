@@ -22,8 +22,10 @@ async function periksa(browser,width,kip){
  const tables={
   pengguna:user,program_studi:[prodi],pendaftaran:[p],
   data_awal_pendaftaran:[{pendaftaran_id:p.id,email:'biodata@fixture.invalid',jalur_masuk:'non_rpl'}],
-  data_kip_pendaftaran:kip?[{pendaftaran_id:p.id,kode_prodi_2:'IF',nama_ibu_kandung:'Ibu Simulasi'}]:[],
-  berkas_pendaftaran:(kip?['rapor','kip_pasca_kk']:['rapor']).map((jenis,i)=>({id:id(10+i),pendaftaran_id:p.id,jenis,lokasi_berkas:jenis+'.pdf'})),
+  data_kip_pendaftaran:kip?[{pendaftaran_id:p.id,kode_prodi_2:'IF',nama_ibu_kandung:'Ibu Simulasi',
+   rt:'002',rw:'001',dusun:'Dusun Simulasi',nilai_rapor_4:86,nilai_rapor_5:87,nilai_rapor_6:85}]:[],
+  berkas_pendaftaran:(kip?['rapor','kip_pasca_kk',...(width===320?['pas_foto','bukti_desil','foto_rumah','kip_pasca_desil','kip_pasca_kartu_peserta','kip_pasca_formulir_peserta','kip_pasca_penghasilan_sktm','kip_pasca_rapor','kip_pasca_ktp','kip_pasca_ijazah_skl','kip_pasca_prestasi','kip_pasca_rekening_listrik','kip_pasca_pbb']:[])]:['rapor'])
+   .map((jenis,i)=>({id:id(10+i),pendaftaran_id:p.id,jenis,nama_asli:jenis+'.pdf',lokasi_berkas:jenis+'.pdf'})),
   surat_penerimaan_pmb:[{pendaftaran_id:p.id,id_drive:'simulasi'}],
   tagihan:[{id:id(4),pendaftaran_id:p.id,jenis:'kuliah_pertama',urutan:1,nominal:harga.tagihan_pertama,status:kip?'lunas':'belum_bayar',
    jatuh_tempo:'2027-01-30',nomor_keuangan:kip?null:'991234567890',pembayar:kip?'program':'calon',rincian:kip?[{kode:'kip',nominal:0,persen_voucher:100,nominal_voucher:4250000}]:harga.rincian}],
@@ -34,6 +36,11 @@ async function periksa(browser,width,kip){
   if(url.origin===origin&& !url.pathname.startsWith('/api/'))return r.continue();
   if(req.method()==='OPTIONS')return r.fulfill({status:204,headers});
   const table=url.pathname.split('/').at(-1);
+  // Avatar di header hanya meminta pas foto akun, terpisah dari daftar berkas pendaftaran.
+  if(table==='berkas_pendaftaran'&&url.searchParams.get('jenis')==='eq.pas_foto'&&url.searchParams.get('pendaftaran.pengguna_id')==='eq.'+user.id)
+   return r.fulfill({status:200,headers,body:'[]'});
+  if(url.pathname.startsWith('/storage/v1/object/')&&url.pathname.endsWith('/rapor.pdf'))
+   return r.fulfill({status:200,headers:{...headers,'content-type':'application/pdf'},body:'%PDF-1.4\n%%EOF'});
   queries.push(table);
   let result=url.pathname==='/auth/v1/user'?user:Object.hasOwn(tables,table)?tables[table]:[];
   if(table==='program_studi'&&url.searchParams.has('kode'))result=prodi;
@@ -116,8 +123,32 @@ async function periksa(browser,width,kip){
   await main.getByRole('heading',{name:'Beranda calon',exact:true}).waitFor();
   await page.goto(origin+'/calon/pendaftaran');
   await main.locator('.pendaftaran-table-row').click();
-  await main.getByRole('button',{name:'Unduh Rapor',exact:true}).waitFor();
-  if(kip)await main.getByText('Berkas lainnya (1)',{exact:true}).waitFor();
+  const dokumen=main.locator('.pendaftaran-berkas');
+  const opsi=dokumen.getByRole('button',{name:'Unduh berkas pendaftaran',exact:true});
+  const rapor=kip?page.getByRole('menuitem',{name:'Rapor',exact:true}):dokumen.getByRole('button',{name:'Unduh Rapor',exact:true});
+  if(kip){
+   await opsi.click();
+   const menu=page.getByRole('menu',{name:'Unduh berkas pendaftaran'});
+   await menu.waitFor();
+   assert.equal(await menu.getByRole('menuitem').count(),tables.berkas_pendaftaran.length);
+   assert.equal(await menu.getByRole('menuitem',{name:'KIP · Kartu Keluarga',exact:true}).count(),1);
+   assert(await menu.evaluate(el=>{const rect=el.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight&&el.scrollWidth<=el.clientWidth+1}));
+   if(process.env.PMB_QA_DIR)await page.screenshot({path:process.env.PMB_QA_DIR+'/menu-unduh-'+width+'.png'});
+   await page.keyboard.press('End');
+   assert(await menu.getByRole('menuitem').last().evaluate(el=>el===document.activeElement));
+   await page.keyboard.press('Escape');
+   await menu.waitFor({state:'hidden'});
+   assert(await opsi.evaluate(el=>el===document.activeElement));
+   await opsi.click();
+  }else{
+   await rapor.waitFor();
+   assert.equal(await opsi.count(),0);
+  }
+  const [unduhan]=await Promise.all([page.waitForEvent('download'),rapor.click()]);
+  await page.locator('[data-jenis="sukses"]').getByText('Unduhan berkas dimulai.').waitFor();
+  assert.equal(unduhan.suggestedFilename(),'rapor.pdf');
+  assert.equal(await page.getByRole('menu',{name:'Unduh berkas pendaftaran'}).count(),0);
+  assert(await page.evaluate(()=>document.querySelector('.app-page').scrollWidth<=innerWidth+1));
   if(process.env.NEXT_PUBLIC_DRIVE_UPLOAD_ENABLED==='true')await main.getByRole('button',{name:/Unduh surat penerimaan/}).waitFor();
   if(width===390){
    async function cekRincian(patch,hargaBaru,label){

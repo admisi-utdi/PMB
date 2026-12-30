@@ -97,6 +97,7 @@ async function periksa(browser,width){
   await input.setInputFiles({name:'surat.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF')});
   await tombol.click();
   await page.waitForURL(origin+'/calon');
+  await page.locator('[data-jenis="sukses"]').getByText('NIM Anda berhasil diaktifkan.').waitFor();
   await main.getByRole('heading',{name:'Beranda calon',exact:true}).waitFor();
   await main.getByRole('heading',{name:'NIM aktif',exact:true}).waitFor();
   await main.getByText(tables.penerbitan_nim_pmb.nim,{exact:true}).first().waitFor();

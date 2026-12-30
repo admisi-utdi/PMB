@@ -45,15 +45,10 @@
 .native-validation-host .pmb-confirm-dialog{pointer-events:auto}
 
 /* Document and next-step actions use consistent columns and heights. */
-.app-shell.portal-calon .pendaftaran-table-item .pendaftaran-berkas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:10px}
-.app-shell.portal-calon .pendaftaran-berkas>b{grid-column:1/-1;margin:0}
-.app-shell.portal-calon .pendaftaran-berkas>button{width:100%;min-width:0;min-height:44px;line-height:1.35;white-space:normal}
-.portal-calon .kip-unduh,.portal-calon .kip-unduh-lain{grid-column:1/-1;min-width:0}
-.portal-calon .kip-unduh{container-type:inline-size;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
-.portal-calon .kip-unduh svg{flex:none}
-.app-shell.portal-calon .pendaftaran-berkas .kip-unduh button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:6px 3px;line-height:1.25;white-space:nowrap}
-.portal-calon .kip-unduh-lain>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.portal-calon .kip-unduh-lain button{max-width:100%;overflow-wrap:anywhere}
+.app-shell.portal-calon .pendaftaran-table-item .pendaftaran-berkas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px}
+.app-shell.portal-calon .pendaftaran-berkas>button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-width:0;min-height:44px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.portal-calon .pendaftaran-berkas>button svg{flex:none}
+.portal-calon .unduhan-calon{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 0 12px;min-width:0;min-height:44px;border:1px solid var(--color-border);border-radius:9px;background:var(--color-primary-soft);color:var(--color-primary-strong);overflow-wrap:anywhere}
 .app-shell.portal-calon .pendaftaran-berkas .pendaftaran-surat-utama{order:initial;flex-basis:auto;max-width:none;margin:0}
 .app-shell.portal-calon .pendaftaran-calon-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .app-shell.portal-calon .pendaftaran-calon-actions>a{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:9px 14px;text-align:center}
@@ -61,12 +56,6 @@
 @media(max-width:640px){
  .app-shell.portal-calon .pendaftaran-table-item .pendaftaran-berkas,.app-shell.portal-calon .pendaftaran-calon-actions{grid-template-columns:1fr}
 }
-@container (max-width:520px){
- .app-shell.portal-calon .pendaftaran-berkas .kip-unduh button{flex-direction:column;gap:4px;padding:6px 1px}
- .portal-calon .kip-unduh button>span{font-size:12px}
-}
-@container (max-width:350px){.kip-unduh-awalan{display:none}}
-@container (max-width:250px){.portal-calon .kip-unduh button>span{font-size:11px}}
 
 /* The bill list shows one payment at a time with consistent action hierarchy. */
 .pembayaran-calon-head{background:var(--color-primary-soft)}

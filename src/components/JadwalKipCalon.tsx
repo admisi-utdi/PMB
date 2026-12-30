@@ -1,18 +1,23 @@
 'use client';
 
-import {useEffect,useState} from 'react';
+import {createContext,useContext,useEffect,useState} from 'react';
 import type {createPmbClient} from '@/lib/supabase';
 import type {SeleksiKipCalon as Seleksi} from '@/lib/progres-kip';
 import {formatTanggalWaktuId} from '@/lib/format-tanggal-id';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
 import styles from './JadwalKipCalon.module.css';
 
-// Baca hanya status ringan saat halaman aktif. Jangan memuat ulang isian atau unggahan.
+type StatusSeleksi={seleksi:Seleksi|null;galat:boolean;memuat:boolean};
+export const SeleksiBersama=createContext<StatusSeleksi|null>(null);
+
+// Progres, notifikasi dan isi halaman memakai satu pemeriksaan jadwal per akun.
 export function useStatusSeleksiKip(db:ReturnType<typeof createPmbClient>,aktif=true){
-  const [seleksi,setSeleksi]=useState<Seleksi|null>(null);
+  const bersama=useContext(SeleksiBersama);
+  const [seleksi,setSeleksi]=useState<Seleksi|null>();
   const [galat,setGalat]=useState(false);
+  const bacaSendiri=aktif&&!bersama;
   useEffect(()=>{
-    if(!aktif)return;
+    if(!bacaSendiri){setSeleksi(undefined);setGalat(false);return}
     let hidup=true,sibuk=false,selesai=false;
     let terakhir:string|undefined;
     async function baca(){
@@ -44,8 +49,9 @@ export function useStatusSeleksiKip(db:ReturnType<typeof createPmbClient>,aktif=
       window.removeEventListener('focus',baca);
       document.removeEventListener('visibilitychange',baca);
     };
-  },[db,aktif]);
-  return {seleksi:aktif?seleksi:null,galat:aktif&&galat};
+  },[db,bacaSendiri]);
+  if(aktif&&bersama)return bersama;
+  return {seleksi:aktif?seleksi??null:null,galat:aktif&&galat,memuat:aktif&&seleksi===undefined&&!galat};
 }
 
 export function agendaKip(s:Seleksi|null){

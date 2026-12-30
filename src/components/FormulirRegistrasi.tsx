@@ -1,6 +1,7 @@
 'use client';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
+import {useToastCalon} from './ToastCalon';
 import {usePembaruanCalon} from './usePembaruanCalon';
 import {registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
 import {Clock3,CircleCheck,ClipboardList,GraduationCap} from 'lucide-react';
@@ -47,6 +48,7 @@ const pendidikan:Kolom[]=[
 ];
 
 export function FormulirRegistrasi(){
+ const toast=useToastCalon();
  const db=useMemo(()=>createPmbClient(),[]),akun=useAkunPortal();
  const [daftar,setDaftar]=useState<Pendaftaran[]>([]),[pilih,setPilih]=useState(''),[form,setForm]=useState<Record<string,string>>({});
  const [dariKip,setDariKip]=useState(false),[terverifikasi,setTerverifikasi]=useState(false);
@@ -246,9 +248,16 @@ export function FormulirRegistrasi(){
    setPesan('Data registrasi tersimpan.');
    if(!nimAktif){
     try{await prosesAktivasi(terpilih.id)}
-    catch(e){setGalat(e instanceof Error?e.message:'Aktivasi belum dapat diproses.')}
+    catch(e){
+     setGalat(e instanceof Error?e.message:'Aktivasi belum dapat diproses.');
+     toast('galat','Data tersimpan, tetapi NIM belum aktif. Coba aktivasi lagi.');
+    }
+   }else{
+    kabarkanPerkembanganCalon();
+    toast('sukses','Perubahan data registrasi berhasil disimpan.');
    }
   }catch(e){
+   toast('galat','Data registrasi gagal disimpan. Periksa pesan pada formulir.');
    if(!sudahSimpan&&unggahan.length)await hapusUnggahanCalon(db,unggahan).catch(()=>{});
    setGalat(e instanceof Error?e.message:'Data belum tersimpan.');
   }
@@ -263,13 +272,21 @@ export function FormulirRegistrasi(){
   setNimAktif(true);setEmailAktivasi(hasil.email);
   kabarkanPerkembanganCalon();
   // Fungsi ini juga dipakai untuk mengirim ulang email saat NIM sudah aktif.
-  if(!nimAktif)router.replace('/calon');
+  if(!nimAktif){
+   toast('sukses','NIM Anda berhasil diaktifkan.');
+   router.replace('/calon');
+  }else if(hasil.email==='terkirim')toast('sukses','Email aktivasi sudah dikirim.');
+  else if(hasil.email==='gagal')toast('galat','Email aktivasi belum terkirim.');
+  else toast('info','Pengiriman email aktivasi sedang diproses.');
  }
  async function aktivasi(){
   if(!terpilih||sibuk||!nimAktif&&!bolehAktivasi)return;
   setSibuk(true);setGalat('');
   try{await prosesAktivasi(terpilih.id)}
-  catch(e){setGalat(e instanceof Error?e.message:'Aktivasi belum dapat diproses.')}
+  catch(e){
+   setGalat(e instanceof Error?e.message:'Aktivasi belum dapat diproses.');
+   toast('galat',nimAktif?'Email aktivasi belum terkirim.':'Aktivasi NIM belum berhasil.');
+  }
   finally{setSibuk(false)}
  }
  const terakhir=daftar[0];

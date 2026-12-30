@@ -5,6 +5,7 @@ import {Check,Eye,FilePenLine} from 'lucide-react';
 import {bacaBerkasTahap3,hapusUnggahanCalon,statusBerkasTahap3,unggahBerkasCalon,type BerkasTahap3 as Berkas,type UnggahanCalon} from '@/lib/berkas-calon';
 import type {createPmbClient} from '@/lib/supabase';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
+import {useToastCalon} from './ToastCalon';
 import {aturanBuktiKip,labelSyaratKip,petunjukKip} from '@/lib/panduan-kip';
 import {useOrbitBusy} from './OrbitDot';
 import styles from './BerkasTahap3.module.css';
@@ -70,6 +71,7 @@ async function lihatBerkas(db:Klien,berkas:Berkas){
 
 export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true}:{db:Klien;id:string;data:Berkas[];ubahData:(data:Berkas[])=>void;kip?:boolean;bisaUnggah?:boolean}){
  const judul=kip?'Persyaratan berkas Khusus KIP':'Pemeriksaan berkas registrasi';
+ const toast=useToastCalon();
  const [file,setFile]=useState<Record<string,File|undefined>>({});
  const [sibuk,setSibuk]=useOrbitBusy(kip?'Menyimpan berkas KIP…':'Menyimpan perbaikan berkas…');
  const [galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
@@ -105,9 +107,11 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
    }
    setFile(sebelum=>({...sebelum,[berkas.jenis]:undefined}));
    ubahData(await bacaBerkasTahap3(db,id,kip));
+   toast('sukses',berkas.status==='perbaiki'?'Berkas pengganti berhasil dikirim.':'Berkas berhasil diunggah.');
    kabarkanPerkembanganCalon();
    setPesan(kip&&berkas.status==='perbaiki'?'PDF pengganti sudah tersimpan. Menunggu pemeriksaan ulang Admisi.':'Berkas dikirim. Admin akan memeriksanya.');
   }catch(e){
+   toast(tersimpan?'info':'galat',tersimpan?'Berkas tersimpan. Muat ulang untuk melihat statusnya.':'Unggahan gagal. Periksa berkas dan coba lagi.');
    if(!tersimpan&&unggahan)await hapusUnggahanCalon(db,[unggahan]).catch(()=>{});
    setGalat(tersimpan?'Berkas tersimpan. Muat ulang halaman untuk melihat status terbaru.':e instanceof Error?e.message:'Berkas belum dapat dikirim.');
   }finally{setSibuk(false)}

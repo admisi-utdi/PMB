@@ -29,6 +29,7 @@ async function uji(browser,width){
   penerbitan_nim_pmb:{email_aktivasi_status:'terkirim',nim:'275120001'},surat_penerimaan_pmb:[]
  };
  const errors=[],kirim=[];
+ let gagalKirim=false;
  await ctx.route('**/*',r=>{
   const req=r.request(),url=new URL(req.url()),table=url.pathname.split('/').at(-1);
   if(url.origin===origin&&!url.pathname.startsWith('/api/'))return r.continue();
@@ -38,6 +39,7 @@ async function uji(browser,width){
   if(['data_kip_pendaftaran','data_awal_pendaftaran','registrasi_lanjutan','surat_penerimaan_pmb'].includes(table)&&url.searchParams.has('pendaftaran_id'))result=result[0]??null;
   if(url.pathname==='/api/berkas'&&req.method()==='POST')result={lokasi:id(1)+'/drive/pengganti'};
   if(table==='kirim_berkas_pencalonan_kip_pmb'||table==='kirim_perbaikan_tahap3_pmb'){
+   if(gagalKirim)return r.fulfill({status:400,headers,body:JSON.stringify({message:'Gagal simulasi unggah.'})});
    const data=req.postDataJSON(),b=table==='kirim_perbaikan_tahap3_pmb'?surat:kk;
    kirim.push(data);
    if(data.p_id===p.id&&data.p_dokumen[0].jenis===b.jenis)b.status='menunggu';
@@ -50,8 +52,16 @@ async function uji(browser,width){
  page.setDefaultTimeout(18000);
  const notif=page.locator('.calon-notification-bar'),info=notif.locator('.calon-perbaikan');
  const baru=notif.getByText('Baru',{exact:true});
+ const nav=page.locator(width<600?'.app-bottom-nav':'.app-sidebar');
+ const badge=(jalur,n)=>nav.locator('a[href="'+jalur+'"] [aria-label^="'+n+' "]');
+ const toast=page.locator('[data-jenis]').filter({has:page.getByRole('button',{name:'Tutup notifikasi'})});
+ const tutup=()=>toast.getByRole('button',{name:'Tutup notifikasi'}).click();
  const refresh=()=>page.evaluate(()=>window.dispatchEvent(new Event('focus')));
  async function cek(b,label,url){
+  const jalur=url.split('#')[0];
+  const merah=badge(jalur,1);
+  await merah.waitFor();
+  assert.equal(await merah.getAttribute('title'),'1 berkas perlu diperbaiki');
   await info.getByText(b.nama,{exact:true}).waitFor();
   await info.getByText(b.catatan,{exact:false}).waitFor();
   assert(await page.evaluate(()=>[document.documentElement,document.querySelector('.app-page'),document.querySelector('main')].every(el=>el.scrollWidth<=el.clientWidth+1)),label+' melebar '+width);
@@ -70,7 +80,19 @@ async function uji(browser,width){
    return input.top>0&&input.bottom<innerHeight;
   },url.split('#').at(-1));
   await file.setInputFiles({name:'revisi.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF')});
+  if(label==='registrasi'){
+   gagalKirim=true;
+   await kartu.getByRole('button',{name:'Kirim perbaikan',exact:true}).click();
+   await toast.getByText(/Unggahan gagal/).waitFor();
+   assert.equal(await toast.getAttribute('data-jenis'),'galat');
+   assert(await merah.isVisible());
+   await tutup();
+   gagalKirim=false;
+  }
   await kartu.getByRole('button',{name:'Kirim perbaikan',exact:true}).click();
+  await toast.getByText(/Berkas pengganti berhasil dikirim/).waitFor();
+  assert.equal(await toast.getAttribute('data-jenis'),'sukses');
+  await merah.waitFor({state:'hidden'});
   await kartu.getByText('Menunggu pemeriksaan',{exact:true}).waitFor();
   await page.goto(origin+'/calon');
   await notif.waitFor();
@@ -80,12 +102,22 @@ async function uji(browser,width){
  try{
   await page.goto(origin+'/calon');
   await baru.waitFor();
+  await badge('/calon',1).waitFor();
+  assert.equal(await toast.count(),0);
   await notif.locator('summary').click();await baru.waitFor({state:'hidden'});
+  await badge('/calon',1).waitFor({state:'hidden'});
   await notif.locator('summary').click();
   Object.assign(surat,{catatan:'Bagian tanda tangan terpotong. Unggah surat lengkap.',status:'perbaiki'});
   Object.assign(foto,{catatan:'Foto kurang terang.',status:'perbaiki'});
   await refresh();await baru.waitFor();
   await info.getByText(/2 berkas Tahap 3/).waitFor();
+  await badge('/calon/registrasi',2).waitFor();
+  await badge('/calon',2).waitFor();
+  await toast.getByText(/Ada berkas yang perlu diperbaiki/).waitFor();
+  await tutup();
+  await refresh();
+  await page.waitForTimeout(200);
+  assert.equal(await toast.count(),0);
   await info.getByText(/NIM Anda tetap aktif/).waitFor();
   assert.equal(await info.getByRole('link').count(),2);
   await notif.locator('summary').click();await baru.waitFor({state:'hidden'});
@@ -109,6 +141,20 @@ async function uji(browser,width){
   await refresh();await page.locator('.calon-home-hero').getByText('Pendaftaran telah ditutup').waitFor();
   assert.equal(await info.count(),0);
   assert.equal(kirim.length,2);
+  Object.assign(p,{status:'diterima',mundur_pada:null,hasil_pembiayaan:'mandiri',rincian_biaya:{kelompok:'reguler',biaya_daftar:0,tagihan_pertama:3500000}});
+  const tagihan={jenis:'kuliah_pertama',urutan:1,pembayar:'calon',nominal:3500000,status:'belum_bayar'};
+  tables.tagihan=[tagihan,{...tagihan,status:'menunggu'},{...tagihan,kredit_pengalihan:3500000}];
+  await refresh();await badge('/calon/tagihan',1).waitFor();
+  tables.tagihan=[{...tagihan,status:'lunas'}];
+  await refresh();await badge('/calon/tagihan',1).waitFor({state:'hidden'});
+  await toast.getByText('Pembayaran registrasi sudah lunas.').waitFor();
+  Object.assign(nim,{terbit:true,ada_pdf:true,aktif:false});
+  await refresh();await badge('/calon/registrasi',1).waitFor();
+  await toast.getByText(/NIM telah terbit/).waitFor();
+  await toast.waitFor({state:'hidden',timeout:6500});
+  await page.reload();await badge('/calon/registrasi',1).waitFor();
+  assert.equal(await toast.count(),0);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   assert.deepEqual(errors,[]);
   console.log('PASS',width,'koreksi di Beranda, revisi berulang, catatan, NIM aktif, tautan langsung dan unggah ulang Tahap 3 serta KIP.');
  }finally{await ctx.close()}

@@ -1,0 +1,88 @@
+.lokasi {
+ position: fixed;
+ inset: calc(74px + env(safe-area-inset-top)) 18px auto auto;
+ z-index: 55;
+ width: min(390px, calc(100% - 36px));
+ pointer-events: none;
+}
+.toast {
+ --aksen: var(--color-primary);
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ padding: 5px 5px 5px 14px;
+ min-height: 54px;
+ border: 1px solid var(--color-border);
+ border-inline-start: 4px solid var(--aksen);
+ border-radius: 12px;
+ background: var(--color-surface);
+ color: var(--color-on-surface);
+ font-size: 14px;
+ font-weight: 600;
+ line-height: 1.45;
+ overflow-wrap: anywhere;
+ box-shadow: 0 8px 28px rgb(15 35 62 / .18);
+ pointer-events: auto;
+}
+.toast[data-jenis=sukses] { --aksen: #088458; }
+.toast[data-jenis=galat] { --aksen: var(--color-danger); }
+.toast > svg { flex: none; color: var(--aksen); }
+:global(.portal-calon:has(.app-topbar [aria-haspopup=menu][aria-expanded=true])) + .lokasi {
+ visibility: hidden;
+}
+.toast button {
+ display: grid;
+ place-items: center;
+ flex: 0 0 44px;
+ height: 44px;
+ margin-inline-start: auto;
+ color: inherit;
+ border: none;
+ background: transparent;
+ border-radius: 8px;
+ cursor: pointer;
+}
+.toast button:is(:hover,:focus-visible) { background: var(--color-primary-soft); }
+.angka {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ flex: none;
+ min-width: 21px;
+ padding: 0 5px;
+ height: 21px;
+ margin-inline-start: auto;
+ border-radius: 999px;
+ color: var(--color-on-primary);
+ background: var(--color-primary);
+ font-size: 11px;
+ font-weight: 800;
+ line-height: 1;
+ font-variant-numeric: tabular-nums;
+ box-shadow: 0 0 0 2px var(--color-surface);
+}
+.perbaikan { background: #ba2635; color: white; }
+:global(.app-bottom-nav) .angka,
+:global(.portal-calon.app-collapsed:not(.app-drawer-open)) .angka {
+ position: absolute;
+ top: 1px;
+ left: calc(50% + 4px);
+ min-width: 17px;
+ height: 17px;
+ padding: 0 4px;
+ font-size: 10px;
+}
+:global(.portal-calon) a:has(> .angka) { position: relative; }
+@media (min-width:600px) and (max-width:1023px) {
+ :global(.app-sidebar) .angka { position:absolute; top:0; right:5px; }
+}
+@media (max-width:599px) {
+ .lokasi {
+  inset: calc(66px + env(safe-area-inset-top)) 10px auto;
+  width: auto;
+ }
+}
+@media (prefers-reduced-motion:no-preference) {
+ .toast { animation: masuk .18s ease-out; }
+ @keyframes masuk { from { opacity: 0; transform: translateY(-5px); } }
+}

@@ -1,101 +1,26 @@
 'use client';
-import {registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
-import {labelTarifPenggantiKip} from '@/lib/progres-kip';
 import {PasFotoCalon} from './PasFotoCalon';
-import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
-import {createPmbClient} from '@/lib/supabase';
 import {useAkunPortal} from './PortalShell';
 import {SkeletonLoader} from './SkeletonLoader';
 import {PanduanKipCalon,TombolGrupKip} from './PanduanKipCalon';
 import stylesKip from './PanduanKip.module.css';
-import type {PanduanKip} from '@/lib/panduan-kip';
-import {agendaKip,JadwalKipCalon,useStatusSeleksiKip} from './JadwalKipCalon';
-import {usePembaruanCalon} from './usePembaruanCalon';
+import {JadwalKipCalon} from './JadwalKipCalon';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
 import {SuratPenerimaanButton} from './SuratPenerimaanButton';
-import type {BerkasTahap3} from '@/lib/berkas-calon';
 import {FilePenLine,Upload} from 'lucide-react';
 
-type Pendaftaran={id:string;nomor:string;nama:string;kode_prodi:string;status:string;hasil_pembiayaan:string;mundur_pada:string|null;rincian_biaya:{tagihan_pertama?:number;biaya_daftar?:number;biaya_berkala?:number;kelompok?:string;verifikasi_tarif_kip?:string}|null};
-type Tagihan={jenis:string;nominal:number;status:string;pembayar:string};
-type Ringkasan={pendaftaran:Pendaftaran|null;prodi:string;biayaDaftar:number;biayaDaftarLunas:boolean;tagihanLunas:boolean;suratTersedia:boolean;nimTerbit:boolean;nimSudahDiterbitkan:boolean;nimAktif:boolean;nomorNim:string|null;perbaikan?:Pick<BerkasTahap3,'jenis'|'nama'|'catatan'|'revisi'>[];galatBerkas?:boolean};
+import {useInfoCalon} from './PemberitahuanCalon';
+
 const uang=(nilai:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(nilai);
 
 export function DashboardCalon(){
  const akun=useAkunPortal();
- return <BerandaCalon key={akun?.id} akun={akun}/>;
-}
-
-function BerandaCalon({akun}:{akun:ReturnType<typeof useAkunPortal>}){
- const db=useMemo(()=>createPmbClient(),[]);
- const [panduan,setPanduan]=useState<PanduanKip|null>(null);
- const [galatKip,setGalatKip]=useState(false);
- const [ringkasan,setRingkasan]=useState<Ringkasan|null>(null),[muat,setMuat]=useState(true),[galat,setGalat]=useState(''),[statusBaru,setStatusBaru]=useState(false);
- const refresh=usePembaruanCalon();
- useEffect(()=>{if(!akun?.id)return;let hidup=true;setGalat('');void (async()=>{
-  const {data:p,error}=await db.from('pendaftaran').select('id,nomor,nama,kode_prodi,status,hasil_pembiayaan,mundur_pada,rincian_biaya').eq('pengguna_id',akun.id).order('dikirim_pada',{ascending:false}).limit(1);
-  if(error)throw error;
-  const calon=(p?.[0]??null) as Pendaftaran|null;
-  if(!calon){if(hidup)setRingkasan({pendaftaran:null,prodi:'',biayaDaftar:0,biayaDaftarLunas:false,tagihanLunas:false,suratTersedia:false,nimTerbit:false,nimSudahDiterbitkan:false,nimAktif:false,nomorNim:null});return}
-  const perluPanduan=calon.rincian_biaya?.kelompok==='kip'&&calon.hasil_pembiayaan==='menunggu'&&
-   !calon.mundur_pada&&calon.status!=='ditolak'&&calon.rincian_biaya.verifikasi_tarif_kip!=='menunggu';
-  const [prodi,tagihan,surat,nim,identitasNim,berkasTahap3,kip]=await Promise.all([
-   db.from('program_studi').select('nama,jenjang').eq('kode',calon.kode_prodi).maybeSingle(),
-   db.from('tagihan').select('jenis,urutan,nominal,status,pembayar').eq('pendaftaran_id',calon.id).in('jenis',['pendaftaran','kuliah_pertama','ipi']),
-   db.from('surat_penerimaan_pmb').select('id_drive').eq('pendaftaran_id',calon.id).maybeSingle(),
-   db.rpc('status_nim_pmb',{p_pendaftaran:calon.id}),
-   db.from('penerbitan_nim_pmb').select('nim').eq('pendaftaran_id',calon.id).eq('status_nim','berlaku').not('diaktivasi_pada','is',null).maybeSingle(),
-   calon.status==='diterima'&&!calon.mundur_pada
-    ?db.rpc('berkas_tahap3_pmb',{p_id:calon.id}).select('jenis,nama,status,catatan,revisi').eq('status','perbaiki'):null,
-   perluPanduan?db.rpc('panduan_kip_calon_pmb',{p_id:calon.id}):null
-  ]);
-  if(hidup){setPanduan(kip?.data??null);setGalatKip(!!kip?.error)}
-  if(prodi.error||tagihan.error||surat.error||nim.error)throw prodi.error??tagihan.error??surat.error??nim.error;
-  const semua=(tagihan.data??[]) as Tagihan[],daftar=semua.filter(t=>t.jenis==='pendaftaran'&&t.nominal>0);
-  const biayaDaftar=daftar.reduce((jumlah,t)=>jumlah+t.nominal,0)||Number(calon.rincian_biaya?.biaya_daftar??0);
-  if(hidup)setRingkasan({pendaftaran:calon,prodi:prodi.data?`${prodi.data.jenjang} ${prodi.data.nama}`:calon.kode_prodi,biayaDaftar,
-   perbaikan:Array.isArray(berkasTahap3?.data)?berkasTahap3.data.filter(b=>b.status==='perbaiki'):[],galatBerkas:!!berkasTahap3?.error,
-   biayaDaftarLunas:biayaDaftar===0||daftar.length>0&&daftar.every(t=>t.status==='lunas'),
-   tagihanLunas:calon.status==='diterima'&&registrasiTerverifikasi(calon,semua),
-   suratTersedia:calon.status==='diterima'&&!!surat.data?.id_drive,
-   nimTerbit:!!nim.data?.[0]?.ada_pdf,nimSudahDiterbitkan:!!nim.data?.[0]?.terbit,nimAktif:!!nim.data?.[0]?.aktif,nomorNim:nim.data?.[0]?.aktif?identitasNim.data?.nim??null:null});
- })().catch(e=>{if(hidup)setGalat(e instanceof Error?e.message:'Ringkasan belum dapat dibaca.')}).finally(()=>{if(hidup)setMuat(false)});return()=>{hidup=false}},[akun?.id,db,refresh]);
- const p=ringkasan?.pendaftaran;
- const kipMenunggu=p?.hasil_pembiayaan==='menunggu'&&p.rincian_biaya?.kelompok==='kip';
- const penerimaKip=p?.hasil_pembiayaan==='lolos'&&p.rincian_biaya?.kelompok==='kip'&&p.rincian_biaya.tagihan_pertama===0&&!p.mundur_pada&&p.status!=='ditolak';
- const verifikasiKip=kipMenunggu&&p?.rincian_biaya?.verifikasi_tarif_kip==='menunggu';
- const tarifPengganti=labelTarifPenggantiKip(p?.rincian_biaya?.verifikasi_tarif_kip,p?.rincian_biaya?.biaya_berkala);
- const {seleksi,galat:galatJadwal}=useStatusSeleksiKip(db,kipMenunggu&&!verifikasiKip&&!p?.mundur_pada&&p?.status!=='ditolak'&&!panduan?.dicalonkan);
- const seleksiAktif=seleksi?.id===p?.id?seleksi:null;
- const mundurKip=!!seleksiAktif?.mundur;
- const panduanAktif=kipMenunggu&&!verifikasiKip&&!mundurKip&&panduan?.id===p?.id?panduan:null;
- const agenda=agendaKip(seleksiAktif);
- const koreksi=panduanAktif?.dicalonkan?panduanAktif.syarat.filter(b=>b.status==='perbaiki'):[];
- const perbaikan=koreksi.length?koreksi:ringkasan?.perbaikan??[];
- const urlPerbaikan=koreksi.length?'/calon/pendaftaran#':'/calon/registrasi#tahap3-';
- const revisiPerbaikan=perbaikan.map(b=>b.revisi??b.jenis).join('|');
- const kunciPemberitahuan=p ? 'pmb-status-dilihat-'+p.id : null;
- const statusPemberitahuan=p&&ringkasan ? [
-  p.status,p.kode_prodi,p.hasil_pembiayaan,verifikasiKip,ringkasan.biayaDaftarLunas,ringkasan.suratTersedia,
-  ringkasan.tagihanLunas,ringkasan.nimTerbit,ringkasan.nimAktif,!!p.mundur_pada,
-  ...(mundurKip?['mundur_kip']:[]),...(tarifPengganti?[tarifPengganti]:[]),
-  ...(panduanAktif?[panduanAktif.dicalonkan,!!panduanAktif.tautan]:[]),
-  ...agenda.map(a=>a.nama+a.waktu)
- ].join(':') : null;
- useEffect(()=>{
-  if(!kunciPemberitahuan||!statusPemberitahuan)return;
-  // Penyelesaian satu koreksi tidak membuat koreksi lain yang sudah dibaca menjadi baru.
-  const [statusLama,...dibaca]=(localStorage.getItem(kunciPemberitahuan)??'').split('|');
-  setStatusBaru(statusLama!==statusPemberitahuan||revisiPerbaikan.split('|').some(r=>r&&!dibaca.includes(r)));
- },[kunciPemberitahuan,statusPemberitahuan,revisiPerbaikan]);
- function bacaPemberitahuan(){
-  if(!kunciPemberitahuan||!statusPemberitahuan)return;
-  localStorage.setItem(kunciPemberitahuan,statusPemberitahuan+'|'+revisiPerbaikan);
-  setStatusBaru(false);
- }
+ const {ringkasan,muat,galat,galatKip,p,kipMenunggu,penerimaKip,verifikasiKip,tarifPengganti,
+  seleksiAktif,galatJadwal,mundurKip,panduanAktif,agenda,koreksi,perbaikan,urlPerbaikan,
+  statusBaru,bacaPemberitahuan}=useInfoCalon();
  const perluLunasiSelisih=!!ringkasan?.nimSudahDiterbitkan&&!ringkasan.nimAktif&&!ringkasan.tagihanLunas;
- const diterimaKip=penerimaKip&&p.status==='diterima';
+ const diterimaKip=penerimaKip&&p?.status==='diterima';
  const tampilKip=penerimaKip&&!ringkasan?.nimAktif&&!ringkasan?.nimTerbit&&!perluLunasiSelisih&&
    (diterimaKip?ringkasan?.tagihanLunas:ringkasan?.biayaDaftarLunas);
  const berikutnyaKip=diterimaKip?'Silakan menunggu penerbitan Nomor Induk Mahasiswa (NIM) oleh Admisi UTDI.':

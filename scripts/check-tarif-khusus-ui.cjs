@@ -137,10 +137,57 @@ async function cWait(page){await page.waitForFunction(()=>document.querySelector
  }
  for(const width of [320,390]){
   const {ctx,page,errors}=await buatHalaman(browser,width,'calon');await ctx.route(fixture+'/rest/v1/pengguna?*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({id:id(92),nama:'Nama Calon Sangat Panjang untuk Uji Tampilan HP',peran:'calon',aktif:true})}));
-  let logout=0;await ctx.route(fixture+'/auth/v1/logout*',r=>{logout++;return r.fulfill({status:204})});await page.goto(origin+'/calon/akun');await page.getByRole('heading',{name:'Akun saya',exact:true}).waitFor();const exit=page.locator('header').getByRole('button',{name:'Keluar',exact:true});await exit.waitFor();const b=await exit.boundingBox();assert(b.x>=0&&b.x+b.width<=width);assert(await exit.evaluate(el=>{const b=el.getBoundingClientRect();return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}));
-  const menu=page.getByRole('button',{name:'Buka menu',exact:true});await menu.click();const sidebar=page.getByRole('complementary',{name:'Menu Calon'});await sidebar.getByRole('button',{name:'Keluar',exact:true}).waitFor();await page.keyboard.press('Escape');assert.equal(await menu.getAttribute('aria-expanded'),'false');await menu.click();await page.screenshot({path:'tmp-keluar-'+width+'.png'});await sidebar.getByRole('button',{name:'Keluar',exact:true}).click();await page.waitForURL('**/masuk');assert.equal(logout,1);assert.deepEqual(errors,[]);await ctx.close();
+  let logout=0;
+  await ctx.route(fixture+'/auth/v1/logout*',r=>{logout++;return r.fulfill({status:204})});
+  await page.goto(origin+'/calon/pendaftaran');
+  await field(page,'Program studi').selectOption('BD');
+  await page.getByRole('button',{name:'Kirim Pendaftaran',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Periksa data pendaftaran'});
+  await dialog.waitFor();
+  assert.equal(await dialog.evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),'blur(8px)');
+  assert(await dialog.evaluate(el=>el.matches(':modal')&&el.scrollWidth<=el.clientWidth+1));
+  const foto=async nama=>{
+   if(process.env.PMB_QA_DIR)await page.screenshot({path:process.env.PMB_QA_DIR+'/calon-'+nama+'-'+width+'.png'});
+  };
+  await foto('validasi');
+  await dialog.getByRole('button',{name:'Mengerti'}).click();
+  await dialog.waitFor({state:'hidden'});
+  await page.goto(origin+'/calon/akun');
+  await page.getByRole('button',{name:'Akun saya',exact:true}).click();
+  const exit=page.getByRole('menuitem',{name:'Keluar',exact:true});
+  await exit.waitFor();
+  const b=await exit.boundingBox();
+  assert(b.x>=0&&b.x+b.width<=width);
+  assert(await exit.evaluate(el=>{const b=el.getBoundingClientRect();return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}));
+  await page.keyboard.press('Escape');
+  const menu=page.getByRole('button',{name:'Buka menu',exact:true});
+  const sidebar=page.getByRole('complementary',{name:'Menu Calon'});
+  await menu.click();
+  await sidebar.getByRole('button',{name:'Keluar',exact:true}).waitFor();
+  const latar=page.locator('.portal-calon > .app-scrim');
+  assert(await latar.evaluate(el=>{
+   const s=getComputedStyle(el);
+   return s.backdropFilter==='blur(8px)'&&s.borderRadius==='0px'&&[1,innerHeight-1].every(y=>document.elementFromPoint(innerWidth-1,y)===el);
+  }),'Latar buram harus menutup layar sampai ke tepi, termasuk navigasi bawah');
+  for(const tombol of [menu,sidebar.getByRole('button',{name:'Tutup menu',exact:true}),sidebar.getByRole('button',{name:'Keluar',exact:true})]){
+   const area=await tombol.boundingBox();
+   assert(area.width>=44&&area.height>=44,'Target sentuh menu seluler minimal 44px');
+  }
+  await foto('menu');
+  await page.keyboard.press('Escape');
+  assert.equal(await menu.getAttribute('aria-expanded'),'false');
+  const media=await ctx.newCDPSession(page);
+  await media.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-transparency',value:'reduce'}]});
+  await menu.click();
+  assert.equal(await latar.evaluate(el=>getComputedStyle(el).backdropFilter),'none');
+  await latar.click({position:{x:width-5,y:250}});
+  await latar.waitFor({state:'hidden'});
+  await media.detach();
+  await menu.click();
+  await sidebar.getByRole('button',{name:'Keluar',exact:true}).click();
+  await page.waitForURL('**/masuk');assert.equal(logout,1);assert.deepEqual(errors,[]);await ctx.close();
  }
- console.log('PASS 390/1440 correction form, memo, preview delta/credit, confirmation, stale form reset, one save, graduation explanation; 320/390 calon header logout hit target and hamburger logout, Escape and real sign-out navigation.');
+ console.log('PASS 390/1440 correction form, memo, preview delta/credit, confirmation, stale form reset, one save, graduation explanation; 320/390 calon validation, avatar logout, drawer backdrop, Escape and sign-out.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
 
 

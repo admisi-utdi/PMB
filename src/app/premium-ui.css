@@ -371,10 +371,42 @@ dialog::backdrop,
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
+/* Cegah gaya tekan tombol menggeser atau membulatkan sudut latar menu HP. */
+.app-shell.portal-calon.app-drawer-open > button.app-scrim {
+  padding: 0;
+  border-radius: 0;
+  transform: none;
+  box-shadow: none;
+  touch-action: none;
+}
+@media (max-width: 599px) {
+  .app-shell.portal-calon :is(.app-hamburger,.app-close) {
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+  .app-shell.portal-calon .app-sidebar .app-logout {
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 11px;
+    justify-content: flex-start;
+  }
+}
+.portal-calon .pmb-confirm-dialog {
+  max-height: calc(100dvh - 32px);
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+body:has(.portal-calon) > .orbit-dot-backdrop {
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
 @media (prefers-reduced-transparency: reduce) {
   dialog::backdrop,
   .desk-overlay,
-  .app-shell .app-scrim {
+  .app-shell .app-scrim,
+  body:has(.portal-calon) > .orbit-dot-backdrop {
     background: rgb(10 24 46 / .75);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
