@@ -8,6 +8,8 @@ import {formatTanggalId,formatTanggalWaktuId} from '@/lib/format-tanggal-id';
 import {ADMISSION_CONTACT} from '../../config/contact';
 import {useAkunPortal} from './PortalShell';
 import {SkeletonLoader} from './SkeletonLoader';
+import {useStatusSeleksiKip} from './JadwalKipCalon';
+import {labelTarifPenggantiKip} from '@/lib/progres-kip';
 import {usePembaruanCalon} from './usePembaruanCalon';
 
 type Pendaftaran={id:string;nomor:string;nama:string;status:string;mundur_pada:string|null;hasil_pembiayaan:string|null;rincian_biaya:{biaya_daftar?:number;tagihan_pertama?:number;kelompok?:string;verifikasi_tarif_kip?:string;individual?:{cara:string}}|null};
@@ -41,15 +43,20 @@ export function PembayaranCalon(){
  const penerimaKip=registrasiDitanggungKip(pendaftaran);
  const tungguPmb=penerimaKip&&!diterima;
  const verifikasiKip=kipMenunggu&&pendaftaran?.rincian_biaya?.verifikasi_tarif_kip==='menunggu';
+ const tarifPengganti=labelTarifPenggantiKip(pendaftaran?.rincian_biaya?.verifikasi_tarif_kip);
+ const {seleksi}=useStatusSeleksiKip(db,kipMenunggu&&!verifikasiKip);
+ const mundurKip=seleksi?.id===pendaftaran?.id&&!!seleksi?.mundur;
  const terlihat=tagihan.filter(t=>t.jenis==='pendaftaran'||t.jenis==='ipi'||diterima);
  const registrasiLunas=diterima&&registrasiTerverifikasi(pendaftaran,tagihan);
  const ditutup=!!pendaftaran?.mundur_pada||pendaftaran?.status==='ditolak';
  const statusPembayaran=ditutup?'Riwayat pembayaran':
+  mundurKip?'Seleksi KIP ditutup':
   penerimaKip||registrasiLunas?'Registrasi lunas':
   verifikasiKip?'Menunggu verifikasi tarif':
   !daftarLunas?'Menunggu pembayaran pendaftaran':
   kipMenunggu?'Menunggu hasil pembiayaan KIP':
   diterima?'Menunggu pelunasan registrasi':
+  tarifPengganti?'Tarif kuliah telah ditetapkan':
   pendaftaran?.rincian_biaya?.biaya_daftar===0?'Pendaftaran gratis':'Biaya pendaftaran lunas';
  return <main className="v2-main pembayaran-calon">
   <h1>Tagihan saya</h1>
@@ -58,6 +65,7 @@ export function PembayaranCalon(){
    <section className="v2-panel pembayaran-calon-head" aria-label="Perkembangan pembayaran">
     <small>{pendaftaran.nomor} · {pendaftaran.nama}</small>
     <h2>{statusPembayaran}</h2>
+    {!ditutup&&!diterima&&tarifPengganti&&<p>{tarifPengganti}</p>}
    </section>
    {saldo>0&&<p className="v2-note">Kelebihan pembayaran dari koreksi: <strong>{rupiah(saldo)}</strong>. Hubungi Keuangan untuk penetapan penggunaannya atau pengembalian dana.</p>}
    <section id="tagihan" className="v2-panel">
@@ -106,7 +114,9 @@ export function PembayaranCalon(){
        </div>
       </div>}
      </article>
-    })}</div>:<p>{tungguPmb&&daftarLunas?'Tidak ada pembayaran yang perlu dilakukan.':kipMenunggu?'Tagihan kuliah menunggu hasil seleksi KIP.':'Tagihan sedang disiapkan Keuangan UTDI.'}</p>}
+    })}</div>:<p>{ditutup||mundurKip?'Tidak ada tagihan.':tungguPmb&&daftarLunas?'Tidak ada pembayaran yang perlu dilakukan.':
+      verifikasiKip?'Anda tidak lolos KIP. Tunggu verifikasi tarif oleh Admisi.':
+      kipMenunggu?'Tagihan kuliah menunggu hasil seleksi KIP.':tarifPengganti&&!diterima?'Menunggu keputusan penerimaan PMB.':'Tagihan sedang disiapkan Keuangan UTDI.'}</p>}
    </section>
   </>}
  </main>;

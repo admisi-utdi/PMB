@@ -23,7 +23,8 @@ export function useStatusSeleksiKip(db:ReturnType<typeof createPmbClient>,aktif=
         if(!hidup)return;
         if(error)throw error;
         setGalat(false);
-        selesai=!data||data.dicalonkan||data.ditetapkan||data.mundur;
+        // Pencalonan masih bisa berakhir karena mundur atau keputusan tidak lolos.
+        selesai=!data||data.ditetapkan||data.mundur;
         const kunci=JSON.stringify(data);
         if(kunci!==terakhir){
           setSeleksi(data);

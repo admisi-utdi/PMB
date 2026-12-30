@@ -8,14 +8,18 @@ export type SeleksiKipCalon={
  prodi_dicalonkan:string|null;dicalonkan:boolean;ditetapkan?:boolean;mundur:boolean;bisa_unggah:boolean;
 };
 type Pendaftaran={
- id:string;status:string;mundur_pada?:string|null;hasil_pembiayaan:string;
+ id:string;status:string;mundur_pada?:string|null;hasil_pembiayaan:string|null;
  rincian_biaya?:{kelompok?:string;verifikasi_tarif_kip?:string}|null;
 };
 type Berkas=Pick<BerkasTahap3,'berkas_id'|'wajib'|'prioritas_kip'|'status'>;
 
-export function menggunakanProgresKip(p:Pendaftaran){
+export function labelTarifPenggantiKip(tarif?:string|null){
+ return tarif==='subsidi'?'Rp500.000 per bulan':tarif==='normal'?'Mandiri normal':null;
+}
+
+export function menggunakanProgresKip(p:Pick<Pendaftaran,'hasil_pembiayaan'|'rincian_biaya'>){
  // Paket subsidi setelah tidak lolos masih memiliki kelompok "kip".
- return p.rincian_biaya?.kelompok==='kip' && p.hasil_pembiayaan!=='tidak_lolos';
+ return p.rincian_biaya?.kelompok==='kip' && p.hasil_pembiayaan!=='tidak_lolos'&&!labelTarifPenggantiKip(p.rincian_biaya.verifikasi_tarif_kip);
 }
 
 function pesanSeleksi(s:SeleksiKipCalon|null){
@@ -48,7 +52,7 @@ export function progresKip(p:Pendaftaran,daftarLunas:boolean,nim:{aktif:boolean;
   ({step,pesan,complete,status});
  if(p.mundur_pada||s?.mundur)return tahap(2,'Proses seleksi KIP telah ditutup.',false,'Mengundurkan diri');
  if(p.status==='ditolak')return tahap(2,'Proses pendaftaran telah ditutup.',false,'Tidak diterima');
- if(p.rincian_biaya?.verifikasi_tarif_kip==='menunggu')return tahap(2,'KIP tidak lolos. Menunggu verifikasi tarif.');
+ if(p.rincian_biaya?.verifikasi_tarif_kip==='menunggu')return tahap(2,'KIP tidak lolos. Menunggu verifikasi tarif oleh Admisi.',false,'Verifikasi tarif');
  if(nim?.aktif)return tahap(7,'NIM sudah aktif.',true);
  if(nim?.terbit)return tahap(7,nim.ada_pdf?'Segera aktifkan NIM di Registrasi & NIM.':'Bukti NIM sedang disiapkan.');
  if(p.status==='diterima')return tahap(6,'Menunggu penerbitan NIM.');

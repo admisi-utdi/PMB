@@ -10,6 +10,7 @@ import {ConfirmDialog} from './ConfirmDialog';
 export type StatusPmbKip={
   id:string|null;nomor:string|null;nama:string|null;prodi_dicalonkan:string|null;
   status_pmb:string|null;hasil_pembiayaan:string|null;revisi:string|null;nim:string|null;
+  status_prodi:'cocok'|'berbeda'|'periksa'|'belum';
 };
 export type KonfirmasiPmbKip=(calon:StatusPmbKip)=>void;
 
@@ -20,6 +21,7 @@ export function AksiPenerimaanKip({calon:c,konfirmasi}:{calon:StatusPmbKip;konfi
     {!c.nim&&<Link href={'/admin/nim?pendaftaran_id='+c.id}>Proses NIM</Link>}
   </div>;
   if(!c.revisi||!c.prodi_dicalonkan||!['dikirim','diperiksa'].includes(c.status_pmb??''))return null;
+  if(c.status_prodi!=='cocok')return <small>{c.status_prodi==='belum'?'Periksa NIK di tab Seleksi':'Tinjau prodi di tab Seleksi'}</small>;
   return <div className="kip-lanjut-pmb">
     <button type="button" className="v2-primary" aria-haspopup="dialog" aria-label={'Terima di PMB · '+c.nama}
       onClick={()=>konfirmasi(c)}>Terima di PMB</button>

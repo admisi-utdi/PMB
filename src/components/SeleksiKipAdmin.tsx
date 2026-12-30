@@ -11,6 +11,7 @@ import {useOrbitBusy} from './OrbitDot';
 import {ConfirmDialog} from './ConfirmDialog';
 import {GrupKipAdmin} from './GrupKipAdmin';
 import {PenjadwalanKip} from './PenjadwalanKip';
+import {AksiTidakLolosKip} from './TidakLolosKip';
 import {KuotaKip,bacaKuotaKip} from './KuotaKip';
 import {ModalDetailCalon,pemicuDetailCalon,type BukaDetailCalon,type RingkasanCalon} from './ModalDetailCalon';
 import {useAkunPortal} from './PortalShell';
@@ -31,6 +32,8 @@ type Calon=StatusPmbKip&{
   status_portal:'cocok'|'belum'|'periksa'|'belum_pmb';nilai_tpa:number|null;jadwal_wawancara:string|null;
   hasil_wawancara:string;catatan:string|null;dicalonkan_pada:string|null;
   mundur_pada:string|null;pmb_mundur:boolean;bisa_dicalonkan:boolean;
+  alasan_mundur?:string|null;verifikasi_tarif_kip?:'menunggu'|'subsidi'|'normal'|null;
+  riwayat_wawancara?:{jadwal_lama:string|null;jadwal_baru:string;hasil_lama:string;catatan_lama:string;dicatat_pada:string}[]|null;
 };
 const kolom=['No. PMB','Nama calon','NIK','NIM','Desil','Kartu KIP','Jenis KIP','TPA','Wawancara','Pencalonan','Penetapan','Aksi'];
 const hasilWawancara={belum:'Belum wawancara',pending:'Menunggu hasil',lulus:'Lulus',tidak_lulus:'Tidak lulus'};
@@ -62,13 +65,18 @@ function DialogProdiKip({db,calon:c,namaProdi,tutup,selesai}:{
   const terkunci=!!c.ditetapkan_pada||!!c.nim||!!c.mundur_pada||c.pmb_mundur||!c.bisa_dicalonkan;
   const valid=c.status_prodi==='berbeda'&&!!c.web1&&!!c.web2&&c.web1!==c.web2;
   const tinjau=!!c.dicalonkan_pada;
-  const boleh=valid&&!terkunci&&(!tinjau||!!tujuan)&&!sibuk;
+  const ditetapkan=!!c.ditetapkan_pada&&!c.nim&&!c.mundur_pada&&!c.pmb_mundur
+    &&['dikirim','diperiksa'].includes(c.status_pmb??'')&&c.hasil_pembiayaan!=='tidak_lolos';
+  const tinjauFinal=ditetapkan&&!!c.prodi_dicalonkan&&[c.web1,c.web2].includes(c.prodi_dicalonkan);
+  const tersedia=valid&&(!terkunci||tinjauFinal);
+  const boleh=tersedia&&(tinjauFinal||!tinjau||!!tujuan)&&!sibuk;
   async function sesuaikan(){
     if(!boleh)return;
     setSibuk(true);setGalat('');
     try{
-      const {error}=await db.rpc('sesuaikan_prodi_kip_pmb',{p_id:c.id,p_revisi:c.revisi,p_nomor_kip:c.nomor_kip,
-        p_pmb:[c.kode_prodi,c.kode_prodi_2],p_web:[c.web1,c.web2],p_tujuan:tujuan||null});
+      const {error}=await db.rpc(tinjauFinal?'tinjau_penetapan_kip_pmb':'sesuaikan_prodi_kip_pmb',{
+        p_id:c.id,p_revisi:c.revisi,p_nomor_kip:c.nomor_kip,
+        p_pmb:[c.kode_prodi,c.kode_prodi_2],p_web:[c.web1,c.web2],p_tujuan:tinjauFinal?c.prodi_dicalonkan:tujuan||null});
       if(error)throw Error(error.message);
       selesai();
     }catch(error){setGalat(error instanceof Error?error.message:'Koreksi belum tersimpan.');setSibuk(false)}
@@ -84,8 +92,11 @@ function DialogProdiKip({db,calon:c,namaProdi,tutup,selesai}:{
         <span>2</span><span>{c.kode_prodi_2?namaProdi(c.kode_prodi_2):'Kosong'}</span><b>{c.prodi_2||'Kosong'}</b>
       </div>
       {c.tinjau_prodi&&<p>Pilihan Web KIP berubah saat impor ulang. Periksa kembali data Kementerian.</p>}
-      {tinjau&&<p>Prodi pencalonan saat ini <b>{c.prodi_dicalonkan&&namaProdi(c.prodi_dicalonkan)}</b>.</p>}
-      {terkunci?<p>Koreksi biasa sudah ditutup. Perlu pemeriksaan khusus oleh Admin.</p>:
+      {tinjau&&<p>{c.ditetapkan_pada?'Prodi penetapan':'Prodi pencalonan saat ini'} <b>{c.prodi_dicalonkan&&namaProdi(c.prodi_dicalonkan)}</b>.</p>}
+      {ditetapkan&&valid?(tinjauFinal?
+        <p>Setelah dikonfirmasi, urutan pilihan mengikuti Web KIP. Prodi penetapan, kuota, dan tagihan tetap sama. Tinjauan Admin dicatat dalam riwayat.</p>:
+        <p role="alert">Prodi penetapan tidak tercantum dalam pilihan baru. Penerimaan PMB ditahan. Periksa sumber data bersama pengelola KIP.</p>):
+        terkunci&&!ditetapkan?<p>Koreksi biasa sudah ditutup. Perlu pemeriksaan khusus oleh Admin.</p>:
         !valid?<p>Pastikan dua pilihan prodi Web KIP terisi, berbeda, dan dikenali sebagai prodi S1 UTDI. Periksa file dan impor ulang.</p>:
         <>
           {tinjau&&<label>Konfirmasi prodi pencalonan<select disabled={sibuk} value={tujuan} onChange={e=>setTujuan(e.target.value)}>
@@ -96,9 +107,9 @@ function DialogProdiKip({db,calon:c,namaProdi,tutup,selesai}:{
         </>}
       {galat&&<p role="alert" className="v2-error">{galat}</p>}
       <div className="pmb-confirm-actions">
-        <button type="button" disabled={sibuk} onClick={tutup}>{valid&&!terkunci?'Batal':'Tutup'}</button>
-        {valid&&!terkunci&&<button type="button" className="v2-primary" disabled={!boleh} onClick={()=>void sesuaikan()}>
-          {sibuk?'Menyimpan…':'Sesuaikan dengan Web KIP'}
+        <button type="button" disabled={sibuk} onClick={tutup}>{tersedia?'Batal':'Tutup'}</button>
+        {tersedia&&<button type="button" className="v2-primary" disabled={!boleh} onClick={()=>void sesuaikan()}>
+          {sibuk?'Menyimpan…':tinjauFinal?'Konfirmasi pilihan Web KIP':'Sesuaikan dengan Web KIP'}
         </button>}
       </div>
     </div>
@@ -207,6 +218,8 @@ export function SeleksiKipAdmin(){
   const [daftar,setDaftar]=useState<Daftar>(daftarKosong),[muat,setMuat]=useState(false),[galat,setGalat]=useState('');
   const halamanRef=useRef<HTMLElement>(null);
   useEffect(()=>{
+    const nomor=new URLSearchParams(window.location.search).get('cari')?.trim().slice(0,100);
+    if(nomor){setCari(nomor);setKata(nomor)}
     let hidup=true;
     void Promise.all([
       db.from('konfigurasi_pmb').select('tahun_akademik_mulai,status').order('tahun_akademik_mulai',{ascending:false}),
@@ -334,9 +347,9 @@ export function SeleksiKipAdmin(){
         {calon.length>0&&<div className="v2-scroll kip-antrean-scroll"><table aria-label={judul} className="portal-responsive-table kip-antrean"><thead><tr>
           {kolom.map(label=><th key={label} scope="col">{label}</th>)}
         </tr></thead><tbody>
-          {tampil.map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi].join(':')} calon={item} periksa={setPeriksa} bukaDetail={setDetail} konfirmasi={setKeputusan}
-            tahun={tahun} db={db} namaProdi={namaProdi} terima={setPenerimaan} selesai={ditetapkan=>{
-              setKonfirmasi(ditetapkan?'KIP ditetapkan untuk '+item.nama+'. Biaya registrasi lunas melalui KIP Kuliah (100%). Lanjutkan dengan Terima di PMB.':'Data seleksi tersimpan untuk '+(item.nama||item.nomor||'calon ini')+'.');
+          {tampil.map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi,item.verifikasi_tarif_kip].join(':')} calon={item} periksa={setPeriksa} bukaDetail={setDetail} konfirmasi={setKeputusan}
+            tahun={tahun} db={db} namaProdi={namaProdi} terima={setPenerimaan} selesai={(ditetapkan,pesan)=>{
+              setKonfirmasi(pesan??(ditetapkan?'KIP ditetapkan untuk '+item.nama+'. Biaya registrasi lunas melalui KIP Kuliah (100%). Lanjutkan dengan Terima di PMB.':'Data seleksi tersimpan untuk '+(item.nama||item.nomor||'calon ini')+'.'));
               setVersi(v=>v+1);
             }}/>)}
         </tbody></table></div>}
@@ -354,7 +367,7 @@ export function SeleksiKipAdmin(){
 }
 
 function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirmasi,terima}:{
-  db:Klien;calon:Calon;tahun:string;namaProdi:(kode:string)=>string;selesai:(ditetapkan?:boolean)=>void;terima:KonfirmasiPmbKip;
+  db:Klien;calon:Calon;tahun:string;namaProdi:(kode:string)=>string;selesai:(ditetapkan?:boolean,pesan?:string)=>void;terima:KonfirmasiPmbKip;
   periksa:(calon:Calon)=>void;bukaDetail:BukaDetailCalon;konfirmasi:(data:KonfirmasiKip)=>void;
 }){
   const [edit,setEdit]=useState(false);
@@ -373,6 +386,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
       Desil:c.desil,'Jenis KIP':c.jenis_kip==='reguler'?'Reguler':c.jenis_kip==='aspirasi'?'Aspirasi':null,
       'Pilihan 1 Web KIP':c.prodi_1,'Pilihan 2 Web KIP':c.prodi_2,
       'Prodi pencalonan':c.prodi_dicalonkan?namaProdi(c.prodi_dicalonkan):null,NIM:c.nim,
+      'Alasan mundur':c.alasan_mundur??null,
     },
   },bukaDetail);
   const tujuan=c.prodi_dicalonkan?namaProdi(c.prodi_dicalonkan):'—';
@@ -380,16 +394,21 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
   const cocok=c.status_portal==='cocok'&&c.status_prodi==='cocok';
   const periksaProdi=c.status_portal==='cocok'&&!cocok;
   const statusCocok=cocok?'NIK dan kedua pilihan prodi cocok':c.status_portal==='belum_pmb'?'Belum cocok dengan data PMB':'Belum cocok di Kementerian';
-  const terkunci=(!c.id&&c.status_portal==='periksa')||!!c.ditetapkan_pada||!!c.mundur_pada||c.pmb_mundur||(!!c.id&&!c.bisa_dicalonkan);
+  const tidakLolos=!!c.verifikasi_tarif_kip||c.hasil_pembiayaan==='tidak_lolos';
+  const terkunci=tidakLolos||(!c.id&&c.status_portal==='periksa')||!!c.ditetapkan_pada||!!c.mundur_pada||c.pmb_mundur||(!!c.id&&!c.bisa_dicalonkan);
   const blokir=sibuk||terkunci;
   const sudahWawancara=c.hasil_wawancara!=='belum';
-  const bolehCalon=cocok&&nilai!==''&&hasil==='lulus'&&!blokir;
+  const jadwalBerubah=!c.id&&jadwal!==keWib(c.jadwal_wawancara);
+  const jadwalUlang=jadwalBerubah&&(!!c.jadwal_wawancara||sudahWawancara||!!c.catatan?.trim());
+  const bolehCalon=cocok&&!!jenis&&nilai!==''&&hasil==='lulus'&&!blokir;
   const adaPerubahan=jenis!==(c.jenis_kip??'')||nilai!==String(c.nilai_tpa??'')||jadwal!==keWib(c.jadwal_wawancara)
     ||hasil!==c.hasil_wawancara||catatan!==(c.catatan??'')||!!prodi||tetapkan;
   function buka(target:typeof panel){setPanel(panel===target?null:target);setGalat('');}
   function simpan(mode:'baris'|'mundur'){
     if(blokir||!edit)return;
     if(mode==='baris'&&!adaPerubahan){setPanel(null);setEdit(false);return;}
+    if(jadwalUlang&&!jadwal){setGalat('Pilih jadwal wawancara baru.');return;}
+    if((prodi||tetapkan)&&!jenis){setGalat('Pilih jenis KIP Reguler atau Aspirasi.');return;}
     if(nilai!==''&&(!Number.isFinite(Number(nilai))||Number(nilai)<0||Number(nilai)>999999.99)){
       setGalat('Periksa nilai TPA.');return;
     }
@@ -406,7 +425,8 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
     setSibuk(true);setGalat('');
     try{
       const input={p_revisi:c.revisi,p_jenis:jenis||null,p_nilai:nilai===''?null:Number(nilai),
-        p_jadwal:c.id?c.jadwal_wawancara:jadwal?jadwal+':00+07:00':null,p_hasil:hasil,p_catatan:mode==='mundur'?alasanMundur:catatan};
+        p_jadwal:!jadwalBerubah?c.jadwal_wawancara:jadwal?jadwal+':00+07:00':null,
+        p_hasil:jadwalUlang?'belum':hasil,p_catatan:mode==='mundur'?alasanMundur:jadwalUlang?'':catatan};
       const {error}=!c.id
         ?await db.rpc('simpan_penilaian_portal_kip',{...input,p_tahun:Number(tahun),p_nik:c.nik})
         :keputusan?await db.rpc('tetapkan_seleksi_kip',{...input,p_id:c.id})
@@ -432,26 +452,31 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
       </th>
       <td data-label="NIK">{c.nik||'—'}</td><td data-label="NIM">{c.nim||'—'}</td>
       <td data-label="Desil">{c.desil||'—'}</td><td data-label="Kartu KIP">{c.kartu_kip||'—'}</td>
-      <td data-label="Jenis KIP">{!edit?(jenis==='reguler'?'Reguler':jenis==='aspirasi'?'Aspirasi':'—'):<select aria-label={'Jenis KIP '+nama} value={jenis} disabled={blokir} onChange={e=>setJenis(e.target.value)}>
+      <td data-label="Jenis KIP">{!edit?(jenis==='reguler'?'Reguler':jenis==='aspirasi'?'Aspirasi':'—'):<select aria-label={'Jenis KIP '+nama} value={jenis} disabled={blokir} onChange={e=>{
+        setJenis(e.target.value);if(!e.target.value){setProdi('');setTetapkan(false)}
+      }}>
         <option value="">—</option><option value="aspirasi">Aspirasi</option><option value="reguler">Reguler</option>
       </select>}</td>
       <td data-label="TPA">{!edit?(c.nilai_tpa??'—'):<input aria-label={'Nilai TPA '+nama} type="number" min="0" max="999999.99" step=".01"
         value={nilai} disabled={blokir} onChange={e=>setNilai(e.target.value)}/>}</td>
-      <td data-label="Wawancara">{sudahWawancara?'Sudah':'Belum'} {(edit||sudahWawancara)&&<button type="button" aria-expanded={panel==='wawancara'}
+      <td data-label="Wawancara">{sudahWawancara&&!jadwalUlang?'Sudah':'Belum'} {(edit||sudahWawancara||!!c.riwayat_wawancara?.length)&&<button type="button" aria-expanded={panel==='wawancara'}
         onClick={()=>buka('wawancara')}>{edit?'Isi':'Lihat'}</button>}</td>
       <td data-label="Pencalonan">{c.dicalonkan_pada?<><div>{tujuan}</div>
         {(c.mundur_pada||c.pmb_mundur)&&<small>Mundur</small>}<button type="button" aria-expanded={panel==='berkas'} onClick={()=>buka('berkas')}>Berkas</button>
         {edit&&!blokir&&<button className="v2-danger" type="button" onClick={()=>buka('mundur')}>Mundur</button>}</>:!edit?'—':
-        <select aria-label={'Pencalonan '+nama} title={prodi?namaProdi(prodi):'Pilih prodi tujuan'} disabled={!bolehCalon} value={prodi} onChange={e=>setProdi(e.target.value)}>
+        <select aria-label={'Pencalonan '+nama} title={!jenis?'Pilih jenis KIP terlebih dahulu':prodi?namaProdi(prodi):'Pilih prodi tujuan'} disabled={!bolehCalon} value={prodi} onChange={e=>setProdi(e.target.value)}>
           <option value="">—</option>{cocok&&[c.web1,c.web2].filter((k):k is string=>!!k)
             .map(k=><option key={k} value={k}>{namaProdi(k)}</option>)}</select>}</td>
       <td data-label="Penetapan">{c.ditetapkan_pada?<>{tujuan}
         {!c.mundur_pada&&!c.pmb_mundur&&<AksiPenerimaanKip calon={c} konfirmasi={terima}/>}
-      </>:!edit?'—':<select aria-label={'Penetapan '+nama}
+      </>:tidakLolos?null:!edit?'—':<select aria-label={'Penetapan '+nama}
         title={!c.dicalonkan_pada?'Pilih prodi pencalonan terlebih dahulu.':!c.berkas_siap?'Periksa berkas pencalonan sebelum menetapkan.':tujuan}
-        disabled={blokir||!c.prodi_dicalonkan||!c.dicalonkan_pada||!c.berkas_siap||!cocok}
+        disabled={blokir||!jenis||!c.prodi_dicalonkan||!c.dicalonkan_pada||!c.berkas_siap||!cocok}
         value={tetapkan?'ya':''} onChange={e=>setTetapkan(e.target.value==='ya')}><option value="">—</option>
-        {c.prodi_dicalonkan&&<option value="ya">{tujuan}</option>}</select>}</td>
+        {c.prodi_dicalonkan&&<option value="ya">{tujuan}</option>}</select>}
+        <AksiTidakLolosKip db={db} calon={c} edit={edit} diblokir={sibuk||adaPerubahan||panel==='mundur'}
+          selesai={pesan=>{setEdit(false);setPanel(null);selesai(false,pesan)}}/>
+      </td>
       <td data-label="Aksi">
         <button type="button" className={edit?'kip-aksi v2-primary':'kip-aksi'} disabled={blokir||!!prodi&&!bolehCalon}
           aria-label={labelAksi} title={labelAksi} onClick={()=>{if(edit)void simpan('baris');else setEdit(true)}}>
@@ -464,9 +489,16 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
       {panel==='wawancara'&&<fieldset className="v2-form kip-wawancara" disabled={!edit||blokir}><legend>Wawancara · {nama}</legend>
         <label>Jadwal wawancara (WIB)<input type="datetime-local" disabled={!!c.id} value={jadwal} onChange={e=>setJadwal(e.target.value)}/>
           {c.id&&!c.dicalonkan_pada&&<small>Atur di tab Penjadwalan.</small>}</label>
-        <label>Hasil wawancara<select value={hasil} disabled={!!c.dicalonkan_pada} onChange={e=>setHasil(e.target.value)}>
+        <label>Hasil wawancara<select value={jadwalUlang?'belum':hasil} disabled={!!c.dicalonkan_pada||jadwalUlang} onChange={e=>setHasil(e.target.value)}>
           {Object.entries(hasilWawancara).map(([kode,label])=><option key={kode} value={kode}>{label}</option>)}</select></label>
-        <label className="kip-catatan">Catatan wawancara<textarea rows={3} maxLength={1000} value={catatan} onChange={e=>setCatatan(e.target.value)}/></label>
+        <label className="kip-catatan">Catatan wawancara<textarea rows={3} maxLength={1000} disabled={jadwalUlang} value={jadwalUlang?'':catatan} onChange={e=>setCatatan(e.target.value)}/></label>
+        {jadwalUlang&&<p className="v2-note" role="status">Hasil dan catatan lama masuk riwayat. Isi hasil baru setelah jadwal disimpan.</p>}
+        {!!c.riwayat_wawancara?.length&&<details><summary>Riwayat wawancara ({c.riwayat_wawancara.length})</summary>
+          {c.riwayat_wawancara.map(r=><p key={r.dicatat_pada}>
+            {r.jadwal_lama?keWib(r.jadwal_lama).replace('T',' ')+' WIB':'Tanpa jadwal'} · {hasilWawancara[r.hasil_lama as keyof typeof hasilWawancara]??'Belum wawancara'}
+            {r.catatan_lama&&<> · {r.catatan_lama}</>}
+          </p>)}
+        </details>}
       </fieldset>}
       {panel==='berkas'&&c.id&&<BerkasTahap3Admin db={db} id={c.id} kip bisaPeriksa={!terkunci} onChange={selesai}/>}
       {panel==='mundur'&&<><label>Alasan mundur<textarea value={alasanMundur} maxLength={1000} onChange={e=>setAlasanMundur(e.target.value)}/></label>

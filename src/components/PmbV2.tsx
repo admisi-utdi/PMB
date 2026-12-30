@@ -4,6 +4,8 @@ import {LabelIsian} from './LabelIsian';
 import Link from 'next/link';
 import {Download} from 'lucide-react';
 import {useOrbitBusy} from '@/components/OrbitDot';
+import {useStatusSeleksiKip} from './JadwalKipCalon';
+import {PERKEMBANGAN_CALON_BERUBAH} from '@/lib/perkembangan-calon';
 import {labelKelasPmb} from '@/lib/kelas-pmb';
 import {PilihanPendaftaran} from './PilihanPendaftaran';
 import {PilihanDasarSeleksi} from './PilihanDasarSeleksi';
@@ -176,9 +178,15 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
  function penerimaKip(p:Pendaftaran){
   return p.hasil_pembiayaan==='lolos'&&!!dataKip[p.id];
  }
+ const utamaKip=halaman==='calon'&&bagian==='pendaftaran'&&!pendaftaranAdmin&&daftar[0]&&dataKip[daftar[0].id]?daftar[0]:null;
+ const tampilSeleksi=!!utamaKip&&!utamaKip.mundur_pada&&utamaKip.status!=='ditolak'&&
+  utamaKip.hasil_pembiayaan!=='tidak_lolos'&&!utamaKip.rincian_biaya.verifikasi_tarif_kip;
+ const {seleksi:seleksiKip,galat:galatJadwal}=useStatusSeleksiKip(db,tampilSeleksi);
+ const seleksiAktif=seleksiKip?.id===utamaKip?.id?seleksiKip:null;
  function statusPendaftaranCalon(p:Pendaftaran){
   if(p.mundur_pada)return 'Mengundurkan diri';
   if(p.status==='ditolak')return 'Tidak diterima';
+  if(seleksiAktif?.id===p.id&&seleksiAktif.mundur)return 'Mundur dari KIP';
   if(p.status!=='diterima'&&penerimaKip(p))return 'KIP ditetapkan · menunggu penerimaan PMB';
   if(menungguHasilKip(p))return p.rincian_biaya.verifikasi_tarif_kip==='menunggu'?'KIP tidak lolos · menunggu penetapan tarif':'Menunggu seleksi KIP';
   if(p.status!=='diterima')return p.status==='diperiksa'?'Sedang diperiksa':biayaDaftarTerverifikasi(p,tagihan)?'Menunggu pemeriksaan':'Menunggu pembayaran pendaftaran';
@@ -228,6 +236,12 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
   for(const item of (b.data??[]) as BerkasAwal[]){(perCalon[item.pendaftaran_id]??=[]).push(item)}
   setBerkasAwal(perCalon);
  }
+ useEffect(()=>{
+  if(!tampilSeleksi)return;
+  const perbarui=()=>void bacaDaftar().catch(()=>setGalat('Status KIP belum dapat dimuat. Silakan muat ulang.'));
+  window.addEventListener(PERKEMBANGAN_CALON_BERUBAH,perbarui);
+  return()=>window.removeEventListener(PERKEMBANGAN_CALON_BERUBAH,perbarui);
+ },[tampilSeleksi,db]);
  async function unduhSurat(id:string){const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Sesi berakhir. Silakan masuk kembali.');const res=await fetch(`/api/penerimaan?pendaftaran_id=${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${session.access_token}`}});if(!res.ok)throw Error('Surat penerimaan belum dapat diunduh.');const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download=namaUnduhan(res,'Surat Penerimaan PMB UTDI.pdf');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  async function prosesSurat(id:string,perbaruiPdf=false,konfirmasi=false){
   const {data:{session}}=await db.auth.getSession();
@@ -387,7 +401,9 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
  {tab==='syarat'&&<PersyaratanAdmin key={konfig.id} konfigurasiId={konfig.id} draft={rancangan} prodi={prodi}/>}
  {tab==='pratinjau'&&<><h2>Pratinjau biaya tersimpan</h2>{berubah?<p>Simpan rancangan dahulu agar perhitungan memakai data terbaru.</p>:<><select aria-label="Prodi pratinjau" value={kode} onChange={e=>setKode(e.target.value)}><option value="">Pilih prodi</option>{prodi.map(p=><option key={p.kode} value={p.kode}>{p.jenjang} {p.nama}</option>)}</select>{prodiAktif?.jenjang==='S2'&&<div className="v2-form"><label>Cara bayar<select value={caraBayarS2} onChange={e=>setCaraBayarS2(e.target.value as SkemaBayarPmb)}>{Object.entries(labelSkemaBayar).map(([nilai,label])=><option key={nilai} value={nilai}>{label}</option>)}</select></label><label>Kategori calon<select value={klaimS2} onChange={e=>setKlaimS2(e.target.value as 'umum'|'alumni'|'alumni_terbaik')}><option value="umum">Umum</option><option value="alumni">Alumni UTDI</option><option value="alumni_terbaik">Alumni UTDI · lulusan terbaik</option></select></label></div>}{harga&&<Rincian harga={harga}/>}<PratinjauPaketMatriks id={konfig.id}/><hr className="v2-divider"/><PersyaratanAdmin key={konfig.id} konfigurasiId={konfig.id} draft={false} prodi={prodi} hanyaKip/></>}</>}
  </section>{rancangan&&tab!=='matriks'&&tab!=='paket'&&tab!=='syarat'&&tab!=='pratinjau'&&<div className="v2-actions"><span>{berubah?'Belum disimpan':edit?'Mode edit':'Tersimpan'}</span>{!edit?<button disabled={sibuk} onClick={()=>setEdit(true)}>Edit</button>:<button disabled={sibuk} onClick={()=>{if(berubah)setBuangEdit({aksi:'batal'});else void aksi(baca)}}>Batal edit</button>}<button className="v2-primary" disabled={sibuk||!berubah||!edit} onClick={()=>void aksi(simpan)}>Simpan</button></div>}</>}</>}
- {halaman==='publik'&&<section id="informasi" className="v2-info">{[['Jadwal',konfig?`${konfig.mulai??'Belum ditetapkan'} — ${konfig.selesai??'Belum ditetapkan'}`:'Belum ada periode terbit'],['Syarat',konfig?.syarat||'Syarat akan diumumkan admisi.']].map(([h,t])=><article key={h}><h2>{h}</h2><p>{t}</p></article>)}</section>}{halaman==='calon'&&bagian==='pendaftaran'&&!pendaftaranAdmin&&daftar.length>0&&<SeleksiKipCalon key={daftar.map(p=>p.id).join(':')}/>}{halaman==='calon'&&bagian==='pendaftaran'&&!daftar.length&&<section className="v2-panel pilihan-pendaftaran">
+ {halaman==='publik'&&<section id="informasi" className="v2-info">{[['Jadwal',konfig?`${konfig.mulai??'Belum ditetapkan'} — ${konfig.selesai??'Belum ditetapkan'}`:'Belum ada periode terbit'],['Syarat',konfig?.syarat||'Syarat akan diumumkan admisi.']].map(([h,t])=><article key={h}><h2>{h}</h2><p>{t}</p></article>)}</section>}
+ {seleksiAktif&&<SeleksiKipCalon key={seleksiAktif.id} seleksi={seleksiAktif} galatJadwal={galatJadwal}/>}
+ {halaman==='calon'&&bagian==='pendaftaran'&&!daftar.length&&<section className="v2-panel pilihan-pendaftaran">
   <h2>Pilihan pendaftaran</h2>
   <div className="v2-form"><PilihanPendaftaran opsi={opsiCalon}
     jenjang={opsiCalon.length&&!opsiCalon.some(o=>o.jenjang===jenjangCalon)?opsiCalon[0].jenjang:jenjangCalon}
@@ -404,14 +420,17 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
   terkunciTagihan={tagihan.some(t=>t.pendaftaran_id===p.id&&(t.jenis!=='pendaftaran'||t.status!=='belum_bayar'||!!t.nomor_keuangan||!!t.dikirim_keuangan_pada))}
   selesai={bacaDaftar}/>}
 {halaman==='operator'&&peran==='admin'&&p.status==='diterima'&&!p.mundur_pada&&dataRegistrasi[p.id]&&<div className="v2-toolbar"><Link href={`/admin/berkas-tahap-3?pendaftaran_id=${p.id}`}>Periksa berkas Tahap 3</Link></div>}
-{halaman==='operator'&&peran==='admin'&&p.status!=='ditolak'&&!p.mundur_pada&&<AdminTarifIndividual nomor={p.nomor} normalAwal={p.rincian_biaya.tagihan_pertama} onEditingChange={value=>setBiayaKhususEdit(v=>v[p.id]===value?v:{...v,[p.id]:value})} id={p.id} plan={p.rincian_biaya.individual} diterima={p.status==='diterima'} selesai={bacaDaftar}/>}
-{halaman==='operator'&&peran==='admin'&&p.status==='diterima'&&<RiwayatRekonsiliasi key={`${p.id}-${p.nama}-${p.kode_prodi}-${p.paket_biaya_id}`} id={p.id}/>}{halaman==='operator'&&p.status!=='ditolak'&&(p.status!=='diterima'||peran==='admin')&&<KoreksiPilihanPmb admin={peran==='admin'} calon={p} prodi={prodi} berkasTersedia={berkasAwal[p.id]?.map(item=>item.jenis)??[]} selesai={bacaDaftar}/>}{halaman==='operator'&&!p.rincian_biaya.individual&&(!['diterima','ditolak'].includes(p.status)||p.status==='diterima'&&p.hasil_pembiayaan==='menunggu'&&p.paket_biaya_id)&&(p.paket_biaya_id?<ProsesPaket admin={peran==='admin'} pendaftaran={{...p,rincian_biaya:p.rincian_biaya as unknown as HargaPaket}} selesai={bacaDaftar}/>:p.cara_bayar_s2?<VerifikasiBiayaS2 pendaftaran={p} selesai={bacaDaftar}/>:<VerifikasiPotonganSpa calon={p} selesai={bacaDaftar} admin={peran==='admin'}/>)}{halaman==='operator'&&!['diterima','ditolak'].includes(p.status)&&<>{!biayaDaftarTerverifikasi(p,tagihan)&&<div className="v2-note" role="status"><p><b>Keputusan belum dapat dibuat.</b> Biaya pendaftaran {uang(Number(p.rincian_biaya?.biaya_daftar??0))} belum dinyatakan lunas. Jika verifikasi otomatis belum tersedia, catat pembayaran hanya berdasarkan konfirmasi Keuangan UTDI.</p><div className="v2-toolbar"><a className="v2-primary" href={`${peran==='admin'?'/admin/tagihan':'/operator/tagihan'}?pendaftaran_id=${encodeURIComponent(p.id)}`}>Verifikasi pembayaran manual</a><button type="button" disabled={sibuk} onClick={()=>void aksi(bacaDaftar)}>Muat ulang status pembayaran</button></div></div>}
+{halaman==='operator'&&peran==='admin'&&p.status!=='ditolak'&&!p.mundur_pada&&!penerimaKip(p)&&<AdminTarifIndividual nomor={p.nomor} normalAwal={p.rincian_biaya.tagihan_pertama} onEditingChange={value=>setBiayaKhususEdit(v=>v[p.id]===value?v:{...v,[p.id]:value})} id={p.id} plan={p.rincian_biaya.individual} diterima={p.status==='diterima'} selesai={bacaDaftar}/>}
+{halaman==='operator'&&peran==='admin'&&p.status==='diterima'&&<RiwayatRekonsiliasi key={`${p.id}-${p.nama}-${p.kode_prodi}-${p.paket_biaya_id}`} id={p.id}/>}{halaman==='operator'&&p.status!=='ditolak'&&(p.status!=='diterima'||peran==='admin')&&<KoreksiPilihanPmb kipDitetapkan={penerimaKip(p)} admin={peran==='admin'} calon={p} prodi={prodi} berkasTersedia={berkasAwal[p.id]?.map(item=>item.jenis)??[]} selesai={bacaDaftar}/>}{halaman==='operator'&&!p.rincian_biaya.individual&&(!['diterima','ditolak'].includes(p.status)||p.status==='diterima'&&p.hasil_pembiayaan==='menunggu'&&p.paket_biaya_id)&&(p.paket_biaya_id?<ProsesPaket admin={peran==='admin'} pendaftaran={{...p,rincian_biaya:p.rincian_biaya as unknown as HargaPaket}} selesai={bacaDaftar}/>:p.cara_bayar_s2?<VerifikasiBiayaS2 pendaftaran={p} selesai={bacaDaftar}/>:<VerifikasiPotonganSpa calon={p} selesai={bacaDaftar} admin={peran==='admin'}/>)}{halaman==='operator'&&!['diterima','ditolak'].includes(p.status)&&<>{!biayaDaftarTerverifikasi(p,tagihan)&&<div className="v2-note" role="status"><p><b>Keputusan belum dapat dibuat.</b> Biaya pendaftaran {uang(Number(p.rincian_biaya?.biaya_daftar??0))} belum dinyatakan lunas. Jika verifikasi otomatis belum tersedia, catat pembayaran hanya berdasarkan konfirmasi Keuangan UTDI.</p><div className="v2-toolbar"><a className="v2-primary" href={`${peran==='admin'?'/admin/tagihan':'/operator/tagihan'}?pendaftaran_id=${encodeURIComponent(p.id)}`}>Verifikasi pembayaran manual</a><button type="button" disabled={sibuk} onClick={()=>void aksi(bacaDaftar)}>Muat ulang status pembayaran</button></div></div>}
  {menungguHasilKip(p)&&<p className="v2-note">{
    p.rincian_biaya.verifikasi_tarif_kip==='menunggu'
     ?'Selesaikan verifikasi tarif KIP sebelum menetapkan DITERIMA.'
     :'Untuk penerima KIP, selesaikan penetapan lalu pilih Terima di PMB melalui Kelola KIP.'
  }</p>}
- <label>Catatan pemeriksaan<textarea value={catatan[p.id]??''} onChange={e=>setCatatan({...catatan,[p.id]:e.target.value})}/></label><div className="v2-toolbar pendaftaran-keputusan">{['diperiksa','diterima','ditolak'].map(s=><button className={s==='diterima'?'v2-primary pendaftaran-terima':s==='ditolak'?'v2-danger':undefined} disabled={sibuk||!!biayaKhususEdit[p.id]||!biayaDaftarTerverifikasi(p,tagihan)||(s==='diterima'&&(menungguHasilKip(p)||penerimaKip(p)&&peran!=='admin'))} key={s} onClick={()=>{setStatusGalat(null);setStatusDitinjau({id:p.id,status:s})}} title={!biayaDaftarTerverifikasi(p,tagihan)?'Biaya pendaftaran harus diverifikasi Keuangan dahulu':undefined}>{s==='diterima'?'Tetapkan DITERIMA':s==='diperiksa'?'Tandai diperiksa':'Tolak'}</button>)}</div>{statusGalat?.id===p.id&&<p className="v2-error pendaftaran-keputusan-error" role="alert">{statusGalat.pesan}</p>}</>}{integrasiDriveAktif&&halaman==='operator'&&p.status==='diterima'&&biayaDaftarTerverifikasi(p,tagihan)&&<StatusSuratPenerimaan surat={suratPenerimaan[p.id]} sibuk={sibuk}
+ {penerimaKip(p)&&<p className="v2-note">KIP sudah ditetapkan. {peran==='admin'?
+  <>Periksa pilihan prodi, lalu pilih <b>Terima di PMB</b> di <Link href={'/admin/kip?cari='+encodeURIComponent(p.nomor)}>Kelola KIP</Link>.</>:
+  'Admin mengonfirmasi penerimaan PMB melalui Kelola KIP.'}</p>}
+ <label>Catatan pemeriksaan<textarea value={catatan[p.id]??''} onChange={e=>setCatatan({...catatan,[p.id]:e.target.value})}/></label><div className="v2-toolbar pendaftaran-keputusan">{['diperiksa','diterima','ditolak'].filter(s=>s!=='diterima'||!penerimaKip(p)).map(s=><button className={s==='diterima'?'v2-primary pendaftaran-terima':s==='ditolak'?'v2-danger':undefined} disabled={sibuk||!!biayaKhususEdit[p.id]||!biayaDaftarTerverifikasi(p,tagihan)||(s==='diterima'&&menungguHasilKip(p))} key={s} onClick={()=>{setStatusGalat(null);setStatusDitinjau({id:p.id,status:s})}} title={!biayaDaftarTerverifikasi(p,tagihan)?'Biaya pendaftaran harus diverifikasi Keuangan dahulu':undefined}>{s==='diterima'?'Tetapkan DITERIMA':s==='diperiksa'?'Tandai diperiksa':'Tolak'}</button>)}</div>{statusGalat?.id===p.id&&<p className="v2-error pendaftaran-keputusan-error" role="alert">{statusGalat.pesan}</p>}</>}{integrasiDriveAktif&&halaman==='operator'&&p.status==='diterima'&&biayaDaftarTerverifikasi(p,tagihan)&&<StatusSuratPenerimaan surat={suratPenerimaan[p.id]} sibuk={sibuk}
   periksa={()=>void aksi(async()=>{await bacaDaftar()})}
   kirim={konfirmasi=>void aksi(async()=>{await prosesSurat(p.id,false,konfirmasi);setPesan('Surat tersedia dan email dikirim.')})}/>}</details>)}</section>}
  {halaman==='admin'&&peran!=='admin'&&!muat&&<p>Masuk sebagai admin melalui <a href="/masuk">halaman akun</a>.</p>}{halaman==='operator'&&!['admin','operator'].includes(peran)&&!muat&&<p>Halaman ini untuk operator dan admin. <a href="/masuk">Masuk</a></p>}

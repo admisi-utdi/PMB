@@ -4,11 +4,12 @@ import Link from 'next/link';
 import {Banknote,ClipboardCheck,Clock3,Eye,FileClock,IdCard,ReceiptText} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
 import {biayaDaftarTerverifikasi,registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
+import {labelTarifPenggantiKip,menggunakanProgresKip} from '@/lib/progres-kip';
 import {SkeletonLoader} from './SkeletonLoader';
 import {kelompokProses,tahapProses,type KelompokProses,type TahapProses} from '@/lib/proses-pmb';
 import styles from './ProsesPmb.module.css';
 
-type Calon={id:string;nomor:string;nama:string;telepon:string|null;asal_sekolah:string|null;kode_prodi:string;status:string;dikirim_pada:string|null;mundur_pada:string|null;hasil_pembiayaan:string|null;rincian_biaya:{kelompok?:string;tagihan_pertama?:number;biaya_daftar?:number|null}|null};
+type Calon={id:string;nomor:string;nama:string;telepon:string|null;asal_sekolah:string|null;kode_prodi:string;status:string;dikirim_pada:string|null;mundur_pada:string|null;hasil_pembiayaan:string|null;rincian_biaya:{kelompok?:string;tagihan_pertama?:number;biaya_daftar?:number|null;verifikasi_tarif_kip?:string}|null};
 type DataAwal={pendaftaran_id:string;email:string|null};
 type Tagihan={pendaftaran_id:string;jenis:string;status:string;pembayar:string;nominal:number};
 type Nim={pendaftaran_id:string;id_drive:string|null;diaktivasi_pada:string|null;status_nim:string};
@@ -101,7 +102,7 @@ export function ProsesPmb({area,tahun,awal='semua'}:{area:'admin'|'operator';tah
  const keterangan:Record<Tahap,string>={semua:'Semua',pemeriksaan:'Perlu pemeriksaan',pembayaran:'Menunggu pembayaran',nim:'Penerbitan / aktivasi NIM',selesai:'NIM aktif',ditolak:'Ditolak / mundur'};
  const kelompokLabel:Record<KelompokProses,string>={belum:'Belum selesai',selesai:'Selesai',ditutup:'Ditolak / mundur',semua:'Semua'};
  const statusBayar=(tagihan?:Tagihan)=>tagihan?tagihan.status==='lunas'?'Lunas':'Belum dibayar':'Belum ditagihkan';
- const statusPenerimaan=(p:Calon)=>p.mundur_pada?'Mengundurkan diri':p.status==='diterima'?'Diterima':p.status==='ditolak'?'Ditolak':p.status==='diperiksa'?'Sedang diperiksa':biayaDaftarSah(p)?'Menunggu pemeriksaan':'Menunggu pembayaran';
+ const statusPenerimaan=(p:Calon)=>p.mundur_pada?'Mengundurkan diri':p.status==='diterima'?'Diterima':p.status==='ditolak'?'Ditolak':p.rincian_biaya?.verifikasi_tarif_kip==='menunggu'?'Menunggu verifikasi tarif':p.status==='diperiksa'?'Sedang diperiksa':biayaDaftarSah(p)?'Menunggu pemeriksaan':'Menunggu pembayaran';
  return <main className="v2-main proses-pmb"><h1>Proses PMB</h1><p>Pantau seluruh pendaftaran dan buka tindakan berikutnya dari satu tempat. Keputusan penerimaan, tagihan, serta NIM tetap tercatat pada data calon yang sama.</p>
  {galat&&<p className="v2-error" role="alert">{galat}</p>}{muat?<SkeletonLoader label="Memuat proses pendaftaran"/>:<>
  {tahun&&<p>Tahun akademik {tahun}/{tahun+1} · <Link href="/admin/dashboard">Dashboard</Link> · <Link href="/admin/proses">Hapus filter tahun</Link></p>}
@@ -115,9 +116,10 @@ export function ProsesPmb({area,tahun,awal='semua'}:{area:'admin'|'operator';tah
    {area==='admin'&&<Link className="v2-primary proses-pmb-add" href="/admin/pendaftaran/tambah">Tambah pendaftar</Link>}
   </div>
   <div className="v2-scroll"><table className="proses-pmb-table"><thead><tr><th>Nomor</th><th>Nama pendaftar</th><th>WA</th><th>Email</th><th>Asal sekolah</th><th>Program studi</th><th>Pembiayaan</th><th>Status penerimaan</th><th>Biaya pendaftaran</th><th>Biaya registrasi</th><th>NIM</th><th className={styles.aksi}>Aksi</th></tr></thead><tbody>{terlihat.map(p=>{const daftar=tagihanDaftar.get(p.id),registrasi=tagihanAwal.get(p.id),n=nimCalon.get(p.id),fase=tahap(p);
-   const kip=p.rincian_biaya?.kelompok==='kip';
+   const kip=menggunakanProgresKip(p);
    const adaTagihanDaftar=tagihanPerCalon.get(p.id)?.some(t=>t.jenis==='pendaftaran'&&t.nominal>0);
-   const bebasDaftar=kip&&p.rincian_biaya?.biaya_daftar===0&&!adaTagihanDaftar;
+   const asalKip=p.rincian_biaya?.kelompok==='kip'||!!labelTarifPenggantiKip(p.rincian_biaya?.verifikasi_tarif_kip);
+   const bebasDaftar=asalKip&&p.rincian_biaya?.biaya_daftar===0&&!adaTagihanDaftar;
    const {tindakan,rincian,Ikon}=aksiProses(area,p,fase,n);
    return <tr key={p.id} className="proses-pmb-row" tabIndex={0} role="link" aria-label={`${tindakan} ${p.nama}`} onClick={()=>window.location.assign(rincian)} onKeyDown={e=>{if(e.key==='Enter')window.location.assign(rincian)}}><th data-label="No. daftar">{p.nomor}</th><td data-label="Nama pendaftar">{p.nama}</td><td data-label="WA">{p.telepon||'—'}</td><td data-label="Email">{emailCalon.get(p.id)||'—'}</td><td data-label="Asal sekolah">{p.asal_sekolah||'—'}</td><td data-label="Program studi">{namaProdi.get(p.kode_prodi)??p.kode_prodi}</td><td data-label="Pembiayaan">{kip?'KIP':'Non-KIP'}</td><td data-label="Status penerimaan">{statusPenerimaan(p)}</td><td data-label="Biaya pendaftaran">{bebasDaftar?'Tidak Ditagih':statusBayar(daftar)}</td><td data-label="Biaya registrasi">{kip&&p.hasil_pembiayaan==='lolos'&&tagihanPerCalon.get(p.id)?.some(t=>t.jenis==='kuliah_pertama'&&t.nominal===0&&t.status==='lunas'&&t.pembayar==='program')?'Lunas · KIP':p.status==='diterima'?(registrasiSah(p)?'Lunas':p.hasil_pembiayaan==='menunggu'?'Menunggu keputusan pembiayaan':registrasi||tagihanPerCalon.get(p.id)?.some(t=>t.jenis==='ipi')?'Belum lunas':'Belum ditagihkan'):'Belum ditagihkan'}</td><td data-label="NIM">{n?.status_nim==='dilepas'?'Dilepas':fase==='selesai'?<span className={styles.finished}>Aktif · Selesai</span>:n?.id_drive?'Menunggu aktivasi':n?'PDF tertunda':'Belum terbit'}</td><td data-label={tindakan} className={styles.aksi}><Link className={styles.lihat} href={rincian} aria-label={tindakan+' · '+p.nama} title={tindakan} onClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}><Ikon size={18} aria-hidden="true"/></Link></td></tr>})}</tbody></table></div>{!terlihat.length&&<p>Tidak ada pendaftar pada pilihan ini.</p>}<small>{tahun?'Ringkasan mencakup semua pendaftaran pada tahun akademik ini.':'Ringkasan mencakup hingga 500 pendaftaran terbaru.'}</small></section></>}</main>;
 }

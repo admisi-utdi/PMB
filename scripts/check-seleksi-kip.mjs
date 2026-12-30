@@ -92,6 +92,11 @@ try{
   add column metode_pelunasan text check(metode_pelunasan in('manual','va','pengalihan'));`);
  const voucherSql=readFileSync('supabase/migrations/20261230081000_voucher_kip_registrasi.sql','utf8');
  await db.exec(voucherSql);
+ const pakaiUlang=readFileSync('supabase/migrations/20261230110754_pakai_ulang_berkas_pmb.sql','utf8');
+ await db.exec(pakaiUlang.slice(0,pakaiUlang.indexOf('-- Pilihan aturan Tahap 3')));
+ await db.exec(readFileSync('supabase/migrations/20261230120001_seleksi_kip_riwayat.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261230120002_jaga_koreksi_penetapan_kip.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261230120003_tutup_seleksi_tarif_kip.sql','utf8'));
  const kuota=async(tahun=2027)=>(await q("select kuota_kip_pmb($1) h",[tahun])).rows[0].h;
  const kuotaSi=async()=>(await kuota()).find(k=>k.jenis_kip==='aspirasi'&&k.kode_prodi==='SI');
  const simpanKuota=rows=>q("select simpan_kuota_kip_pmb(2027,$1)",[JSON.stringify(rows)]);
@@ -408,6 +413,31 @@ try{
  assert.equal(setelahImpor.nilai_tpa,79.25);
  assert.equal(setelahImpor.hasil_wawancara,'lulus');
  assert.equal(setelahImpor.catatan,'Catatan uji');
+ assert.equal(hasilBaru.status_prodi,'cocok');
+
+ // Keputusan tidak lolos dari Kelola KIP berlaku juga untuk tab calon yang masih terbuka.
+ await db.exec('begin');
+ await q("select tetapkan_hasil_paket($1,'tidak_lolos',null,'Tidak lolos seleksi')",[registrasi]);
+ assert.equal((await kelompok()).pmb[0].verifikasi_tarif_kip,'menunggu');
+ assert.equal((await kelompok()).pmb[0].bisa_dicalonkan,false);
+ assert.equal((await rekap())[0].status,'tidak_lolos');
+ await masuk(null,'service_role');
+ assert.equal((await q('select * from aturan_unggah_kip_pmb($1,$2,$3)',[registrasi,pemilik,jenis])).rows.length,0);
+ await masuk(pemilik);
+ assert.equal(await status(),null);
+ assert.equal(await panduan(),null);
+ await db.exec('savepoint unggah');
+ await assert.rejects(kirim(),/belum dapat diunggah/);
+ await db.exec('rollback to unggah');
+ await masuk(admin);
+ await db.exec('savepoint pemeriksaan');
+ await assert.rejects(q("select periksa_berkas_pencalonan_kip_pmb($1,$2,$3,'sesuai','')",[registrasi,id(81),id(82)]),/ditutup/);
+ await db.exec('rollback to pemeriksaan');
+ await q("select verifikasi_tarif_kip($1,'subsidi','Penilaian admin')",[registrasi]);
+ assert.equal((await kelompok()).pmb[0].verifikasi_tarif_kip,'subsidi');
+ await masuk(pemilik);
+ assert.equal(await status(),null);
+ await db.exec('rollback');
 
  await masuk(null,'service_role');
  assert.deepEqual((await q('select format_berkas from aturan_unggah_kip_pmb($1,$2,$3)',[registrasi,pemilik,jenis])).rows,[{format_berkas:['application/pdf']}]);
@@ -505,6 +535,7 @@ try{
  assert.deepEqual((await rincian('dicalonkan','SI')).map(r=>r.id),[registrasi]);
  assert.ok((await kuota(2028)).every(k=>k.kuota===null&&k.pendaftar===0));
  await simpanKuota([{...batasSi,kuota:1,revisi:(await kuotaSi()).revisi}]);
+ await (await import('./uji-paket-kip.mjs')).ujiPaketKip({db,q,masuk,admin,registrasi,versi,matriks,tetapkan,kelompok});
  await gagal(()=>q("select tetapkan_seleksi_kip($1,$2,null,79.25,null,'lulus','Uji')",[registrasi,calonkan]),/jenis KIP/i);
  await db.exec('savepoint sebelum_impor');
  await ekspor('Teknik Komputer','Sistem Informasi');
@@ -612,6 +643,7 @@ try{
  await db.exec('rollback to belum_diterima; reset role');
  await q("insert into tagihan(pendaftaran_id,jenis,nominal,status,jatuh_tempo) values($1,'pendaftaran',75000,'lunas',now())",[registrasi]);
  await masuk(admin);
+ await (await import('./uji-tinjauan-kip.mjs')).ujiTinjauanKip({db,q,masuk,admin,pemilik,registrasi,nomor,siap,ekspor,filterProdi,terimaKip,cekVoucher,kuotaSi});
  await terimaKip(siap.revisi);
  assert.equal((await filterProdi('cocok')).pmb[0].status_pmb,'diterima');
  await db.exec('savepoint sudah_diterima');
@@ -630,6 +662,9 @@ try{
  await db.exec('rollback');
  await masuk(admin);
  await seleksi(null,calonkan,true);
+ const mundur=(await kelompok()).pmb[0];
+ assert.equal(mundur.alasan_mundur,'Catatan uji');
+ assert.equal(mundur.catatan,setelahImpor.catatan);
  assert.deepEqual((await rekap()).map(c=>c.status),['mundur']);
  await masuk(pemilik);
  assert.equal((await status()).bisa_unggah,false);
