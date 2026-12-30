@@ -18,7 +18,7 @@ export function PmbSignup(){
  const [password,setPassword]=useState(''),[konfirmasi,setKonfirmasi]=useState(''),[tampil,setTampil]=useState(false),[tampilKonfirmasi,setTampilKonfirmasi]=useState(false);
  const [setuju,setSetuju]=useState(false),[tantangan,setTantangan]=useState<Tantangan|null>(null),[jawaban,setJawaban]=useState('');
  const [tahap,setTahap]=useState<'data'|'tautan'>('data'),[sibuk,setSibuk]=useOrbitBusy('Memproses pembuatan akun…'),[galat,setGalat]=useState(''),[emailTerpakai,setEmailTerpakai]=useState(false);
- const [otpWaAktif,setOtpWaAktif]=useState(false);
+ const [otp,setOtp]=useState({viaServer:false,wa:false});
 
  async function muatTantangan(){
   if(!db)return;
@@ -28,7 +28,7 @@ export function PmbSignup(){
  }
  useEffect(()=>{void muatTantangan()},[db]); // Satu soal baru untuk setiap kunjungan halaman.
  useEffect(()=>{let hidup=true;if(!db)return;void db.from('kode_negara_whatsapp').select('kode,nama,awalan').eq('aktif',true).order('nama').then(({data,error})=>{if(!hidup)return;setMuatNegara(false);if(error){setGalat('Daftar kode negara belum dapat dimuat. Muat ulang halaman ini.');return}setKodeNegara(data??[])});return()=>{hidup=false}},[db]);
- useEffect(()=>{let hidup=true;void fetch('/api/akun/daftar',{cache:'no-store'}).then(res=>res.json()).then(data=>{if(hidup)setOtpWaAktif(data.tersedia===true)}).catch(()=>{});return()=>{hidup=false}},[]);
+ useEffect(()=>{let hidup=true;void fetch('/api/akun/daftar',{cache:'no-store'}).then(res=>res.json()).then(data=>{if(hidup)setOtp({viaServer:data.viaServer===true||data.tersedia===true,wa:data.tersedia===true})}).catch(()=>{});return()=>{hidup=false}},[]);
  const pilihanNegara=kodeNegara.find(item=>item.kode===negara);
  const emailTidakValid=Boolean(email)&&!formatEmail.test(email.trim());
  const waTidakValid=Boolean(wa)&&(!/^[1-9][0-9]*$/.test(wa)||!formatWa.test(`${pilihanNegara?.awalan??''}${wa}`));
@@ -45,10 +45,10 @@ export function PmbSignup(){
   if(!setuju||!tantangan){setGalat('Lengkapi persetujuan dan soal keamanan.');return}
   setSibuk(true);
   try{
-   if(otpWaAktif){
+   if(otp.viaServer){
     const respons=await fetch('/api/akun/daftar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
      nama:nama.trim(),jenisKelamin,whatsapp:nomor,email:alamat,sandi:password,
-     tantanganId:tantangan.id,jawaban:Number(jawaban),setuju,
+     tantanganId:tantangan.id,jawaban:Number(jawaban),setuju,kirimWa:otp.wa,
     })});
     const hasil=await respons.json();
     if(!respons.ok)throw Error(hasil.pesan??'Akun belum dapat dibuat. Coba lagi.');
@@ -57,6 +57,7 @@ export function PmbSignup(){
     window.sessionStorage.setItem('pmb_wa_kode_dikirim',hasil.waDikirim?'true':'false');
     window.sessionStorage.setItem('pmb_pengiriman_otp',
      hasil.emailDikirim&&hasil.waDikirim?'Kode yang sama telah dikirim ke email dan WhatsApp.':
+     hasil.emailDikirim&&hasil.waNonaktif?'Kode telah dikirim ke email.':
      hasil.emailDikirim?'Kode telah dikirim ke email. Pengiriman WhatsApp belum berhasil.':
      hasil.waDikirim?'Kode telah dikirim ke WhatsApp. Pengiriman email belum berhasil.':
      'Akun dibuat, tetapi kode belum terkirim. Gunakan Kirim ulang untuk menerima kode email.');
@@ -72,7 +73,12 @@ export function PmbSignup(){
    if(!hasil.data.user||hasil.data.user.identities?.length===0){throw Error('Email ini sudah pernah digunakan. Masuk ke akun atau atur ulang kata sandi.')}
    if(hasil.data.session){await db.auth.signOut();throw Error('Konfirmasi email belum aktif di Supabase. Hubungi admisi sebelum menggunakan akun ini.')}
    setPassword('');setKonfirmasi('');
-   if(emailOtpAktif){window.sessionStorage.setItem('pmb_email_verifikasi',alamat);window.location.assign('/verifikasi-akun');return}
+   if(emailOtpAktif){
+    window.sessionStorage.setItem('pmb_email_verifikasi',alamat);
+    window.sessionStorage.removeItem('pmb_wa_kode_dikirim');
+    window.sessionStorage.removeItem('pmb_pengiriman_otp');
+    window.location.assign('/verifikasi-akun');return;
+   }
    setTahap('tautan');
   }catch(cause){
    const pesan=cause instanceof Error?cause.message:'Akun belum dapat dibuat. Coba lagi.';
@@ -95,7 +101,7 @@ export function PmbSignup(){
    </div>
    <label className="signup-consent"><input required type="checkbox" checked={setuju} onChange={e=>setSetuju(e.target.checked)}/><span>Data yang saya isi benar dan saya bersedia dihubungi UTDI untuk proses PMB. Baca <Link href="/privasi">penggunaan data</Link>. <span className="signup-wajib" aria-label="wajib">*</span></span></label>
    <div className="signup-captcha"><label htmlFor="jawaban-pmb">Pemeriksaan keamanan: berapa {tantangan?.angka_1??'…'} + {tantangan?.angka_2??'…'}? <span className="signup-wajib" aria-label="wajib">*</span></label><div><input id="jawaban-pmb" required inputMode="numeric" pattern="[0-9]+" maxLength={3} value={jawaban} onChange={e=>setJawaban(e.target.value.replace(/\D/g,''))}/><button type="button" onClick={()=>void muatTantangan()} disabled={sibuk}>Ganti soal</button></div></div>
-   <button className="pmb-primary" disabled={sibuk||!db||!tantangan||muatNegara||!kodeNegara.length}>{sibuk?'Membuat akun…':otpWaAktif?'Buat akun dan kirim kode email & WA →':emailOtpAktif?'Buat akun dan kirim kode email →':'Buat akun dan kirim konfirmasi email →'}</button>
+   <button className="pmb-primary" disabled={sibuk||!db||!tantangan||muatNegara||!kodeNegara.length}>{sibuk?'Membuat akun…':otp.wa?'Buat akun dan kirim kode email & WA →':otp.viaServer||emailOtpAktif?'Buat akun dan kirim kode email →':'Buat akun dan kirim konfirmasi email →'}</button>
    <p className="login-switch">Sudah punya akun? <Link href="/masuk">Masuk</Link></p>
    {emailOtpAktif&&<p className="login-switch">Sudah menerima kode? <Link href="/verifikasi-akun">Verifikasi email</Link></p>}
    {galat&&<div className="desk-error" role="alert">{galat}{emailTerpakai&&<p className="signup-existing-actions"><Link href="/masuk">Masuk</Link> · <Link href={`/lupa-kata-sandi?email=${encodeURIComponent(email.trim().toLowerCase())}`}>Lupa kata sandi</Link></p>}</div>}

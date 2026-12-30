@@ -236,7 +236,7 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,selesai}:{ca
     <button type="button" className="v2-primary" disabled={sibuk||pratinjau.berubah_pilihan&&!setujuPengalihan} onClick={()=>void simpan()}>Simpan koreksi dan terbitkan ulang</button>
    </div>}
    <div className={`v2-toolbar ${styles.lebar} ${styles.tindakan}`}>
-    <button type="button" className="v2-primary" disabled={sibuk||!siap||!pilihanSiap||syaratMuat||!!hasil?.galat||
+    <button type="button" className={setelahDiterima&&pratinjau?undefined:'v2-primary'} disabled={sibuk||!siap||!pilihanSiap||syaratMuat||!!hasil?.galat||
      (berkasKurang.length>0&&!validasiBerkas)||(setelahDiterima&&pilihanBerubah&&!validasiBerkas)||!kuliahTujuan||nama.trim().length<3||telepon.trim().length<8||
      sekolah.trim().length<2||alasan.trim().length<10} onClick={()=>setelahDiterima?void bukaPratinjau():setKonfirmasi(true)}>{setelahDiterima?'Pratinjau koreksi':'Simpan koreksi'}</button>
     <button type="button" disabled={sibuk} onClick={batal}>Batal</button>

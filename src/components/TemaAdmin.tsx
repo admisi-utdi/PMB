@@ -143,7 +143,7 @@ export function TemaAdmin(){
       <div><strong>{namaTema(item.tema)}</strong><p>{tanggalTampil(item.mulai,item.tahunan)} – {tanggalTampil(item.selesai,item.tahunan)}{item.tahunan?' · Setiap tahun':''}</p></div>
       <div className="tema-jadwal-actions">
        <button type="button" disabled={simpan} onClick={()=>{setIsian({...item});setIndeks(i);setGalat('');setPesan('')}}>Ubah</button>
-       <button type="button" disabled={simpan} onClick={()=>{setJadwal(jadwal.filter((_,n)=>n!==i));resetIsian();setGalat('');setPesan('Perubahan belum disimpan.')}}>Hapus dari daftar</button>
+       <button className="v2-danger" type="button" disabled={simpan} onClick={()=>{setJadwal(jadwal.filter((_,n)=>n!==i));resetIsian();setGalat('');setPesan('Perubahan belum disimpan.')}}>Hapus dari daftar</button>
       </div>
      </li>)}
     </ul>:<p>Belum ada jadwal.</p>}

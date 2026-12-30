@@ -107,11 +107,20 @@ html[data-theme] .app-shell .app-page button.nim-icon-action { min-width: var(--
 }
 .app-shell {
   --portal-control-height: 40px;
+  --portal-action-bg: var(--color-surface-inverse);
+  --portal-action-fg: var(--color-on-surface-inverse);
+  --portal-danger-fg: #fff;
   --portal-table-stripe: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
   --portal-table-hover: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
 }
+html[data-theme="utdi"][data-mode="dark"] .app-shell {
+  --portal-action-bg: var(--color-primary);
+  --portal-action-fg: var(--color-on-primary);
+  --portal-danger-fg: var(--color-surface);
+}
 
 /* Navigation, option pickers and summary cards keep their own geometry. */
+.app-shell.native-validation-host .pmb-confirm-actions button,
 html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
   :is(button,a.v2-primary,a.v2-back-link,a.proses-pmb-detail-link,
       .calon-next-actions>a,.pendaftaran-calon-actions>a,.calon-payment-actions>a,
@@ -119,13 +128,14 @@ html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .ap
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   box-sizing: border-box;
   min-height: var(--portal-control-height);
   height: auto;
   max-width: 100%;
   margin-block: 0;
   padding: 8px 12px;
-  border: 1px solid var(--color-primary);
+  border: 1px solid color-mix(in srgb,var(--color-on-surface) 35%,var(--color-border));
   border-radius: 9px;
   font-family: inherit;
   font-size: 13px;
@@ -134,6 +144,7 @@ html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .ap
   text-align: center;
   text-decoration: none;
   vertical-align: middle;
+  cursor: pointer;
 }
 
 html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
@@ -145,33 +156,60 @@ html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .ap
   color: var(--color-on-surface);
 }
 
+.app-shell.native-validation-host .pmb-confirm-actions button.v2-primary,
 html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
   :is(button.v2-primary,a.v2-primary,button.pendaftaran-surat-utama) {
-  background: var(--color-surface-inverse);
-  border-color: var(--color-surface-inverse);
-  color: var(--color-on-surface-inverse);
+  background: var(--portal-action-bg);
+  border-color: var(--portal-action-bg);
+  color: var(--portal-action-fg);
+  box-shadow: var(--portal-elevation-1);
+}
+
+/* Destructive actions stay outlined until the confirmation step. */
+html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page button.v2-danger {
+  border-color: color-mix(in srgb,var(--color-danger) 65%,var(--color-border));
+  color: var(--color-danger);
 }
 
 html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
   button.pmb-confirm-danger {
   background: var(--color-danger);
   border-color: var(--color-danger);
-  color: var(--color-on-surface-inverse);
+  color: var(--portal-danger-fg);
+}
+
+@media (hover:hover) {
+  html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
+    :is(button:enabled,a.v2-back-link,.v2-toolbar>a):hover:where(:not(.v2-primary,.v2-danger,.pmb-confirm-danger,
+      [role=tab],[aria-pressed=true],.aktif,.proses-pmb-ringkas button,.wilayah-cari button,
+      .pendaftaran-sekolah-hasil button,.pilihan-pendaftaran-grid button,.kip-periksa-prodi)) {
+    border-color: var(--color-on-surface);
+    background: color-mix(in srgb,var(--color-on-surface) 6%,var(--color-surface));
+  }
+  html[data-theme] .app-shell .app-page button.v2-danger:enabled:hover {
+    background: color-mix(in srgb,var(--color-danger) 9%,var(--color-surface));
+    border-color: var(--color-danger);
+  }
+  .app-shell :is(.app-page,.pmb-confirm-actions) :is(.v2-primary,.pmb-confirm-danger):hover:not(:disabled) {
+    filter: brightness(1.13);
+    box-shadow: var(--portal-elevation-2);
+  }
 }
 
 html[data-theme] .app-shell:is(.portal-calon,.portal-admin,.portal-operator) .app-page
-  button:where(:disabled):not(.wilayah-cari button) {
-  background: var(--color-primary-soft);
+  button:disabled:not(.wilayah-cari button) {
+  background: color-mix(in srgb,var(--color-on-surface) 7%,var(--color-surface));
   border-color: var(--color-border);
   color: var(--color-on-surface-muted);
   opacity: 1;
-  cursor: default;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
-html[data-theme] .app-shell .app-page
-  :is(button,a.v2-primary,a.v2-back-link,a.proses-pmb-detail-link):focus-visible {
+html[data-theme] .app-shell :is(.app-page,.pmb-confirm-actions)
+  :is(button,a):focus-visible {
   outline: 2px solid var(--color-ring);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 .app-shell .app-page :is(.v2-toolbar,.v2-row-actions,.v2-editor-actions,
@@ -186,8 +224,13 @@ html[data-theme] .app-shell .app-page
   display: flex;
   flex-wrap: wrap;
 }
-.app-shell .app-page :is(.v2-row-actions,.pmb-confirm-actions)>button {
+.app-shell .app-page .v2-row-actions>button {
   flex: 1 1 96px;
+}
+.app-shell .pmb-confirm-dialog .pmb-confirm-actions>button {
+  flex: 0 1 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .app-shell .app-page .tagihan-actions button { width: 100%; }
 /* Align billing actions first, even when one cell has longer audit notes. */
@@ -248,9 +291,9 @@ html[data-theme] .app-shell .app-page .pendaftaran-table-head {
 }
 @media(max-width:640px) {
   .app-shell { --portal-control-height: 44px; }
-  .app-shell .app-page .tagihan-grup { --portal-control-height: 56px; }
+  .app-shell .pmb-confirm-dialog .pmb-confirm-actions>button { flex: 1 1 140px; }
   .app-shell .app-page :is(.v2-row-actions,.v2-editor-actions,.v2-skema-actions,
-      .v2-config-buttons,.cms-actions,.pmb-confirm-actions)>:is(button,a) {
+      .v2-config-buttons,.cms-actions)>:is(button,a) {
     flex: 1 1 140px;
   }
 }
@@ -366,3 +409,10 @@ html[data-theme] .app-shell .app-page .proses-pmb-table small { font-size: 12px;
 .app-shell .nim-list-heading h2 { margin-bottom:4px; }
 .app-shell .nim-list-heading .nim-refresh-status { font-size:11px;line-height:1.5;margin:0;color:var(--color-on-surface-muted); }
 .app-shell .app-page .nim-list-heading button { display:inline-flex;align-items:center;gap:8px;flex:none; }
+
+/* Keep the reminder and its account action in normal reading order. */
+.app-shell .app-page > p.v2-info { display:block; margin:12px 20px 0; }
+.app-shell .app-page > p.v2-info a { font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:760px) {
+  .app-shell .v2-footer span { display:block; }
+}

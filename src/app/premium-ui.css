@@ -364,8 +364,16 @@
   animation: premium-dialog-enter 240ms cubic-bezier(.16,1,.3,1) both;
 }
 .app-shell .pmb-confirm-dialog::backdrop {
-  background: color-mix(in srgb, var(--color-primary-strong) 65%, transparent);
-  backdrop-filter: blur(4px);
+  background: rgb(10 24 46 / .48);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app-shell .pmb-confirm-dialog::backdrop {
+    background: rgb(10 24 46 / .75);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .app-shell .pmb-confirm-content { padding: 28px; }
 .app-shell .pmb-confirm-icon {
@@ -385,13 +393,6 @@
 .app-shell .pmb-confirm-content h2 { font-size: clamp(20px,3vw,24px); }
 .app-shell .pmb-confirm-actions { gap: 12px; margin-top: 26px; }
 .app-shell .pmb-confirm-actions button { min-height: 44px; border-radius: 10px; }
-.app-shell .pmb-confirm-actions .pmb-confirm-danger {
-  border-color: var(--color-danger);
-  background: var(--color-danger);
-  color: var(--color-on-primary);
-}
-.app-shell .pmb-confirm-actions .pmb-confirm-danger:hover:not(:disabled) { filter: brightness(.9); }
-.app-shell .pmb-confirm-actions button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 @keyframes premium-dialog-enter { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 @media (max-width: 1050px) and (min-width: 901px) {

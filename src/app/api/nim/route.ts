@@ -5,18 +5,22 @@ import {adminDb,petugas,session} from '@/lib/server/pmb-auth';
 import {ambilDrive,hapusDrive,unggahDrive} from '@/lib/server/drive';
 import {pastikanFolderCalon} from '@/lib/server/folder-calon';
 import {buatBuktiNim} from '@/lib/server/bukti-nim';
-import {konfigurasiWhatsapp,kirimInfoNimWhatsapp} from '@/lib/server/whatsapp-cloud';
+import {konfigurasiWhatsapp,kirimInfoNimWhatsapp,izinWhatsapp} from '@/lib/server/whatsapp-cloud';
 import {biayaDaftarLunasUntukSurat} from '@/lib/server/syarat-surat-penerimaan';
 
 export const runtime='nodejs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function beriKabarNim(db:ReturnType<typeof adminDb>,input:{id:string;nomor:string;nama:string;telepon:string;kode_prodi:string;konfigurasi_id:string;nim:string},ulang=false){
- const {data:record,error:galatBaca}=await db.from('penerbitan_nim_pmb').select('id_drive,wa_nim_status,wa_nim_dicoba_pada').eq('pendaftaran_id',input.id).eq('status_nim','berlaku').single();
+ const {data:record,error:galatBaca}=await db.from('penerbitan_nim_pmb').select('id_drive,diterbitkan_pada,wa_nim_status,wa_nim_dicoba_pada,wa_nim_galat').eq('pendaftaran_id',input.id).eq('status_nim','berlaku').single();
  if(galatBaca||!record?.id_drive)return 'PDF NIM belum tersedia; WA belum dikirim.';
  if(record.wa_nim_status==='diterima_meta')return 'WA sudah diterima Meta.';
  if(record.wa_nim_status==='mengirim'&&(!ulang||Date.now()-new Date(record.wa_nim_dicoba_pada??0).getTime()<300000))return 'WA sedang diproses.';
  if(record.wa_nim_status==='gagal'&&!ulang)return 'Pengiriman WA sebelumnya gagal. Petugas dapat mengulang dari halaman NIM.';
+ const izin=await izinWhatsapp();
+ if(!izin)return 'WhatsApp otomatis nonaktif atau belum dapat diperiksa. Pesan tidak dikirim.';
+ // Melanjutkan PDF yang tertunda tidak boleh memicu pengiriman dari periode OFF.
+ if(!ulang&&!(Date.parse(record.diterbitkan_pada)>=Date.parse(izin.diubah_pada)))return 'NIM terbit sebelum WhatsApp diaktifkan. Pesan tidak dikirim otomatis.';
  if(!konfigurasiWhatsapp().siap)return 'Konfigurasi WhatsApp belum tersedia.';
  const {data:klaim,error:galatKlaim}=await db.from('penerbitan_nim_pmb').update({wa_nim_status:'mengirim',wa_nim_dicoba_pada:new Date().toISOString(),wa_nim_galat:null}).eq('pendaftaran_id',input.id).eq('status_nim','berlaku').eq('wa_nim_status',record.wa_nim_status).or(`wa_nim_status.neq.mengirim,wa_nim_dicoba_pada.is.null,wa_nim_dicoba_pada.lt.${new Date(Date.now()-300000).toISOString()}`).select('pendaftaran_id').maybeSingle();
  if(galatKlaim||!klaim)return 'WA sedang diproses oleh permintaan lain.';
@@ -29,7 +33,12 @@ async function beriKabarNim(db:ReturnType<typeof adminDb>,input:{id:string;nomor
   if(galatKonfigurasi||galatProdi||galatAwal||!konfigurasi||!prodi||!awal?.email)throw Error('Data templat NIM belum lengkap.');
   const tahun=Number(konfigurasi.tahun_akademik_mulai);
   if(!Number.isInteger(tahun)||tahun<2000)throw Error('Tahun akademik tidak valid.');
-  const messageId=await kirimInfoNimWhatsapp({nomor:input.telepon,nama:input.nama,tahunAkademik:`${tahun}/${tahun+1}`,nomorPendaftaran:input.nomor,nim:input.nim,prodi:`${prodi.nama} - ${prodi.jenjang}`,email:awal.email});
+  const messageId=await kirimInfoNimWhatsapp({nomor:input.telepon,nama:input.nama,tahunAkademik:`${tahun}/${tahun+1}`,nomorPendaftaran:input.nomor,nim:input.nim,prodi:`${prodi.nama} - ${prodi.jenjang}`,email:awal.email},izin);
+  if(!messageId){
+   await db.from('penerbitan_nim_pmb').update({wa_nim_status:record.wa_nim_status,wa_nim_dicoba_pada:record.wa_nim_dicoba_pada,wa_nim_galat:record.wa_nim_galat})
+    .eq('pendaftaran_id',input.id).eq('wa_nim_status','mengirim');
+   return 'Izin pengiriman WhatsApp berubah atau belum dapat diperiksa. Pesan tidak dikirim.';
+  }
   const {error:galatSimpan}=await db.from('penerbitan_nim_pmb').update({wa_nim_status:'diterima_meta',wa_nim_message_id:messageId,wa_nim_galat:null,wa_nim_terkirim_pada:new Date().toISOString()}).eq('pendaftaran_id',input.id).eq('wa_nim_status','mengirim');
   if(galatSimpan)return 'WA diterima Meta, tetapi status lokal belum tercatat. Hubungi admin sebelum mengirim ulang.';
   return 'WA NIM diterima Meta; status pengantaran akhir bergantung pada Meta.';

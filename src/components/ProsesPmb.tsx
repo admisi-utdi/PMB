@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
-import {Eye} from 'lucide-react';
+import {Banknote,ClipboardCheck,Clock3,Eye,FileClock,IdCard,ReceiptText} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
 import {biayaDaftarTerverifikasi,registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
 import {SkeletonLoader} from './SkeletonLoader';
@@ -15,20 +15,72 @@ type Nim={pendaftaran_id:string;id_drive:string|null;diaktivasi_pada:string|null
 type Prodi={kode:string;nama:string};
 type Tahap=TahapProses;
 
-export function ProsesPmb({area}:{area:'admin'|'operator'}){
+function aksiProses(area:'admin'|'operator',calon:Calon,fase:Tahap,nim:Nim|undefined){
+ const id=encodeURIComponent(calon.id);
+ if(fase==='nim'){
+  const rincian=`/${area}/nim?pendaftaran_id=${id}`;
+  if(!nim)return {tindakan:'Proses NIM',Ikon:IdCard,rincian};
+  if(!nim.id_drive)return {tindakan:'Lanjutkan pembuatan PDF NIM',Ikon:FileClock,rincian};
+  return {tindakan:'Pantau aktivasi NIM',Ikon:Clock3,rincian};
+ }
+ const rincian=`/${area}/pendaftaran?cari=${encodeURIComponent(calon.nomor)}&detail=${id}`;
+ if(fase==='pembayaran'){
+  if(calon.status==='diterima')return {tindakan:'Lihat detail registrasi',Ikon:ReceiptText,rincian};
+  return {tindakan:'Verifikasi biaya daftar',Ikon:Banknote,rincian:`/${area}/tagihan?pendaftaran_id=${id}`};
+ }
+ if(fase==='pemeriksaan')return {tindakan:'Periksa pendaftaran',Ikon:ClipboardCheck,rincian};
+ return {tindakan:'Buka detail',Ikon:Eye,rincian};
+}
+
+export function ProsesPmb({area,tahun,awal='semua'}:{area:'admin'|'operator';tahun?:number;awal?:Tahap}){
  const db=useMemo(()=>createPmbClient(),[]);
  const [versi,setVersi]=useState(0);
  useEffect(()=>{const perbarui=()=>setVersi(v=>v+1);window.addEventListener('pmb:muat-halaman',perbarui);return()=>window.removeEventListener('pmb:muat-halaman',perbarui)},[]);
  const [calon,setCalon]=useState<Calon[]>([]),[tagihan,setTagihan]=useState<Tagihan[]>([]),[nim,setNim]=useState<Nim[]>([]),[prodi,setProdi]=useState<Prodi[]>([]),[dataAwal,setDataAwal]=useState<DataAwal[]>([]);
- const [cari,setCari]=useState(''),[filter,setFilter]=useState<Tahap>('semua'),[muat,setMuat]=useState(true),[galat,setGalat]=useState('');
- const [kelompok,setKelompok]=useState<KelompokProses>('belum');
+ const [cari,setCari]=useState(''),[filter,setFilter]=useState<Tahap>(awal),[muat,setMuat]=useState(true),[galat,setGalat]=useState('');
+ const [kelompok,setKelompok]=useState<KelompokProses>(kelompokProses(awal));
  function pilihTahap(next:Tahap){setFilter(next);if(next!=='semua')setKelompok(kelompokProses(next))}
- useEffect(()=>{let aktif=true;void (async()=>{const [p,t,n,pr]=await Promise.all([
-  db.from('pendaftaran').select('id,nomor,nama,telepon,asal_sekolah,kode_prodi,status,dikirim_pada,mundur_pada,hasil_pembiayaan,rincian_biaya').order('dikirim_pada',{ascending:false}).limit(500),
-  db.from('tagihan').select('pendaftaran_id,jenis,urutan,status,pembayar,nominal').eq('aktif',true).in('jenis',['pendaftaran','kuliah_pertama','ipi']).limit(1500),
-  db.from('penerbitan_nim_pmb').select('pendaftaran_id,id_drive,diaktivasi_pada,status_nim').limit(500),
-  db.from('program_studi').select('kode,nama')
- ]);if(!aktif)return;const ids=(p.data??[]).map(item=>item.id);const a=ids.length?await db.from('data_awal_pendaftaran').select('pendaftaran_id,email').in('pendaftaran_id',ids):{data:[] as DataAwal[],error:null};if(!aktif)return;if(p.error||t.error||n.error||pr.error||a.error)setGalat(p.error?.message??t.error?.message??n.error?.message??pr.error?.message??a.error?.message??'Data proses belum dapat dimuat.');else{setGalat('');setCalon((p.data??[]) as Calon[]);setTagihan((t.data??[]) as Tagihan[]);setNim((n.data??[]) as Nim[]);setProdi((pr.data??[]) as Prodi[]);setDataAwal((a.data??[]) as DataAwal[])}setMuat(false)})();return()=>{aktif=false}},[db,versi]);
+ useEffect(()=>{
+  let aktif=true;
+  async function muatRingkasan(){
+   const {data:versiTahun,error:gagalTahun}=tahun
+    ?await db.from('konfigurasi_pmb').select('id').eq('tahun_akademik_mulai',tahun)
+    :{data:null,error:null};
+   if(gagalTahun)throw gagalTahun;
+   const daftar:Calon[]=[];
+   for(let awal=0;aktif;awal+=500){
+    const query=db.from('pendaftaran').select('id,nomor,nama,telepon,asal_sekolah,kode_prodi,status,dikirim_pada,mundur_pada,hasil_pembiayaan,rincian_biaya')
+     .order('dikirim_pada',{ascending:false}).order('id').range(awal,awal+499);
+    if(versiTahun){
+     if(!versiTahun.length)break;
+     query.in('konfigurasi_id',versiTahun.map(k=>k.id));
+    }
+    const {data,error}=await query;
+    if(error)throw error;
+    daftar.push(...data);
+    if(!tahun||data.length<500)break;
+   }
+   const pr=await db.from('program_studi').select('kode,nama');
+   if(pr.error)throw pr.error;
+   const biaya:Tagihan[]=[],nomor:Nim[]=[],awal:DataAwal[]=[];
+   for(let i=0;aktif&&i<daftar.length;i+=100){
+    const ids=daftar.slice(i,i+100).map(c=>c.id);
+    const [t,n,a]=await Promise.all([
+     db.from('tagihan').select('pendaftaran_id,jenis,urutan,status,pembayar,nominal').eq('aktif',true)
+      .in('jenis',['pendaftaran','kuliah_pertama','ipi']).in('pendaftaran_id',ids),
+     db.from('penerbitan_nim_pmb').select('pendaftaran_id,id_drive,diaktivasi_pada,status_nim').in('pendaftaran_id',ids),
+     db.from('data_awal_pendaftaran').select('pendaftaran_id,email').in('pendaftaran_id',ids)
+    ]);
+    if(t.error||n.error||a.error)throw t.error??n.error??a.error;
+    biaya.push(...t.data);nomor.push(...n.data);awal.push(...a.data);
+   }
+   if(!aktif)return;
+   setGalat('');setCalon(daftar);setTagihan(biaya);setNim(nomor);setProdi(pr.data);setDataAwal(awal);
+  }
+  void muatRingkasan().catch(()=>{if(aktif)setGalat('Data proses belum dapat dimuat. Silakan muat ulang.')})
+   .finally(()=>{if(aktif)setMuat(false)});
+  return()=>{aktif=false};
+ },[db,versi,tahun]);
  const tagihanPerCalon=new Map<string,Tagihan[]>();
  for(const t of tagihan){
   const milikCalon=tagihanPerCalon.get(t.pendaftaran_id)??[];
@@ -51,7 +103,9 @@ export function ProsesPmb({area}:{area:'admin'|'operator'}){
  const statusBayar=(tagihan?:Tagihan)=>tagihan?tagihan.status==='lunas'?'Lunas':'Belum dibayar':'Belum ditagihkan';
  const statusPenerimaan=(p:Calon)=>p.mundur_pada?'Mengundurkan diri':p.status==='diterima'?'Diterima':p.status==='ditolak'?'Ditolak':p.status==='diperiksa'?'Sedang diperiksa':biayaDaftarSah(p)?'Menunggu pemeriksaan':'Menunggu pembayaran';
  return <main className="v2-main proses-pmb"><h1>Proses PMB</h1><p>Pantau seluruh pendaftaran dan buka tindakan berikutnya dari satu tempat. Keputusan penerimaan, tagihan, serta NIM tetap tercatat pada data calon yang sama.</p>
- {galat&&<p className="v2-error" role="alert">{galat}</p>}{muat?<SkeletonLoader label="Memuat proses pendaftaran"/>:<><div className="proses-pmb-ringkas" aria-label="Ringkasan proses">{label.map(x=><button key={x} type="button" className={filter===x?'aktif':''} onClick={()=>pilihTahap(filter===x?'semua':x)}><strong>{hitung(x)}</strong><span>{keterangan[x]}</span></button>)}</div>
+ {galat&&<p className="v2-error" role="alert">{galat}</p>}{muat?<SkeletonLoader label="Memuat proses pendaftaran"/>:<>
+ {tahun&&<p>Tahun akademik {tahun}/{tahun+1} · <Link href="/admin/dashboard">Dashboard</Link> · <Link href="/admin/proses">Hapus filter tahun</Link></p>}
+ {area==='operator'&&<div className="proses-pmb-ringkas" aria-label="Ringkasan proses">{label.map(x=><button key={x} type="button" className={filter===x?'aktif':''} onClick={()=>pilihTahap(filter===x?'semua':x)}><strong>{hitung(x)}</strong><span>{keterangan[x]}</span></button>)}</div>}
  <section className="v2-panel">
   <div className={styles.groups} role="group" aria-label="Status penyelesaian">{(['belum','selesai','ditutup','semua'] as KelompokProses[]).map(k=><button type="button" key={k} aria-pressed={kelompok===k} onClick={()=>{setKelompok(k);setFilter('semua')}}>{kelompokLabel[k]}<span className={styles.count}>{k==='semua'?calon.length:calon.filter(p=>kelompokProses(tahap(p))===k).length}</span></button>)}</div>
   <p className={styles.hint}>{kelompok==='belum'?'Pendaftar yang masih menunggu pembayaran, pemeriksaan, penerbitan, atau aktivasi NIM.':kelompok==='selesai'?'Proses pendaftaran selesai: NIM sudah diaktifkan calon.':kelompok==='ditutup'?'Pendaftaran ditolak atau mengundurkan diri, dipisahkan dari antrean proses.':'Seluruh pendaftaran, termasuk yang sudah selesai dan ditutup.'}</p>
@@ -64,5 +118,6 @@ export function ProsesPmb({area}:{area:'admin'|'operator'}){
    const kip=p.rincian_biaya?.kelompok==='kip';
    const adaTagihanDaftar=tagihanPerCalon.get(p.id)?.some(t=>t.jenis==='pendaftaran'&&t.nominal>0);
    const bebasDaftar=kip&&p.rincian_biaya?.biaya_daftar===0&&!adaTagihanDaftar;
-   const perluBayarDaftar=fase==='pembayaran'&&p.status!=='diterima';const tindakan=perluBayarDaftar?'Verifikasi biaya daftar':fase==='pemeriksaan'?'Periksa':fase==='nim'?(n?'Pantau aktivasi':'Proses NIM'):'Buka detail';const rincian=fase==='nim'?`/${area}/nim?pendaftaran_id=${encodeURIComponent(p.id)}`:perluBayarDaftar?`/${area}/tagihan?pendaftaran_id=${encodeURIComponent(p.id)}`:`/${area}/pendaftaran?cari=${encodeURIComponent(p.nomor)}&detail=${encodeURIComponent(p.id)}`;return <tr key={p.id} className="proses-pmb-row" tabIndex={0} role="link" aria-label={`${tindakan} ${p.nama}`} onClick={()=>window.location.assign(rincian)} onKeyDown={e=>{if(e.key==='Enter')window.location.assign(rincian)}}><th data-label="No. daftar">{p.nomor}</th><td data-label="Nama pendaftar">{p.nama}</td><td data-label="WA">{p.telepon||'—'}</td><td data-label="Email">{emailCalon.get(p.id)||'—'}</td><td data-label="Asal sekolah">{p.asal_sekolah||'—'}</td><td data-label="Program studi">{namaProdi.get(p.kode_prodi)??p.kode_prodi}</td><td data-label="Pembiayaan">{kip?'KIP':'Non-KIP'}</td><td data-label="Status penerimaan">{statusPenerimaan(p)}</td><td data-label="Biaya pendaftaran">{bebasDaftar?'Tidak Ditagih':statusBayar(daftar)}</td><td data-label="Biaya registrasi">{kip&&p.hasil_pembiayaan==='lolos'&&tagihanPerCalon.get(p.id)?.some(t=>t.jenis==='kuliah_pertama'&&t.nominal===0&&t.status==='lunas'&&t.pembayar==='program')?'Lunas · KIP':p.status==='diterima'?(registrasiSah(p)?'Lunas':p.hasil_pembiayaan==='menunggu'?'Menunggu keputusan pembiayaan':registrasi||tagihanPerCalon.get(p.id)?.some(t=>t.jenis==='ipi')?'Belum lunas':'Belum ditagihkan'):'Belum ditagihkan'}</td><td data-label="NIM">{n?.status_nim==='dilepas'?'Dilepas':fase==='selesai'?<span className={styles.finished}>Aktif · Selesai</span>:n?.id_drive?'Menunggu aktivasi':n?'PDF tertunda':'Belum terbit'}</td><td data-label="Aksi" className={styles.aksi}><Link className={styles.lihat} href={rincian} aria-label={tindakan+' · '+p.nama} title={tindakan} onClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}><Eye size={17} aria-hidden="true"/></Link></td></tr>})}</tbody></table></div>{!terlihat.length&&<p>Tidak ada pendaftar pada pilihan ini.</p>}<small>Ringkasan mencakup hingga 500 pendaftaran terbaru.</small></section></>}</main>;
+   const {tindakan,rincian,Ikon}=aksiProses(area,p,fase,n);
+   return <tr key={p.id} className="proses-pmb-row" tabIndex={0} role="link" aria-label={`${tindakan} ${p.nama}`} onClick={()=>window.location.assign(rincian)} onKeyDown={e=>{if(e.key==='Enter')window.location.assign(rincian)}}><th data-label="No. daftar">{p.nomor}</th><td data-label="Nama pendaftar">{p.nama}</td><td data-label="WA">{p.telepon||'—'}</td><td data-label="Email">{emailCalon.get(p.id)||'—'}</td><td data-label="Asal sekolah">{p.asal_sekolah||'—'}</td><td data-label="Program studi">{namaProdi.get(p.kode_prodi)??p.kode_prodi}</td><td data-label="Pembiayaan">{kip?'KIP':'Non-KIP'}</td><td data-label="Status penerimaan">{statusPenerimaan(p)}</td><td data-label="Biaya pendaftaran">{bebasDaftar?'Tidak Ditagih':statusBayar(daftar)}</td><td data-label="Biaya registrasi">{kip&&p.hasil_pembiayaan==='lolos'&&tagihanPerCalon.get(p.id)?.some(t=>t.jenis==='kuliah_pertama'&&t.nominal===0&&t.status==='lunas'&&t.pembayar==='program')?'Lunas · KIP':p.status==='diterima'?(registrasiSah(p)?'Lunas':p.hasil_pembiayaan==='menunggu'?'Menunggu keputusan pembiayaan':registrasi||tagihanPerCalon.get(p.id)?.some(t=>t.jenis==='ipi')?'Belum lunas':'Belum ditagihkan'):'Belum ditagihkan'}</td><td data-label="NIM">{n?.status_nim==='dilepas'?'Dilepas':fase==='selesai'?<span className={styles.finished}>Aktif · Selesai</span>:n?.id_drive?'Menunggu aktivasi':n?'PDF tertunda':'Belum terbit'}</td><td data-label={tindakan} className={styles.aksi}><Link className={styles.lihat} href={rincian} aria-label={tindakan+' · '+p.nama} title={tindakan} onClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}><Ikon size={18} aria-hidden="true"/></Link></td></tr>})}</tbody></table></div>{!terlihat.length&&<p>Tidak ada pendaftar pada pilihan ini.</p>}<small>{tahun?'Ringkasan mencakup semua pendaftaran pada tahun akademik ini.':'Ringkasan mencakup hingga 500 pendaftaran terbaru.'}</small></section></>}</main>;
 }

@@ -2,7 +2,7 @@ import {bacaTeks} from '@/lib/server/request-security';
 import {createHmac} from 'node:crypto';
 import nodemailer from 'nodemailer';
 import {adminDb} from '@/lib/server/pmb-auth';
-import {konfigurasiWhatsapp,kirimOtpPendaftaranWhatsapp} from '@/lib/server/whatsapp-cloud';
+import {konfigurasiWhatsapp,kirimOtpPendaftaranWhatsapp,izinWhatsapp} from '@/lib/server/whatsapp-cloud';
 import {buatEmailVerifikasi} from '@/lib/server/email-verifikasi';
 
 export const runtime='nodejs';
@@ -18,7 +18,10 @@ function aktif(){
  );
 }
 
-export async function GET(){return Response.json({tersedia:aktif()},{headers});}
+export async function GET(){
+ const viaServer=aktif();
+ return Response.json({viaServer,tersedia:viaServer&&Boolean(await izinWhatsapp())},{headers});
+}
 
 export async function POST(request:Request){
  if(!aktif())return Response.json({pesan:'Pendaftaran melalui WhatsApp belum aktif.'},{status:503,headers});
@@ -61,6 +64,7 @@ export async function POST(request:Request){
   if(kuota.error)return Response.json({pesan:'Pembatasan permintaan belum siap. Coba lagi nanti.'},{status:503,headers});
   if(!kuota.data)return Response.json({pesan:'Batas permintaan kode tercapai. Coba lagi nanti.'},{status:429,headers});
  }
+ const izin=input.kirimWa===false?null:await izinWhatsapp();
  const hasil=await db.auth.admin.generateLink({type:'signup',email,password:sandi,options:{data:{
   full_name:nama,jenis_kelamin:jenisKelamin,whatsapp,persetujuan_data:true,
   sumber_akun:'pmb-web',tantangan_akun_id:tantanganId,
@@ -77,9 +81,10 @@ export async function POST(request:Request){
  const html=buatEmailVerifikasi(kode,situs);
  const [emailHasil,waHasil]=await Promise.allSettled([
   transport.sendMail({from:'"PMB UTDI" <admisi@utdi.ac.id>',to:email,subject:'Kode verifikasi akun PMB UTDI',text:`Kode verifikasi akun PMB UTDI: ${kode}. Berlaku 10 menit. Jangan bagikan kode ini.`,html}),
-  kirimOtpPendaftaranWhatsapp(whatsapp,kode),
+  kirimOtpPendaftaranWhatsapp(whatsapp,kode,izin),
  ]);
  if(emailHasil.status==='rejected')console.error('Email aktivasi PMB gagal dikirim.');
  if(waHasil.status==='rejected')console.error('WhatsApp aktivasi PMB gagal dikirim:',waHasil.reason instanceof Error?waHasil.reason.message:'Kesalahan tak dikenal.');
- return Response.json({akunDibuat:true,emailDikirim:emailHasil.status==='fulfilled',waDikirim:waHasil.status==='fulfilled'},{headers});
+ return Response.json({akunDibuat:true,emailDikirim:emailHasil.status==='fulfilled',
+  waDikirim:waHasil.status==='fulfilled'&&!!waHasil.value,waNonaktif:waHasil.status==='fulfilled'&&waHasil.value===null},{headers});
 }

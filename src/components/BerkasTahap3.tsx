@@ -126,7 +126,7 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
       {kip&&berkas.status==='perbaiki'&&<strong> PDF baru akan menggantikan berkas lama setelah berhasil disimpan.</strong>}
       {bukanPdf&&<span role="alert" className={styles.salahFormat}>Pilih file PDF. Jika dokumen berupa foto, simpan sebagai PDF terlebih dahulu.</span>}
      </small>
-     <button type="button" disabled={sibuk||!pilihan||bukanPdf} onClick={()=>void kirim(berkas)}>
+     <button className="v2-primary" type="button" disabled={sibuk||!pilihan||bukanPdf} onClick={()=>void kirim(berkas)}>
       {berkas.status==='perbaiki'?'Kirim perbaikan':'Kirim berkas'}
      </button>
     </div>}

@@ -441,7 +441,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
         onClick={()=>buka('wawancara')}>{edit?'Isi':'Lihat'}</button>}</td>
       <td data-label="Pencalonan">{c.dicalonkan_pada?<><div>{tujuan}</div>
         {(c.mundur_pada||c.pmb_mundur)&&<small>Mundur</small>}<button type="button" aria-expanded={panel==='berkas'} onClick={()=>buka('berkas')}>Berkas</button>
-        {edit&&!blokir&&<button type="button" onClick={()=>buka('mundur')}>Mundur</button>}</>:!edit?'—':
+        {edit&&!blokir&&<button className="v2-danger" type="button" onClick={()=>buka('mundur')}>Mundur</button>}</>:!edit?'—':
         <select aria-label={'Pencalonan '+nama} title={prodi?namaProdi(prodi):'Pilih prodi tujuan'} disabled={!bolehCalon} value={prodi} onChange={e=>setProdi(e.target.value)}>
           <option value="">—</option>{cocok&&[c.web1,c.web2].filter((k):k is string=>!!k)
             .map(k=><option key={k} value={k}>{namaProdi(k)}</option>)}</select>}</td>
@@ -470,7 +470,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
       </fieldset>}
       {panel==='berkas'&&c.id&&<BerkasTahap3Admin db={db} id={c.id} kip bisaPeriksa={!terkunci} onChange={selesai}/>}
       {panel==='mundur'&&<><label>Alasan mundur<textarea value={alasanMundur} maxLength={1000} onChange={e=>setAlasanMundur(e.target.value)}/></label>
-        <button type="button" disabled={blokir||alasanMundur.trim().length<3} onClick={()=>void simpan('mundur')}>Catat mundur</button></>}
+        <button className="v2-danger" type="button" disabled={blokir||alasanMundur.trim().length<3} onClick={()=>void simpan('mundur')}>Catat mundur</button></>}
     </td></tr>}
   </>;
 }

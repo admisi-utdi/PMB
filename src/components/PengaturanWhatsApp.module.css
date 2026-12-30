@@ -1,0 +1,14 @@
+.panel { max-width: 46rem; }
+.baris { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.baris h2 { margin: 0; }
+.panel p { line-height: 1.5; margin: .75rem 0 .3rem; }
+.panel small, .panel .catatan { color: var(--color-on-surface-muted); }
+.panel .catatan { border-top: 1px solid var(--color-border); padding-top: .85rem; margin-top: 1rem; }
+:global(html[data-theme]) :global(.app-shell) .panel .baris button.sakelar {
+ display: inline-flex; gap: .5rem; align-items: center; justify-content: center;
+ min-height: 44px; min-width: 6.75rem; font-weight: 700; border-radius: 12px;
+}
+.sakelar span { width: 2.25rem; height: 1.25rem; display: flex; border-radius: 1rem; padding: .17rem; background: var(--color-on-surface-muted); }
+.sakelar span::after { content: ''; display: block; border-radius: 50%; width: .91rem; background: var(--color-surface); }
+.sakelar[aria-checked=true] span { justify-content: flex-end; background: var(--color-primary); }
+.sakelar[aria-checked=true] span::after { background: var(--color-on-primary); }
