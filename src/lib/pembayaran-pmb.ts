@@ -9,6 +9,10 @@ export function biayaDaftarTerverifikasi(pendaftaran:PendaftaranBiaya,tagihan:re
 }
 
 type TagihanRegistrasi = {jenis:string; nominal:number; status:string; pembayar:string; urutan?:number};
+export function registrasiKipLunas(t:TagihanRegistrasi & {rincian?:unknown}){
+ return t.jenis==='kuliah_pertama' && t.nominal===0 && t.status==='lunas' && t.pembayar==='program'
+  && Array.isArray(t.rincian) && t.rincian.some(item=>item?.kode==='kip');
+}
 type PembiayaanRegistrasi = {hasil_pembiayaan?:string|null; rincian_biaya?:{individual?:unknown; tagihan_pertama?:number|null}|null};
 
 // Hanya tagihan awal yang menjadi syarat NIM. Angsuran semester berikutnya tetap berjalan sendiri.

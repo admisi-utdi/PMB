@@ -1,6 +1,7 @@
 'use client';
 import {useRouter} from 'next/navigation';
 import {sisaTagihan} from '@/lib/sisa-tagihan';
+import {registrasiKipLunas} from '@/lib/pembayaran-pmb';
 import {formatTanggalId,formatTanggalWaktuId,tanggalHariIniWib} from '@/lib/format-tanggal-id';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -52,8 +53,8 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
   panel?.focus({preventScroll:true});
   panel?.scrollIntoView({block:'start'});
  },[pilih]);
- const relevan=baris.filter(t=>t.jenis==='pendaftaran'||t.jenis==='ipi'||t.pendaftaran?.status==='diterima');
- const terlihat=relevan.filter(t=>filter==='semua'||t.nominal>0&&(filter==='belum'&&!t.nomor_keuangan||filter==='tercatat'&&!!t.nomor_keuangan||filter==='menunggu'&&t.status!=='lunas'||filter==='lunas'&&t.status==='lunas'));
+ const relevan=baris.filter(t=>t.jenis==='pendaftaran'||t.jenis==='ipi'||t.pendaftaran?.status==='diterima'||registrasiKipLunas(t));
+ const terlihat=relevan.filter(t=>filter==='semua'||filter==='lunas'&&registrasiKipLunas(t)||t.nominal>0&&(filter==='belum'&&!t.nomor_keuangan||filter==='tercatat'&&!!t.nomor_keuangan||filter==='menunggu'&&t.status!=='lunas'||filter==='lunas'&&t.status==='lunas'));
  const kelompok=new Map<string,Baris[]>();
  const calonTerpilih=new Set(terlihat.map(t=>t.pendaftaran_id));
  for(const tagihan of relevan.filter(t=>calonTerpilih.has(t.pendaftaran_id))){const isi=kelompok.get(tagihan.pendaftaran_id)??[];isi.push(tagihan);kelompok.set(tagihan.pendaftaran_id,isi)}
@@ -75,6 +76,10 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  }
  function tampilkanTagihan(t:Baris){
   const a=terakhir.get(t.id);
+  if(registrasiKipLunas(t))return <div className="tagihan-info" key={t.id}>
+   <b>Rp0 · Lunas</b><span>Ditanggung KIP Kuliah</span>
+   {t.divalidasi_pada&&<small>{formatTanggalWaktuId(t.divalidasi_pada)} WIB</small>}
+  </div>;
   return <div className="tagihan-item" key={t.id}><div className="tagihan-info">
    {!['pendaftaran','kuliah_pertama'].includes(t.jenis)&&<strong>{namaJenis[t.jenis]??t.jenis}{t.jenis==='berkala'?' '+t.urutan:''}</strong>}
    <b className="tagihan-nominal">Rp{formatNominal(t.nominal)}</b>{!!t.kredit_pengalihan&&<small>Pengalihan Rp{formatNominal(t.kredit_pengalihan)} · Sisa bayar Rp{formatNominal(sisaTagihan(t))}</small>}
@@ -115,7 +120,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
    return <tbody className="tagihan-calon" key={id}>
     <tr>
      <th scope="row"><strong>{calon?.nama??'Nama belum tersedia'}</strong><small>No. {calon?.nomor??'—'}</small><small>{prodiNama.get(calon?.kode_prodi??'')??calon?.kode_prodi??'—'}</small></th>
-     <td data-label="Biaya daftar">{daftar.length?daftar.map(tampilkanTagihan):<span className="tagihan-kosong">Belum ditagihkan</span>}</td>
+     <td data-label="Biaya daftar">{daftar.length?daftar.map(tampilkanTagihan):<span className="tagihan-kosong">{registrasi.some(registrasiKipLunas)?'Tidak Ditagih':'Belum ditagihkan'}</span>}</td>
      <td data-label="Biaya registrasi">{registrasi.length?registrasi.map(tampilkanTagihan):<span className="tagihan-kosong">Belum ditagihkan</span>}</td>
     </tr>
     {aktif&&<tr className="tagihan-verifikasi-row"><td colSpan={3}>{tampilkanVerifikasi(aktif)}</td></tr>}

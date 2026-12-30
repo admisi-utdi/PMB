@@ -52,6 +52,7 @@ export function DashboardCalon(){
  })().catch(e=>{if(hidup)setGalat(e instanceof Error?e.message:'Ringkasan belum dapat dibaca.')}).finally(()=>{if(hidup)setMuat(false)});return()=>{hidup=false}},[akun?.id,db,refresh]);
  const p=ringkasan?.pendaftaran;
  const kipMenunggu=p?.hasil_pembiayaan==='menunggu'&&p.rincian_biaya?.kelompok==='kip';
+ const penerimaKip=p?.hasil_pembiayaan==='lolos'&&p.rincian_biaya?.kelompok==='kip'&&!p.mundur_pada&&p.status!=='ditolak';
  const verifikasiKip=kipMenunggu&&p?.rincian_biaya?.verifikasi_tarif_kip==='menunggu';
  const panduanAktif=kipMenunggu&&!verifikasiKip&&panduan?.id===p?.id?panduan:null;
  const {seleksi,galat:galatJadwal}=useStatusSeleksiKip(db,kipMenunggu&&!verifikasiKip&&!p?.mundur_pada&&p?.status!=='ditolak'&&!panduanAktif?.dicalonkan);
@@ -81,6 +82,8 @@ export function DashboardCalon(){
   ringkasan?.nimAktif?{judul:'NIM sudah aktif',isi:'Selamat bergabung di UTDI! Nomor dan bukti registrasi dapat dibuka dari akun ini.',url:'/calon/nim',aksi:'Lihat bukti NIM'}:
   perluLunasiSelisih?{judul:'Selesaikan sisa tagihan registrasi',isi:'NIM sudah diterbitkan. Setelah Keuangan mengonfirmasi pelunasan, lanjutkan aktivasi NIM.',url:'/calon/tagihan',aksi:'Lihat sisa tagihan'}:
   ringkasan?.nimTerbit?{judul:'NIM sudah diterbitkan',isi:'Selamat bergabung di UTDI! Lengkapi data keluarga dan pendidikan. Data ini diperlukan untuk mengaktifkan NIM dan membuka bukti PDF.',url:'/calon/registrasi',aksi:'Lengkapi'}:
+  penerimaKip&&p.status!=='diterima'&&ringkasan?.biayaDaftarLunas?{judul:'Anda ditetapkan sebagai penerima KIP',isi:'Biaya registrasi Rp0 sudah lunas. Tunggu keputusan penerimaan PMB dari Admisi.',url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
+  penerimaKip&&ringkasan?.tagihanLunas?{judul:`Selamat, ${p.nama}!`,isi:`Anda dinyatakan diterima di ${ringkasan.prodi}. Biaya registrasi Rp0 sudah lunas melalui KIP Kuliah. Tunggu penerbitan NIM oleh Admisi.`,url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
   ringkasan?.tagihanLunas?{judul:'Pembayaran terkonfirmasi',isi:'Petugas akan menerbitkan NIM. Pantau halaman ini untuk langkah berikutnya.',url:'/calon/registrasi',aksi:'Lihat registrasi'}:
   verifikasiKip?{judul:'Menunggu penetapan tarif',isi:'Pengajuan KIP belum lolos. Admisi sedang memeriksa tarif yang berlaku untuk Anda.',url:'/calon/tagihan',aksi:'Lihat pembiayaan'}:
   koreksi.length?{judul:'Perbaiki berkas KIP',isi:`${koreksi.length} berkas perlu diperbaiki. Baca catatan Admisi di bawah, lalu unggah PDF pengganti.`,url:'/calon/pendaftaran#'+koreksi[0].jenis,aksi:'Perbaiki berkas'}:
@@ -134,7 +137,7 @@ export function DashboardCalon(){
     {panduanAktif&&<PanduanKipCalon panduan={panduanAktif}/>}
     {galatKip&&kipMenunggu&&<p className="v2-error" role="alert">Panduan KIP belum dapat dimuat. <button type="button" onClick={()=>setRefresh(n=>n+1)}>Coba lagi</button></p>}
     <article className="v2-panel"><small>Penerimaan</small><h3>{p.mundur_pada?'Ditutup':p.status==='ditolak'?'Tidak diterima':selesai?'Diterima':'Dalam proses'}</h3><Link href="/calon/pendaftaran">{ringkasan.suratTersedia?'Pendaftaran dan surat':'Lihat pendaftaran'}</Link></article>
-    <article className="v2-panel"><small>Pembayaran registrasi</small><h3>{registrasiLunas?'Lunas':selesai?'Periksa tagihan':'Menunggu penerimaan'}</h3><Link href="/calon/tagihan">{registrasiLunas?'Riwayat pembayaran':'Lihat pembayaran'}</Link></article>
+    <article className="v2-panel"><small>Pembayaran registrasi</small><h3>{penerimaKip&&!selesai?'Lunas · KIP (Rp0)':registrasiLunas?'Lunas':selesai?'Periksa tagihan':'Menunggu penerimaan'}</h3><Link href="/calon/tagihan">{registrasiLunas?'Riwayat pembayaran':'Lihat pembayaran'}</Link></article>
     <article className="v2-panel calon-bento-regis"><small>Registrasi &amp; NIM</small><h3>{nimAktif?'NIM aktif':perluLunasiSelisih?'Menunggu pelunasan registrasi':nimTerbit?'Lengkapi data':registrasiLunas?'Menunggu penerbitan':'Belum tersedia'}</h3>{nimTerbit||nimAktif?<p>{nimAktif?'Bukti NIM tersedia.':'Aktifkan NIM setelah data tersimpan.'}</p>:<p>{registrasiLunas?'Admisi sedang menyiapkan NIM.':'NIM diproses setelah registrasi selesai.'}</p>}</article>
    </>}
    </div>

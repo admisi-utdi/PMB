@@ -3,19 +3,20 @@
 import {useState} from 'react';
 import {pemicuDetailCalon,type BukaDetailCalon} from './ModalDetailCalon';
 import styles from './ProsesPmb.module.css';
+import {AksiPenerimaanKip,type KonfirmasiPmbKip,type StatusPmbKip} from './PenerimaanKip';
 
 const jenisKip={reguler:'Reguler',aspirasi:'Aspirasi',kosong:'Belum dipilih'};
 const tahapKip={semua:'Semua',dicalonkan:'Dicalonkan',ditetapkan:'Ditetapkan',mundur:'Mundur',tidak_lolos:'Tidak lolos'};
 type Tahap=keyof typeof tahapKip;
-export type PencalonanKip={
+export type PencalonanKip=StatusPmbKip&{
   id:string;nomor:string;nama:string;jenis_kip:'reguler'|'aspirasi'|null;desil:string|null;
   prodi_dicalonkan:string;dicalonkan_pada:string;ditetapkan_pada:string|null;status:Exclude<Tahap,'semua'>;
 };
 const tanggal=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Jakarta'});
 const kolom=['No. PMB','Nama calon','Jenis KIP','Desil','Prodi pencalonan','Tgl. pencalonan','Tgl. penetapan','Status KIP'];
 
-export function RekapPencalonanKip({daftar,namaProdi,perHalaman,bukaDetail}:{
-  daftar:PencalonanKip[];namaProdi:(kode:string)=>string;perHalaman:number;bukaDetail:BukaDetailCalon;
+export function RekapPencalonanKip({daftar,namaProdi,perHalaman,bukaDetail,terima}:{
+  daftar:PencalonanKip[];namaProdi:(kode:string)=>string;perHalaman:number;bukaDetail:BukaDetailCalon;terima:KonfirmasiPmbKip;
 }){
   const [jenis,setJenis]=useState('');
   const [prodi,setProdi]=useState('');
@@ -74,7 +75,9 @@ export function RekapPencalonanKip({daftar,namaProdi,perHalaman,bukaDetail}:{
           <td data-label="Prodi pencalonan">{namaProdi(c.prodi_dicalonkan)}</td>
           <td data-label="Tgl. pencalonan">{tanggal.format(new Date(c.dicalonkan_pada))}</td>
           <td data-label="Tgl. penetapan">{c.ditetapkan_pada?tanggal.format(new Date(c.ditetapkan_pada)):'—'}</td>
-          <td data-label="Status KIP"><span className={c.status==='ditetapkan'?styles.finished:undefined}>{tahapKip[c.status]}</span></td>
+          <td data-label="Status KIP"><span className={c.status==='ditetapkan'?styles.finished:undefined}>{tahapKip[c.status]}</span>
+            {c.status==='ditetapkan'&&<AksiPenerimaanKip calon={c} konfirmasi={terima}/>}
+          </td>
         </tr>})}</tbody>
       </table></div>
       <div role="navigation" aria-label="Halaman rekap KIP" className="nim-pagination">

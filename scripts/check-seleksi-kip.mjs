@@ -55,7 +55,9 @@ try{
  await db.exec(readFileSync('supabase/migrations/20261229230941_rekap_pencalonan_kip_pmb.sql','utf8'));
  await db.exec("create table public.riwayat_pendaftaran(pendaftaran_id uuid,status text,petugas_id uuid,catatan text)");
  await db.exec(`create function public.petugas_pmb() returns boolean language sql as $$select true$$;
- create view public.tagihan_aktif_pmb as select * from public.tagihan;
+ alter table public.tagihan add column aktif boolean not null default true;
+ create unique index tagihan_satu_per_siklus on public.tagihan(pendaftaran_id,jenis,urutan) where aktif;
+ create view public.tagihan_aktif_pmb as select * from public.tagihan where aktif;
  create function public.hitung_paket_biaya_pmb(p uuid,sks integer) returns jsonb language sql as $$
  select jsonb_build_object('biaya_daftar',biaya_daftar,'gelombang_id',gelombang_id,'tagihan_pertama',biaya_berkala)
  from public.paket_biaya_pmb where id=p$$;`);
@@ -70,6 +72,18 @@ try{
  grant execute on function auth.uid() to authenticated;`);
  await db.exec(readFileSync('supabase/migrations/20261230052259_panduan_pendaftaran_kip.sql','utf8'));
  await db.exec(readFileSync('supabase/migrations/20261230054242_penjadwalan_seleksi_kip.sql','utf8'));
+ const proses=readFileSync('supabase/migrations/20261228102430_biaya_individual_pmb.sql','utf8');
+ await db.exec(proses.slice(proses.indexOf('CREATE OR REPLACE FUNCTION public.proses_pendaftaran('),
+  proses.indexOf('CREATE OR REPLACE FUNCTION public.terbitkan_tagihan_berkala_paket('))
+  .replaceAll('on conflict(pendaftaran_id,jenis,urutan) do','on conflict(pendaftaran_id,jenis,urutan) where aktif do'));
+ const cekDaftar=readFileSync('supabase/migrations/20261228031757_jaga_keputusan_dan_penerbitan_nim_pmb.sql','utf8');
+ await db.exec(cekDaftar.slice(0,cekDaftar.indexOf('CREATE OR REPLACE FUNCTION public.saran_nim_pmb(')));
+ await db.exec(`update public.program_studi set kode_jenjang_nim='5',kode_prodi_nim='1',kode_fakultas_nim='2' where kode='SI';
+ alter table public.penerbitan_nim_pmb add column id_drive text;`);
+ await db.exec(readFileSync('supabase/migrations/20261228105353_syarat_tagihan_awal_nim.sql','utf8'));
+ const badge=readFileSync('supabase/migrations/20261229013039_badge_nim_siap_diterbitkan.sql','utf8');
+ await db.exec(badge.slice(0,badge.indexOf('do $migrasi$')));
+ await db.exec(readFileSync('supabase/migrations/20261230063000_registrasi_dan_penerimaan_kip.sql','utf8'));
  const panduan=async()=>(await q('select panduan_kip_calon_pmb($1) h',[registrasi])).rows[0].h;
  const ambil=async()=>(await q('select ambil_tugas_kip_pmb($1) h',[registrasi])).rows[0].h;
  const selesaiTugas=async(t,ok)=>(await q('select selesaikan_tugas_kip_pmb($1,$2,$3) h',[t.id,t.kunci,ok])).rows[0].h;
@@ -448,10 +462,37 @@ try{
  await db.exec('begin;reset role');
  await q("update persyaratan_pmb set aktif=false where tahap=4 and jenis<>$1",[jenis]);
  await q("update pmb_private.kip_periksa_berkas_pmb set status='sesuai' where berkas_id=$1",[berkas.berkas_id]);
+ await db.exec(`create trigger jaga_biaya_daftar_sebelum_pemeriksaan_pmb before update of status on public.pendaftaran
+ for each row execute function public.jaga_biaya_daftar_sebelum_pemeriksaan_pmb();`);
+ await q("update public.paket_biaya_pmb set pembayar='program' where id=$1",[id(51)]);
  await masuk(admin);
  await db.exec('savepoint sebelum_impor');
  await ekspor('Teknik Komputer','Sistem Informasi');
  await assert.rejects(tetapkan(),/Web KIP/);
+ await db.exec('rollback to sebelum_impor');
+ await db.exec('reset role');
+ await q("update public.paket_biaya_pmb set aktif=false where id=$1",[id(51)]);
+ await masuk(admin);
+ await assert.rejects(tetapkan(),/Paket KIP Lolos/);
+ await db.exec('rollback to sebelum_impor');
+ assert.equal((await rekap())[0].status,'dicalonkan');
+ await db.exec('reset role');
+ await q("insert into tagihan(pendaftaran_id,jenis,nominal,jatuh_tempo) values($1,'kuliah_pertama',100000,now())",[registrasi]);
+ await masuk(admin);
+ await assert.rejects(tetapkan(),/Ada tagihan registrasi lain/);
+ await db.exec('rollback to sebelum_impor');
+ // Simulasi penetapan lama yang belum mempunyai tagihan, lalu kembali ke kondisi sebelum penetapan.
+ await db.exec('reset role; alter table pmb_private.kip_seleksi_pmb disable trigger registrasi_setelah_penetapan_kip');
+ await q("update pendaftaran set rincian_biaya=rincian_biaya||'{\"biaya_daftar\":0}'::jsonb where id=$1",[registrasi]);
+ await masuk(admin);
+ await tetapkan();
+ const terimaKip=(revisi,prodi='SI')=>q('select public.terima_kip_pmb($1,$2,$3)',[registrasi,revisi,prodi]);
+ await terimaKip((await rekap())[0].revisi);
+ assert.equal((await rekap())[0].status_pmb,'diterima');
+ await db.exec('reset role');
+ const tagihanKip=async()=>(await q("select nominal::int,status,pembayar from tagihan where pendaftaran_id=$1 and jenis='kuliah_pertama'",[registrasi])).rows;
+ const lunas=[{nominal:0,status:'lunas',pembayar:'program'}];
+ assert.deepEqual(await tagihanKip(),lunas);
  await db.exec('rollback to sebelum_impor');
  await tetapkan();
  await db.exec('savepoint sesudah_penetapan');
@@ -463,10 +504,37 @@ try{
  await db.exec('reset role');
  assert.equal((await q('select kode_prodi from public.pendaftaran where id=$1',[registrasi])).rows[0].kode_prodi,'SI');
  assert.equal((await q('select status from public.pendaftaran where id=$1',[registrasi])).rows[0].status,'dikirim');
- await q("select public.tetapkan_hasil_paket($1,'lolos',$2,'Hasil sesuai penetapan')",[registrasi,id(51)]);
+ assert.deepEqual(await tagihanKip(),lunas);
+ const antrean=async()=>Number((await q('select pmb_private.hitung_nim_siap() n')).rows[0].n);
+ assert.equal(await antrean(),0);
  assert.deepEqual((await q("select kode_prodi,paket_biaya_id,rincian_biaya->>'biaya_daftar' daftar from pendaftaran where id=$1",[registrasi])).rows[0],
    {kode_prodi:'SI',paket_biaya_id:id(51),daftar:'75000'});
- await terima();
+ await masuk(admin);
+ const siap=(await rekap())[0];
+ assert.equal(siap.status_pmb,'dikirim');
+ assert.equal(siap.hasil_pembiayaan,'lolos');
+ assert.equal((await filterProdi('cocok')).pmb[0].revisi,siap.revisi);
+ await db.exec('savepoint belum_diterima');
+ await assert.rejects(terimaKip(siap.revisi),/Biaya pendaftaran/);
+ await db.exec('rollback to belum_diterima');
+ await assert.rejects(terimaKip(siap.revisi,'IF'),/Penetapan KIP berubah/);
+ await db.exec('rollback to belum_diterima');
+ await assert.rejects(terimaKip(calonkan),/Penetapan KIP berubah/);
+ await db.exec('rollback to belum_diterima');
+ await masuk(pemilik);
+ await assert.rejects(terimaKip(siap.revisi),/hanya untuk Admin/);
+ await db.exec('rollback to belum_diterima; reset role');
+ await q("insert into tagihan(pendaftaran_id,jenis,nominal,status,jatuh_tempo) values($1,'pendaftaran',75000,'lunas',now())",[registrasi]);
+ await masuk(admin);
+ await terimaKip(siap.revisi);
+ assert.equal((await filterProdi('cocok')).pmb[0].status_pmb,'diterima');
+ await db.exec('savepoint sudah_diterima');
+ await assert.rejects(terimaKip(siap.revisi),/sudah ditutup/);
+ await db.exec('rollback to sudah_diterima;reset role');
+ assert.deepEqual(await tagihanKip(),lunas);
+ assert.equal(await antrean(),1);
+ assert.equal((await q('select public.saran_nim_pmb($1) nim',[registrasi])).rows[0].nim,'275120001');
+ assert.equal((await q('select count(*)::int n from penerbitan_nim_pmb')).rows[0].n,0);
  assert.equal((await q('select status from public.pendaftaran where id=$1',[registrasi])).rows[0].status,'diterima');
  await masuk(pemilik);
  assert.equal((await status()).bisa_unggah,false);

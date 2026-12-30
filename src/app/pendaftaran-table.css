@@ -64,6 +64,11 @@
 }
 
 .app-shell .kip-antrean small { display: block; font-weight: 400; }
+.kip-lanjut-pmb { display: grid; justify-items: center; gap: 3px; margin-top: 5px; }
+.kip-lanjut-pmb a { text-decoration: underline; }
+html[data-theme] .app-shell .app-page table .kip-lanjut-pmb button {
+  min-width: 0; max-width: 100%; padding: 5px 6px; line-height: 1.25; white-space: normal; text-wrap: balance;
+}
 .kip-antrean .kip-nama { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; text-align: left; }
 .kip-antrean .kip-nama > :first-child { min-width: 0; }
 .kip-kecocokan,.kip-legenda { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1rem; }
