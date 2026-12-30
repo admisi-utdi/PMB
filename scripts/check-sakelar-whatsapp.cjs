@@ -93,10 +93,11 @@ async function pengiriman(){
  const auth={adminDb:()=>db,petugas:async()=>({user:{id:id(1)}})};
  const mocks={
   'server-only':{},'node:crypto':require('node:crypto'),'next/server':{NextResponse:Response},
-  './pmb-auth':auth,'@/lib/server/pmb-auth':auth,'@/lib/server/email-verifikasi':{buatEmailVerifikasi:()=>''},
+  './pmb-auth':auth,'@/lib/server/pmb-auth':auth,
   '@/lib/server/request-security':{bacaTeks:r=>r.text(),bacaJson:r=>r.json(),galatPublik:()=>''},
   '@/lib/server/drive':{unggahDrive:async()=>'file-pdf'},'@/lib/server/folder-calon':{pastikanFolderCalon:async()=>({id:'map'})},
   '@/lib/server/bukti-nim':{buatBuktiNim:async()=>new Uint8Array()},
+  '@/lib/server/konteks-surat':{konteksSurat:async()=>({})},
   '@/lib/server/syarat-surat-penerimaan':{biayaDaftarLunasUntukSurat:async()=>true},
   nodemailer:{createTransport:()=>({sendMail:async data=>email.push(data)})}
  };
@@ -110,12 +111,17 @@ async function pengiriman(){
   return mod.exports;
  }
  mocks['@/lib/server/whatsapp-cloud']=load('src/lib/server/whatsapp-cloud.ts');
+ mocks['./email-layout']=load('src/lib/server/email-layout.ts');
+ mocks['@/lib/server/email-verifikasi']=load('src/lib/server/email-verifikasi.ts');
  const akun=load('src/app/api/akun/daftar/route.ts'),terbit=load('src/app/api/nim/route.ts');
  const req=data=>new Request('https://fixture.invalid/api',{method:'POST',headers:{Origin:'https://fixture.invalid'},body:JSON.stringify(data)});
  const daftar=async(kirimWa=true)=>{
   const count=email.length;
   const r=await akun.POST(req({nama:'Calon Uji',email:'uji@fixture.invalid',whatsapp:calon.telepon,jenisKelamin:'P',sandi:'Contoh123!',tantanganId:id(4),jawaban:9,setuju:true,kirimWa}));
-  const data=await r.json();assert.equal(r.status,200,data.pesan);assert.equal(email.length,count+1);assert.equal(data.emailDikirim,true);return data;
+  const data=await r.json();assert.equal(r.status,200,data.pesan);assert.equal(email.length,count+1);assert.equal(data.emailDikirim,true);
+  assert.equal(email.at(-1).to.address,'uji@fixture.invalid');
+  for(const s of [email.at(-1).html,email.at(-1).text])assert(s.includes('12345678')&&s.includes('10 menit'));
+  return data;
  };
  const nimPost=async(kirim_wa=false)=>{
   const r=await terbit.POST(req({pendaftaran_id:calon.id,catatan:'Pemeriksaan lengkap',konfirmasi_pembayaran:true,kirim_wa}));

@@ -73,6 +73,16 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
  const [file,setFile]=useState<Record<string,File|undefined>>({});
  const [sibuk,setSibuk]=useOrbitBusy(kip?'Menyimpan berkas KIP…':'Menyimpan perbaikan berkas…');
  const [galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ useEffect(()=>{
+  if(kip||!data.length)return;
+  const tujuan=window.location.hash.slice(1);
+  if(tujuan!=='berkas-tahap3'&&!data.some(b=>'tahap3-'+b.jenis===tujuan))return;
+  const frame=requestAnimationFrame(()=>{
+   const target=document.getElementById(tujuan);
+   (tujuan==='berkas-tahap3'?target?.querySelector('h2'):target)?.scrollIntoView({block:'center'});
+  });
+  return()=>cancelAnimationFrame(frame);
+ },[kip,id,data.length]);
  if(!data.length)return null;
 
  async function kirim(berkas:Berkas){
@@ -95,7 +105,7 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
    }
    setFile(sebelum=>({...sebelum,[berkas.jenis]:undefined}));
    ubahData(await bacaBerkasTahap3(db,id,kip));
-   if(kip)kabarkanPerkembanganCalon();
+   kabarkanPerkembanganCalon();
    setPesan(kip&&berkas.status==='perbaiki'?'PDF pengganti sudah tersimpan. Menunggu pemeriksaan ulang Admisi.':'Berkas dikirim. Admin akan memeriksanya.');
   }catch(e){
    if(!tersimpan&&unggahan)await hapusUnggahanCalon(db,[unggahan]).catch(()=>{});
@@ -112,7 +122,7 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
    const dapatUnggah=bisaUnggah&&(berkas.status==='perbaiki'||berkas.status==='belum_unggah');
    const pilihan=file[berkas.jenis];
    const bukanPdf=kip&&!!pilihan&&pilihan.type!=='application/pdf';
-   return <article id={kip?berkas.jenis:undefined} className={kip?`${styles.item} ${styles.kartuKip}`:styles.item} key={berkas.jenis}>
+   return <article id={kip?berkas.jenis:'tahap3-'+berkas.jenis} className={kip?`${styles.item} ${styles.kartuKip}`:styles.item} key={berkas.jenis}>
     <h3>{berkas.nama}</h3>
     {kip&&<p className={styles.catatan}>{labelSyaratKip(berkas)}</p>}
     <div><StatusBerkasTahap3 berkas={berkas}/></div>
@@ -163,10 +173,14 @@ export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{d
     if(error.message.includes('Berkas sudah berubah'))setData(await bacaBerkasTahap3(db,id,kip));
     throw Error(error.message);
    }
+   if(status==='perbaiki')void db.auth.getSession().then(({data:{session}})=>session&&fetch('/api/berkas/rapikan',{
+    method:'POST',keepalive:true,headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+    body:JSON.stringify({pendaftaran_id:id}),
+   })).catch(()=>{});
    onChange();
    setData(await bacaBerkasTahap3(db,id,kip));
    setCatatan(sebelum=>({...sebelum,[berkas.jenis]:''}));
-   setPesan(status==='sesuai'?'Berkas ditandai sesuai.':'Catatan perbaikan tersedia di akun calon.');
+   setPesan(status==='sesuai'?'Berkas ditandai sesuai.':'Catatan perbaikan tersedia di Beranda calon. Email masuk antrean pengiriman.');
   });
  }
  return <div className={styles.panel}>

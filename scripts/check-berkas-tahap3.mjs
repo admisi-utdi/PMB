@@ -71,6 +71,41 @@ try{
   '20261230052259_panduan_pendaftaran_kip.sql',
   reuse,
  ]) await db.exec(readFileSync('supabase/migrations/'+migration,'utf8'));
+ await db.exec(`
+  alter table pengguna add column aktif boolean default true;
+  alter table data_awal_pendaftaran add column email text default 'calon@example.invalid';
+  create table if not exists public.antrean_penataan_drive_pmb(pendaftaran_id uuid primary key,status text default 'menunggu',versi int default 1,percobaan int default 0,coba_pada timestamptz,terkunci_sampai timestamptz,galat text,diperbarui_pada timestamptz);
+  create table public.surat_penerimaan_pmb(pendaftaran_id uuid primary key,otomatis_kip boolean default false);
+ `);
+ await db.exec(readFileSync('supabase/migrations/20261230135700_notifikasi_pendaftaran_dan_perbaikan.sql','utf8'));
+ await db.exec('create trigger antrikan_surat_penerimaan_pmb after update of status on public.pendaftaran for each row execute function public.antrikan_surat_penerimaan_pmb()');
+ const ambil=pendaftaran=>q('select ambil_email_calon_pmb($1) tugas',[pendaftaran]).then(r=>r.rows[0].tugas);
+ const selesai=(t,hasil)=>q('select selesaikan_email_calon_pmb($1,$2,$3) ok',[t.id,t.kunci,hasil]).then(r=>r.rows[0].ok);
+ const percepat=t=>q('update pmb_private.email_calon_pmb set coba_pada=now() where id=$1',[t.id]);
+ assert.equal(await ambil(null),null,'Jangan kirim ulang untuk data lama');
+ for(const role of ['anon','authenticated','service_role']){
+  for(const rpc of ['ambil_email_calon_pmb(uuid)','selesaikan_email_calon_pmb(uuid,uuid,text)']){
+   assert.equal((await q("select has_function_privilege($1,$2,'EXECUTE') ok",[role,rpc])).rows[0].ok,role==='service_role');
+  }
+ }
+ await db.exec('begin');
+ const pBaru=id(991);
+ await q(`insert into pendaftaran(id,pengguna_id,kode_prodi,konfigurasi_id,nomor,nama,status,rincian_biaya) values($1,$2,'MR',$3,'2700991','Uji email','dikirim','{"biaya_daftar":100000}')`,[pBaru,owner,period]);
+ await q("insert into data_awal_pendaftaran(pendaftaran_id,jalur_masuk) values($1,'non_rpl')",[pBaru]);
+ const suratBaru=await ambil(pBaru);
+ assert.equal(suratBaru.jenis,'pendaftaran');assert.equal(suratBaru.prodi,'S1 Manajemen Ritel');
+ assert.equal(suratBaru.biayaDaftar,100000);assert.equal(suratBaru.email,'calon@example.invalid');
+ assert.equal(await ambil(pBaru),null);
+ assert.equal(await selesai({...suratBaru,kunci:other},'terkirim'),false);
+ assert.equal(await selesai(suratBaru,'gagal'),true);assert.equal(await ambil(pBaru),null);
+ await percepat(suratBaru);
+ const ulang=await ambil(pBaru);
+ assert.notEqual(ulang.kunci,suratBaru.kunci);
+ assert.equal(await selesai(ulang,'terkirim'),true);assert.equal(await ambil(pBaru),null);
+ for(let i=0;i<2;i++) await q("update pendaftaran set status='diterima' where id=$1",[pBaru]);
+ assert.deepEqual((await q('select otomatis_kip,otomatis_pmb from surat_penerimaan_pmb where pendaftaran_id=$1',[pBaru])).rows,[{otomatis_kip:false,otomatis_pmb:true}]);
+ assert.equal((await q('select versi from antrean_penataan_drive_pmb where pendaftaran_id=$1',[pBaru])).rows[0].versi,1);
+ await db.exec('rollback');
  await q("update persyaratan_pmb set aktif=false where konfigurasi_id=$1 and jenis='surat_bebas_narkoba'",[period]);
  const foto=file('pas_foto','foto.jpg'),kk=file('kartu_keluarga','kk.pdf'),baru=file('kartu_keluarga','baru.pdf');
  for(const berkas of [foto,kk,baru]) await drive(berkas);
@@ -93,11 +128,17 @@ try{
  assert.equal((await q('select menunggu from antrean_berkas_tahap3_pmb()')).rows[0].menunggu,2);
  await assert.rejects(periksa(awal,'perbaiki',''),/catatan/);
  await periksa(awal,'perbaiki','Unggah foto KK yang lebih jelas.');
+ const pesanKK=await ambil(p);
+ assert.equal(pesanKK.jenis,'koreksi_tahap3');assert.equal(pesanKK.jenisBerkas,'kartu_keluarga');
+ assert.equal(pesanKK.catatan,'Unggah foto KK yang lebih jelas.');
+ assert.equal(await selesai(pesanKK,'gagal'),true);await percepat(pesanKK);
  await assert.rejects(periksa(awal,'sesuai',''),/Berkas sudah berubah/);
  await become(owner);
  assert.equal((await review()).find(r=>r.jenis==='kartu_keluarga').status,'perbaiki');
  await q('select kirim_perbaikan_tahap3_pmb($1,$2)',[p,JSON.stringify([baru])]);
  const pengganti=(await review()).find(r=>r.jenis==='kartu_keluarga');
+ const usang=await ambil(p);
+ assert.equal(usang.jenis,'lewati');assert.equal(usang.email,undefined);assert.equal(await selesai(usang,'lewati'),true);
  assert.equal(pengganti.status,'menunggu');assert.equal(pengganti.nama_asli,'baru.pdf');
  assert(pengganti.catatan.includes('lebih jelas'));
  await become(admin);await periksa(pengganti,'sesuai','');
@@ -157,12 +198,17 @@ try{
  // Uji jalur perbaikan di transaksi terpisah, kemudian lanjutkan jalur verifikasi biasa.
  await db.exec('begin');
  await periksaKip(raporPencalonan,'perbaiki','Lampirkan halaman yang kurang.');
+ const pesanKip=await ambil(kip);
+ assert.equal(pesanKip.jenis,'koreksi_kip');assert.equal(pesanKip.jenisBerkas,'kip_pasca_rapor');
+ assert.equal(pesanKip.catatan,'Lampirkan halaman yang kurang.');
+ assert.equal(await selesai(pesanKip,'gagal'),true);await percepat(pesanKip);
  await become(owner);
  assert.equal((await berkasKip('kip_pasca_rapor')).status,'perbaiki');
  const gantiRapor=file('kip_pasca_rapor','kip-rapor-lengkap.pdf');
  await drive(gantiRapor);
  await q('select kirim_berkas_pencalonan_kip_pmb($1,$2)',[kip,JSON.stringify([gantiRapor])]);
  const diperbaiki=await berkasKip('kip_pasca_rapor');
+ assert.equal((await ambil(kip)).jenis,'lewati');
  assert.equal(diperbaiki.status,'menunggu');
  assert.equal(diperbaiki.lokasi_berkas,gantiRapor.lokasi);
  assert.equal((await q('select lokasi_berkas from berkas_pendaftaran where id=$1',[tahap2.rapor])).rows[0].lokasi_berkas,rapor.lokasi);
@@ -175,7 +221,10 @@ try{
  const sesuai=await berkasKip('kip_pasca_kk');
  assert.equal(sesuai.status,'sesuai');
  await q('update pmb_private.kip_seleksi_pmb set ditetapkan_pada=now() where pendaftaran_id=$1',[kip]);
- await q("update pendaftaran set status='diterima',hasil_pembiayaan='lolos' where id=$1",[kip]);
+ assert.equal(await ambil(kip),null);
+ assert.equal((await q('select * from surat_penerimaan_pmb where pendaftaran_id=$1',[kip])).rows.length,0);
+ await q(`update pendaftaran set status='diterima',hasil_pembiayaan='lolos',rincian_biaya='{"kelompok":"kip"}' where id=$1`,[kip]);
+ assert.deepEqual((await q('select otomatis_kip,otomatis_pmb from surat_penerimaan_pmb where pendaftaran_id=$1',[kip])).rows,[{otomatis_kip:true,otomatis_pmb:false}]);
  await q("insert into penerbitan_nim_pmb values($1,'berlaku',null)",[kip]);
  await become(other);
  await assert.rejects(review(kip),/Pendaftaran tidak tersedia/);

@@ -5,6 +5,7 @@ import {adminDb,petugas,session} from '@/lib/server/pmb-auth';
 import {ambilDrive,hapusDrive,unggahDrive} from '@/lib/server/drive';
 import {pastikanFolderCalon} from '@/lib/server/folder-calon';
 import {buatBuktiNim} from '@/lib/server/bukti-nim';
+import {konteksSurat} from '@/lib/server/konteks-surat';
 import {konfigurasiWhatsapp,kirimInfoNimWhatsapp,izinWhatsapp} from '@/lib/server/whatsapp-cloud';
 import {biayaDaftarLunasUntukSurat} from '@/lib/server/syarat-surat-penerimaan';
 
@@ -53,7 +54,7 @@ export async function POST(request:Request){
   return NextResponse.json({pesan:'Isi catatan pemeriksaan dan konfirmasi pembayaran.'},{status:400});
  const db=adminDb();let idDrive:string|undefined;
  try{
-  const {data:p}=await db.from('pendaftaran').select('id,nomor,nama,telepon,kode_prodi,konfigurasi_id,status,hasil_pembiayaan,mundur_pada').eq('id',id).single();
+  const {data:p}=await db.from('pendaftaran').select('id,nomor,nama,telepon,kode_prodi,konfigurasi_id,gelombang_id,cara_kuliah,rincian_biaya,status,hasil_pembiayaan,mundur_pada').eq('id',id).single();
   if(!p||p.status!=='diterima'||p.mundur_pada)return NextResponse.json({pesan:'Calon belum diterima atau sudah mengundurkan diri.'},{status:409});
   if(!await biayaDaftarLunasUntukSurat(id))return NextResponse.json({pesan:'Biaya daftar belum dinyatakan lunas oleh Keuangan.'},{status:409});
   if(p.hasil_pembiayaan==='menunggu')return NextResponse.json({pesan:'Keputusan pembiayaan calon masih menunggu.'},{status:409});
@@ -69,9 +70,8 @@ export async function POST(request:Request){
   const nim=record.nim;
   if(record.id_drive)return NextResponse.json({nim,sudah:true,pesan_wa:body?.kirim_wa===true?await beriKabarNim(db,{...p,nim},true):'PDF NIM sudah tersedia.'});
   const folder=await pastikanFolderCalon(id);
-  const {data:prodi}=await db.from('program_studi').select('nama').eq('kode',p.kode_prodi).single();
   const namaBerkas=`${p.nomor} - Bukti Registrasi dan NIM.pdf`;
-  const bytes=await buatBuktiNim({nomor:p.nomor,nim,nama:p.nama,prodi:prodi?.nama??p.kode_prodi,tanggal:record.diterbitkan_pada,urlVerifikasi:`${process.env.NEXT_PUBLIC_SITE_URL??'https://pmb-xi.vercel.app'}/verifikasi/nim?token=${record.verifikasi_token}`});
+  const bytes=await buatBuktiNim({...await konteksSurat(db,p),nim,tanggal:record.diterbitkan_pada,urlVerifikasi:`${process.env.NEXT_PUBLIC_SITE_URL??'https://pmb-xi.vercel.app'}/verifikasi/nim?token=${record.verifikasi_token}`});
   idDrive=await unggahDrive(bytes,namaBerkas,'application/pdf',folder.id);
   const {data:tersimpan,error:simpan}=await db.from('penerbitan_nim_pmb').update({id_drive:idDrive,nama_berkas:namaBerkas}).eq('pendaftaran_id',id).eq('status_nim','berlaku').is('id_drive',null).select('pendaftaran_id').maybeSingle();
   if(simpan||!tersimpan){await hapusDrive(idDrive).catch(()=>{});throw Error('Bukti NIM belum tercatat atau NIM telah dilepas. Coba lagi.')}

@@ -3,7 +3,7 @@ import {createHmac} from 'node:crypto';
 import nodemailer from 'nodemailer';
 import {adminDb} from '@/lib/server/pmb-auth';
 import {konfigurasiWhatsapp,kirimOtpPendaftaranWhatsapp,izinWhatsapp} from '@/lib/server/whatsapp-cloud';
-import {buatEmailVerifikasi} from '@/lib/server/email-verifikasi';
+import {buatPesanVerifikasi} from '@/lib/server/email-verifikasi';
 
 export const runtime='nodejs';
 const headers={'Cache-Control':'no-store'};
@@ -78,9 +78,9 @@ export async function POST(request:Request){
  const {PMB_SMTP_HOST:host,PMB_SMTP_PORT:port,PMB_SMTP_USER:user,PMB_SMTP_APP_PASSWORD:pass}=process.env;
  const transport=nodemailer.createTransport({host,port:Number(port),secure:Number(port)===465,auth:{user,pass},connectionTimeout:8000});
  const situs=(process.env.NEXT_PUBLIC_SITE_URL??new URL(request.url).origin).replace(/\/$/,'');
- const html=buatEmailVerifikasi(kode,situs);
+ const pesan=buatPesanVerifikasi(kode,situs);
  const [emailHasil,waHasil]=await Promise.allSettled([
-  transport.sendMail({from:'"PMB UTDI" <admisi@utdi.ac.id>',to:email,subject:'Kode verifikasi akun PMB UTDI',text:`Kode verifikasi akun PMB UTDI: ${kode}. Berlaku 10 menit. Jangan bagikan kode ini.`,html}),
+  transport.sendMail({from:'"PMB UTDI" <admisi@utdi.ac.id>',to:{address:email,name:''},...pesan}),
   kirimOtpPendaftaranWhatsapp(whatsapp,kode,izin),
  ]);
  if(emailHasil.status==='rejected')console.error('Email aktivasi PMB gagal dikirim.');

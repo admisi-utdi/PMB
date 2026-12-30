@@ -1,7 +1,7 @@
 /* Shared content controls for every applicant, admin and operator route. */
 .calon-notification { position: relative; margin-left: auto; }
 .calon-notification summary { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 10px; color: var(--color-on-surface); }
-.calon-notification[open] { padding: 12px; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-surface); max-width: 360px; }
+.calon-notification[open] { padding-bottom: 10px; }
 .app-shell.portal-calon .calon-next-actions > :is(button,a) { height: auto; white-space: normal; overflow-wrap: anywhere; }
 .registrasi-lanjutan fieldset { position: relative; padding: 9px 12px 12px; }
 .registrasi-lanjutan .registrasi-grid { gap: 8px 12px; }
@@ -19,7 +19,18 @@
   margin: 0 0 14px; padding: 4px 12px; max-width: none;
   border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface);
 }
-.calon-dashboard .calon-notification-bar[open] { padding-bottom: 14px; }
+.calon-dashboard .calon-notification-bar[data-perbaikan] { border-left: 4px solid var(--color-danger); }
+.calon-dashboard .calon-perbaikan { padding: .8rem .5rem .6rem; border-top: 1px solid var(--color-border); overflow-wrap: anywhere; }
+.calon-dashboard .calon-perbaikan h2 { display: flex; align-items: center; gap: .45rem; margin: 0; color: var(--color-danger); font-weight: 700; font-size: 1rem; }
+.calon-perbaikan h2 svg { flex: none; }
+.calon-dashboard .calon-perbaikan p { margin: .3rem 0 0; white-space: pre-wrap; }
+.calon-perbaikan ul { margin: .6rem 0 0; padding: 0; list-style: none; }
+.calon-perbaikan li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding-block: .6rem; }
+.calon-perbaikan li + li { border-top: 1px solid var(--color-border); }
+.calon-perbaikan li a { display: inline-flex; flex: none; align-items: center; gap: .4rem; }
+@media (max-width: 560px) {
+ .calon-perbaikan li { flex-direction: column; align-items: flex-start; }
+}
 .calon-home-hero {
   display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 24px;
   padding: clamp(18px,4vw,36px); border-radius: 18px;

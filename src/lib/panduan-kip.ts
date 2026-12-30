@@ -1,6 +1,6 @@
 import type {BerkasTahap3} from './berkas-calon';
 
-export type SyaratKip=Pick<BerkasTahap3,'jenis'|'nama'|'keterangan'|'wajib'|'kategori_kip'|'prioritas_kip'|'status'> & {catatan:string|null};
+export type SyaratKip=Pick<BerkasTahap3,'jenis'|'nama'|'keterangan'|'wajib'|'kategori_kip'|'prioritas_kip'|'status'> & {catatan:string|null;revisi?:string|null};
 export type PanduanKip={id:string;tautan:string|null;dicalonkan:boolean;syarat:SyaratKip[]};
 
 export function tautanGrupKip(url?:string|null){

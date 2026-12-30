@@ -63,9 +63,9 @@ async function server(){
  const output=[],emails=[],files=[],lines=[];
  let putusDrive=true,putusSmtp=true,galatCatat=false,jumlahId=0;
  const akun={aktif:true,peran:'calon'};
- const p={id:'uji',nama:'Uji <Calon>',nomor:'QA-001',kode_prodi:'TK',status:'diterima',hasil_pembiayaan:'lolos',rincian_biaya:{kelompok:'kip'}};
+ const p={id:'uji',pengguna_id:'calon',nama:'Uji <Calon>',nomor:'QA-001',kode_prodi:'TK',status:'diterima',hasil_pembiayaan:'lolos',rincian_biaya:{kelompok:'kip'}};
  const surat={pendaftaran_id:'uji',otomatis_kip:true,verifikasi_token:'token_uji',revisi_diminta:0,revisi_terbit:0};
- const records={pendaftaran:p,surat_penerimaan_pmb:surat,program_studi:{nama:'Teknik Komputer',jenjang:'S1'},pengguna:akun,data_awal_pendaftaran:{email:'uji@example.invalid'}};
+ const records={pendaftaran:p,surat_penerimaan_pmb:surat,program_studi:{nama:'Teknik Komputer',jenjang:'S1'},konfigurasi_pmb:{tahun_akademik_mulai:2027},pengguna:akun,data_awal_pendaftaran:{email:'uji@example.invalid'}};
  const db={from(table){
   const conditions={};let data,lock=false;
   async function read(){
@@ -85,13 +85,13 @@ async function server(){
  const original=pdf.PDFPage.prototype.drawText;
  pdf.PDFPage.prototype.drawText=function(text,options){lines.push(text);return original.call(this,text,options)};
  try{
-  const suratPdf=load('server/surat-penerimaan',{'pdf-lib':pdf,qrcode:require('qrcode'),'@/lib/logo-utdi-1b':load('logo-utdi-1b'),'@/lib/format-tanggal-id':load('format-tanggal-id')});
+  const suratPdf=load('server/surat-penerimaan',{'./pdf-admisi':load('server/pdf-admisi',{'pdf-lib':pdf,qrcode:require('qrcode'),'@/lib/logo-utdi-1b':load('logo-utdi-1b')}),'@/lib/format-tanggal-id':load('format-tanggal-id'),'@/lib/pembayaran-pmb':load('pembayaran-pmb'),'@/lib/sisa-tagihan':load('sisa-tagihan')});
   const smtp=load('server/email-penerimaan',{'./email-layout':load('server/email-layout'),nodemailer:{createTransport:()=>({sendMail:async input=>{
    output.push(input.messageId);
    if(putusSmtp)throw Error('Simulasi gangguan SMTP');
    emails.push(input);
   }})}});
-  const deps={'./pmb-auth':{adminDb:()=>db},'./folder-calon':{pastikanFolderCalon:async()=>({id:'folder'})},'./drive':{
+  const deps={'./konteks-surat':load('server/konteks-surat'),'./pmb-auth':{adminDb:()=>db},'./folder-calon':{pastikanFolderCalon:async()=>({id:'folder'}),rapikanBerkasCalon:async()=>({id:'folder'})},'./drive':{
    buatIdDrive:async()=>String(++jumlahId),pindahDanNamaiDrive:async()=>{},
    simpanPdfDriveDenganId:async(id,bytes,nama,parent)=>{
     assert.equal(parent,'folder');assert.match(nama,/QA-001.*pdf/);
@@ -103,6 +103,7 @@ async function server(){
    './surat-penerimaan':suratPdf,'./email-penerimaan':smtp});
   const {perbaruiDokumenKoreksi:kerja}=load('server/dokumen-koreksi',{...deps,'./bukti-nim':{},'./proses-surat':proses});
   surat.otomatis_kip=false;await kerja(p.id);assert.equal(files.length,0);
+  surat.otomatis_pmb=true;await kerja(p.id);assert.equal(files.length,0,'Penerima KIP tidak boleh memakai antrean reguler');surat.otomatis_pmb=false;
   surat.otomatis_kip=true;p.mundur_pada='2026-12-31';await kerja(p.id);assert.equal(files.length,0);p.mundur_pada=null;
   await assert.rejects(()=>kerja(p.id),/Drive/);
   assert.equal(surat.id_drive_rencana,'1');assert(!surat.id_drive);assert.equal(output.length,0);
@@ -131,8 +132,28 @@ async function server(){
   await assert.rejects(()=>proses.prosesSuratPenerimaan(p.id),/Pastikan email/);
   assert.equal(emails.length,2,'Klik manual juga wajib konfirmasi bila status email diragukan');
   lines.length=0;
-  await suratPdf.buatSuratPenerimaan({...p,prodi:'Reguler',jalur:'Reguler',tagihan:1000,urlVerifikasi:'https://pmb.example.invalid'});
+  await suratPdf.buatSuratPenerimaan({...p,prodi:'Reguler',jalur:'Reguler',tagihan:[{jenis:'kuliah_pertama',urutan:1,pembayar:'calon',nominal:1000}],urlVerifikasi:'https://pmb.example.invalid'});
   assert(lines.includes('Batas pembayaran'),'Instruksi reguler tetap ada');
+  // Penerimaan Non-KIP memakai pengaman antrean dan SMTP yang sama.
+  p.hasil_pembiayaan='langsung';p.rincian_biaya={};galatCatat=false;
+  Object.assign(surat,{id_drive:null,id_drive_rencana:null,otomatis_kip:false,otomatis_pmb:true,galat_pengiriman:null,dicoba_pada:null,email_terkirim_pada:null});
+  await proses.prosesSuratPenerimaan(p.id,false,'otomatis_kip');
+  assert.equal(emails.length,2);
+  const kontak=records.data_awal_pendaftaran;
+  kontak.email='  ';await kerja(p.id);assert.equal(emails.length,2);assert.equal(surat.id_drive,null);
+  kontak.email='uji@example.invalid';p.pengguna_id=null;await kerja(p.id);assert.equal(emails.length,2);assert.equal(surat.id_drive,null);
+  p.pengguna_id='calon';akun.aktif=false;await kerja(p.id);assert.equal(emails.length,2);assert.equal(surat.id_drive,null);
+  akun.aktif=true;
+  await kerja(p.id);await kerja(p.id);
+  assert.equal(emails.length,3);assert.equal(surat.versi_pdf,3);
+  assert(emails.at(-1).text.includes('Pembayaran'));assert(!emails.at(-1).text.includes('KIP Kuliah'));
+  surat.email_terkirim_pada=null;surat.dicoba_pada=null;akun.aktif=false;
+  await kerja(p.id);assert.equal(emails.length,3);
+  akun.aktif=true;surat.dicoba_pada=null;galatCatat=true;
+  await assert.rejects(()=>kerja(p.id),/status email/);
+  assert.equal(surat.galat_pengiriman,'cek_smtp_pmb');
+  await kerja(p.id);await assert.rejects(()=>proses.prosesSuratPenerimaan(p.id),/Pastikan email/);
+  assert.equal(emails.length,4,'Cegah duplikasi Non-KIP ketika status email tidak pasti');
  }finally{pdf.PDFPage.prototype.drawText=original}
 }
 (async()=>{

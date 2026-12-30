@@ -1,8 +1,31 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),ts=require('typescript');
 function load(file,mocks){const m={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:m,exports:m.exports,require:n=>{if(n in mocks)return mocks[n];throw Error('Unexpected dependency '+n)},Request,Response,console:{warn(){}},Date,Intl});return m.exports;}
 (async()=>{
+ const emailJobs=['pendaftaran','koreksi_kip','koreksi_tahap3','lewati'].map((jenis,i)=>({id:String(i),kunci:'lease'+i,jenis}));
+ const results=[],sent=[];let retry=true;
+ const email=load('src/lib/server/antrean-email.ts',{
+  'server-only':{},
+  './pmb-auth':{adminDb:()=>({rpc:async(name,args)=>{
+   if(name==='ambil_email_calon_pmb')return {data:emailJobs.shift()};
+   assert.equal(name,'selesaikan_email_calon_pmb');
+   assert.equal(args.p_kunci,'lease'+args.p_id);
+   if(retry){retry=false;return {error:true}}
+   results.push(args.p_hasil);return {data:true};
+  }})},
+  './email-notifikasi':{kirimPesanNotifikasi:async t=>{
+   sent.push(t.jenis);
+   if(t.jenis==='koreksi_kip')throw {command:'DATA'};
+   if(t.jenis==='koreksi_tahap3')throw {command:'DATA',responseCode:451};
+  }}
+ });
+ await email.jalankanAntreanEmail('satu');
+ assert.equal(sent.length,1);
+ await email.jalankanAntreanEmail();
+ assert.deepEqual(sent,['pendaftaran','koreksi_kip','koreksi_tahap3']);
+ assert.deepEqual(results,['terkirim','cek_smtp','gagal','lewati']);
+ console.log('PASS antrean email, pengulangan konfirmasi tanpa mengirim dua kali, SMTP terputus, kegagalan sementara dan catatan usang.');
  const job={pendaftaran_id:'11111111-1111-4111-8111-111111111111',kunci:'lease',versi:1};let fail=false,acks=[],moves=[];
- const worker=load('src/lib/server/antrean-drive.ts',{'server-only':{},'./antrean-kip':{jalankanAntreanKip:async()=>{}},'./pmb-auth':{adminDb:()=>({rpc:async(n,p)=>n==='ambil_antrean_drive_pmb'?{data:[job]}:(acks.push(p),{data:true})})},'./dokumen-koreksi':{perbaruiDokumenKoreksi:async()=>{}},'./folder-calon':{rapikanBerkasCalon:async id=>{moves.push(id);if(fail)throw Error('offline')}}});
+ const worker=load('src/lib/server/antrean-drive.ts',{'server-only':{},'./antrean-kip':{jalankanAntreanKip:async()=>{}},'./antrean-email':{jalankanAntreanEmail:async()=>{}},'./pmb-auth':{adminDb:()=>({rpc:async(n,p)=>n==='ambil_antrean_drive_pmb'?{data:[job]}:(acks.push(p),{data:true})})},'./dokumen-koreksi':{perbaruiDokumenKoreksi:async()=>{}},'./folder-calon':{rapikanBerkasCalon:async id=>{moves.push(id);if(fail)throw Error('offline')}}});
  await worker.prosesAntreanDrive();assert.equal(acks.at(-1).p_berhasil,true);fail=true;await worker.prosesAntreanDrive();assert.equal(acks.at(-1).p_berhasil,false);assert.equal(acks.at(-1).p_kunci,job.kunci);
  let scheduled=[],ran=0,authorized=true;
  const internal=load('src/app/api/internal/drive/route.ts',{'next/server':{after:fn=>scheduled.push(fn)},'@/lib/server/pmb-auth':{adminDb:()=>({rpc:async()=>({data:authorized})})},'@/lib/server/antrean-drive':{jalankanAntreanDrive:async()=>{ran++}}});
