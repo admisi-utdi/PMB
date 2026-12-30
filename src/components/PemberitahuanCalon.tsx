@@ -10,7 +10,7 @@ import {bacaBerkasTahap3,type BerkasTahap3} from '@/lib/berkas-calon';
 import type {PanduanKip} from '@/lib/panduan-kip';
 import {agendaKip,SeleksiBersama,useStatusSeleksiKip} from './JadwalKipCalon';
 import {usePembaruanCalon} from './usePembaruanCalon';
-import {useToastCalon} from './ToastCalon';
+import {useToast} from './Toast';
 import styles from './PemberitahuanCalon.module.css';
 
 type Pendaftaran={id:string;nomor:string;nama:string;kode_prodi:string;status:string;hasil_pembiayaan:string;mundur_pada:string|null;rincian_biaya:{tagihan_pertama?:number;biaya_daftar?:number;biaya_berkala?:number;kelompok?:string;verifikasi_tarif_kip?:string}|null};
@@ -24,7 +24,7 @@ function bacaanTerakhir(kunci:string){
 // Satu pembacaan untuk Beranda, progres dan penanda navigasi. Tidak memuat ulang formulir.
 function useRingkasan(penggunaId:string){
  const path=usePathname();
- const toast=useToastCalon();
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);
  const [panduan,setPanduan]=useState<PanduanKip|null>(null);
  const [galatKip,setGalatKip]=useState(false);

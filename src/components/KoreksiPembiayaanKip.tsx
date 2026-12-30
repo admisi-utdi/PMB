@@ -1,4 +1,5 @@
 'use client';
+import {useToast} from './Toast';
 
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {createPmbClient} from '@/lib/supabase';
@@ -24,6 +25,7 @@ const maksimum=6*1024*1024;
 const pesanTagihan='Tagihan sudah diproses. Rekonsiliasi Keuangan diperlukan sebelum pindah ke KIP.';
 
 export function KoreksiPembiayaanKip({calon,awal,prodi,berkasTersedia,terkunciTagihan,selesai}:Props){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);
  const [buka,setBuka]=useState(false),[muat,setMuat]=useState(false),[memeriksa,setMemeriksa]=useState(false);
  const [paket,setPaket]=useState<Paket[]>([]),[tarif,setTarif]=useState<Tarif[]>([]);
@@ -155,6 +157,7 @@ export function KoreksiPembiayaanKip({calon,awal,prodi,berkasTersedia,terkunciTa
    }
    await panggil({tindakan:'simpan',isian:{...isian,kode_prodi_2:prodiKedua},alasan,berkas});
    setTersimpan(true);setBuka(false);
+   toast('sukses','Perubahan ke KIP Kuliah tersimpan.');
    setPesan('Pembiayaan diubah ke KIP Kuliah. Status menunggu seleksi KIP.');
    await selesai();
   }catch(e){setGalat(e instanceof Error?e.message:'Perubahan pembiayaan belum dapat disimpan.')}

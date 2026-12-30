@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
+import {useToast} from './Toast';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
 import {DEFAULT_THEME,THEMES,type ThemeId} from '../../config/themes';
@@ -27,6 +28,7 @@ function tanggalTampil(value:string,tahunan:boolean){
 }
 
 export function TemaAdmin(){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);
  const [pengaturan,setPengaturan]=useState<Pengaturan|null>(null);
  const [tema,setTema]=useState<Pilihan>(DEFAULT_THEME);
@@ -101,11 +103,15 @@ export function TemaAdmin(){
     setPesan('Jadwal tema tersimpan. Jadwal digunakan saat Tema aktif diatur ke Otomatis sesuai tanggal.');
     const hasil=await db.rpc('tema_tampilan_pmb');
     if(!hasil.error)setTemaOtomatis(hasil.data?.otomatis??DEFAULT_THEME);
+    toast('sukses','Jadwal tema berhasil diperbarui.');
    }else{
     setTema((data as Pengaturan).tema);
-    setPesan('Tema aktif tersimpan.');
+    toast('sukses','Tema aktif tersimpan.');
    }
-  }catch(error){setGalat(error instanceof Error?error.message:'Pengaturan belum dapat disimpan.')}
+  }catch(error){
+   setGalat(error instanceof Error?error.message:'Pengaturan belum dapat disimpan.');
+   toast('galat','Periksa kembali pengaturan tema.');
+  }
   finally{setSimpan(false)}
  }
 

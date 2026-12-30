@@ -1,4 +1,5 @@
 'use client';
+import {useToast} from './Toast';
 import {LabelIsian} from './LabelIsian';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
@@ -114,13 +115,14 @@ export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,k
 }
 
 export function ProsesPaket({pendaftaran,selesai,admin}:{admin:boolean;pendaftaran:{id:string;nama:string;nomor:string;mundur_pada?:string|null;status:string;konfigurasi_id:string;kode_prodi:string;paket_biaya_id:string|null;hasil_pembiayaan:string;sks_anvullen:number|null;rincian_biaya:Quote};selesai:()=>Promise<void>}){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);const [paket,setPaket]=useState<Paket[]>([]),[sks,setSks]=useState<number>(pendaftaran.sks_anvullen??0),[hasil,setHasil]=useState(''),[tujuan,setTujuan]=useState(''),[catatan,setCatatan]=useState(''),[sibuk,setSibuk]=useOrbitBusy('Menyimpan pilihan paket…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  const prodiTarif=pendaftaran.rincian_biaya.kelompok==='kip'&&pendaftaran.rincian_biaya.prodi_tarif_kip||pendaftaran.kode_prodi;
  useEffect(()=>{if(!pendaftaran.paket_biaya_id)return;void db.from('paket_biaya_pmb').select('*').eq('konfigurasi_id',pendaftaran.konfigurasi_id).eq('kode_prodi',prodiTarif).then(({data,error})=>{if(error)setGalat(error.message);else setPaket(data??[])})},[db,pendaftaran.konfigurasi_id,prodiTarif,pendaftaran.paket_biaya_id]);
  if(!pendaftaran.paket_biaya_id)return null;
  const asal=paket.find(p=>p.id===pendaftaran.paket_biaya_id);
  const ulang=pendaftaran.rincian_biaya.verifikasi_tarif_kip==='menunggu';
- async function aksi(fn:()=>Promise<void>){setSibuk(true);setGalat('');setPesan('');try{await fn();setCatatan('');await selesai();setPesan('Perubahan tersimpan.')}catch(e){setGalat(e instanceof Error?e.message:String(e))}finally{setSibuk(false)}}
+ async function aksi(fn:()=>Promise<void>){setSibuk(true);setGalat('');setPesan('');try{await fn();setCatatan('');await selesai();toast('sukses','Perubahan paket tersimpan.');setPesan('Perubahan tersimpan.')}catch(e){setGalat(e instanceof Error?e.message:String(e))}finally{setSibuk(false)}}
  return <div className="paket-proses"><h3>Proses paket: {pendaftaran.rincian_biaya.nama_paket}</h3><p>Hasil pembiayaan: <b>{ulang?'Menunggu verifikasi tarif':pendaftaran.hasil_pembiayaan.replaceAll('_',' ')}</b>. {pendaftaran.rincian_biaya.menunggu_asesmen?'Asesmen SKS belum ditetapkan.':''}</p>{galat&&<p className="v2-error">{galat}</p>}{pesan&&<p className="v2-success">{pesan}</p>}
  {prodiTarif!==pendaftaran.kode_prodi&&<p className="v2-note">Prodi PMB sudah disesuaikan ke {pendaftaran.kode_prodi}. Tarif KIP tetap mengikuti paket asal ({prodiTarif}).</p>}
  {pendaftaran.rincian_biaya.jalur==='rpl'&&<div className="v2-toolbar"><label>SKS Anvullen hasil asesmen<input type="number" min="0" max="60" value={sks} onChange={e=>setSks(Number(e.target.value))}/></label><label>Catatan asesmen<input value={catatan} onChange={e=>setCatatan(e.target.value)}/></label><button disabled={sibuk||catatan.trim().length<5} onClick={()=>void aksi(async()=>{const {error}=await db.rpc('tetapkan_sks_anvullen',{p_pendaftaran:pendaftaran.id,p_sks:sks,p_catatan:catatan});if(error)throw Error(error.message)})}>Simpan asesmen</button></div>}
@@ -131,6 +133,7 @@ export function ProsesPaket({pendaftaran,selesai,admin}:{admin:boolean;pendaftar
        id:pendaftaran.id,nomor:pendaftaran.nomor,nama:pendaftaran.nama,status_pmb:pendaftaran.status,
        hasil_pembiayaan:pendaftaran.hasil_pembiayaan,verifikasi_tarif_kip:pendaftaran.rincian_biaya.verifikasi_tarif_kip
      }} selesai={pesan=>{
+       toast('sukses','Keputusan seleksi KIP disimpan.');
        setPesan(pesan);setGalat('');
        void selesai().catch(()=>setGalat('Keputusan tersimpan. Muat ulang untuk melihat status terbaru.'));
      }}/>

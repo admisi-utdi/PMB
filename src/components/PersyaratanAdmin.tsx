@@ -8,6 +8,7 @@ import {petunjukKip} from '@/lib/panduan-kip';
 import {Archive,ArchiveRestore,Pencil} from 'lucide-react';
 import {MenuAksi} from './MenuAksi';
 import {ConfirmDialog} from './ConfirmDialog';
+import {useToast} from './Toast';
 
 type Tahap=2|3|4;
 type Aturan={id?:string;konfigurasi_id:string;tahap:Tahap;jenis:string;nama:string;keterangan:string;jenjang:string|null;jalur:string|null;kelompok:string|null;kelas:string|null;dasar_seleksi:string|null;kode_prodi:string|null;paket_id:string|null;klaim_s2:string|null;format_berkas:string[];wajib:boolean;aktif:boolean;urutan:number;kategori_kip?:string|null;prioritas_kip?:number|null};
@@ -16,6 +17,7 @@ const labelKelompok:Record<string,string>={reguler:'Reguler',mandiri:'Mandiri',k
 const filterAwal={cari:'',jenjang:'',jalur:'',kelompok:'',kelas:'',kode_prodi:'',wajib:'',aktif:'ya'};
 const pilihan=(value:string|null)=>value??'';
 export function PersyaratanAdmin({konfigurasiId,draft,prodi,hanyaKip=false}:{konfigurasiId:string;draft:boolean;prodi:{kode:string;nama:string;jenjang:string}[];hanyaKip?:boolean}){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]),[aturan,setAturan]=useState<Aturan[]>([]),[paket,setPaket]=useState<{id:string;nama:string}[]>([]);
  const [filter,setFilter]=useState(filterAwal);
  const [arsip,setArsip]=useState<Aturan|null>(null);
@@ -27,12 +29,19 @@ export function PersyaratanAdmin({konfigurasiId,draft,prodi,hanyaKip=false}:{kon
  function ubah(patch:Partial<Aturan>){setEdit(before=>before?{...before,...patch}:before)}
  async function simpanPerubahan(ubahAturan:()=>Promise<void>,hasil:string){
   setGalat('');setPesan('');setSibuk(true);
+  let tersimpan=false;
   try{
    await ubahAturan();
+   tersimpan=true;
    await muat();
    setEdit(null);
-   setPesan(`${hasil} Terbitkan rancangan untuk memberlakukan perubahan.`);
-  }catch(e){setGalat(e instanceof Error?e.message:String(e))}
+   setPesan('Terbitkan rancangan untuk memberlakukan perubahan.');
+   toast('sukses',hasil);
+  }catch(e){
+   setGalat(e instanceof Error?e.message:String(e));
+   if(tersimpan)toast('info','Persyaratan tersimpan. Muat ulang untuk melihat daftar terbaru.');
+   else toast('galat','Perubahan persyaratan belum tersimpan.');
+  }
   finally{setSibuk(false)}
  }
  async function simpan(){

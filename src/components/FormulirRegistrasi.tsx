@@ -1,7 +1,7 @@
 'use client';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
-import {useToastCalon} from './ToastCalon';
+import {useToast} from './Toast';
 import {usePembaruanCalon} from './usePembaruanCalon';
 import {registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
 import {Clock3,CircleCheck,ClipboardList,GraduationCap} from 'lucide-react';
@@ -48,7 +48,7 @@ const pendidikan:Kolom[]=[
 ];
 
 export function FormulirRegistrasi(){
- const toast=useToastCalon();
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]),akun=useAkunPortal();
  const [daftar,setDaftar]=useState<Pendaftaran[]>([]),[pilih,setPilih]=useState(''),[form,setForm]=useState<Record<string,string>>({});
  const [dariKip,setDariKip]=useState(false),[terverifikasi,setTerverifikasi]=useState(false);

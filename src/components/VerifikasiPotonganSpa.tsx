@@ -1,4 +1,5 @@
 'use client';
+import {useToast} from './Toast';
 import {useEffect,useMemo,useState} from 'react';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
@@ -6,6 +7,7 @@ import {createPmbClient} from '@/lib/supabase';
 type Calon={id:string;dasar_seleksi:string;alumni_utdi:boolean;identitas_alumni?:string;seleksi_terverifikasi?:boolean|null;alumni_terverifikasi?:boolean|null;rincian_biaya:{ipi_awal?:number;nama_potongan_khusus?:string;potongan_ipi?:number}};
 
 export function VerifikasiPotonganSpa({calon,selesai,admin=false}:{calon:Calon;selesai:()=>Promise<void>;admin?:boolean}){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);
  const tersimpan=calon.seleksi_terverifikasi!==null&&calon.seleksi_terverifikasi!==undefined;
  const [koreksi,setKoreksi]=useState(!tersimpan);
@@ -23,7 +25,7 @@ export function VerifikasiPotonganSpa({calon,selesai,admin=false}:{calon:Calon;s
  async function simpan(){setSibuk(true);setGalat('');setPesan('');try{
   const {error}=await db.rpc('verifikasi_dasar_spa',{p_pendaftaran:calon.id,p_seleksi_layak:seleksi,p_alumni_layak:calon.alumni_utdi&&alumni,p_catatan:catatanFinal});
   if(error)throw Error(error.message);
-  await selesai();setPilihanCatatan('');setCatatan('');setKoreksi(false);setPesan('Verifikasi tersimpan. Rekomendasi potongan dihitung ulang dan koreksi dicatat dalam riwayat.');
+  await selesai();setPilihanCatatan('');setCatatan('');setKoreksi(false);toast('sukses','Verifikasi potongan tersimpan.');setPesan('Verifikasi tersimpan. Rekomendasi potongan dihitung ulang dan koreksi dicatat dalam riwayat.');
  }catch(e){setGalat(e instanceof Error?e.message:String(e))}finally{setSibuk(false)}}
  return <div className="v2-verifikasi">
   <h3>Verifikasi dasar potongan SPA</h3>

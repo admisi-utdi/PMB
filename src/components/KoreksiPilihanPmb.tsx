@@ -1,4 +1,5 @@
 'use client';
+import {useToast} from './Toast';
 
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
@@ -21,6 +22,7 @@ type Pemeriksaan={id:string;syarat:Syarat[];biayaDaftar?:number;tagihanAwal?:num
 const uang=new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0});
 
 export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,kipDitetapkan,selesai}:{calon:Calon;prodi:Prodi[];berkasTersedia:string[];admin:boolean;kipDitetapkan:boolean;selesai:()=>Promise<void>}){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);
  const [terbuka,setTerbuka]=useState(false),[gelombangAktif,setGelombangAktif]=useState<string|null>(null);
  const [tarif,setTarif]=useState<Tarif[]>([]),[paket,setPaket]=useState<Paket[]>([]),[siap,setSiap]=useState(false);
@@ -154,11 +156,12 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,kipDitetapka
    const data={p_pendaftaran:calon.id,p_prodi:kode,p_seleksi:pilihanBerubah?seleksiTujuan:calon.dasar_seleksi,
     p_kuliah:pilihanBerubah?kuliahTujuan:calon.cara_kuliah,p_paket:paketId||null,
     p_nama:nama.trim(),p_telepon:telepon.trim(),p_sekolah:sekolah.trim(),p_alasan:alasan.trim()};
-   if(setelahDiterima){const {error}=await db.rpc('koreksi_penerimaan_pmb',{p_data:dataKoreksi(),p_pratinjau:false,p_sidik:pratinjau?.sidik??null});if(error)throw error;const {data:{session}}=await db.auth.getSession();if(session)void fetch('/api/berkas/rapikan',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:calon.id})}).catch(()=>{});await selesai();setTerbuka(false);setPratinjau(null);setPesan('Koreksi tersimpan. Riwayat pembayaran tetap tersimpan; surat dan bukti NIM diperbarui melalui antrean.');return;}
+   if(setelahDiterima){const {error}=await db.rpc('koreksi_penerimaan_pmb',{p_data:dataKoreksi(),p_pratinjau:false,p_sidik:pratinjau?.sidik??null});if(error)throw error;const {data:{session}}=await db.auth.getSession();if(session)void fetch('/api/berkas/rapikan',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({pendaftaran_id:calon.id})}).catch(()=>{});await selesai();setTerbuka(false);setPratinjau(null);toast('sukses','Koreksi penerimaan tersimpan.');setPesan('Koreksi tersimpan. Riwayat pembayaran tetap tersimpan; surat dan bukti NIM diperbarui melalui antrean.');return;}
    const {error}=ubahJalurKelas?await db.rpc('koreksi_jalur_pmb',{...data,p_validasi_berkas:validasiBerkas}):
     await db.rpc('koreksi_pilihan_pmb',data);
    if(error)throw error;
    await selesai();setTerbuka(false);
+   toast('sukses','Koreksi pendaftaran tersimpan.');
    setPesan(ubahJalurKelas?'Pilihan pendaftaran dan biaya daftar telah diperbarui. Alasan tersimpan di riwayat.':
     'Data pendaftaran diperbarui dan alasan koreksi tersimpan.');
   }catch(e){

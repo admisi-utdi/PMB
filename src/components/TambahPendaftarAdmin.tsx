@@ -7,8 +7,10 @@ import type {AkunPendaftaranAdmin} from '@/lib/pendaftaran-admin';
 import {ConfirmDialog} from './ConfirmDialog';
 import {PmbV2} from './PmbV2';
 import {useOrbitBusy} from './OrbitDot';
+import {useToast} from './Toast';
 
 export function TambahPendaftarAdmin(){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);
  const [calon,setCalon]=useState<AkunPendaftaranAdmin|null>(null);
  const [hasil,setHasil]=useState<{id:string;pesan?:string}|null>(null);
@@ -32,12 +34,16 @@ export function TambahPendaftarAdmin(){
    const result=await res.json();
    if(!res.ok)throw Error(result.pesan??'Akun calon belum dapat disiapkan.');
    setCalon(result.calon);
+   toast('sukses','Akun calon siap. Lanjutkan pengisian formulir.');
   }catch(error){setGalat(error instanceof Error?error.message:'Akun calon belum dapat disiapkan.')}
   finally{setSibuk(false)}
  }
 
  if(calon&&!hasil)return <PmbV2 halaman="calon" pendaftaranAdmin={calon} selesaiAdmin={async(pesan,id)=>{
-  if(id)setHasil({id,pesan});
+  if(id){
+   setHasil({id,pesan});
+   toast('sukses','Pendaftaran calon berhasil disimpan.');
+  }
  }}/>;
 
  return <main className="v2-main">

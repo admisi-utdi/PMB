@@ -5,11 +5,13 @@ import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {Pencil} from 'lucide-react';
 import {MenuAksi} from './MenuAksi';
+import {useToast} from './Toast';
 
 type Negara={kode:string;nama:string;awalan:string;aktif:boolean};
 const kosong:Negara={kode:'',nama:'',awalan:'+',aktif:true};
 
 export function KodeNegaraAdmin(){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);
  const [daftar,setDaftar]=useState<Negara[]>([]),[pilihan,setPilihan]=useState<Negara>(kosong);
  const [baru,setBaru]=useState(true),[muat,setMuat]=useState(true),[sibuk,setSibuk]=useOrbitBusy('Menyimpan kode negara…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
@@ -21,11 +23,18 @@ export function KodeNegaraAdmin(){
   const isi={...pilihan,kode:pilihan.kode.trim().toUpperCase(),nama:pilihan.nama.trim(),awalan:pilihan.awalan.trim()};
   if(!/^[A-Z_]{2,10}$/.test(isi.kode)||!/^\+[1-9][0-9]{0,3}$/.test(isi.awalan)||isi.nama.length<2){setGalat('Periksa kode, nama negara, dan awalan telepon. Contoh: TL, Timor-Leste, +670.');return}
   setSibuk(true);
+  let tersimpan=false;
   try{
    const hasil=baru?await db.from('kode_negara_whatsapp').insert(isi):await db.from('kode_negara_whatsapp').update({nama:isi.nama,awalan:isi.awalan,aktif:isi.aktif}).eq('kode',isi.kode);
    if(hasil.error)throw Error(hasil.error.message);
-   await ambil();setPilihan(isi);setBaru(false);setPesan('Kode negara tersimpan. Daftar pada formulir akun langsung mengikuti perubahan ini.');
-  }catch(e){setGalat(e instanceof Error?e.message:'Perubahan belum tersimpan.')}finally{setSibuk(false)}
+   tersimpan=true;
+   await ambil();setPilihan(isi);setBaru(false);setPesan('Daftar pada formulir akun langsung mengikuti perubahan ini.');
+   toast('sukses','Kode negara tersimpan.');
+  }catch(e){
+   setGalat(e instanceof Error?e.message:tersimpan?'Daftar belum dapat dimuat ulang.':'Perubahan belum tersimpan.');
+   if(tersimpan)toast('info','Kode negara tersimpan. Muat ulang untuk melihat daftar terbaru.');
+   else toast('galat','Kode negara belum tersimpan.');
+  }finally{setSibuk(false)}
  }
  return <main className="v2-main"><h1>Kode negara WhatsApp</h1><p>Pilih kode negara yang tersedia saat calon membuat akun. Nomor tersimpan lengkap dengan awalan internasional.</p>
   <section className="v2-panel"><div className="v2-toolbar"><h2>Daftar negara</h2><button type="button" onClick={()=>{setBaru(true);setPilihan(kosong);setGalat('');setPesan('')}}>+ Tambah negara</button></div>

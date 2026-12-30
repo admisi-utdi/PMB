@@ -5,12 +5,14 @@ import {createPmbClient} from '@/lib/supabase';
 import {formatTanggalWaktuId} from '@/lib/format-tanggal-id';
 import {ConfirmDialog} from './ConfirmDialog';
 import {useOrbitBusy} from './OrbitDot';
+import {useToast} from './Toast';
 import styles from './PengaturanWhatsApp.module.css';
 
 type Pengaturan={aktif:boolean;revisi:string;diubah_pada:string};
 const kolom='aktif,revisi,diubah_pada';
 
 export function PengaturanWhatsApp(){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);
  const [data,setData]=useState<Pengaturan|null>(null);
  const [galat,setGalat]=useState('');
@@ -48,9 +50,14 @@ export function PengaturanWhatsApp(){
    if(hasil.error||!hasil.data){
     setData(null);
     setGalat(hasil.error?'Perubahan belum dapat dikonfirmasi.':'Pengaturan telah berubah. Periksa status terbaru.');
-   }else setData(hasil.data);
+    toast('galat','Periksa kembali status WhatsApp otomatis.');
+   }else{
+    setData(hasil.data);
+    toast('sukses',hasil.data.aktif?'WhatsApp otomatis diaktifkan.':'WhatsApp otomatis dinonaktifkan.');
+   }
   }catch{
    setData(null);setGalat('Perubahan belum dapat dikonfirmasi.');
+   toast('galat','Periksa kembali status WhatsApp otomatis.');
   }finally{setKonfirmasi(false);setSibuk(false)}
  }
 

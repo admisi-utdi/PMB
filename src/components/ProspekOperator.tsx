@@ -7,11 +7,13 @@ import {NotebookPen,Trash2} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
 import {ConfirmDialog} from '@/components/ConfirmDialog';
 import {MenuAksi} from './MenuAksi';
+import {useToast} from './Toast';
 
 type Prospek={id:string;nama:string;email:string|null;whatsapp:string|null;jenis_kelamin:string|null;dibuat_pada:string;status_tindak_lanjut:string;catatan_tindak_lanjut:string;email_terverifikasi:boolean;sudah_mendaftar:boolean};
 const status=['baru','dihubungi','menunggu','selesai'];
 
 export function ProspekOperator({bolehHapus=false}:{bolehHapus?:boolean}){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);
  const [cari,setCari]=useState(''),[query,setQuery]=useState(''),[halaman,setHalaman]=useState(0);
  const [daftar,setDaftar]=useState<Prospek[]>([]),[total,setTotal]=useState(0),[pilihan,setPilihan]=useState<Prospek|null>(null);
@@ -26,10 +28,22 @@ export function ProspekOperator({bolehHapus=false}:{bolehHapus?:boolean}){
  }
  useEffect(()=>{let hidup=true;void db.rpc('daftar_prospek_pmb',{p_cari:query,p_halaman:halaman}).then(({data,error})=>{if(!hidup)return;if(error)setGalat(error.message);else{setDaftar((data?.prospek??[]) as Prospek[]);setTotal(Number(data?.total??0))}});return()=>{hidup=false}},[db,query,halaman]);
  function pilih(p:Prospek){setPilihan(p);setStatusBaru(p.status_tindak_lanjut);setCatatan(p.catatan_tindak_lanjut);setPesan('');setGalat('')}
- async function simpan(){if(!pilihan)return;setSibuk(true);setGalat('');setPesan('');try{
-  const {error}=await db.rpc('catat_tindak_lanjut_pmb',{p_pengguna_id:pilihan.id,p_status:statusBaru,p_catatan:catatan});
-  if(error)throw Error(error.message);await ambil();setPilihan(null);setPesan('Tindak lanjut tersimpan.');
- }catch(cause){setGalat(cause instanceof Error?cause.message:'Belum dapat menyimpan tindak lanjut.')}finally{setSibuk(false)}}
+ async function simpan(){
+  if(!pilihan)return;
+  setSibuk(true);setGalat('');setPesan('');
+  let tersimpan=false;
+  try{
+   const {error}=await db.rpc('catat_tindak_lanjut_pmb',{p_pengguna_id:pilihan.id,p_status:statusBaru,p_catatan:catatan});
+   if(error)throw Error(error.message);
+   tersimpan=true;
+   await ambil();setPilihan(null);
+   toast('sukses','Tindak lanjut tersimpan.');
+  }catch(cause){
+   setGalat(cause instanceof Error?cause.message:'Belum dapat menyimpan tindak lanjut.');
+   if(tersimpan)toast('info','Tindak lanjut tersimpan. Muat ulang untuk melihat perubahannya.');
+   else toast('galat','Tindak lanjut belum dapat disimpan. Periksa pesan di halaman ini.');
+  }finally{setSibuk(false)}
+ }
  async function hapusCalon(){if(!hapus?.email)return;setSibuk(true);setGalat('');setPesan('');try{
   const {data:{session}}=await db.auth.getSession();
   if(!session)throw Error('Sesi berakhir. Silakan masuk kembali.');
@@ -39,8 +53,13 @@ export function ProspekOperator({bolehHapus=false}:{bolehHapus?:boolean}){
   setDaftar(sekarang=>sekarang.filter(p=>p.id!==hapus.id));setTotal(sekarang=>Math.max(0,sekarang-1));
   setHapus(null);if(pilihan?.id===hapus.id)setPilihan(null);
   setPesan(response.ok?result.pesan:'Akun sudah tidak ada. Daftar calon diperbarui.');
+  if(response.ok)toast('sukses','Akun calon berhasil dihapus.');
+  else toast('info','Daftar calon diperbarui.');
   void ambil().catch(()=>{});
- }catch(cause){setGalat(cause instanceof Error?cause.message:'Akun belum dapat dihapus.');setHapus(null)}finally{setSibuk(false)}}
+ }catch(cause){
+  setGalat(cause instanceof Error?cause.message:'Akun belum dapat dihapus.');setHapus(null);
+  toast('galat','Akun calon belum dapat dihapus. Periksa pesan di halaman ini.');
+ }finally{setSibuk(false)}}
  function cariData(event:FormEvent<HTMLFormElement>){event.preventDefault();setHalaman(0);setQuery(cari.trim())}
  return <main className="v2-main"><h1>Calon yang membuat akun</h1><p>Data kontak calon muncul sejak akun dibuat, termasuk sebelum formulir PMB dikirim. Hubungi calon sesuai persetujuan yang diberikan saat membuat akun.</p>
   <section className="v2-panel"><form className="v2-toolbar" onSubmit={cariData}><label>Cari nama, email, atau WhatsApp<input value={cari} onChange={e=>setCari(e.target.value)} maxLength={100}/></label><button type="submit">Cari</button></form>

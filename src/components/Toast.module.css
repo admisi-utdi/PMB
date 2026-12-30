@@ -1,0 +1,59 @@
+.lokasi {
+ position: fixed;
+ inset: calc(74px + env(safe-area-inset-top)) 18px auto auto;
+ z-index: 55;
+ width: min(390px, calc(100% - 36px));
+ pointer-events: none;
+}
+.toast {
+ --aksen: var(--color-primary);
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ padding: 5px 5px 5px 14px;
+ min-height: 54px;
+ border: 1px solid var(--color-border);
+ border-inline-start: 4px solid var(--aksen);
+ border-radius: 12px;
+ background: var(--color-surface);
+ color: var(--color-on-surface);
+ font-size: 14px;
+ font-weight: 600;
+ line-height: 1.45;
+ overflow-wrap: anywhere;
+ box-shadow: 0 8px 28px rgb(15 35 62 / .18);
+ pointer-events: auto;
+}
+.toast[data-jenis=sukses] { --aksen: var(--color-success, #088458); }
+.toast[data-jenis=galat] { --aksen: var(--color-danger); }
+.toast > svg { flex: none; color: var(--aksen); }
+.toast button {
+ display: grid;
+ place-items: center;
+ flex: 0 0 44px;
+ height: 44px;
+ margin-inline-start: auto;
+ color: inherit;
+ border: none;
+ background: transparent;
+ border-radius: 8px;
+ cursor: pointer;
+}
+.toast button:is(:hover,:focus-visible) { background: var(--color-primary-soft); }
+/* Di meja petugas, area kanan atas berisi filter, ekspor, dan muat ulang. */
+@media (min-width:1024px) {
+ :global(.portal-admin) + .lokasi, :global(.portal-operator) + .lokasi {
+  top: auto;
+  bottom: calc(56px + env(safe-area-inset-bottom));
+ }
+}
+@media (max-width:599px) {
+ .lokasi {
+  inset: calc(66px + env(safe-area-inset-top)) 10px auto;
+  width: auto;
+ }
+}
+@media (prefers-reduced-motion:no-preference) {
+ .toast { animation: masuk .18s ease-out; }
+ @keyframes masuk { from { opacity: 0; transform: translateY(-5px); } }
+}

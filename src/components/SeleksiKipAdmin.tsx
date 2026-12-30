@@ -8,6 +8,7 @@ import {pindahTabDenganKeyboard} from '@/lib/tab-keyboard';
 import {BerkasTahap3Admin} from './BerkasTahap3';
 import {RekapPencalonanKip,type PencalonanKip} from './RekapPencalonanKip';
 import {useOrbitBusy} from './OrbitDot';
+import {useToast} from './Toast';
 import {ConfirmDialog} from './ConfirmDialog';
 import {MenuAksi} from './MenuAksi';
 import {GrupKipAdmin} from './GrupKipAdmin';
@@ -122,6 +123,7 @@ function keWib(value:string|null){
 }
 
 function ImporKip({db,tahun,selesai}:{db:Klien;tahun:string;selesai:()=>void}){
+  const toast=useToast();
   const [file,setFile]=useState<File|null>(null),[hasil,setHasil]=useState<Impor|null>(null);
   const [sibuk,setSibuk]=useOrbitBusy('Memeriksa ekspor KIP…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
   async function proses(tindakan:'pratinjau'|'simpan'){
@@ -139,9 +141,13 @@ function ImporKip({db,tahun,selesai}:{db:Klien;tahun:string;selesai:()=>void}){
       else{
         setHasil(null);
         setPesan(data.tersimpan+' baris diperbarui. '+data.perlu_periksa+' baris perlu diperiksa. Unggahan ulang dengan data yang sama tidak menambah data.');
+        toast('sukses','Impor KIP selesai. '+data.tersimpan+' baris diperbarui.');
         selesai();
       }
-    }catch(error){setGalat(error instanceof Error?error.message:'Ekspor tidak dapat diproses.')}
+    }catch(error){
+      setGalat(error instanceof Error?error.message:'Ekspor tidak dapat diproses.');
+      toast('galat',tindakan==='simpan'?'Impor KIP belum dapat dikonfirmasi.':'Pratinjau impor KIP belum tersedia.');
+    }
     finally{setSibuk(false)}
   }
   return <details className="v2-prodi"><summary>Impor data KIP Kementerian</summary>
@@ -205,6 +211,7 @@ function DialogKeputusanKip({db,tahun,keputusan:k,tutup}:{db:Klien;tahun:number;
 }
 
 export function SeleksiKipAdmin(){
+  const toast=useToast();
   const akun=useAkunPortal();
   const db=useMemo(createPmbClient,[]);
   const [tab,setTab]=useState<keyof typeof tabKip>('seleksi');
@@ -282,6 +289,7 @@ export function SeleksiKipAdmin(){
     {periksa&&<DialogProdiKip db={db} calon={periksa} namaProdi={namaProdi}
       tutup={()=>{setPeriksa(null);setVersi(v=>v+1)}} selesai={()=>{
         setKonfirmasi('Pilihan prodi '+periksa.nama+' sudah disesuaikan dengan Web KIP.');
+        toast('sukses','Pilihan prodi disesuaikan dengan Web KIP.');
         setPeriksa(null);setVersi(v=>v+1);
       }}/>}
     {galat&&<p role="alert" className="v2-error">{galat}</p>}
@@ -371,6 +379,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
   db:Klien;calon:Calon;tahun:string;namaProdi:(kode:string)=>string;selesai:(ditetapkan?:boolean,pesan?:string)=>void;terima:KonfirmasiPmbKip;
   periksa:(calon:Calon)=>void;bukaDetail:BukaDetailCalon;konfirmasi:(data:KonfirmasiKip)=>void;
 }){
+  const toast=useToast();
   const [edit,setEdit]=useState(false);
   const [jenis,setJenis]=useState(c.jenis_kip??''),[nilai,setNilai]=useState(String(c.nilai_tpa??''));
   const [jadwal,setJadwal]=useState(keWib(c.jadwal_wawancara)),[hasil,setHasil]=useState(c.hasil_wawancara);
@@ -405,7 +414,10 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
   const adaPerubahan=jenis!==(c.jenis_kip??'')||nilai!==String(c.nilai_tpa??'')||jadwal!==keWib(c.jadwal_wawancara)
     ||hasil!==c.hasil_wawancara||catatan!==(c.catatan??'')||!!prodi||tetapkan;
   const keputusanKip=useTidakLolosKip({db,calon:c,edit,diblokir:sibuk||adaPerubahan||panel==='mundur',
-    selesai:pesan=>{setEdit(false);setPanel(null);selesai(false,pesan)}});
+    selesai:pesan=>{
+      toast('sukses','Keputusan seleksi KIP disimpan.');
+      setEdit(false);setPanel(null);selesai(false,pesan);
+    }});
   const adaWawancara=sudahWawancara||!!c.riwayat_wawancara?.length;
   const isiWawancara=edit||!adaWawancara;
   function buka(target:typeof panel){setPanel(panel===target?null:target);setGalat('');}
@@ -437,8 +449,13 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
         :keputusan?await db.rpc('tetapkan_seleksi_kip',{...input,p_id:c.id})
         :await db.rpc('simpan_penilaian_kip_pmb',{...input,p_id:c.id,p_prodi:mode==='baris'&&prodi?prodi:null,p_mundur:mode==='mundur'});
       if(error)throw Error(pesanPembiayaanKip(error.message));
+      toast('sukses',keputusan?'Penerima KIP ditetapkan. Lanjutkan ke Terima di PMB.':
+        mode==='mundur'?'Pengunduran diri dicatat.':prodi?'Pencalonan KIP disimpan.':'Data seleksi KIP disimpan.');
       setEdit(false);setPanel(null);selesai(keputusan);
-    }catch(error){setGalat(error instanceof Error?error.message:'Perubahan belum tersimpan.');}
+    }catch(error){
+      setGalat(error instanceof Error?error.message:'Perubahan belum tersimpan.');
+      toast('galat','Periksa kembali data seleksi KIP.');
+    }
     finally{setSibuk(false);}
   }
   return <>

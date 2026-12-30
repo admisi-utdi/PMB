@@ -7,10 +7,12 @@ import {useAkunPortal,type PeranPortal} from './PortalShell';
 import {ResetSandiAdmin} from './ResetSandiAdmin';
 import {UserCog} from 'lucide-react';
 import {MenuAksi} from './MenuAksi';
+import {useToast} from './Toast';
 type Pengguna={id:string;nama:string;email:string;peran:PeranPortal;aktif:boolean;terkonfirmasi:boolean};
 type Riwayat={id:string;peran_lama:string;peran_baru:string;aktif_lama:boolean;aktif_baru:boolean;alasan:string;waktu:string};
 const peranLabel={admin:'Admin',operator:'Operator',calon:'Calon mahasiswa'};
 export function PenggunaAdmin(){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]),akun=useAkunPortal();
  const [cari,setCari]=useState(''),[query,setQuery]=useState(''),[halaman,setHalaman]=useState(0),[total,setTotal]=useState(0),[daftar,setDaftar]=useState<Pengguna[]>([]);
  const [pilihan,setPilihan]=useState<Pengguna|null>(null),[peran,setPeran]=useState<PeranPortal>('operator'),[aktif,setAktif]=useState(true),[alasan,setAlasan]=useState(''),[tinjau,setTinjau]=useState(false),[riwayat,setRiwayat]=useState<Riwayat[]>([]);
@@ -21,7 +23,23 @@ export function PenggunaAdmin(){
  useEffect(()=>setTinjau(false),[peran,aktif,alasan,pilihan]);
  function pilih(p:Pengguna){setPilihan(p);setPeran(p.peran);setAktif(p.aktif);setAlasan('');setPesan('');setGalat('')}
  const sendiri=pilihan?.id===akun?.id,berubah=!!pilihan&&(peran!==pilihan.peran||aktif!==pilihan.aktif);
- async function simpan(){if(!pilihan||!tinjau)return;setSibuk(true);setGalat('');try{const {error}=await db.rpc('atur_akses_pengguna',{p_id:pilihan.id,p_peran:peran,p_aktif:aktif,p_alasan:alasan,p_peran_sebelum:pilihan.peran,p_aktif_sebelum:pilihan.aktif});if(error)throw Error(error.message);await ambil();setPilihan({...pilihan,peran,aktif});setAlasan('');setTinjau(false);setPesan('Perubahan akses tersimpan dan riwayat dicatat.')}catch(e){setGalat(e instanceof Error?e.message:String(e))}finally{setSibuk(false)}}
+ async function simpan(){
+  if(!pilihan||!tinjau)return;
+  setSibuk(true);setGalat('');setPesan('');
+  let tersimpan=false;
+  try{
+   const {error}=await db.rpc('atur_akses_pengguna',{p_id:pilihan.id,p_peran:peran,p_aktif:aktif,p_alasan:alasan,p_peran_sebelum:pilihan.peran,p_aktif_sebelum:pilihan.aktif});
+   if(error)throw Error(error.message);
+   tersimpan=true;
+   await ambil();setPilihan({...pilihan,peran,aktif});setAlasan('');setTinjau(false);
+   setPesan('Perubahan dicatat dalam riwayat akses.');
+   toast('sukses','Hak akses pengguna berhasil diperbarui.');
+  }catch(e){
+   setGalat(e instanceof Error?e.message:String(e));
+   if(tersimpan)toast('info','Hak akses tersimpan. Muat ulang untuk melihat daftar terbaru.');
+   else toast('galat','Perubahan hak akses belum tersimpan.');
+  }finally{setSibuk(false)}
+ }
  return <main className="v2-main"><h1>Pengguna & Hak Akses</h1><p>Kelola peran dan akses akun yang sudah terdaftar. Petugas baru membuat akun dan mengonfirmasi email melalui halaman Masuk, lalu admin menetapkan perannya di sini.</p>
  <section className="v2-panel"><div className="portal-role-grid"><article><b>Admin</b><p>Konfigurasi PMB, skema biaya, dan hak akses pengguna.</p></article><article><b>Operator</b><p>Memeriksa dan memproses pendaftaran. Tidak mengubah tarif atau peran.</p></article><article><b>Calon mahasiswa</b><p>Mendaftar dan melihat biaya, tagihan, serta status miliknya sendiri.</p></article></div>
  <form className="v2-toolbar" onSubmit={e=>{e.preventDefault();setHalaman(0);setQuery(cari.trim());setPilihan(null)}}><label>Cari nama atau email<input value={cari} maxLength={100} onChange={e=>setCari(e.target.value)}/></label><button disabled={muat||sibuk}>Cari pengguna</button></form>

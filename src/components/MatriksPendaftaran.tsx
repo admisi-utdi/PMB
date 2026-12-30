@@ -1,6 +1,7 @@
 'use client';
 import {type ReactNode,useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
+import {useToast} from './Toast';
 import styles from './MatriksPendaftaran.module.css';
 
 import {kemungkinanMatriks as kemungkinan,labelMatriks as label,type BarisMatriks,type ProdiMatriks as Prodi} from '@/lib/matriks-pilihan';
@@ -34,6 +35,7 @@ type Props={
 };
 
 export default function MatriksPendaftaran({id,prodi,aktifEdit,terkunci,tersedia,pengaturan,rancangan,sunting}:Props){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);
  const [edit,setEdit]=useState(false);
  const [pending,setPending]=useState<{key:string;open:boolean;method:boolean}[]>([]);
@@ -109,8 +111,12 @@ export default function MatriksPendaftaran({id,prodi,aktifEdit,terkunci,tersedia
    const {error}=await db.rpc('simpan_matriks_rancangan_pmb',{p_konfigurasi:id,p_gelombang:wave==='semua'?null:wave,p_perubahan:pending});
    if(error)throw Error(error.message);
    setPending([]);setEdit(false);sunting(false);setReload(n=>n+1);
-   setStatus('Rancangan disimpan. Buka Pratinjau, lalu Terbitkan.');
-  }catch(e){setError(e instanceof Error?e.message:'Gagal menyimpan.')}
+   setStatus('Buka Pratinjau, lalu Terbitkan.');
+   toast('sukses','Matriks pilihan tersimpan di rancangan.');
+  }catch(e){
+   setError(e instanceof Error?e.message:'Gagal menyimpan.');
+   toast('galat','Matriks pilihan belum tersimpan.');
+  }
   finally{setSaving(false)}
  }
  return <div className={styles.matrix}>

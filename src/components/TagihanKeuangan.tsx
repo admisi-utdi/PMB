@@ -10,6 +10,7 @@ import {createPmbClient} from '@/lib/supabase';
 import {formatNominal} from './InputRupiah';
 import {ConfirmDialog} from './ConfirmDialog';
 import {MenuAksi} from './MenuAksi';
+import {useToast} from './Toast';
 
 type Baris={divalidasi_pada?:string|null;metode_pelunasan?:string|null;id:string;jenis:string;urutan:number;nominal:number;kredit_pengalihan?:number;jatuh_tempo:string;status:string;rincian:unknown;nomor_keuangan:string|null;pembayar:string;pendaftaran_id:string;pendaftaran:{nomor:string;nama:string;telepon:string;kode_prodi:string;status:string}|null};
 type Audit={id:string;tagihan_id:string;tindakan:string;nomor_referensi_keuangan:string|null;tanggal_bayar:string|null;dicatat_pada?:string|null;catatan:string};
@@ -25,6 +26,7 @@ function labelTagihan(t:Baris){
 }
 
 export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]),router=useRouter();
  const bukaDariDetail=useRef(false);
  const [baris,setBaris]=useState<Baris[]>([]),[audit,setAudit]=useState<Audit[]>([]),[prodi,setProdi]=useState<Prodi[]>([]);
@@ -141,13 +143,19 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
 
  const terakhir=new Map<string,Audit>();for(const item of audit)if(!terakhir.has(item.tagihan_id))terakhir.set(item.tagihan_id,item);
  const keluaran=(t:Baris)=>({id_tagihan_pmb:t.id,nomor_pendaftaran:t.pendaftaran?.nomor,nomor_keuangan:t.nomor_keuangan,jenis:t.jenis,urutan:t.urutan,pembayar:t.pembayar,nominal:t.nominal,kredit_pengalihan:t.kredit_pengalihan??0,sisa_bayar:sisaTagihan(t),jatuh_tempo:t.jatuh_tempo,status:t.status,rincian:t.rincian,calon:{nama:t.pendaftaran?.nama,telepon:t.pendaftaran?.telepon,prodi:t.pendaftaran?.kode_prodi}});
- async function salin(t:Baris){try{await navigator.clipboard.writeText(JSON.stringify(keluaran(t),null,2));setPesan('Data tagihan disalin.')}catch{setGalat('Browser tidak mengizinkan salin otomatis.')}}
+ async function salin(t:Baris){
+  try{
+   await navigator.clipboard.writeText(JSON.stringify(keluaran(t),null,2));
+   toast('sukses','Data tagihan disalin.');
+  }catch{toast('galat','Browser tidak mengizinkan salin otomatis.')}
+ }
  function unduh(){
   const rows=[['id_tagihan_pmb','nomor_pendaftaran','nama','prodi','jenis','urutan','pembayar','nominal','jatuh_tempo','nomor_keuangan','status','metode_pelunasan','nominal_voucher_kip','divalidasi_pada'],
    ...terlihat.map(t=>[t.id,t.pendaftaran?.nomor??'',t.pendaftaran?.nama??'',t.pendaftaran?.kode_prodi??'',t.jenis,String(t.urutan),t.pembayar,String(t.nominal),t.jatuh_tempo,t.nomor_keuangan??'',t.status,t.metode_pelunasan??'',nominalVoucherKip(t)??'',t.divalidasi_pada??''])];
   const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  const a=document.createElement('a');a.href=url;a.download='tagihan-pmb-keuangan.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+  const a=document.createElement('a');a.href=url;a.download='tagihan-pmb-keuangan.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('sukses','Unduhan CSV tagihan dimulai.');
  }
  function mulai(t:Baris){setPilih(t.id);setForm({referensi:'',konfirmator:'',tanggal:hariIni(),catatan:''});setGalatVerifikasi('')}
  function tutupVerifikasi(){
@@ -156,8 +164,45 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
   setGalatVerifikasi('');
  }
  function mintaKonfirmasi(t:Baris){if(form.referensi.trim().length<4||form.konfirmator.trim().length<3||!form.tanggal||form.catatan.trim().length<10){setGalatVerifikasi('Isi referensi, nama petugas Keuangan, tanggal pembayaran, dan alasan pengesahan minimal 10 karakter.');return}if(form.tanggal>hariIni()){setGalatVerifikasi('Tanggal pembayaran tidak boleh melewati hari ini (WIB).');return}setGalatVerifikasi('');setKonfirmasi(t)}
- async function verifikasi(){if(!konfirmasi)return;setSibuk(true);setGalatVerifikasi('');try{const {error}=await db.rpc('verifikasi_pembayaran_manual_pmb',{p_tagihan:konfirmasi.id,p_referensi:form.referensi.trim(),p_konfirmator:form.konfirmator.trim(),p_tanggal_bayar:form.tanggal,p_nominal:sisaTagihan(konfirmasi),p_catatan:form.catatan.trim()});if(error)throw Error(error.message);window.dispatchEvent(new Event('pmb:aktivitas-petugas'));if(konfirmasi.jenis==='kuliah_pertama'||konfirmasi.jenis==='ipi'&&konfirmasi.urutan===1){router.push(`/${peran}/nim?pendaftaran_id=${encodeURIComponent(konfirmasi.pendaftaran_id)}`);return}await muat();setPilih('');setPesan(konfirmasi.jenis==='pendaftaran'?'Biaya daftar lunas. Kembali ke detail calon untuk memulai pemeriksaan Admisi.':'Pembayaran tercatat lunas berdasarkan konfirmasi Keuangan.')}catch(e){setGalatVerifikasi(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKonfirmasi(null)}}
- async function batalkan(){if(!koreksi)return;setSibuk(true);setGalat('');try{const {error}=await db.rpc('batalkan_verifikasi_pembayaran_manual_pmb',{p_tagihan:koreksi.id,p_alasan:alasan.trim()});if(error)throw Error(error.message);await muat();setPesan('Verifikasi manual dibatalkan. Riwayat koreksi tersimpan.')}catch(e){setGalat(e instanceof Error?e.message:String(e))}finally{setSibuk(false);setKoreksi(null);setAlasan('')}}
+ async function verifikasi(){
+  if(!konfirmasi)return;
+  setSibuk(true);setGalatVerifikasi('');
+  let tersimpan=false;
+  try{
+   const {error}=await db.rpc('verifikasi_pembayaran_manual_pmb',{p_tagihan:konfirmasi.id,p_referensi:form.referensi.trim(),p_konfirmator:form.konfirmator.trim(),p_tanggal_bayar:form.tanggal,p_nominal:sisaTagihan(konfirmasi),p_catatan:form.catatan.trim()});
+   if(error)throw Error(error.message);
+   tersimpan=true;
+   window.dispatchEvent(new Event('pmb:aktivitas-petugas'));
+   if(konfirmasi.jenis==='kuliah_pertama'||konfirmasi.jenis==='ipi'&&konfirmasi.urutan===1){
+    toast('sukses','Pembayaran registrasi tercatat lunas.');
+    router.push(`/${peran}/nim?pendaftaran_id=${encodeURIComponent(konfirmasi.pendaftaran_id)}`);
+    return;
+   }
+   await muat();setPilih('');
+   setPesan(konfirmasi.jenis==='pendaftaran'?'Biaya daftar lunas. Kembali ke detail calon untuk memulai pemeriksaan Admisi.':'Pembayaran tercatat lunas berdasarkan konfirmasi Keuangan.');
+   toast('sukses','Pembayaran berhasil diverifikasi.');
+  }catch(e){
+   setGalatVerifikasi(e instanceof Error?e.message:String(e));
+   if(tersimpan)toast('info','Pembayaran tercatat lunas. Muat ulang untuk melihat statusnya.');
+   else toast('galat','Pembayaran belum dapat diverifikasi. Periksa pesan pada formulir.');
+  }finally{setSibuk(false);setKonfirmasi(null)}
+ }
+ async function batalkan(){
+  if(!koreksi)return;
+  setSibuk(true);setGalat('');
+  let dibatalkan=false;
+  try{
+   const {error}=await db.rpc('batalkan_verifikasi_pembayaran_manual_pmb',{p_tagihan:koreksi.id,p_alasan:alasan.trim()});
+   if(error)throw Error(error.message);
+   dibatalkan=true;
+   await muat();setPesan('Verifikasi manual dibatalkan. Riwayat koreksi tersimpan.');
+   toast('sukses','Koreksi pembayaran berhasil disimpan.');
+  }catch(e){
+   setGalat(e instanceof Error?e.message:String(e));
+   if(dibatalkan)toast('info','Verifikasi manual dibatalkan. Muat ulang untuk melihat statusnya.');
+   else toast('galat','Verifikasi manual belum dapat dibatalkan. Periksa pesan di halaman ini.');
+  }finally{setSibuk(false);setKoreksi(null);setAlasan('')}
+ }
  return <main className="v2-main"><div className="paket-admin-heading"><div><h1>Tagihan dan verifikasi Keuangan</h1><p>VA tetap dikelola Keuangan UTDI. Selama pemberitahuan VA belum terhubung, admin dan operator mencatat konfirmasi Keuangan secara manual.</p></div><button onClick={unduh} disabled={!terlihat.length}>Unduh CSV</button></div>
  {calonDetail&&<p className="v2-note">Biaya pendaftaran <b>{calonDetail.nama}</b> · No. {calonDetail.nomor}. <a href={`${peran==='admin'?'/admin/pendaftaran':'/operator/pendaftaran'}?cari=${encodeURIComponent(calonDetail.nomor)}&detail=${encodeURIComponent(targetDetail??'')}`}>Kembali ke detail calon</a></p>}
  {galat&&<div className="v2-error" role="alert">{galat}</div>}{pesan&&<div className="v2-success" role="status">{pesan}</div>}

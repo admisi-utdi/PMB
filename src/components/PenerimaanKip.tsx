@@ -1,5 +1,6 @@
 'use client';
 
+import {useToast} from './Toast';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useRef,useState} from 'react';
@@ -31,6 +32,7 @@ export function AksiPenerimaanKip({calon:c,konfirmasi}:{calon:StatusPmbKip;konfi
 export function DialogPenerimaanKip({calon,db,prodi,tutup}:{
   calon:StatusPmbKip;db:ReturnType<typeof createPmbClient>;prodi:string;tutup:()=>void;
 }){
+  const toast=useToast();
   const router=useRouter();
   const memproses=useRef(false);
   const [sibuk,setSibuk]=useState(false);
@@ -48,6 +50,7 @@ export function DialogPenerimaanKip({calon,db,prodi,tutup}:{
         method:'POST',keepalive:true,headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
         body:JSON.stringify({pendaftaran_id:id})
       })).catch(()=>{});
+      toast('sukses','Penerimaan PMB tersimpan.');
       router.push('/admin/nim?pendaftaran_id='+calon.id);
     }catch(e){
       setGalat(e instanceof Error?e.message:'Penerimaan belum dapat diproses. Muat ulang untuk memeriksa status.');

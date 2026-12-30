@@ -5,7 +5,7 @@ import {Check,Eye,FilePenLine} from 'lucide-react';
 import {bacaBerkasTahap3,hapusUnggahanCalon,statusBerkasTahap3,unggahBerkasCalon,type BerkasTahap3 as Berkas,type UnggahanCalon} from '@/lib/berkas-calon';
 import type {createPmbClient} from '@/lib/supabase';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
-import {useToastCalon} from './ToastCalon';
+import {useToast} from './Toast';
 import {aturanBuktiKip,labelSyaratKip,petunjukKip} from '@/lib/panduan-kip';
 import {useOrbitBusy} from './OrbitDot';
 import styles from './BerkasTahap3.module.css';
@@ -71,7 +71,7 @@ async function lihatBerkas(db:Klien,berkas:Berkas){
 
 export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true}:{db:Klien;id:string;data:Berkas[];ubahData:(data:Berkas[])=>void;kip?:boolean;bisaUnggah?:boolean}){
  const judul=kip?'Persyaratan berkas Khusus KIP':'Pemeriksaan berkas registrasi';
- const toast=useToastCalon();
+ const toast=useToast();
  const [file,setFile]=useState<Record<string,File|undefined>>({});
  const [sibuk,setSibuk]=useOrbitBusy(kip?'Menyimpan berkas KIP…':'Menyimpan perbaikan berkas…');
  const [galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
@@ -150,6 +150,7 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
 }
 
 export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{db:Klien;id:string;onChange:()=>void;kip?:boolean;bisaPeriksa?:boolean}){
+ const toast=useToast();
  const [data,setData]=useState<Berkas[]>([]);
  const [catatan,setCatatan]=useState<Record<string,string>>({});
  const [sibuk,setSibuk]=useState(false),[muat,setMuat]=useState(true),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
@@ -164,7 +165,10 @@ export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{d
  async function aksi(fn:()=>Promise<void>){
   setSibuk(true);setGalat('');setPesan('');
   try{await fn()}
-  catch(e){setGalat(e instanceof Error?e.message:'Tindakan belum berhasil.')}
+  catch(e){
+   setGalat(e instanceof Error?e.message:'Tindakan belum berhasil.');
+   toast('galat','Periksa pesan pada bagian berkas.');
+  }
   finally{setSibuk(false)}
  }
  async function periksa(berkas:Berkas,status:'sesuai'|'perbaiki'){
@@ -185,6 +189,7 @@ export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{d
    setData(await bacaBerkasTahap3(db,id,kip));
    setCatatan(sebelum=>({...sebelum,[berkas.jenis]:''}));
    setPesan(status==='sesuai'?'Berkas ditandai sesuai.':'Catatan perbaikan tersedia di Beranda calon. Email masuk antrean pengiriman.');
+   toast('sukses',status==='sesuai'?'Hasil pemeriksaan berkas disimpan.':'Permintaan perbaikan berkas disimpan.');
   });
  }
  return <div className={styles.panel}>

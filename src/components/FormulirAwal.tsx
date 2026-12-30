@@ -3,7 +3,7 @@ import {LabelIsian} from './LabelIsian';
 import {petunjukDokumenPendaftaran} from '@/lib/petunjuk-pendaftaran';
 import {labelTesBelumDibuka} from '@/lib/pilihan-pendaftaran';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
-import {useToastCalon} from './ToastCalon';
+import {useToast} from './Toast';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import Link from 'next/link';
@@ -26,7 +26,7 @@ const jurusanMenurutSekolah:Record<string,string[]>={
 };
 
 export function FormulirAwal({simulasi,konfigurasiId,kodeProdi,kodeProdi2,kelompok,jenjang,jalur,harga,dasarSeleksi,caraKuliah,paketId,alumni=false,caraBayarS2,klaimS2,pendaftaranAdmin,selesai}:Props){
- const toast=useToastCalon();
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);
  const [email,setEmail]=useState(pendaftaranAdmin?.email??''),[nama,setNama]=useState(pendaftaranAdmin?.nama??''),[telepon,setTelepon]=useState(pendaftaranAdmin?.whatsapp??'');
  const [jenisIdentitas,setJenisIdentitas]=useState<'nik'|'paspor'>('nik'),[nomorIdentitas,setNomorIdentitas]=useState('');

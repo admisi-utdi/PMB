@@ -4,6 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {formatTanggalWaktuId,tanggalHariIniWib} from '@/lib/format-tanggal-id';
 import type {createPmbClient} from '@/lib/supabase';
 import {ConfirmDialog} from './ConfirmDialog';
+import {useToast} from './Toast';
 import {pemicuDetailCalon,type BukaDetailCalon} from './ModalDetailCalon';
 import {useOrbitBusy} from './OrbitDot';
 import styles from './PenjadwalanKip.module.css';
@@ -42,6 +43,7 @@ function RiwayatJadwal({peserta,kegiatan}:{peserta:Peserta;kegiatan:Kegiatan}){
 }
 
 export function PenjadwalanKip({db,tahun,namaProdi,perHalaman,bukaDetail}:Props){
+  const toast=useToast();
   const [daftar,setDaftar]=useState<Peserta[]>([]);
   const [versi,setVersi]=useState(0),[muat,setMuat]=useState(true);
   const [kegiatan,setKegiatan]=useState<Kegiatan>('tpa');
@@ -105,8 +107,12 @@ export function PenjadwalanKip({db,tahun,namaProdi,perHalaman,bukaDetail}:Props)
         p_jadwal:waktu,p_peserta:terpilih.map(({id,revisi})=>({id,revisi}))});
       if(error)throw Error(error.code==='P0001'?error.message:'Jadwal belum dapat dikonfirmasi. Muat ulang untuk memeriksa.');
       setPesan('Jadwal '+label+' untuk '+data+' peserta tersimpan · '+waktuWib(waktu)+'.');
+      toast('sukses','Jadwal '+label+' berhasil disimpan.');
       setTanggal('');setJam('');muatUlang();
-    }catch(e){setGalat(e instanceof Error?e.message:'Gagal menyimpan jadwal. Periksa kembali daftar peserta.')}
+    }catch(e){
+      setGalat(e instanceof Error?e.message:'Gagal menyimpan jadwal. Periksa kembali daftar peserta.');
+      toast('galat','Jadwal '+label+' belum dapat dikonfirmasi.');
+    }
     finally{setSibuk(false)}
   }
   return <section ref={bagian} className={'v2-panel '+styles.panel} aria-label="Penjadwalan seleksi KIP">

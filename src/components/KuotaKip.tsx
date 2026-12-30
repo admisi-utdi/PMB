@@ -2,6 +2,7 @@
 
 import {useEffect,useRef,useState} from 'react';
 import type {createPmbClient} from '@/lib/supabase';
+import {useToast} from './Toast';
 import {pemicuDetailCalon,type BukaDetailCalon} from './ModalDetailCalon';
 import styles from './KuotaKip.module.css';
 
@@ -135,6 +136,7 @@ function capaian(terisi:number,kuota:number|null){
 }
 
 export function KuotaKip(props:Props){
+  const toast=useToast();
   const {db,tahun}=props;
   const [data,setData]=useState<Baris[]|null>(null),[versi,setVersi]=useState(0);
   const [jenis,setJenis]=useState<Jenis>('reguler'),[edit,setEdit]=useState(false);
@@ -238,7 +240,11 @@ export function KuotaKip(props:Props){
       <small>Batang hijau menunjukkan kuota yang terpakai setelah penetapan. Pilih angka bergaris bawah untuk melihat nama calon.</small>
     </>}
     {edit&&<EditKuota db={db} tahun={tahun} jenis={jenis} daftar={daftar} tutup={sukses=>{
-      setEdit(false);if(sukses){setData(null);setPesan('Kuota KIP '+jenisKip[jenis]+' tersimpan.')}
+      setEdit(false);
+      if(sukses){
+        setData(null);setPesan('Kuota KIP '+jenisKip[jenis]+' tersimpan.');
+        toast('sukses','Kuota KIP '+jenisKip[jenis]+' berhasil diperbarui.');
+      }
     }}/>}
     {pilihan&&<Rincian {...props} daftar={data} pilihan={pilihan} tutup={()=>setPilihan(null)}/>}
   </section>;

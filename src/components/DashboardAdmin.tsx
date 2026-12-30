@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {ArrowUpRight,Banknote,ClipboardCheck,IdCard,RefreshCw,UserCheck,UserMinus} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
 import {PetaSebaranCalon} from './PetaSebaranCalon';
+import {useToast} from './Toast';
 import {SkeletonLoader} from './SkeletonLoader';
 import styles from './DashboardAdmin.module.css';
 
@@ -135,6 +136,7 @@ function Target({daftar,atur}:{daftar:Prodi[];atur:()=>void}){
 }
 
 export function DashboardAdmin(){
+  const toast=useToast();
   const db=useMemo(()=>createPmbClient(),[]);
   const [data,setData]=useState<Ringkasan|null>(null);
   const [tahun,setTahun]=useState<number|null>(null);
@@ -207,7 +209,10 @@ export function DashboardAdmin(){
       </div>
       <Target daftar={data.prodi} atur={()=>{setPesan('');setEdit(true)}}/>
       {edit&&<AturTarget db={db} tahun={data.tahun} daftar={data.prodi} tutup={sukses=>{
-        if(sukses)setPesan('Target tahun akademik '+akademik(data.tahun!)+' tersimpan.');
+        if(sukses){
+          setPesan('Target tahun akademik '+akademik(data.tahun!)+' tersimpan.');
+          toast('sukses','Target per program studi berhasil disimpan.');
+        }
         setEdit(false);
       }}/>}
     </div>:data&&<p>Belum ada tahun akademik PMB.</p>}

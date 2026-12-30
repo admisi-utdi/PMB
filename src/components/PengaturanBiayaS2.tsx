@@ -1,4 +1,5 @@
 'use client';
+import {useToast} from './Toast';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
@@ -42,6 +43,7 @@ function SimulasiKombinasi({aturan}:{aturan:Aturan}){
 }
 
 export function PengaturanBiayaS2({konfigurasi,prodi,bagian='potongan'}:{bagian?:'potongan'|'pembayaran';konfigurasi:{id:string;status:string};prodi:Prodi[]}){
+ const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]);
  const [data,setData]=useState<Aturan[]>([]);
  const [edit,setEdit]=useState<Aturan|null>(null);
@@ -68,7 +70,7 @@ export function PengaturanBiayaS2({konfigurasi,prodi,bagian='potongan'}:{bagian?
    });
    if(error)throw error;
    await muat();setEdit(null);
-   setPesan('Aturan S2 tersimpan pada rancangan. Terbitkan rancangan agar berlaku untuk calon.');
+   toast('sukses','Pengaturan S2 tersimpan di rancangan.');setPesan('Aturan S2 tersimpan pada rancangan. Terbitkan rancangan agar berlaku untuk calon.');
   }catch(e){setGalat(e instanceof Error?e.message:'Aturan belum tersimpan.')}
   finally{setSibuk(false)}
  }

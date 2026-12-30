@@ -3,7 +3,7 @@ import {useBadgePetugas} from './useBadgePetugas';
 import {GerbangMfa,KeamananMfa} from './KeamananMfa';
 import {FotoAkunCalon} from './PasFotoCalon';
 import {AvatarCalon,AkunCalon} from './AvatarCalon';
-import {ToastCalon} from './ToastCalon';
+import {ToastProvider} from './Toast';
 import {BadgeCalon,PemberitahuanCalon} from './PemberitahuanCalon';
 import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import Link from 'next/link';
@@ -73,7 +73,9 @@ export function PortalShell({area,children}:{area:PeranPortal;children:ReactNode
   {!isPetugas&&boleh&&<nav ref={pill.ref} className="app-bottom-nav sliding-pill-track" aria-label="Navigasi calon mahasiswa"><span className="sliding-pill-indicator" style={pill.style} aria-hidden="true"/>{calon.filter(item=>['/calon','/calon/pendaftaran','/calon/tagihan','/calon/registrasi'].includes(item.url)).map(item=><Link key={item.url} href={item.url} className={menuPath===item.url?'app-active':''} aria-current={menuPath===item.url?'page':undefined}><Icon name={item.icon}/><span>{item.label==='Registrasi & NIM'?'Registrasi':item.label}</span><BadgeCalon url={item.url}/></Link>)}</nav>}
   <NativeValidationDialog/>
  </div>;
- if(!isPetugas&&boleh&&akun)return <FotoAkunCalon key={akun.id} penggunaId={akun.id}><ToastCalon><PemberitahuanCalon penggunaId={akun.id}>{isi}</PemberitahuanCalon></ToastCalon></FotoAkunCalon>;
- return isi;
+ if(!boleh||!akun)return isi;
+ return <ToastProvider key={area+':'+akun.id}>
+  {isPetugas?isi:<FotoAkunCalon penggunaId={akun.id}><PemberitahuanCalon penggunaId={akun.id}>{isi}</PemberitahuanCalon></FotoAkunCalon>}
+ </ToastProvider>;
 }
 export function AkunPortal(){const akun=useAkunPortal();if(akun?.peran==='calon')return <AkunCalon akun={akun}/>;return <main className="v2-main"><h1>Akun saya</h1><section className="v2-panel"><dl className="portal-account"><dt>Nama</dt><dd>{akun?.nama||'Belum diisi'}</dd><dt>Email</dt><dd>{akun?.email}</dd><dt>Peran</dt><dd>{akun?.peran}</dd><dt>Akses</dt><dd>{akun?.aktif?'Aktif':'Nonaktif'}</dd></dl><p>Peran dan akses akun dikelola oleh admin PMB.</p></section>{akun&&<KeamananMfa/>}</main>}
