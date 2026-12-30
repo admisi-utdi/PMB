@@ -3,6 +3,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Check,Eye,Save,TriangleAlert} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
+import {pesanPembiayaanKip} from '@/lib/pembayaran-pmb';
 import {pindahTabDenganKeyboard} from '@/lib/tab-keyboard';
 import {BerkasTahap3Admin} from './BerkasTahap3';
 import {RekapPencalonanKip,type PencalonanKip} from './RekapPencalonanKip';
@@ -173,7 +174,7 @@ function DialogKeputusanKip({db,tahun,keputusan:k,tutup}:{db:Klien;tahun:number;
   return <ConfirmDialog open danger={k.mundur} alertOnly={!!galat} busy={memuat}
     title={k.mundur?'Catat pengunduran diri?':galat?'Penetapan belum bisa dilakukan':'Tetapkan penerima KIP?'}
     description={k.mundur?'Pencalonan KIP calon ini akan ditutup.':galat||(memuat?'Memeriksa kuota…':
-      'Penetapan ini sekaligus memverifikasi pelunasan dengan Voucher KIP Kuliah (100%). Calon tidak perlu transfer. Selanjutnya, pilih Terima di PMB.')}
+      'KIP Kuliah menanggung 100% biaya registrasi. Setelah penetapan, sistem mencatat registrasi lunas. Selanjutnya, pilih Terima di PMB.')}
     confirmLabel={galat?'Tutup':k.mundur?'Catat pengunduran diri':'Tetapkan penerima KIP'}
     onCancel={tutup} onConfirm={()=>{if(memuat)return;tutup();if(!galat)k.proses()}}>
     <dl className="kip-konfirmasi kip-konfirmasi-seleksi">
@@ -335,7 +336,7 @@ export function SeleksiKipAdmin(){
         </tr></thead><tbody>
           {tampil.map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi].join(':')} calon={item} periksa={setPeriksa} bukaDetail={setDetail} konfirmasi={setKeputusan}
             tahun={tahun} db={db} namaProdi={namaProdi} terima={setPenerimaan} selesai={ditetapkan=>{
-              setKonfirmasi(ditetapkan?'KIP ditetapkan untuk '+item.nama+'. Registrasi lunas melalui Voucher KIP (100%). Lanjutkan dengan Terima di PMB.':'Data seleksi tersimpan untuk '+(item.nama||item.nomor||'calon ini')+'.');
+              setKonfirmasi(ditetapkan?'KIP ditetapkan untuk '+item.nama+'. Biaya registrasi lunas melalui KIP Kuliah (100%). Lanjutkan dengan Terima di PMB.':'Data seleksi tersimpan untuk '+(item.nama||item.nomor||'calon ini')+'.');
               setVersi(v=>v+1);
             }}/>)}
         </tbody></table></div>}
@@ -410,7 +411,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
         ?await db.rpc('simpan_penilaian_portal_kip',{...input,p_tahun:Number(tahun),p_nik:c.nik})
         :keputusan?await db.rpc('tetapkan_seleksi_kip',{...input,p_id:c.id})
         :await db.rpc('simpan_penilaian_kip_pmb',{...input,p_id:c.id,p_prodi:mode==='baris'&&prodi?prodi:null,p_mundur:mode==='mundur'});
-      if(error)throw Error(error.message);
+      if(error)throw Error(pesanPembiayaanKip(error.message));
       setEdit(false);setPanel(null);selesai(keputusan);
     }catch(error){setGalat(error instanceof Error?error.message:'Perubahan belum tersimpan.');}
     finally{setSibuk(false);}

@@ -21,11 +21,11 @@ async function run(){
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true});
  try{
  for(const width of [1366,390,320,820]){
-  const admin=await contextFor(browser,width,'admin'),calon=await contextFor(browser,width,'calon');
+  const admin=await contextFor(browser,width,'admin'),calon=await contextFor(browser,width,'calon'),operator=await contextFor(browser,width,'operator');
   const row={...base,status_portal:'cocok',status_prodi:'cocok',nomor_kip:'001122',desil:'Desil 1',kartu_kip:'123ABC',jenis_kip:'reguler',nilai_tpa:97,hasil_wawancara:'lulus',status_pmb:'dikirim',hasil_pembiayaan:'menunggu',revisi:id(29),prodi_dicalonkan:'SI',dicalonkan_pada:'2027-01-01',berkas_siap:true,web1:'IF',web2:'SI'};
   let calls=0,issued=0,set=0,queue=0,stage=5;
   const pages=[];
-  for(const {context,user} of [admin,calon]){
+  for(const {context,user} of [admin,calon,operator]){
    await context.route('https://*.supabase.co/**',async route=>{
     const req=route.request(),url=new URL(req.url()),p=url.pathname;
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
@@ -61,7 +61,7 @@ async function run(){
    });
    const page=await context.newPage();page.setDefaultTimeout(16000);pages.push(page);
   }
-  const [page,user]=pages;
+  const [page,user,op]=pages;
   const check=async p=>assert(await p.evaluate(()=>[document.documentElement,document.querySelector('.app-page'),document.querySelector('dialog[open]'),document.querySelector('.kip-antrean-scroll')].every(e=>!e||e.scrollWidth<=e.clientWidth+1)),'overflow '+width);
   try{
    await page.goto(origin+'/admin/kip');
@@ -70,12 +70,17 @@ async function run(){
    assert.equal(await btn.count(),0);
    await page.getByLabel('Penetapan '+row.nama).selectOption('ya');
    await page.getByRole('button',{name:/Simpan seleksi/}).click();
-   await modal.getByText(/Voucher KIP Kuliah/).waitFor();
+   await modal.getByText(/KIP Kuliah menanggung 100% biaya registrasi/).waitFor();
+   assert.doesNotMatch(await modal.innerText(),/voucher/i);
    await modal.getByRole('button',{name:'Tetapkan penerima KIP'}).click();
    await btn.waitFor();assert.equal(set,1);assert.equal(calls,0);await check(page);
+   await page.getByText(/Biaya registrasi lunas melalui KIP Kuliah/).waitFor();
+   assert.doesNotMatch(await page.locator('main').innerText(),/voucher/i);
    assert.equal(queue,0);
    await btn.click();
    await modal.getByText('Sistem Informasi',{exact:true}).waitFor();await check(page);
+   await modal.getByText('Lunas · KIP Kuliah (100%)',{exact:true}).waitFor();
+   assert.doesNotMatch(await modal.innerText(),/voucher/i);
    await page.keyboard.press('Escape');assert.equal(calls,0);
    await user.goto(origin+'/calon');
    const hero=user.locator('.calon-home-hero');
@@ -137,10 +142,22 @@ async function run(){
    assert.doesNotMatch(await tagihanCalon.innerText(),/voucher/i);
    assert.equal(await tagihanCalon.locator('.petunjuk-pembayaran').count(),0);
    await page.goto(origin+'/admin/kip');await page.getByRole('link',{name:'Proses NIM'}).waitFor();assert.equal(await btn.count(),0);
-   await page.goto(origin+'/admin/tagihan');await page.getByLabel('Tampilkan').selectOption('lunas');
-   await page.getByText('Lunas · Voucher KIP Kuliah (100%)',{exact:true}).first().waitFor();
-   await page.getByLabel('Tampilkan').selectOption('kip');
-   await page.getByText('Registrasi Rp3.500.000 · Voucher Rp3.500.000').first().waitFor();assert.equal(await page.getByText('Verifikasi manual',{exact:true}).count(),0);
+   for(const [petugas,peran] of [[page,'admin'],[op,'operator']]){
+     await petugas.goto(origin+'/'+peran+'/tagihan');
+     const filter=petugas.getByLabel('Tampilkan');
+     const info=petugas.locator('.tagihan-info').first();
+     for(const status of ['semua','lunas','kip']){
+       await filter.selectOption(status);
+       await info.getByText('Lunas · KIP Kuliah (100%)',{exact:true}).waitFor();
+       assert.doesNotMatch(await petugas.locator('main').textContent(),/voucher/i);
+     }
+     assert.deepEqual(await info.locator('dt').allTextContents(),['Biaya registrasi','Ditanggung KIP Kuliah','Kewajiban calon']);
+     assert.deepEqual(await info.locator('dd').allTextContents(),['Rp3.500.000','Rp3.500.000','Rp0']);
+     assert.equal(await petugas.getByText('Verifikasi manual',{exact:true}).count(),0);
+     assert(await info.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+     await check(petugas);
+     if(process.env.PMB_QA_DIR)await petugas.screenshot({path:process.env.PMB_QA_DIR+'/tagihan-kip-'+peran+'-'+width+'.png'});
+   }
    if(width===820){
      await page.getByText('No. KIP-LAMA').waitFor();
      const [csv]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Unduh CSV'}).click()]);
@@ -151,7 +168,7 @@ async function run(){
    }
    console.log('PASS',width,'penetapan, calon, batal, rekap, galat dan ulang, pratinjau NIM, tagihan');
   }catch(e){console.log('Fail',width,page.url(),(await page.locator('body').innerText()).slice(-750),(await user.locator('body').innerText()).slice(-400));throw e}
-  await admin.context.close();await calon.context.close();
+  await admin.context.close();await calon.context.close();await operator.context.close();
  }
  }finally{await browser.close()}
 }

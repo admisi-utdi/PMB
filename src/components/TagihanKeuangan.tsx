@@ -1,7 +1,7 @@
 'use client';
 import {useRouter} from 'next/navigation';
 import {sisaTagihan} from '@/lib/sisa-tagihan';
-import {nominalVoucherKip,registrasiKipLunas} from '@/lib/pembayaran-pmb';
+import {labelLunasKip,nominalVoucherKip,registrasiKipLunas} from '@/lib/pembayaran-pmb';
 import {formatTanggalId,formatTanggalWaktuId,tanggalHariIniWib} from '@/lib/format-tanggal-id';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -46,7 +46,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
    for(let awal=0; ;awal+=300){
     const {data:kip,error:galatKip}=await bacaTagihan().eq('jenis','kuliah_pertama').eq('pembayar','program')
       .eq('nominal',0).eq('status','lunas').range(awal,awal+299);
-    if(galatKip)throw Error('Rekap voucher KIP belum dapat dimuat. Coba muat ulang.');
+    if(galatKip)throw Error('Rekap pembiayaan KIP Kuliah belum dapat dimuat. Coba muat ulang.');
     const tambahan=(kip??[]) as unknown as Baris[];
     for(const t of tambahan)if(!ada.has(t.id)&&registrasiKipLunas(t)){ada.add(t.id);hasil.push(t)}
     if(tambahan.length<300)break;
@@ -91,12 +91,17 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  function tampilkanTagihan(t:Baris){
   const a=terakhir.get(t.id);
   if(registrasiKipLunas(t)){
-   const voucher=nominalVoucherKip(t);
+   const nominal=nominalVoucherKip(t);
    return <div className="tagihan-info" key={t.id}>
-    <b>Lunas · Voucher KIP Kuliah (100%)</b>
-    {voucher!==null?<span>Registrasi Rp{formatNominal(voucher)} · Voucher Rp{formatNominal(voucher)}</span>:
-      <small>Nominal tarif normal belum tercatat.</small>}
-    <span>Kewajiban calon <strong>Rp0</strong></span>
+    <b>{labelLunasKip}</b>
+    {nominal===null&&<small>Nominal tarif normal belum tercatat.</small>}
+    <dl className="tagihan-kip-rincian">
+     {nominal!==null&&<>
+      <div><dt>Biaya registrasi</dt><dd>Rp{formatNominal(nominal)}</dd></div>
+      <div><dt>Ditanggung KIP Kuliah</dt><dd>Rp{formatNominal(nominal)}</dd></div>
+     </>}
+     <div><dt>Kewajiban calon</dt><dd><strong>Rp0</strong></dd></div>
+    </dl>
     {t.divalidasi_pada&&<small>Penetapan Admin · {formatTanggalWaktuId(t.divalidasi_pada)} WIB</small>}
    </div>;
   }
@@ -135,7 +140,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  return <main className="v2-main"><div className="paket-admin-heading"><div><h1>Tagihan dan verifikasi Keuangan</h1><p>VA tetap dikelola Keuangan UTDI. Selama pemberitahuan VA belum terhubung, admin dan operator mencatat konfirmasi Keuangan secara manual.</p></div><button onClick={unduh} disabled={!terlihat.length}>Unduh CSV</button></div>
  {calonDetail&&<p className="v2-note">Biaya pendaftaran <b>{calonDetail.nama}</b> · No. {calonDetail.nomor}. <a href={`${peran==='admin'?'/admin/pendaftaran':'/operator/pendaftaran'}?cari=${encodeURIComponent(calonDetail.nomor)}&detail=${encodeURIComponent(targetDetail??'')}`}>Kembali ke detail calon</a></p>}
  {galat&&<div className="v2-error" role="alert">{galat}</div>}{pesan&&<div className="v2-success" role="status">{pesan}</div>}
- <section className="v2-panel"><div className="v2-toolbar"><label>Tampilkan<select value={filter} onChange={e=>{setFilter(e.target.value);setPilih('')}}><option value="belum">Belum punya nomor Keuangan</option><option value="tercatat">Nomor Keuangan tercatat</option><option value="menunggu">Belum lunas</option><option value="lunas">Lunas</option><option value="kip">Lunas · Voucher KIP</option><option value="semua">Semua tagihan</option></select></label><span>{kelompok.size} calon · {terlihat.length} tagihan sesuai filter</span></div>
+ <section className="v2-panel"><div className="v2-toolbar"><label>Tampilkan<select value={filter} onChange={e=>{setFilter(e.target.value);setPilih('')}}><option value="belum">Belum punya nomor Keuangan</option><option value="tercatat">Nomor Keuangan tercatat</option><option value="menunggu">Belum lunas</option><option value="lunas">Lunas</option><option value="kip">{labelLunasKip}</option><option value="semua">Semua tagihan</option></select></label><span>{kelompok.size} calon · {terlihat.length} tagihan sesuai filter</span></div>
  <div className="v2-scroll"><table className="tagihan-grup">
   <thead><tr><th scope="col">Calon / nomor daftar</th><th scope="col">Biaya daftar</th><th scope="col">Biaya registrasi</th></tr></thead>
   {[...kelompok].map(([id,tagihanCalon])=>{

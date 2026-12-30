@@ -1,3 +1,10 @@
+export const labelLunasKip='Lunas · KIP Kuliah (100%)';
+
+// Pesan dari fungsi penetapan dan penerimaan masih memakai istilah internal Keuangan.
+export function pesanPembiayaanKip(pesan:string){
+ return pesan.replace(/\bvoucher KIP(?: Kuliah)?\b/gi,'pembiayaan KIP Kuliah');
+}
+
 type PendaftaranBiaya={id:string;rincian_biaya?:{biaya_daftar?:number|null}|null};
 type TagihanBiaya={pendaftaran_id:string;jenis:string;nominal:number;status:string};
 

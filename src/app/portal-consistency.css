@@ -316,6 +316,9 @@ html[data-theme] .app-shell .app-page .proses-pmb-table small { font-size: 12px;
 .app-shell .app-page .tagihan-grup tbody td { vertical-align:top; }
 .app-shell .app-page .tagihan-grup .tagihan-item { display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:start; }
 .app-shell .tagihan-info { display:grid;gap:3px;min-width:0; }
+.app-shell .tagihan-kip-rincian { display:grid;gap:3px;margin:0;font-variant-numeric:tabular-nums; }
+.app-shell .tagihan-kip-rincian > div { display:flex;justify-content:space-between;gap:8px; }
+.app-shell .tagihan-kip-rincian dd { margin:0;white-space:nowrap; }
 .app-shell .app-page .tagihan-grup .tagihan-actions { margin:0;min-height:0;gap:6px; }
 .app-shell .tagihan-catatan { margin:0;font-size:11px; }
 .app-shell .tagihan-catatan summary { font-size:11px; }

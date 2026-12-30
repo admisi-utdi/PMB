@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useRef,useState} from 'react';
 import type {createPmbClient} from '@/lib/supabase';
+import {labelLunasKip,pesanPembiayaanKip} from '@/lib/pembayaran-pmb';
 import {ConfirmDialog} from './ConfirmDialog';
 
 export type StatusPmbKip={
@@ -38,7 +39,7 @@ export function DialogPenerimaanKip({calon,db,prodi,tutup}:{
     setSibuk(true);setGalat('');
     try{
       const {error}=await db.rpc('terima_kip_pmb',{p_id:calon.id,p_revisi:calon.revisi,p_prodi:calon.prodi_dicalonkan});
-      if(error)throw Error(error.message);
+      if(error)throw Error(pesanPembiayaanKip(error.message));
       // Jika browser ditutup, pekerja berkala tetap mengambil antrean dari transaksi PMB.
       const id=calon.id;
       void db.auth.getSession().then(({data:{session}})=>session&&fetch('/api/berkas/rapikan',{
@@ -58,7 +59,7 @@ export function DialogPenerimaanKip({calon,db,prodi,tutup}:{
       <div><dt>Nama calon</dt><dd>{calon.nama}</dd></div>
       <div><dt>No. PMB</dt><dd>{calon.nomor}</dd></div>
       <div><dt>Program studi</dt><dd>{prodi}</dd></div>
-      <div><dt>Registrasi</dt><dd>Lunas · Voucher KIP Kuliah (100%)</dd></div>
+      <div><dt>Registrasi</dt><dd>{labelLunasKip}</dd></div>
     </dl>
     {galat&&<p className="v2-error" role="alert">{galat}</p>}
   </ConfirmDialog>;

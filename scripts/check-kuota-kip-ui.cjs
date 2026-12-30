@@ -144,7 +144,8 @@ async function cek(browser,width){
     await tab('Seleksi');
     await btn('Simpan seleksi Calon Simulasi').click();
     await dialog.getByText(/1 → 0 · Kursi terakhir/).waitFor();
-    await dialog.getByText(/Voucher KIP Kuliah/).waitFor();
+    await dialog.getByText(/KIP Kuliah menanggung 100% biaya registrasi/).waitFor();
+    assert.doesNotMatch(await dialog.innerText(),/voucher/i);
     await visual('konfirmasi');
     await dialog.getByRole('button',{name:'Tetapkan penerima KIP'}).click();
     await btn('Terima di PMB · Calon Simulasi').waitFor();
@@ -159,7 +160,7 @@ async function cek(browser,width){
     await cekTabel('reguler');
     assert.doesNotMatch(await tabel.innerText(),/%/);
     assert.match(await tabel.innerText(),/Belum diatur/);
-    console.log('PASS',width,'tabel KIP, batang capaian, persentase, kuota kosong dan nol, rincian, simpan, kursi terakhir, voucher');
+    console.log('PASS',width,'tabel KIP, batang capaian, persentase, kuota kosong dan nol, rincian, simpan, kursi terakhir, pembiayaan KIP');
   }catch(e){
     console.error(width,(await page.locator('body').innerText()).slice(-1300));throw e;
   }finally{await ctx.close()}
