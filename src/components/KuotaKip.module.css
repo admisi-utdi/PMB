@@ -28,14 +28,100 @@
   .panel .tabel thead th:is(:nth-child(6),:nth-child(7)) {width:11%}
   :global(html[data-theme] .app-shell .app-page) .panel table.tabel :is(th,td) {padding-inline:4px;font-size:12px}
 }
-.sel {display:grid;gap:4px;align-items:center;grid-template-columns:minmax(0,1fr) minmax(1.75rem,max-content);text-align:right}
-.sel>span {min-width:0}
-.lintasan,.lintasan>span {display:block;height:9px;border-radius:5px}
-.lintasan {background:color-mix(in srgb,var(--color-primary) 14%,var(--color-surface))}
-.pendaftar {background:var(--color-primary)}
-.kuota {background:#71788c}
-.dicalonkan {background:#2683bc}
-.ditetapkan {background:#117a5b}
+.panel {container-type:inline-size}
+.grafik {
+  --terisi:#087c60;--kosong:color-mix(in srgb,var(--color-primary) 12%,var(--color-surface));
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px
+}
+.grafik figure {
+  margin:0;min-width:0;padding:16px;border:1px solid var(--color-border);border-radius:12px;
+  display:flex;flex-direction:column;gap:14px;container-type:inline-size;background:var(--color-surface)
+}
+.grafik figcaption {font-size:1rem;font-weight:750;line-height:1.35}
+.legenda,.legenda>span {display:flex;align-items:center}
+.legenda {flex-wrap:wrap;gap:6px 16px;font-size:.82rem}
+.legenda>span {gap:6px}
+.legenda i {height:10px;width:10px;border-radius:3px;flex-shrink:0}
+.kuota {background:#dd8a21}
+.pendaftar {background:#243e69}
+.dicalonkan {background:#299bd7}
+.ditetapkan {background:var(--terisi)}
+.sisa {background:var(--kosong)}
+:global(html[data-theme] .app-shell .app-page) .panel .grafik :is(.batang,.prodi) {
+  min-height:0;min-width:0;height:auto;width:auto;margin:0;padding:0;color:inherit;border:0;
+  font:inherit;white-space:normal;box-shadow:none;transform:none;background:transparent;border-radius:4px
+}
+:global(html[data-theme] .app-shell .app-page) .panel .grafik button:is(.batang,.prodi):hover {
+  background:color-mix(in srgb,var(--color-primary) 6%,transparent)
+}
+.plot {
+  flex:1;display:flex;gap:8px;position:relative;margin:14px 0 0 32px;min-height:225px;
+  font-size:.79rem;line-height:1.25
+}
+.grup {flex:1;min-width:0;display:flex;flex-direction:column-reverse;align-items:center}
+.nama {height:3.65em;display:block;padding-top:10px;font-weight:600;text-align:center;text-wrap:balance}
+.sumbu {
+  pointer-events:none;display:flex;position:absolute;inset:0 0 3.65em -32px;
+  flex-direction:column;justify-content:space-between
+}
+.sumbu span {display:flex;align-items:center;height:0;gap:7px;text-align:right;justify-content:flex-end;font-size:.75rem}
+.sumbu span::after {content:"";width:calc(100% - 32px);border-top:1px dashed var(--color-border)}
+.sumbu span:last-child::after {border-top-style:solid}
+.kolom {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:110px;flex:1}
+:global(html[data-theme] .app-shell .app-page) .panel .grafik .batang {
+  display:flex;align-items:flex-end;justify-content:center;position:relative
+}
+.batang>span {position:relative;height:var(--ukuran);width:82%;max-width:31px;border-radius:4px 4px 0 0}
+.batang b {position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);font-weight:700;white-space:nowrap}
+.ikhtisar {display:flex;align-items:center;justify-content:center;gap:24px}
+.ikhtisar .legenda {flex-direction:column;align-items:flex-start;gap:8px}
+.ikhtisar b {font-size:1rem}
+.cincin {
+  width:106px;aspect-ratio:1;display:grid;place-items:center;flex-shrink:0;border-radius:50%;
+  background:conic-gradient(var(--terisi) var(--ukuran),var(--kosong) 0)
+}
+.cincin strong {
+  display:grid;place-items:center;width:77%;aspect-ratio:1;border-radius:50%;background:var(--color-surface);font-size:1.14rem
+}
+.isianGrafik {display:grid;gap:6px;font-size:.84rem;line-height:1.35;flex:1}
+:global(html[data-theme] .app-shell .app-page) .panel .grafik .prodi {
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(58px,auto);align-items:center;
+  gap:4px 12px;padding:3px;text-align:left;font-weight:550
+}
+.prodi b {text-align:right}
+.lintasan,.lintasan>span {display:block;height:6px;border-radius:5px}
+.lintasan {grid-column:1/-1;background:var(--kosong)}
+.lintasan>span {width:var(--ukuran);background:var(--terisi)}
+@container (max-width:875px) {
+  .grafik {grid-template-columns:minmax(0,1fr)}
+}
+@container (max-width:480px) {
+  .grafik figure {padding:12px}
+  .banding .legenda {gap:6px 10px;font-size:.76rem}
+  .ikhtisar {gap:14px}
+  .cincin {width:90px}
+  .cincin strong {font-size:1rem}
+  .isianGrafik {font-size:.78rem}
+}
+/* Pada layar sempit nama prodi tetap lengkap dan angka di ujung batang. */
+@container (max-width:480px) or style(--padat: ya) {
+  .plot {flex-direction:column;gap:12px;min-height:0;margin:0}
+  .sumbu {display:none}
+  .grup {display:grid;grid-template-columns:max(80px,30%) 1fr;gap:8px}
+  .nama {height:auto;text-align:left;padding:0}
+  .kolom {grid-template-columns:1fr;grid-auto-rows:24px;max-width:none;padding-right:32px;
+    background:repeating-linear-gradient(to right,var(--color-border) 0 1px,transparent 1px 25%) content-box}
+  :global(html[data-theme] .app-shell .app-page) .panel .grafik .batang {justify-content:flex-start;align-items:center}
+  .batang>span {height:12px;width:var(--ukuran);max-width:none;border-radius:0 3px 3px 0}
+  .batang b {left:calc(100% + 5px);top:50%;bottom:auto;transform:translateY(-50%)}
+}
+@container (max-width:300px) {
+  .grup {font-size:.75rem}
+  .grafik .legenda {font-size:.73rem;gap:5px 8px}
+  .legenda>span {gap:4px}
+  .legenda i {width:8px;height:8px}
+  :global(html[data-theme] .app-shell .app-page) .panel .grafik .prodi {gap:4px 7px;grid-template-columns:minmax(0,1fr) auto auto}
+}
 :global(.app-shell .app-page) dialog.dialog {
   width:min(660px,calc(100vw - 28px));max-height:calc(100dvh - 32px);overscroll-behavior:contain;
 }
