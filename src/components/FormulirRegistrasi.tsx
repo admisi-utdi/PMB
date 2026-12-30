@@ -7,6 +7,7 @@ import {Clock3,CircleCheck,ClipboardList,GraduationCap} from 'lucide-react';
 import styles from './FormulirRegistrasi.module.css';
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import Link from 'next/link';
+import {useRouter} from 'next/navigation';
 import {createPmbClient} from '@/lib/supabase';
 import {useAkunPortal} from './PortalShell';
 import {SuratPenerimaanButton} from './SuratPenerimaanButton';
@@ -67,6 +68,7 @@ export function FormulirRegistrasi(){
  const dataLengkap=(!nisnWajib||/^[0-9]{10}$/.test(form.nisn??'')&&!nisnSibuk)&&(s1?['nama_ayah','nama_ibu']:['nama_ayah','nama_ibu','jenis_pendidikan','nama_institusi','jurusan_atau_prodi']).every(key=>(form[key]?.trim().length??0)>=2)&&/^(?:[0-9]|[12][0-9]|30)$/.test(form.jumlah_saudara_kandung??'');
  const bolehAktivasi=tersimpan&&!ubahMode&&!belumTersimpan&&dataLengkap&&(!s1||lengkapTersimpan);
  const versi=usePembaruanCalon();
+ const router=useRouter();
  const diterima=daftar.filter(p=>p.status==='diterima'&&!p.mundur_pada);
  const terpilih=diterima.find(p=>p.id===pilih)??diterima[0];
  const bolehIsi=pdfTersedia&&!registrasiBelumLunas;
@@ -260,6 +262,8 @@ export function FormulirRegistrasi(){
   if(!res.ok||!hasil.aktif)throw Error(hasil.pesan??'NIM belum dapat diaktivasi.');
   setNimAktif(true);setEmailAktivasi(hasil.email);
   kabarkanPerkembanganCalon();
+  // Fungsi ini juga dipakai untuk mengirim ulang email saat NIM sudah aktif.
+  if(!nimAktif)router.replace('/calon');
  }
  async function aktivasi(){
   if(!terpilih||sibuk||!nimAktif&&!bolehAktivasi)return;

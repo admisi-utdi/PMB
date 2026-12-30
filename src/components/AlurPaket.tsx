@@ -3,6 +3,7 @@ import {LabelIsian} from './LabelIsian';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
+import {tujuanPortal} from '@/lib/tujuan-portal';
 import {createPmbClient} from '@/lib/supabase';
 import {formatNominal} from './InputRupiah';
 import {KELAS_PMB,deskripsiKelasPmb,labelKelasPmb} from '@/lib/kelas-pmb';
@@ -82,7 +83,7 @@ export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,k
  {kelompok==='karyawan'&&<p className="v2-note">Kelas Karyawan berarti kuliah malam dan memerlukan surat keterangan kerja. Ketersediaan prodi mengikuti Matriks yang dibuka admin. Untuk RPL S1, pilih jalur RPL lalu tentukan asal pendidikan dan kelas.</p>}
 
  {harga&&<>
- {halaman==='calon'&&(peran==='calon'||!!pendaftaranAdmin)?(perluDasarSeleksi&&!dasarSeleksi?<p className="v2-note">{seleksiTerbuka(opsiSeleksi).length?'Pilih dasar seleksi untuk melanjutkan.':'Pendaftaran tersedia setelah dasar seleksi dibuka.'}</p>:<FormulirAwal simulasi={simulasi} pendaftaranAdmin={pendaftaranAdmin} key={`${kode}:${paketId}:${dasarSeleksi}`} konfigurasiId={konfigurasi.id} kodeProdi={kode} kodeProdi2={kelompok==='kip'?kodeProdi2:undefined} kelompok={kelompok} jenjang={prodi.find(p=>p.kode===kode)?.jenjang??'S1'} jalur={paket.find(p=>p.id===paketId)?.jalur??'non_rpl'} dasarSeleksi={perluDasarSeleksi?dasarSeleksi:undefined} paketId={paketId} harga={harga} selesai={selesai}/>):<>{simulasi}<Link className="v2-primary" href={akun?(peran==='admin'?'/admin':peran==='operator'?'/operator':'/calon'):'/masuk'}>{akun?'Buka akun saya':'Masuk untuk mendaftar'}</Link></>}</>}
+ {halaman==='calon'&&(peran==='calon'||!!pendaftaranAdmin)?(perluDasarSeleksi&&!dasarSeleksi?<p className="v2-note">{seleksiTerbuka(opsiSeleksi).length?'Pilih dasar seleksi untuk melanjutkan.':'Pendaftaran tersedia setelah dasar seleksi dibuka.'}</p>:<FormulirAwal simulasi={simulasi} pendaftaranAdmin={pendaftaranAdmin} key={`${kode}:${paketId}:${dasarSeleksi}`} konfigurasiId={konfigurasi.id} kodeProdi={kode} kodeProdi2={kelompok==='kip'?kodeProdi2:undefined} kelompok={kelompok} jenjang={prodi.find(p=>p.kode===kode)?.jenjang??'S1'} jalur={paket.find(p=>p.id===paketId)?.jalur??'non_rpl'} dasarSeleksi={perluDasarSeleksi?dasarSeleksi:undefined} paketId={paketId} harga={harga} selesai={selesai}/>):<>{simulasi}<Link className="v2-primary" href={akun?tujuanPortal(peran):'/masuk'}>{akun?'Buka akun saya':'Masuk untuk mendaftar'}</Link></>}</>}
  </section>
 }
 

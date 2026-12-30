@@ -11,7 +11,7 @@ import {biayaDaftarTerverifikasi,registrasiKipLunas,registrasiTerverifikasi} fro
 import {opsiPendaftaran,paketUntukPilihan,seleksiTerbuka,labelSkemaBayar,type SkemaBayarPmb,type JenjangPmb,type OpsiPendaftaran} from '@/lib/pilihan-pendaftaran';
 import type {Paket} from './PengaturanPaket';
 import {useEffect,useMemo,useState} from 'react';
-import {tujuanPortal} from './PortalShell';
+import {tujuanPortal} from '@/lib/tujuan-portal';
 import {ConfirmDialog} from './ConfirmDialog';
 import {RiwayatPilihanPmb} from './RiwayatPilihanPmb';
 import {RiwayatRekonsiliasi} from './RiwayatRekonsiliasi';

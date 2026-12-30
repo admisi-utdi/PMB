@@ -35,7 +35,7 @@ async function periksa(browser,width){
   matriks_pilihan_pmb:[{kode:prodi.kode,buka:true,paket_id:paket.id}],
   hitung_paket_biaya_pmb:{...paket,menunggu_hasil:true,paket_id:paket.id,nama_paket:paket.nama,rincian:[],jadwal_ipi:[]}
  });
- let tersimpan;
+ let tersimpan,jumlahSimpan=0,percobaan=0;
  await ctx.route('**/*',r=>{
   const req=r.request(),url=new URL(req.url());
   if(url.origin===origin&&!url.pathname.startsWith('/api/'))return r.continue();
@@ -44,8 +44,13 @@ async function periksa(browser,width){
   let result=url.pathname==='/auth/v1/user'?user:Object.hasOwn(tables,table)?tables[table]:[];
   if(!tables.pendaftaran.length&&['tagihan','data_awal_pendaftaran','data_kip_pendaftaran','registrasi_lanjutan','surat_penerimaan_pmb'].includes(table))result=[];
   if(table==='program_studi'&&url.searchParams.has('kode'))result=prodi;
-  if(table==='simpan_registrasi_lanjutan')tersimpan=req.postDataJSON().p_data;
-  if(url.pathname==='/api/nim/aktivasi')result={aktif:true,email:'terkirim'};
+  if(table==='simpan_registrasi_lanjutan'){jumlahSimpan++;tersimpan=req.postDataJSON().p_data;}
+  if(url.pathname==='/api/nim/aktivasi'){
+   if(++percobaan===1)return r.fulfill({status:503,headers,body:JSON.stringify({aktif:false,pesan:'Aktivasi tertunda.'})});
+   nim.aktif=true;
+   tables.penerbitan_nim_pmb.email_aktivasi_status=percobaan===2?'gagal':'terkirim';
+   result={aktif:true,email:tables.penerbitan_nim_pmb.email_aktivasi_status};
+  }
   return r.fulfill({status:200,headers,body:JSON.stringify(result)});
  });
  const page=await ctx.newPage(),errors=[];
@@ -98,7 +103,12 @@ async function periksa(browser,width){
   assert.equal(await salin.count(),0);
   await main.getByLabel(/^Jumlah saudara kandung/).fill('0');
   await main.getByRole('button',{name:'Simpan dan aktifkan NIM'}).click();
-  await main.getByRole('link',{name:'Lihat NIM',exact:true}).waitFor();
+  await main.getByRole('alert').filter({hasText:'Aktivasi tertunda.'}).waitFor();
+  assert.equal(page.url(),origin+'/calon/registrasi');
+  await main.getByRole('button',{name:'Lanjutkan aktivasi'}).click();
+  await page.waitForURL(origin+'/calon');
+  await main.getByRole('heading',{name:'NIM aktif',exact:true}).waitFor();
+  assert.equal(jumlahSimpan,1,'Aktivasi ulang tidak mengirim ulang formulir');
   for(const [key,value] of Object.entries(alamat))assert.equal(tersimpan[key+'_ayah'],value);
   assert.equal(tersimpan.alamat_ibu,'Jalan Ibu 22');
   assert(!tersimpan.provinsi_ibu);
@@ -108,8 +118,10 @@ async function periksa(browser,width){
 
   // Hasil koreksi registrasi, termasuk telepon yang sengaja dikosongkan, harus bertahan.
   tables.registrasi_lanjutan={...tersimpan,nama_ayah:'Ayah Koreksi',telepon_ayah:null,telepon_ibu:'+628111111111',tahun_lulus:2023,kelengkapan_s1_pada:'2025-01-01'};
-  nim.aktif=true;
-  await page.reload();
+  await page.goto(origin+'/calon/registrasi');
+  await main.getByRole('button',{name:'Kirim email aktivasi'}).click();
+  await main.getByText('Email aktivasi telah dikirim.',{exact:true}).waitFor();
+  assert.equal(page.url(),origin+'/calon/registrasi','Kirim ulang email tetap di formulir');
   await main.getByRole('button',{name:'Ubah',exact:true}).click();
   assert.equal(await ayah.getByLabel(/^Nama lengkap/).inputValue(),'Ayah Koreksi');
   assert.equal(await telAyah.inputValue(),'');

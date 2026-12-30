@@ -126,7 +126,14 @@ for(const width of [390,1440])for(const role of ['calon','admin','operator']){
  const initial=(await a.ctx.cookies()).find(c=>c.name==='sb-rxmbmnpcqvulyivkqtgi-auth-token');
  const session=JSON.parse(Buffer.from(initial.value.slice(7),'base64url').toString());
  await a.ctx.route('**/auth/v1/token?grant_type=password',route=>route.fulfill({json:session}));
- await page.goto(origin+'/masuk');await page.getByLabel('Email',{exact:true}).fill('uji@fixture.invalid');await page.getByLabel('Kata sandi',{exact:true}).fill('Fixture-Only-Password1!');await page.getByRole('button',{name:'Masuk →',exact:true}).click();await page.waitForURL(origin+'/'+role);
+ await page.goto(origin+'/masuk');await page.getByLabel('Email',{exact:true}).fill('uji@fixture.invalid');await page.getByLabel('Kata sandi',{exact:true}).fill('Fixture-Only-Password1!');await page.getByRole('button',{name:'Masuk →',exact:true}).click();const beranda=role==='admin'?'/admin/dashboard':'/'+role;
+ await page.waitForURL(origin+beranda);
+ if(role==='admin'){
+  await page.getByRole('heading',{name:'Dashboard PMB',exact:true}).waitFor();
+  assert.equal(await page.locator('a.app-top-brand').getAttribute('href'),beranda);
+  assert.equal(await page.locator('a.app-account').getAttribute('href'),'/admin/akun');
+  assert.equal(await page.locator('.app-nav a[title="Pengaturan PMB"]').getAttribute('href'),'/admin');
+ }
  await page.goto(origin+'/'+role+'/akun');await page.getByRole('heading',{name:'Akun saya',exact:true}).waitFor();
  if(role!=='calon'){
  const security=page.getByRole('region',{name:'Keamanan login'});await security.getByRole('button',{name:'Siapkan autentikator'}).waitFor();

@@ -50,6 +50,10 @@ async function buatHalaman(browser,width,role,{tersimpan=false}={}){
  const daftar=[{id:id(30),pengguna_id:id(92),konfigurasi_id:period.id,nomor:'QA-001',nama:'Pendaftar QA S2',telepon:'+62812345678',asal_sekolah:'Kampus Uji',kode_prodi:'MTI',status:tersimpan?'diterima':'dikirim',dasar_seleksi:'seleksi_s2',cara_kuliah:'tatap_muka',paket_biaya_id:null,cara_bayar_s2:'lunas',klaim_biaya_s2:'umum',rincian_biaya:simulasiS2('lunas'),hasil_pembiayaan:'langsung',gelombang_id:gelombang.id}];
  const riwayat=[],panggilan=[];
  const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*','content-type':'application/json'};
+ await ctx.route('**/*',r=>{
+  const url=new URL(r.request().url());
+  return url.origin===origin&&!url.pathname.startsWith('/api/')?r.continue():r.abort();
+ });
  await ctx.route(fixture+'/**',async route=>{
   const req=route.request(),url=new URL(req.url());
   if(req.method()==='OPTIONS'){await route.fulfill({status:204,headers:cors});return}
@@ -121,4 +125,49 @@ function simulasiS2(cara){return {...quote,skema_s2:true,cara_bayar_s2:cara,rinc
 async function cWait(page){await page.waitForFunction(()=>document.querySelector('[aria-label="Total SPP sampai lulus"]').value.replace(/\D/g,'')==='12000000')}
 
 
-(async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});try{for(const width of [390,1440])for(const jenjang of ['S1','S2']){const {ctx,page,errors,daftar}=await buatHalaman(browser,width,'calon',{tersimpan:true});Object.assign(daftar[0],{kode_prodi:jenjang==='S1'?'IF':'MTI'});let saved=0;const send=(r,d)=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(d)});await ctx.route(fixture+'/rest/v1/registrasi_lanjutan?*',r=>send(r,null));await ctx.route(fixture+'/rest/v1/data_kip_pendaftaran?*',r=>send(r,null));await ctx.route(fixture+'/rest/v1/data_awal_pendaftaran?*',r=>send(r,{jalur_masuk:'rpl'}));await ctx.route(fixture+'/rest/v1/program_studi?*',r=>new URL(r.request().url()).searchParams.get('select')==='jenjang'?send(r,{jenjang}):r.fallback());await ctx.route(fixture+'/rest/v1/tagihan?*',r=>send(r,[{nominal:100,status:'lunas',pembayar:'calon'}]));await ctx.route(fixture+'/rest/v1/rpc/status_nim_pmb',r=>send(r,[{ada_pdf:true,aktif:false,terbit:true}]));await ctx.route(fixture+'/rest/v1/rpc/alokasikan_nisn_pengganti_pmb',r=>send(r,'9999990001'));await ctx.route(fixture+'/rest/v1/rpc/simpan_registrasi_lanjutan',r=>{const d=r.request().postDataJSON().p_data;assert.equal('nisn'in d,jenjang==='S1');saved++;return send(r,null)});await ctx.route('**/api/nim/aktivasi',r=>send(r,{aktif:true,email:'terkirim'}));await page.goto(origin+'/calon/registrasi');await page.getByRole('button',{name:'Simpan dan aktifkan NIM',exact:true}).waitFor();const group=page.getByRole('group',{name:'NISN calon',exact:true});assert.equal(await group.count(),jenjang==='S1'?1:0);if(jenjang==='S1'){await page.getByRole('button',{name:'Simpan dan aktifkan NIM',exact:true}).click();assert(await group.getByRole('textbox').evaluate(e=>e.validity.valueMissing));assert.equal(saved,0);await page.getByRole('button',{name:'Mengerti',exact:true}).click();await group.getByRole('checkbox').check();await page.waitForFunction(()=>document.querySelector('input[readonly]')?.value==='9999990001')}for(const who of ['ayah','ibu'])await page.getByRole('group',{name:'Data '+who,exact:true}).getByLabel('Nama lengkap',{exact:false}).fill('Nama '+who);await page.getByLabel('Jumlah saudara kandung',{exact:false}).fill('0');await page.getByLabel('Jenjang pendidikan terakhir',{exact:false}).fill('S1');await page.getByLabel('Nama SMA/SMK/MA atau perguruan tinggi',{exact:false}).fill('Universitas Contoh');await page.getByLabel('Jurusan atau program studi',{exact:false}).fill('Informatika');await page.getByRole('button',{name:'Simpan dan aktifkan NIM',exact:true}).click();await page.getByText('NIM sudah aktif.',{exact:true}).waitFor();assert.equal(saved,1);await ctx.route('**/api/nim?*',r=>r.fulfill({status:200,headers:{'Content-Type':'application/pdf','Content-Disposition':"attachment; filename*=UTF-8''2700001%20-%20Bukti%20NIM%20-%20Revisi.pdf"},body:'%PDF-1.4\n%%EOF'}));const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Unduh bukti PDF',exact:true}).click()]);assert.equal(download.suggestedFilename(),'2700001 - Bukti NIM - Revisi.pdf');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);console.log(width,jenjang,'PASS required S1 RPL / hidden S2, save + activation, PDF filename from server');await ctx.close()}}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});try{for(const width of [390,1440])for(const jenjang of ['S1','S2']){const {ctx,page,errors,daftar}=await buatHalaman(browser,width,'calon',{tersimpan:true});Object.assign(daftar[0],{kode_prodi:jenjang==='S1'?'IF':'MTI'});
+let saved=0,active=false,record=null;
+const send=(r,d)=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(d)});
+await ctx.route(fixture+'/rest/v1/registrasi_lanjutan?*',r=>send(r,record));
+await ctx.route(fixture+'/rest/v1/data_kip_pendaftaran?*',r=>send(r,null));
+await ctx.route(fixture+'/rest/v1/data_awal_pendaftaran?*',r=>send(r,{jalur_masuk:'rpl',nisn:record?.nisn,nisn_pengganti:record?.nisn_pengganti==='true'}));
+await ctx.route(fixture+'/rest/v1/program_studi?*',r=>{
+ const kode=new URL(r.request().url()).searchParams.get('kode');
+ return kode?send(r,prodi.find(p=>'eq.'+p.kode===kode)):r.fallback();
+});
+await ctx.route(fixture+'/rest/v1/tagihan?*',r=>send(r,[{jenis:'pendaftaran',nominal:100000,status:'lunas',pembayar:'calon'},{jenis:'kuliah_pertama',nominal:3500000,status:'lunas',pembayar:'calon'}]));
+await ctx.route(fixture+'/rest/v1/rpc/status_nim_pmb',r=>send(r,[{ada_pdf:true,aktif:active,terbit:true}]));
+await ctx.route(fixture+'/rest/v1/rpc/alokasikan_nisn_pengganti_pmb',r=>send(r,'9999990001'));
+await ctx.route(fixture+'/rest/v1/rpc/simpan_registrasi_lanjutan',r=>{const d=r.request().postDataJSON().p_data;
+assert.equal('nisn'in d,jenjang==='S1');saved++;record=d;return send(r,null)});
+await ctx.route('**/api/nim/aktivasi',r=>{
+ assert.equal(saved,1);
+ assert.equal(r.request().postDataJSON().pendaftaran_id,id(30));
+ active=true;return send(r,{aktif:true,email:'terkirim'});
+});
+await ctx.route(fixture+'/rest/v1/penerbitan_nim_pmb?*',r=>send(r,active?{nim:'279900001',email_aktivasi_status:'terkirim'}:null));
+await page.goto(origin+'/calon/registrasi');
+await page.getByRole('button',{name:'Simpan dan aktifkan NIM',exact:true}).waitFor();
+const group=page.getByRole('group',{name:'NISN calon',exact:true});
+assert.equal(await group.count(),jenjang==='S1'?1:0);if(jenjang==='S1'){await page.getByRole('button',{name:'Simpan dan aktifkan NIM',exact:true}).click();
+assert(await group.getByRole('textbox').evaluate(e=>e.validity.valueMissing));
+assert.equal(saved,0);
+await page.getByRole('button',{name:'Mengerti',exact:true}).click();await group.getByRole('checkbox').check();
+await page.waitForFunction(()=>document.querySelector('input[readonly]')?.value==='9999990001')}for(const who of ['ayah','ibu'])await page.getByRole('group',{name:'Data '+who,exact:true}).getByLabel('Nama lengkap',{exact:false}).fill('Nama '+who);
+await page.getByLabel('Jumlah saudara kandung',{exact:false}).fill('0');
+await page.getByLabel('Jenjang pendidikan terakhir',{exact:false}).fill('S1');
+await page.getByLabel('Nama SMA/SMK/MA atau perguruan tinggi',{exact:false}).fill('Universitas Contoh');
+await page.getByLabel('Jurusan atau program studi',{exact:false}).fill('Informatika');
+await page.getByRole('button',{name:'Simpan dan aktifkan NIM',exact:true}).click();
+await page.waitForURL(origin+'/calon');
+await page.getByRole('heading',{name:'NIM aktif',exact:true}).waitFor();
+await page.getByText('279900001',{exact:true}).waitFor();
+assert.equal(active,true);
+await page.goto(origin+'/calon/registrasi');
+await page.getByText('NIM sudah aktif.',{exact:true}).waitFor();
+assert.equal(saved,1);
+await ctx.route('**/api/nim?*',r=>r.fulfill({status:200,headers:{'Content-Type':'application/pdf','Content-Disposition':"attachment; filename*=UTF-8''2700001%20-%20Bukti%20NIM%20-%20Revisi.pdf"},body:'%PDF-1.4\n%%EOF'}));const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Unduh bukti PDF',exact:true}).click()]);
+assert.equal(download.suggestedFilename(),'2700001 - Bukti NIM - Revisi.pdf');
+assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+assert.deepEqual(errors,[]);console.log(width,jenjang,'PASS required S1 RPL / hidden S2, save + activation, Beranda NIM aktif, PDF filename from server');
+await ctx.close()}}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

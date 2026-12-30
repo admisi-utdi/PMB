@@ -50,6 +50,10 @@ async function buatHalaman(browser,width,role,{tersimpan=false}={}){
  const daftar=[{id:id(30),pengguna_id:id(92),konfigurasi_id:period.id,nomor:'QA-001',nama:'Pendaftar QA S2',telepon:'+62812345678',asal_sekolah:'Kampus Uji',kode_prodi:'MTI',status:tersimpan?'diterima':'dikirim',dasar_seleksi:'seleksi_s2',cara_kuliah:'tatap_muka',paket_biaya_id:null,cara_bayar_s2:'lunas',klaim_biaya_s2:'umum',rincian_biaya:simulasiS2('lunas'),hasil_pembiayaan:'langsung',gelombang_id:gelombang.id}];
  const riwayat=[],panggilan=[];
  const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*','content-type':'application/json'};
+ await ctx.route('**/*',r=>{
+  const url=new URL(r.request().url());
+  return url.origin===origin&&!url.pathname.startsWith('/api/')?r.continue():r.abort();
+ });
  await ctx.route(fixture+'/**',async route=>{
   const req=route.request(),url=new URL(req.url());
   if(req.method()==='OPTIONS'){await route.fulfill({status:204,headers:cors});return}
@@ -122,5 +126,67 @@ async function cWait(page){await page.waitForFunction(()=>document.querySelector
 
 
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});try{for(const width of [390,1440]){const {ctx,page,errors,daftar}=await buatHalaman(browser,width,'calon',{tersimpan:true});Object.assign(daftar[0],{kode_prodi:'IF'});let record=null,saves=0,active=false,awal={pendaftaran_id:id(30),jalur_masuk:'non_rpl',jenis_sekolah:'SMK',jurusan_sekolah:'Teknik',nisn:null,nisn_pengganti:false};const fulfill=(r,data)=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data)});
-await ctx.route(fixture+'/rest/v1/registrasi_lanjutan?*',r=>fulfill(r,record));await ctx.route(fixture+'/rest/v1/data_kip_pendaftaran?*',r=>fulfill(r,null));await ctx.route(fixture+'/rest/v1/data_awal_pendaftaran?*',r=>fulfill(r,r.request().headers().accept?.includes('vnd.pgrst.object')?awal:[awal]));await ctx.route(fixture+'/rest/v1/tagihan?*',r=>fulfill(r,[{nominal:100000,status:'lunas',pembayar:'calon'}]));await ctx.route(fixture+'/rest/v1/berkas_pendaftaran?*',r=>fulfill(r,['pas_foto','kartu_keluarga','surat_bebas_narkoba'].map(jenis=>({jenis,nama_asli:jenis+'.pdf'}))));await ctx.route(fixture+'/rest/v1/program_studi?*',r=>new URL(r.request().url()).searchParams.get('select')==='jenjang'?fulfill(r,{jenjang:'S1'}):r.fallback());await ctx.route(fixture+'/rest/v1/rpc/status_nim_pmb',r=>fulfill(r,[{ada_pdf:true,aktif:active,terbit:true}]));await ctx.route(fixture+'/rest/v1/rpc/alokasikan_nisn_pengganti_pmb',r=>fulfill(r,'9999990001'));await ctx.route(fixture+'/rest/v1/rpc/simpan_registrasi_lanjutan',r=>{const data=r.request().postDataJSON().p_data;assert.equal(data.penghasilan_ayah,'1000000');assert.equal(data.penghasilan_ibu,'2500000');assert.equal(data.nisn,'9999990001');assert.equal(data.nisn_pengganti,'true');record={...data,kelengkapan_s1_pada:'2026-12-29T00:00:00Z'};awal={...awal,nisn:data.nisn,nisn_pengganti:true};saves++;return fulfill(r,null)});await ctx.route('**/api/nim/aktivasi',r=>{active=true;return fulfill(r,{aktif:true,email:'terkirim'})});
-await page.goto(origin+'/calon/registrasi');const group=page.getByRole('group',{name:'NISN calon',exact:true});await group.waitFor();assert.equal(await group.getByRole('link').getAttribute('href'),'https://nisn.data.kemendikdasmen.go.id/');await page.getByRole('button',{name:'Simpan dan aktifkan NIM',exact:true}).click();await page.getByRole('alert').filter({hasText:'Isi NISN 10 angka'}).waitFor();assert.equal(saves,0);await group.getByRole('textbox').fill('0012345678');await group.getByRole('checkbox').check();await page.waitForFunction(()=>document.querySelector('input[readonly]')?.value==='9999990001');assert(await group.getByRole('textbox').getAttribute('readonly')!==null);await group.getByRole('checkbox').uncheck();assert.equal(await group.getByRole('textbox').inputValue(),'0012345678');await group.getByRole('checkbox').check();await page.waitForFunction(()=>document.querySelector('input[readonly]')?.value==='9999990001');const incomeAyah=page.getByRole('group',{name:'Data ayah',exact:true}).getByLabel('Penghasilan per bulan (Rp)',{exact:true}),incomeIbu=page.getByRole('group',{name:'Data ibu',exact:true}).getByLabel('Penghasilan per bulan (Rp)',{exact:true});assert.equal(await incomeAyah.getAttribute('type'),'text');assert.equal(await incomeAyah.getAttribute('inputmode'),'numeric');await incomeAyah.fill('0');assert.equal(await incomeAyah.inputValue(),'0');await incomeAyah.fill('');assert.equal(await incomeAyah.inputValue(),'');await incomeAyah.fill('100.0000');assert.equal(await incomeAyah.inputValue(),'1.000.000');await incomeIbu.fill('2,500,000');assert.equal(await incomeIbu.inputValue(),'2.500.000');for(const who of ['ayah','ibu']){const g=page.getByRole('group',{name:'Data '+who,exact:true});await g.getByLabel('Nama lengkap',{exact:false}).fill('Nama '+who)}await page.getByRole('group',{name:'Data ayah',exact:true}).getByLabel('Nomor telepon/WhatsApp',{exact:false}).fill('+628123456789');await page.getByLabel('Jumlah saudara kandung',{exact:false}).fill('0');await page.getByRole('button',{name:'Simpan dan aktifkan NIM',exact:true}).click();await page.getByText('NIM sudah aktif.',{exact:true}).waitFor();assert.equal(saves,1);assert(await group.getByRole('textbox').isDisabled());await page.reload();await page.getByRole('button',{name:'Ubah',exact:true}).click();await group.getByRole('checkbox').waitFor();assert(await group.getByRole('checkbox').isChecked());assert.equal(await group.getByRole('textbox').inputValue(),'9999990001');assert.equal(await incomeAyah.inputValue(),'1.000.000');assert.equal(await incomeIbu.inputValue(),'2.500.000');await page.goto(origin+'/calon/pendaftaran');const kodeNisn=page.getByText('Kode pengganti NISN (internal PMB)',{exact:true});await kodeNisn.waitFor({state:'attached'});await kodeNisn.locator('xpath=ancestor::details[not(@open)]').first().locator(':scope > summary').click();await kodeNisn.waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);console.log(width,'PASS missing NISN blocked, official link, automatic read-only code, toggle restores real NISN, save/activation/locked form, reload and Pendaftaran saya');await ctx.close()}}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+await ctx.route(fixture+'/rest/v1/registrasi_lanjutan?*',r=>fulfill(r,record));
+await ctx.route(fixture+'/rest/v1/data_kip_pendaftaran?*',r=>fulfill(r,null));
+await ctx.route(fixture+'/rest/v1/data_awal_pendaftaran?*',r=>fulfill(r,r.request().headers().accept?.includes('vnd.pgrst.object')?awal:[awal]));
+await ctx.route(fixture+'/rest/v1/tagihan?*',r=>fulfill(r,[{jenis:'pendaftaran',nominal:100000,status:'lunas',pembayar:'calon'},{jenis:'kuliah_pertama',nominal:3500000,status:'lunas',pembayar:'calon'}]));
+await ctx.route(fixture+'/rest/v1/berkas_pendaftaran?*',r=>{
+ if(new URL(r.request().url()).searchParams.get('jenis')==='eq.pas_foto')return fulfill(r,[]);
+ return fulfill(r,['pas_foto','kartu_keluarga','surat_bebas_narkoba'].map(jenis=>({jenis,nama_asli:jenis+'.pdf'})));
+});
+await ctx.route(fixture+'/rest/v1/program_studi?*',r=>{
+ const kode=new URL(r.request().url()).searchParams.get('kode');
+ return kode?fulfill(r,prodi.find(p=>'eq.'+p.kode===kode)):r.fallback();
+});
+await ctx.route(fixture+'/rest/v1/rpc/status_nim_pmb',r=>fulfill(r,[{ada_pdf:true,aktif:active,terbit:true}]));
+await ctx.route(fixture+'/rest/v1/rpc/alokasikan_nisn_pengganti_pmb',r=>fulfill(r,'9999990001'));
+await ctx.route(fixture+'/rest/v1/rpc/simpan_registrasi_lanjutan',r=>{const data=r.request().postDataJSON().p_data;
+assert.equal(data.penghasilan_ayah,'1000000');
+assert.equal(data.penghasilan_ibu,'2500000');
+assert.equal(data.nisn,'9999990001');
+assert.equal(data.nisn_pengganti,'true');record={...data,kelengkapan_s1_pada:'2026-12-29T00:00:00Z'};awal={...awal,nisn:data.nisn,nisn_pengganti:true};saves++;return fulfill(r,null)});
+await ctx.route('**/api/nim/aktivasi',r=>{
+ assert.equal(saves,1);
+ assert.equal(r.request().postDataJSON().pendaftaran_id,id(30));
+ active=true;return fulfill(r,{aktif:true,email:'terkirim'});
+});
+
+await ctx.route(fixture+'/rest/v1/penerbitan_nim_pmb?*',r=>fulfill(r,active?{nim:'279900001',email_aktivasi_status:'terkirim'}:null));
+await page.goto(origin+'/calon/registrasi');
+const group=page.getByRole('group',{name:'NISN calon',exact:true});await group.waitFor();
+assert.equal(await group.getByRole('link').getAttribute('href'),'https://nisn.data.kemendikdasmen.go.id/');
+await page.getByRole('button',{name:'Simpan dan aktifkan NIM',exact:true}).click();
+await page.getByRole('alert').filter({hasText:'Isi NISN 10 angka'}).waitFor();
+assert.equal(saves,0);await group.getByRole('textbox').fill('0012345678');await group.getByRole('checkbox').check();
+await page.waitForFunction(()=>document.querySelector('input[readonly]')?.value==='9999990001');
+assert(await group.getByRole('textbox').getAttribute('readonly')!==null);await group.getByRole('checkbox').uncheck();
+assert.equal(await group.getByRole('textbox').inputValue(),'0012345678');await group.getByRole('checkbox').check();
+await page.waitForFunction(()=>document.querySelector('input[readonly]')?.value==='9999990001');
+const incomeAyah=page.getByRole('group',{name:'Data ayah',exact:true}).getByLabel('Penghasilan per bulan (Rp)',{exact:true}),incomeIbu=page.getByRole('group',{name:'Data ibu',exact:true}).getByLabel('Penghasilan per bulan (Rp)',{exact:true});
+assert.equal(await incomeAyah.getAttribute('type'),'text');
+assert.equal(await incomeAyah.getAttribute('inputmode'),'numeric');await incomeAyah.fill('0');
+assert.equal(await incomeAyah.inputValue(),'0');await incomeAyah.fill('');
+assert.equal(await incomeAyah.inputValue(),'');await incomeAyah.fill('100.0000');
+assert.equal(await incomeAyah.inputValue(),'1.000.000');await incomeIbu.fill('2,500,000');
+assert.equal(await incomeIbu.inputValue(),'2.500.000');for(const who of ['ayah','ibu']){const g=page.getByRole('group',{name:'Data '+who,exact:true});await g.getByLabel('Nama lengkap',{exact:false}).fill('Nama '+who)}await page.getByRole('group',{name:'Data ayah',exact:true}).getByLabel('Nomor telepon/WhatsApp',{exact:false}).fill('+628123456789');
+await page.getByLabel('Jumlah saudara kandung',{exact:false}).fill('0');
+await page.getByRole('button',{name:'Simpan dan aktifkan NIM',exact:true}).click();
+await page.waitForURL(origin+'/calon');
+await page.getByRole('heading',{name:'NIM aktif',exact:true}).waitFor();
+await page.getByText('279900001',{exact:true}).waitFor();
+assert.equal(active,true);
+await page.goto(origin+'/calon/registrasi');
+await page.getByText('NIM sudah aktif.',{exact:true}).waitFor();
+assert.equal(saves,1);
+assert(await group.getByRole('textbox').isDisabled());
+await page.reload();
+await page.getByRole('button',{name:'Ubah',exact:true}).click();await group.getByRole('checkbox').waitFor();
+assert(await group.getByRole('checkbox').isChecked());
+assert.equal(await group.getByRole('textbox').inputValue(),'9999990001');
+assert.equal(await incomeAyah.inputValue(),'1.000.000');
+assert.equal(await incomeIbu.inputValue(),'2.500.000');
+await page.goto(origin+'/calon/pendaftaran');
+const kodeNisn=page.getByText('Kode pengganti NISN (internal PMB)',{exact:true});await kodeNisn.waitFor({state:'attached'});await kodeNisn.locator('xpath=ancestor::details[not(@open)]').first().locator(':scope > summary').click();await kodeNisn.waitFor();
+assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+assert.deepEqual(errors,[]);console.log(width,'PASS missing NISN blocked, official link, automatic read-only code, toggle restores real NISN, save/activation/Beranda NIM aktif/locked form, reload and Pendaftaran saya');
+await ctx.close()}}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -3,6 +3,7 @@ import {useOrbitBusy} from '@/components/OrbitDot';
 
 import {useMemo,useState,type FormEvent} from 'react';
 import Link from 'next/link';
+import {tujuanPortal} from '@/lib/tujuan-portal';
 import {createPmbClient,supabaseConfigured} from '@/lib/supabase';
 
 export function PmbLogin(){
@@ -18,7 +19,7 @@ export function PmbLogin(){
    if(roleError){await db.auth.signOut();throw Error('Akun belum dapat diperiksa. Silakan masuk kembali.')}
    setPassword('');
    if(!profile?.aktif){await db.auth.signOut();throw Error('Akses akun dinonaktifkan. Hubungi admin PMB.')}
-   window.location.assign(profile.peran==='admin'?'/admin':profile.peran==='operator'?'/operator':'/calon');
+   window.location.replace(tujuanPortal(profile.peran));
   }catch(cause){setError(cause instanceof Error?cause.message:'Akun belum dapat diakses. Coba lagi.')}
   finally{setBusy(false)}
  }

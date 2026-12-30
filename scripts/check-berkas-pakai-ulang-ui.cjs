@@ -74,11 +74,11 @@ async function periksa(browser,width){
   }
   try{
    await page.goto(origin+path);
-   await tes(main,cekTampilan);
+   await tes(main,cekTampilan,page);
   }finally{await ctx.close()}
  }
 
- await buka('calon','/calon/registrasi',async(main,cekTampilan)=>{
+ await buka('calon','/calon/registrasi',async(main,cekTampilan,page)=>{
   const input=main.getByLabel(/^Surat Keterangan Bebas Narkoba/);
   await input.waitFor();
   assert.equal(await main.locator('input[type=file]').count(),1);
@@ -96,6 +96,11 @@ async function periksa(browser,width){
   assert.equal(simpan.length+unggahan.length+aktivasi.length,0,'Surat wajib sebelum simpan');
   await input.setInputFiles({name:'surat.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF')});
   await tombol.click();
+  await page.waitForURL(origin+'/calon');
+  await main.getByRole('heading',{name:'Beranda calon',exact:true}).waitFor();
+  await main.getByRole('heading',{name:'NIM aktif',exact:true}).waitFor();
+  await main.getByText(tables.penerbitan_nim_pmb.nim,{exact:true}).first().waitFor();
+  await page.goto(origin+'/calon/registrasi');
   await main.getByRole('link',{name:'Lihat NIM',exact:true}).waitFor();
   assert.equal(unggahan.length,1);
   assert.match(unggahan[0],/surat_bebas_narkoba/);
