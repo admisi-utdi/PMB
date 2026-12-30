@@ -131,11 +131,11 @@ async function run(){
    await user.getByText('275120001').waitFor();
    await user.goto(origin+'/calon/tagihan');
    await user.getByText('Lunas · KIP',{exact:true}).waitFor();await check(user);
-   await user.getByRole('button',{name:'Lihat rincian',exact:true}).click();
+   assert.equal(await tagihanCalon.getByRole('link',{name:'Rincian pembiayaan',exact:true}).count(),1);
+   assert.equal(await tagihanCalon.getByRole('button').count(),0);
    assert.match(await tagihanCalon.innerText(),/Ditanggung KIP Kuliah Rp 3\.500\.000/);
    assert.doesNotMatch(await tagihanCalon.innerText(),/voucher/i);
-   if(width===820)assert.equal(await tagihanCalon.locator('dt').innerText(),'KIP Kuliah (100%)');
-   assert.equal(await user.getByText('Lihat rincian dan cara bayar',{exact:true}).count(),0);
+   assert.equal(await tagihanCalon.locator('.petunjuk-pembayaran').count(),0);
    await page.goto(origin+'/admin/kip');await page.getByRole('link',{name:'Proses NIM'}).waitFor();assert.equal(await btn.count(),0);
    await page.goto(origin+'/admin/tagihan');await page.getByLabel('Tampilkan').selectOption('lunas');
    await page.getByText('Lunas · Voucher KIP Kuliah (100%)',{exact:true}).first().waitFor();

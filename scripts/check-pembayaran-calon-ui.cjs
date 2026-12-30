@@ -26,7 +26,7 @@ async function periksa(browser,width,kip){
   berkas_pendaftaran:(kip?['rapor','kip_pasca_kk']:['rapor']).map((jenis,i)=>({id:id(10+i),pendaftaran_id:p.id,jenis,lokasi_berkas:jenis+'.pdf'})),
   surat_penerimaan_pmb:[{pendaftaran_id:p.id,id_drive:'simulasi'}],
   tagihan:[{id:id(4),pendaftaran_id:p.id,jenis:'kuliah_pertama',urutan:1,nominal:harga.tagihan_pertama,status:kip?'lunas':'belum_bayar',
-   jatuh_tempo:'2027-01-30',pembayar:kip?'program':'calon',rincian:kip?[{kode:'kip',nominal:0,persen_voucher:100,nominal_voucher:4250000}]:harga.rincian}],
+   jatuh_tempo:'2027-01-30',nomor_keuangan:kip?null:'991234567890',pembayar:kip?'program':'calon',rincian:kip?[{kode:'kip',nominal:0,persen_voucher:100,nominal_voucher:4250000}]:harga.rincian}],
   status_nim_pmb:[{terbit:false,aktif:false,ada_pdf:false}],status_seleksi_kip_calon_pmb:null
  };
  await ctx.route('**/*',r=>{
@@ -61,9 +61,50 @@ async function periksa(browser,width,kip){
  }
  try{
   await page.goto(origin+'/calon/tagihan');
-  await main.getByRole('button',{name:kip?'Lihat rincian':'Lihat rincian dan cara bayar',exact:true}).click();
+  const rincian=main.getByRole('link',{name:'Rincian pembiayaan',exact:true});
+  const caraBayar=main.getByRole('button',{name:'Cara bayar',exact:true});
+  const portal=main.getByRole('link',{name:/portal pembayaran UTDI/i});
+  const wa=main.getByRole('link',{name:/WhatsApp/i});
+  await rincian.waitFor();
+  assert.equal(await main.locator('a[href="/calon/biaya"]').count(),1);
+  assert.equal(await main.getByRole('button',{name:/rincian/i}).count(),0);
+  async function tanpaCaraBayar(){
+   assert.equal(await main.getByRole('button').count(),0);
+   assert.equal(await portal.count(),0);
+   assert.equal(await wa.count(),0);
+   assert.equal(await rincian.count(),1);
+  }
+  if(kip){
+   await tanpaCaraBayar();
+  }else{
+   await caraBayar.click();
+   const tutup=main.getByRole('button',{name:'Tutup cara bayar',exact:true});
+   await tutup.waitFor();
+   assert.match(await main.innerText(),/991234567890/);
+   assert.match(await portal.getAttribute('href'),/^https:\/\/pmb\.utdi\.ac\.id(?:\/|$)/);
+   assert.match(await wa.getAttribute('href'),/^https:\/\/wa\.me\/\d+/);
+   await hanyaBiaya('cara-bayar');
+   await tutup.click();
+   await caraBayar.waitFor();
+   assert.equal(await portal.count(),0);
+   assert.equal(await wa.count(),0);
+   if(width===390){
+    // Perubahan status saat petunjuk masih terbuka harus menutup akses pembayaran.
+    await caraBayar.click();
+    await portal.waitFor();
+    for(const [status,label] of [['menunggu','Menunggu verifikasi'],['lunas','Lunas']]){
+     tables.tagihan[0].status=status;
+     await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+     await main.getByText(label,{exact:true}).first().waitFor();
+     await tanpaCaraBayar();
+    }
+    tables.tagihan[0].status='belum_bayar';
+    await page.reload();
+    await caraBayar.waitFor();
+   }
+  }
   await hanyaBiaya('tagihan');
-  await main.getByRole('link',{name:'Rincian pembiayaan',exact:true}).click();
+  await rincian.click();
   await page.waitForURL('**/calon/biaya');
   await main.getByText(kip?/KIP Kuliah \(100%\)/:/4\.250\.000/).first().waitFor();
   await hanyaBiaya('biaya');
