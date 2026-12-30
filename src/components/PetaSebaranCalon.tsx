@@ -16,6 +16,7 @@ function namaBaku(nama:string){
  return singkatan[kode]??wilayah.find(([n])=>n.toUpperCase()===kode)?.[0]??(kode||'Belum tercatat');
 }
 const format=(n:number)=>n.toLocaleString('id-ID');
+const ringkas=(nama:string)=>nama==='Daerah Istimewa Yogyakarta'?'DI Yogyakarta':nama;
 
 export function PetaSebaranCalon({data}:{data:JumlahProvinsi[]}){
  const [pilihan,pilih]=useState('');
@@ -27,29 +28,41 @@ export function PetaSebaranCalon({data}:{data:JumlahProvinsi[]}){
  }
  const urutan=[...jumlah].filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'id'));
  const teratas=urutan.find(([n])=>Object.hasOwn(batas,n));
- const aktif=sorot||(jumlah.has(pilihan)?pilihan:teratas?.[0]);
- const warna=(n:number)=>n?'color-mix(in srgb, var(--color-primary) '+Math.round(35+65*Math.sqrt(n/(teratas?.[1]||1)))+'%, var(--color-surface))':'var(--color-border)';
+ const ditunjuk=sorot||((jumlah.get(pilihan)??0)>0?pilihan:'');
+ const aktif=ditunjuk||teratas?.[0];
+ // Peta dan legenda memakai skala yang sama. Pilihan hanya mengubah garis tepi.
+ function warna(nama:string){
+  if(!Object.hasOwn(batas,nama))return 'var(--color-on-surface-muted)';
+  const rasio=(jumlah.get(nama)??0)/(teratas?.[1]||1);
+  const intensitas=rasio>0?Math.round(36+64*Math.sqrt(rasio)):16;
+  return 'color-mix(in srgb, var(--color-primary) '+intensitas+'%, var(--color-surface))';
+ }
  if(!urutan.length)return <p>Belum ada pendaftar pada tahun ini.</p>;
- return <div className={styles.sebaran}>
-  <div className={styles.peta}>
-   <svg viewBox="0 0 1055 405" role="img" aria-label="Sebaran pendaftar per provinsi. Semakin gelap warna, semakin banyak pendaftar." onMouseLeave={()=>soroti('')}>
-    {wilayah.map(([nama,d])=>{
-     const n=jumlah.get(nama)??0;
-     return <path key={nama} d={d} fillRule="evenodd" fill={nama===aktif&&n?'#db7509':warna(n)}
-      onMouseEnter={()=>soroti(nama)} onClick={()=>{if(n)pilih(nama)}} data-ada={n>0}>
-      <title>{nama+' · '+format(n)+' pendaftar'}</title>
-     </path>;
-    })}
-   </svg>
-   <div className={styles.info}>{aktif?<><strong>{aktif}</strong><span>{format(jumlah.get(aktif)??0)} pendaftar</span></>:'Alamat belum dapat dipetakan'}</div>
-  </div>
+ return <div className={styles.sebaran} data-banyak={urutan.length>2}>
+  <svg className={styles.peta} viewBox="20 7 1021 383" role="img"
+   aria-label="Sebaran pendaftar per provinsi. Warna lebih pekat menunjukkan jumlah pendaftar lebih banyak."
+   onMouseLeave={()=>soroti('')}>
+   {wilayah.map(([nama,d])=>{
+    const n=jumlah.get(nama)??0;
+    return <path key={nama} data-provinsi={nama} d={d} fillRule="evenodd" fill={warna(nama)}
+     onMouseEnter={()=>soroti(nama)} onClick={()=>{if(n)pilih(nama)}} data-ada={n>0} data-aktif={nama===aktif&&n>0}>
+     <title>{nama+' · '+format(n)+' pendaftar'}</title>
+    </path>;
+   })}
+  </svg>
   <ol className={styles.daftar} aria-label="Jumlah pendaftar menurut provinsi">
    {urutan.map(([nama,n])=><li key={nama}>
-    <button type="button" aria-pressed={nama===aktif} onClick={()=>{pilih(nama);soroti('')}}>
-     <span>{nama}</span><strong>{format(n)}</strong>
+    <button type="button" aria-pressed={nama===aktif} aria-label={nama+' · '+format(n)+' pendaftar'}
+     onClick={()=>{pilih(nama);soroti('')}}>
+     <span data-swatch="" aria-hidden="true" style={{backgroundColor:warna(nama)}}/>
+     <span>{ringkas(nama)}</span><strong>{format(n)}</strong>
     </button>
    </li>)}
   </ol>
-  <small className={styles.sumber}>Batas provinsi disederhanakan dari <a href="https://github.com/denyherianto/indonesia-geojson-topojson-maps-with-38-provinces" target="_blank" rel="noreferrer">Deny Herianto</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
+  <div className={styles.kaki}>
+   {ditunjuk?<span><strong>{ringkas(ditunjuk)}</strong> · <span>{format(jumlah.get(ditunjuk)??0)} pendaftar</span></span>
+    :teratas?<span className={styles.skala}>Sedikit <i aria-hidden="true"/> Banyak</span>:<span>Alamat belum dapat dipetakan</span>}
+   <small>Peta adaptasi <a href="https://github.com/denyherianto/indonesia-geojson-topojson-maps-with-38-provinces" target="_blank" rel="noreferrer">Deny Herianto</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
+  </div>
  </div>;
 }

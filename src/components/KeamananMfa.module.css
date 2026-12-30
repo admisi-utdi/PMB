@@ -1,0 +1,42 @@
+.pengingat {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  gap:8px;
+  align-items:center;
+  width:min(100%,1160px);
+  margin:12px auto 0;
+  padding:4px 8px 4px 12px;
+  color:var(--color-on-surface);
+  background:color-mix(in srgb,#ffc342 18%,var(--color-surface));
+  border:1px solid color-mix(in srgb,var(--color-warning) 30%,var(--color-surface));
+  border-radius:10px;
+  font-size:12px;
+  line-height:1.45;
+}
+.pengingat svg {color:var(--color-warning)}
+:global(.app-shell .app-page) .pengingat a {
+  display:inline-flex;
+  align-items:center;
+  min-height:28px;
+  padding:3px 12px;
+  background:var(--color-surface);
+  border:1px solid color-mix(in srgb,var(--color-warning) 30%,var(--color-surface));
+  color:var(--color-on-surface);
+  border-radius:7px;
+  font-weight:700;
+  text-decoration:none;
+}
+:global(.app-shell .app-page) .pengingat a:hover {border-color:var(--color-warning)}
+@media(min-width:1024px) and (max-height:900px) and (pointer:fine) {
+  .pengingat {margin-top:8px;padding-block:3px}
+  :global(.app-shell .app-page) .pengingat a {min-height:24px;padding-block:2px}
+}
+@media(max-width:760px),(pointer:coarse) {
+  :global(.app-shell .app-page) .pengingat a {min-height:44px}
+}
+@media(max-width:560px) {
+  .pengingat {padding:9px 8px;gap:6px}
+  .pengingat svg {align-self:start;margin-top:1px}
+  .pengingat strong {display:block;margin-bottom:2px}
+  :global(.app-shell .app-page) .pengingat a {padding-inline:8px}
+}

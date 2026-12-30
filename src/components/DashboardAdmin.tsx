@@ -2,7 +2,7 @@
 
 import {useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
-import {ArrowUpRight,Banknote,ClipboardCheck,IdCard,RefreshCw,UserCheck,UserMinus} from 'lucide-react';
+import {ArrowUpRight,Banknote,ClipboardCheck,Filter,IdCard,RefreshCw,UserCheck,UserMinus} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
 import {PetaSebaranCalon} from './PetaSebaranCalon';
 import {useToast} from './Toast';
@@ -16,6 +16,8 @@ const tahapan=[
   ['selesai','NIM aktif',UserCheck],
   ['ditolak','Ditolak / mundur',UserMinus],
 ] as const;
+const tampilan=['Semua bagian','Sebaran dan rekap','Capaian target'] as const;
+type Tampilan=typeof tampilan[number];
 
 type Prodi={
   kode_prodi:string; nama:string; jenjang:string; pendaftar:number;
@@ -35,7 +37,7 @@ const prodi=(p:Prodi)=>p.jenjang+' '+p.nama;
 
 function Rekap({judul,baris}:{judul:string;baris:[string,number][]}){
   const total=baris.reduce((n,[,v])=>n+v,0);
-  return <div className={styles.kelompok}>
+  return <div className={styles.kelompok} data-pembiayaan={judul==='Pembiayaan'}>
     <h3>{judul}</h3>
     <div className={styles.batang} aria-hidden="true">
       {baris.map(([label,n])=><span key={label} style={{width:total?n/total*100+'%':0}}/>)}
@@ -108,7 +110,7 @@ function Target({daftar,atur}:{daftar:Prodi[];atur:()=>void}){
   const diatur=daftar.filter(p=>p.target!==null&&p.target>0);
   const target=diatur.reduce((n,p)=>n+(p.target??0),0);
   const aktif=diatur.reduce((n,p)=>n+p.aktif,0);
-  return <section className={'v2-panel '+styles.panel} aria-labelledby="target-prodi">
+  return <section className={'v2-panel '+styles.panel+' '+styles.target} aria-labelledby="target-prodi">
     <div className={styles.baris}>
       <div>
         <h2 id="target-prodi">Capaian target per program studi</h2>
@@ -122,13 +124,13 @@ function Target({daftar,atur}:{daftar:Prodi[];atur:()=>void}){
     </div>}
     {daftar.length===0?<p>Belum ada program studi.</p>:<div className="v2-scroll">
       <table className={'portal-responsive-table '+styles.tabel} aria-label="Target mahasiswa baru">
-        <thead><tr><th>Program studi</th><th>Pendaftar</th><th>NIM aktif</th><th>Target</th><th>Capaian</th></tr></thead>
+        <thead><tr><th scope="col">Program studi</th><th scope="col">Pendaftar</th><th scope="col">NIM aktif</th><th scope="col">Target</th><th scope="col">Capaian</th></tr></thead>
         <tbody>{daftar.map(p=><tr key={p.kode_prodi}>
           <th scope="row" className="portal-table-name">{prodi(p)}</th>
           <td data-label="Pendaftar">{angka(p.pendaftar)}</td>
           <td data-label="NIM aktif">{angka(p.aktif)}</td>
           <td data-label="Target">{p.target===null?'—':angka(p.target)}</td>
-          <td data-label="Capaian"><Capaian aktif={p.aktif} target={p.target}/></td>
+          <td className="portal-table-wide" data-label="Capaian"><Capaian aktif={p.aktif} target={p.target}/></td>
         </tr>)}</tbody>
       </table>
     </div>}
@@ -141,6 +143,8 @@ export function DashboardAdmin(){
   const [data,setData]=useState<Ringkasan|null>(null);
   const [tahun,setTahun]=useState<number|null>(null);
   const [versi,setVersi]=useState(0),[edit,setEdit]=useState(false);
+  const [bukaFilter,setBukaFilter]=useState(false);
+  const [bagian,setBagian]=useState<Tampilan>('Semua bagian');
   const [galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
   const [muat,setMuat]=useState(true);
   useEffect(()=>{
@@ -163,10 +167,10 @@ export function DashboardAdmin(){
   },[db,edit,tahun,versi]);
 
   return <main className={'v2-main '+styles.halaman}>
-    <header className={styles.baris}>
+    <header className={styles.kepala}>
       <div>
         <h1>Dashboard PMB</h1>
-        {data?.tahun&&<p><strong>{angka(data.jumlah)} pendaftar</strong> · Semua gelombang</p>}
+        {data?.tahun&&<p><strong>{angka(data.jumlah)} pendaftar</strong> · Semua gelombang{bagian!=='Semua bagian'&&' · '+bagian}</p>}
       </div>
       <div className={styles.filter}>
         {data?.tahun&&<label>Tahun akademik
@@ -175,27 +179,38 @@ export function DashboardAdmin(){
             {data.daftar_tahun.map(t=><option value={t} key={t}>{akademik(t)}</option>)}
           </select>
         </label>}
-        <button type="button" disabled={muat||edit} onClick={()=>{setPesan('');setVersi(v=>v+1)}}>
-          <RefreshCw size={15} aria-hidden="true"/> Muat ulang
+        {data?.tahun&&<button type="button" disabled={muat||edit}
+          aria-label="Filter tampilan" title="Filter tampilan" aria-expanded={bukaFilter}
+          aria-controls="filter-dashboard" data-aktif={bagian!=='Semua bagian'}
+          onClick={()=>setBukaFilter(!bukaFilter)}>
+          <Filter size={17} aria-hidden="true"/>
+        </button>}
+        <button type="button" aria-label="Muat ulang" title="Muat ulang" disabled={muat||edit}
+          onClick={()=>{setPesan('');setVersi(v=>v+1)}}>
+          <RefreshCw size={17} aria-hidden="true"/>
         </button>
       </div>
     </header>
+    <div id="filter-dashboard" className={styles.pilihan} hidden={!bukaFilter||!data?.tahun} role="group" aria-label="Bagian dashboard">
+      {tampilan.map(label=><button key={label} type="button" aria-pressed={bagian===label}
+        onClick={()=>setBagian(label)}>{label}</button>)}
+    </div>
     {galat&&<p className="v2-error" role="alert">{galat}</p>}
     {pesan&&<p className="v2-success" role="status">{pesan}</p>}
     {muat?<SkeletonLoader label="Memuat Dashboard PMB"/>:data?.tahun?<div className={styles.konten}>
       <div role="navigation" className={styles.kartu} aria-label="Ringkasan proses">
-        {tahapan.map(([key,label,Ikon])=><Link key={key} href={'/admin/proses?tahap='+key+'&tahun='+data.tahun}>
-          <span><Ikon size={18} aria-hidden="true"/><ArrowUpRight size={15} aria-hidden="true"/></span>
-          <strong>{angka(data.tahap[key])}</strong>{label}
+        {tahapan.map(([key,label,Ikon])=><Link key={key} data-tahap={key} href={'/admin/proses?tahap='+key+'&tahun='+data.tahun}>
+          <Ikon className={styles.ikon} size={19} aria-hidden="true"/><ArrowUpRight className={styles.panah} size={14} aria-hidden="true"/>
+          <strong>{angka(data.tahap[key])}</strong><span>{label}</span>
         </Link>)}
       </div>
-      <div className={styles.duaPanel}>
-        <section className={'v2-panel '+styles.panel} aria-labelledby="sebaran">
+      {bagian!=='Capaian target'&&<div className={styles.duaPanel}>
+        <section className={'v2-panel '+styles.panel+' '+styles.peta} aria-labelledby="sebaran">
           <div>
             <h2 id="sebaran">Sebaran calon mahasiswa</h2>
             <p className={styles.muted}>Berdasarkan alamat tinggal calon.</p>
           </div>
-          <PetaSebaranCalon data={data.sebaran}/>
+          <PetaSebaranCalon key={data.tahun} data={data.sebaran}/>
         </section>
         <section className={'v2-panel '+styles.panel+' '+styles.rekap} aria-labelledby="rekap">
           <h2 id="rekap">Rekap pendaftar</h2>
@@ -206,8 +221,8 @@ export function DashboardAdmin(){
           <Rekap judul="Pembiayaan" baris={[['KIP',data.rekap.kip],['Non-KIP',data.rekap.non_kip]]}/>
           </>}
         </section>
-      </div>
-      <Target daftar={data.prodi} atur={()=>{setPesan('');setEdit(true)}}/>
+      </div>}
+      {bagian!=='Sebaran dan rekap'&&<Target daftar={data.prodi} atur={()=>{setPesan('');setEdit(true)}}/>}
       {edit&&<AturTarget db={db} tahun={data.tahun} daftar={data.prodi} tutup={sukses=>{
         if(sukses){
           setPesan('Target tahun akademik '+akademik(data.tahun!)+' tersimpan.');

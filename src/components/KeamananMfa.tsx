@@ -1,6 +1,9 @@
  'use client';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
+import {usePathname} from 'next/navigation';
+import {TriangleAlert} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
+import styles from './KeamananMfa.module.css';
 
 export function KeamananMfa({selesai}:{selesai?:()=>void}){
  const db=useMemo(createPmbClient,[]);
@@ -30,6 +33,7 @@ export function KeamananMfa({selesai}:{selesai?:()=>void}){
 }
 
 export function GerbangMfa({children,role}:{children:ReactNode;role:string}){
+ const halaman=usePathname();
  const [reminder,setReminder]=useState(false);
  const db=useMemo(createPmbClient,[]),[state,setState]=useState<'loading'|'ready'|'challenge'|'error'>('loading');
  useEffect(()=>{let active=true;if(role==='calon'){setState('ready');return}
@@ -38,5 +42,13 @@ export function GerbangMfa({children,role}:{children:ReactNode;role:string}){
  if(state==='loading')return <p>Memeriksa keamanan sesi…</p>;
  if(state==='error')return <section className="v2-panel"><p role="alert">Keamanan sesi belum dapat diperiksa.</p><button onClick={()=>window.location.reload()}>Coba lagi</button></section>;
  if(state==='challenge')return <KeamananMfa selesai={()=>window.location.reload()}/>;
+ if(reminder&&role==='admin'&&halaman==='/admin/dashboard')return <>
+  <aside className={styles.pengingat} aria-label="Keamanan akun">
+   <TriangleAlert size={17} aria-hidden="true"/>
+   <span><strong>Verifikasi dua langkah belum aktif.</strong> Aktifkan autentikator di Akun untuk meningkatkan keamanan.</span>
+   <a href="/admin/akun" aria-label="Aktifkan verifikasi dua langkah">Aktifkan</a>
+  </aside>
+  {children}
+ </>;
  return <>{reminder&&<p className="v2-info">Amankan akun petugas dengan verifikasi dua langkah. <a href={role==='admin'?'/admin/akun':'/operator/akun'}>Siapkan autentikator di Akun saya</a>.</p>}{children}</>;
 }
