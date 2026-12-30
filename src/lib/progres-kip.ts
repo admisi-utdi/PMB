@@ -41,7 +41,7 @@ function pesanBerkas(berkas:Berkas[]){
  return 'Berkas sesuai. Menunggu penetapan KIP.';
 }
 
-export function progresKip(p:Pendaftaran,daftarLunas:boolean,nim:{aktif:boolean;terbit:boolean}|undefined,
+export function progresKip(p:Pendaftaran,daftarLunas:boolean,nim:{aktif:boolean;terbit:boolean;ada_pdf?:boolean}|undefined,
  seleksi:SeleksiKipCalon|null,berkas:Berkas[]){
  const s=seleksi?.id===p.id?seleksi:null;
  const tahap=(step:number,pesan:string,complete=false,status=complete?'Selesai':`Tahap ${step} dari ${tahapKip.length}`)=>
@@ -50,7 +50,7 @@ export function progresKip(p:Pendaftaran,daftarLunas:boolean,nim:{aktif:boolean;
  if(p.status==='ditolak')return tahap(2,'Proses pendaftaran telah ditutup.',false,'Tidak diterima');
  if(p.rincian_biaya?.verifikasi_tarif_kip==='menunggu')return tahap(2,'KIP tidak lolos. Menunggu verifikasi tarif.');
  if(nim?.aktif)return tahap(7,'NIM sudah aktif.',true);
- if(nim?.terbit)return tahap(7,'Segera aktifkan NIM di Registrasi & NIM.');
+ if(nim?.terbit)return tahap(7,nim.ada_pdf?'Segera aktifkan NIM di Registrasi & NIM.':'Bukti NIM sedang disiapkan.');
  if(p.status==='diterima')return tahap(6,'Menunggu penerbitan NIM.');
  if(s?.ditetapkan||p.hasil_pembiayaan==='lolos')return tahap(5,'Menunggu keputusan penerimaan PMB.');
  if(s?.dicalonkan){

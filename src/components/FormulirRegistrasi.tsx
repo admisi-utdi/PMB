@@ -1,6 +1,10 @@
 'use client';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
+import {usePembaruanCalon} from './usePembaruanCalon';
+import {registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
+import {Clock3,CircleCheck,ClipboardList,GraduationCap} from 'lucide-react';
+import styles from './FormulirRegistrasi.module.css';
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import Link from 'next/link';
 import {createPmbClient} from '@/lib/supabase';
@@ -11,7 +15,7 @@ import {InputRupiah} from './InputRupiah';
 import {BerkasTahap3Calon} from './BerkasTahap3';
 import {bacaBerkasTahap3,hapusUnggahanCalon,unggahBerkasCalon,type BerkasTahap3,type UnggahanCalon} from '@/lib/berkas-calon';
 
-type Pendaftaran={id:string;nomor:string;nama:string;asal_sekolah:string;kode_prodi:string;status:string};
+type Pendaftaran={id:string;nomor:string;nama:string;asal_sekolah:string;kode_prodi:string;status:string;mundur_pada:string|null;hasil_pembiayaan:string|null;rincian_biaya:{tagihan_pertama?:number;individual?:unknown}|null};
 type KontakKip={nisn?:string;nama_ayah:string;nama_ibu_kandung:string;telepon_seluler_ayah:string;whatsapp_ayah:string;telepon_seluler_ibu:string;whatsapp_ibu:string};
 const formatInternasional=/^\+[1-9][0-9]{7,14}$/;
 const petunjukTelepon='Gunakan format internasional, misalnya +628123456789. Jangan awali dengan 08.';
@@ -34,8 +38,9 @@ const pendidikan:Kolom[]=[
 export function FormulirRegistrasi(){
  const db=useMemo(()=>createPmbClient(),[]),akun=useAkunPortal();
  const [daftar,setDaftar]=useState<Pendaftaran[]>([]),[pilih,setPilih]=useState(''),[form,setForm]=useState<Record<string,string>>({});
- const [kontakKip,setKontakKip]=useState<KontakKip|null>(null);
- const [muat,setMuat]=useState(true),[bolehIsi,setBolehIsi]=useState(false),[nimTerbit,setNimTerbit]=useState(false),[nimAktif,setNimAktif]=useState(false),[sibuk,setSibuk]=useOrbitBusy('Menyimpan data registrasi…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const [dariKip,setDariKip]=useState(false),[terverifikasi,setTerverifikasi]=useState(false);
+ const [galatMuat,setGalatMuat]=useState('');
+ const [muat,setMuat]=useState(true),[nimTerbit,setNimTerbit]=useState(false),[nimAktif,setNimAktif]=useState(false),[sibuk,setSibuk]=useOrbitBusy('Menyimpan data registrasi…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  const [nisnSibuk,setNisnSibuk]=useState(false),[nisnAsli,setNisnAsli]=useState('');
  const [belumTersimpan,setBelumTersimpan]=useState(false);
  const [teleponDiperiksa,setTeleponDiperiksa]=useState<Record<string,boolean>>({});
@@ -50,62 +55,95 @@ export function FormulirRegistrasi(){
  const keduaWafat=form.ayah_meninggal==='true'&&form.ibu_meninggal==='true';
  const dataLengkap=(!nisnWajib||/^[0-9]{10}$/.test(form.nisn??'')&&!nisnSibuk)&&(s1?['nama_ayah','nama_ibu']:['nama_ayah','nama_ibu','jenis_pendidikan','nama_institusi','jurusan_atau_prodi']).every(key=>(form[key]?.trim().length??0)>=2)&&/^(?:[0-9]|[12][0-9]|30)$/.test(form.jumlah_saudara_kandung??'');
  const bolehAktivasi=tersimpan&&!ubahMode&&!belumTersimpan&&dataLengkap&&(!s1||lengkapTersimpan);
- const terpilih=daftar.find(p=>p.id===pilih);
- useEffect(()=>{if(!akun?.id)return;let hidup=true;void db.from('pendaftaran').select('id,nomor,nama,asal_sekolah,kode_prodi,status').eq('pengguna_id',akun.id).order('dikirim_pada',{ascending:false}).then(({data,error})=>{if(!hidup)return;if(error)setGalat(error.message);else{const rows=(data??[]) as Pendaftaran[];setDaftar(rows);setPilih(rows.find(p=>p.status==='diterima')?.id??'')}setMuat(false)});return()=>{hidup=false}},[akun?.id,db]);
+ const versi=usePembaruanCalon();
+ const diterima=daftar.filter(p=>p.status==='diterima'&&!p.mundur_pada);
+ const terpilih=diterima.find(p=>p.id===pilih)??diterima[0];
+ const bolehIsi=pdfTersedia&&!registrasiBelumLunas;
+
  useEffect(()=>{
-  if(!pilih)return;
+  // Ikuti perkembangan selama menunggu. Jangan muat ulang isian atau file yang sedang diedit.
+  if(!akun?.id||bolehIsi)return;
   let hidup=true;
-  setMuat(true);setBolehIsi(false);setGalat('');setPesan('');
-  void Promise.all([
-   db.from('registrasi_lanjutan').select('*').eq('pendaftaran_id',pilih).maybeSingle(),
-   db.from('tagihan').select('nominal,status,pembayar').eq('pendaftaran_id',pilih).eq('jenis','kuliah_pertama'),
-   db.from('data_kip_pendaftaran').select('nisn,nama_ayah,nama_ibu_kandung,telepon_seluler_ayah,whatsapp_ayah,telepon_seluler_ibu,whatsapp_ibu').eq('pendaftaran_id',pilih).maybeSingle(),
-   db.from('data_awal_pendaftaran').select('jalur_masuk,jenis_sekolah,jurusan_sekolah,nisn,nisn_pengganti').eq('pendaftaran_id',pilih).maybeSingle(),
-   db.rpc('status_nim_pmb',{p_pendaftaran:pilih}),
-   db.rpc('berkas_tahap3_pmb',{p_id:pilih}),
-   db.from('program_studi').select('jenjang').eq('kode',daftar.find(p=>p.id===pilih)?.kode_prodi??'').maybeSingle()
-  ]).then(([registrasi,tagihan,kip,awal,nimStatus,dokumen,prodi])=>{
+  void (async()=>{
+   const hasil=await db.from('pendaftaran')
+    .select('id,nomor,nama,asal_sekolah,kode_prodi,status,mundur_pada,hasil_pembiayaan,rincian_biaya')
+    .eq('pengguna_id',akun.id).order('dikirim_pada',{ascending:false});
    if(!hidup)return;
-   const error=registrasi.error??tagihan.error??kip.error??awal.error??nimStatus.error??dokumen.error??prodi.error;
-   if(error){setGalat(error.message);setMuat(false);return}
-   const khusus=awal.data?.jalur_masuk==='non_rpl'&&prodi.data?.jenjang==='S1';
-   const aktif=!!nimStatus.data?.[0]?.aktif;
-   const lengkap=!!registrasi.data?.kelengkapan_s1_pada;
-   const initial=Object.fromEntries(Object.entries(registrasi.data??{}).map(([key,value])=>[key,value==null?'':String(value)]));
-   const k=kip.data as KontakKip|null;
-   const kontak=(...nomor:(string|undefined)[])=>nomor.find(n=>n&&formatInternasional.test(n))??nomor.find(Boolean)??'';
-   setS1(khusus);setNisnWajib(prodi.data?.jenjang==='S1');
-   setBerkas(dokumen.data??[]);
-   setFileBaru({});setTeleponDiperiksa({});setKontakKip(k);
-   setBelumTersimpan(false);setLengkapTersimpan(lengkap);setTersimpan(!!registrasi.data);
-   setUbahMode(!registrasi.data||khusus&&!aktif&&!lengkap);setEmailAktivasi('');
-   if(aktif)void db.from('penerbitan_nim_pmb').select('email_aktivasi_status').eq('pendaftaran_id',pilih).eq('status_nim','berlaku').maybeSingle().then(({data})=>{if(hidup)setEmailAktivasi(data?.email_aktivasi_status??'')});
-   const nisnAwal=awal.data?.nisn||k?.nisn||'';
-   setNisnAsli(awal.data?.nisn_pengganti?'':nisnAwal);
-   setForm({...initial,nisn:nisnAwal,nisn_pengganti:String(!!awal.data?.nisn_pengganti),
-    nama_ayah:initial.nama_ayah||k?.nama_ayah||'',
-    nama_ibu:initial.nama_ibu||k?.nama_ibu_kandung||'',
-    telepon_ayah:registrasi.data?(initial.telepon_ayah??''):kontak(k?.whatsapp_ayah,k?.telepon_seluler_ayah),
-    telepon_ibu:registrasi.data?(initial.telepon_ibu??''):kontak(k?.whatsapp_ibu,k?.telepon_seluler_ibu),
-    jenis_pendidikan:(khusus?awal.data?.jenis_sekolah:initial.jenis_pendidikan)||initial.jenis_pendidikan||'',
-    nama_institusi:(khusus?daftar.find(p=>p.id===pilih)?.asal_sekolah:initial.nama_institusi)||initial.nama_institusi||daftar.find(p=>p.id===pilih)?.asal_sekolah||'',
-    jurusan_atau_prodi:(khusus?awal.data?.jurusan_sekolah:initial.jurusan_atau_prodi)||initial.jurusan_atau_prodi||awal.data?.jurusan_sekolah||''
-   });
-   const adaPdf=!!nimStatus.data?.[0]?.ada_pdf;
-   const belumLunas=(tagihan.data??[]).some(t=>t.pembayar==='calon'&&t.nominal>0&&t.status!=='lunas');
-   setNimTerbit(!!nimStatus.data?.[0]?.terbit);setNimAktif(aktif);setPdfTersedia(adaPdf);
-   setRegistrasiBelumLunas(belumLunas);setBolehIsi(adaPdf&&!belumLunas);
-   setMuat(false);
-  });
+   if(hasil.error)throw hasil.error;
+   const rows=(hasil.data??[]) as Pendaftaran[];
+   const tersedia=rows.filter(p=>p.status==='diterima'&&!p.mundur_pada);
+   const calon=tersedia.find(p=>p.id===pilih)??tersedia[0];
+   if(!calon){
+    setDaftar(rows);setGalatMuat('');return;
+   }
+
+   const id=calon.id;
+   const [tagihan,nimStatus]=await Promise.all([
+    db.from('tagihan').select('jenis,urutan,nominal,status,pembayar').eq('pendaftaran_id',id).in('jenis',['kuliah_pertama','ipi']),
+    db.rpc('status_nim_pmb',{p_pendaftaran:id})
+   ]);
+   if(!hidup)return;
+   if(tagihan.error||nimStatus.error)throw tagihan.error??nimStatus.error;
+   const nim=nimStatus.data?.[0];
+   const aktif=!!nim?.aktif;
+   const adaPdf=!!nim?.ada_pdf;
+   const awalKuliah=tagihan.data??[];
+   const belumLunas=awalKuliah.some(t=>t.jenis==='kuliah_pertama'&&t.pembayar==='calon'&&t.nominal>0&&t.status!=='lunas');
+   const terverifikasi=registrasiTerverifikasi(calon,awalKuliah);
+   if(adaPdf&&!belumLunas||aktif){
+    const [registrasi,kip,awal,dokumen,prodi,email]=await Promise.all([
+     db.from('registrasi_lanjutan').select('*').eq('pendaftaran_id',id).maybeSingle(),
+     db.from('data_kip_pendaftaran').select('nisn,nama_ayah,nama_ibu_kandung,telepon_seluler_ayah,whatsapp_ayah,telepon_seluler_ibu,whatsapp_ibu').eq('pendaftaran_id',id).maybeSingle(),
+     db.from('data_awal_pendaftaran').select('jalur_masuk,jenis_sekolah,jurusan_sekolah,nisn,nisn_pengganti').eq('pendaftaran_id',id).maybeSingle(),
+     db.rpc('berkas_tahap3_pmb',{p_id:id}),
+     db.from('program_studi').select('jenjang').eq('kode',calon.kode_prodi).maybeSingle(),
+     aktif?db.from('penerbitan_nim_pmb').select('email_aktivasi_status').eq('pendaftaran_id',id).eq('status_nim','berlaku').maybeSingle():null
+    ]);
+    if(!hidup)return;
+    const error=registrasi.error??kip.error??awal.error??dokumen.error??prodi.error;
+    if(error)throw error;
+    const khusus=awal.data?.jalur_masuk==='non_rpl'&&prodi.data?.jenjang==='S1';
+    const lengkap=!!registrasi.data?.kelengkapan_s1_pada;
+    const initial=Object.fromEntries(Object.entries(registrasi.data??{}).map(([key,value])=>[key,value==null?'':String(value)]));
+    const k=kip.data as KontakKip|null;
+    const kontak=(...nomor:(string|undefined)[])=>nomor.find(n=>n&&formatInternasional.test(n))??nomor.find(Boolean)??'';
+    setS1(khusus);setNisnWajib(prodi.data?.jenjang==='S1');
+    setBerkas(dokumen.data??[]);
+    setFileBaru({});setTeleponDiperiksa({});setDariKip(!!k&&!registrasi.data);
+    setBelumTersimpan(false);setLengkapTersimpan(lengkap);setTersimpan(!!registrasi.data);
+    setUbahMode(!registrasi.data||khusus&&!aktif&&!lengkap);setEmailAktivasi(email?.data?.email_aktivasi_status??'');
+    const nisnAwal=awal.data?.nisn||k?.nisn||'';
+    setNisnAsli(awal.data?.nisn_pengganti?'':nisnAwal);
+    setForm({...initial,nisn:nisnAwal,nisn_pengganti:String(!!awal.data?.nisn_pengganti),
+     nama_ayah:initial.nama_ayah||k?.nama_ayah||'',
+     nama_ibu:initial.nama_ibu||k?.nama_ibu_kandung||'',
+     telepon_ayah:registrasi.data?(initial.telepon_ayah??''):kontak(k?.whatsapp_ayah,k?.telepon_seluler_ayah),
+     telepon_ibu:registrasi.data?(initial.telepon_ibu??''):kontak(k?.whatsapp_ibu,k?.telepon_seluler_ibu),
+     jenis_pendidikan:(khusus?awal.data?.jenis_sekolah:initial.jenis_pendidikan)||initial.jenis_pendidikan||'',
+     nama_institusi:(khusus?calon.asal_sekolah:initial.nama_institusi)||initial.nama_institusi||calon.asal_sekolah||'',
+     jurusan_atau_prodi:(khusus?awal.data?.jurusan_sekolah:initial.jurusan_atau_prodi)||initial.jurusan_atau_prodi||awal.data?.jurusan_sekolah||''
+    });
+   }
+   setDaftar(rows);setGalatMuat('');
+   setNimTerbit(!!nim?.terbit);setNimAktif(aktif);setPdfTersedia(adaPdf);
+   setRegistrasiBelumLunas(belumLunas);setTerverifikasi(terverifikasi);
+  })().catch(()=>{if(hidup)setGalatMuat('Status registrasi belum dapat dimuat. Silakan coba lagi.')})
+    .finally(()=>{if(hidup)setMuat(false)});
   return()=>{hidup=false};
- },[db,pilih,daftar]);
+ },[db,akun?.id,pilih,versi,bolehIsi]);
+
+ function pilihPendaftaran(id:string){
+  setMuat(true);setPilih(id);setGalatMuat('');setGalat('');setPesan('');
+  setPdfTersedia(false);setNimAktif(false);setTersimpan(false);setBerkas([]);
+ }
  function ubah(key:string,value:string){setBelumTersimpan(true);setForm(before=>({...before,[key]:value}));setPesan('')}
  async function pilihTanpaNisn(checked:boolean){
+  if(!terpilih)return;
   setGalat('');setPesan('');setBelumTersimpan(true);
   if(!checked){setForm(before=>({...before,nisn_pengganti:'false',nisn:nisnAsli}));return}
   const cadangan=form.nisn_pengganti==='true'?nisnAsli:form.nisn??'';setNisnAsli(cadangan);
   setForm(before=>({...before,nisn_pengganti:'true',nisn:''}));setNisnSibuk(true);
-  try{const {data,error}=await db.rpc('alokasikan_nisn_pengganti_pmb',{p_pendaftaran:pilih});if(error)throw Error(error.message);setForm(before=>({...before,nisn:String(data),nisn_pengganti:'true'}))}
+  try{const {data,error}=await db.rpc('alokasikan_nisn_pengganti_pmb',{p_pendaftaran:terpilih.id});if(error)throw Error(error.message);setForm(before=>({...before,nisn:String(data),nisn_pengganti:'true'}))}
   catch(e){setForm(before=>({...before,nisn:cadangan,nisn_pengganti:'false'}));setGalat(e instanceof Error?e.message:'Kode pengganti belum tersedia. Coba lagi.')}
   finally{setNisnSibuk(false)}
  }
@@ -124,7 +162,7 @@ export function FormulirRegistrasi(){
     value={nilai} onChange={e=>ubah(key,e.target.value)}
     onBlur={nomor?()=>setTeleponDiperiksa(sebelum=>({...sebelum,[key]:true})):undefined}
     aria-invalid={galatNomor||undefined} aria-describedby={galatNomor?`galat-${key}`:undefined}/>}
-   {k.hint&&<small>{k.hint}</small>}
+    {ubahMode&&k.hint&&<small>{k.hint}</small>}
    {galatNomor&&<small className="registrasi-galat-telepon" id={`galat-${key}`} role="alert">{petunjukTelepon}</small>}
   </label>;
  }
@@ -208,18 +246,102 @@ export function FormulirRegistrasi(){
   catch(e){setGalat(e instanceof Error?e.message:'Aktivasi belum dapat diproses.')}
   finally{setSibuk(false)}
  }
- return <main className="v2-main"><h1>Data registrasi · Tahap 3</h1><section className="v2-panel registrasi-lanjutan"><p>Setelah pembayaran dikonfirmasi dan petugas menerbitkan NIM, {s1?'lengkapi data keluarga.':'lengkapi data keluarga dan pendidikan.'} Unggah berkas yang diwajibkan untuk pendaftaran Anda. NIM aktif otomatis setelah data wajib berhasil disimpan.</p>{galat&&<p className="v2-error" role="alert">{galat}</p>}{pesan&&<p className="v2-success" role="status">{pesan}</p>}{muat?<p>Memuat data…</p>:!terpilih?<p>Formulir Tahap 3 tersedia setelah pendaftaran dinyatakan diterima. <Link href="/calon/status">Lihat status pendaftaran</Link>.</p>:<>{daftar.filter(p=>p.status==='diterima').length>1&&<label>Pendaftaran<select value={pilih} disabled={sibuk||nisnSibuk} onChange={e=>setPilih(e.target.value)}>{daftar.filter(p=>p.status==='diterima').map(p=><option key={p.id} value={p.id}>{p.nomor} · {p.nama}</option>)}</select></label>}<p><b>{terpilih.nomor}</b> · {terpilih.nama}</p>{kontakKip&&<div className="v2-note"><strong>Kontak KIP dari Tahap 2</strong><p>Ibu: seluler {kontakKip.telepon_seluler_ibu||'—'} · WhatsApp {kontakKip.whatsapp_ibu||'—'}</p><p>Ayah: seluler {kontakKip.telepon_seluler_ayah||'—'} · WhatsApp {kontakKip.whatsapp_ayah||'—'}</p><small>Nama dan kontak utama telah disalin ke isian registrasi di bawah. Periksa kembali sebelum menyimpan.</small></div>}{!bolehIsi?<p className="v2-note">{registrasiBelumLunas?<>Data registrasi dibuka setelah tagihan kuliah pertama dikonfirmasi lunas oleh Keuangan. <Link href="/calon/tagihan">Periksa tagihan</Link>.</>:nimTerbit?'Bukti NIM sedang disiapkan petugas.':'Data registrasi dibuka setelah petugas menerbitkan NIM.'}</p>:<><div className="registrasi-actions">{!ubahMode&&<button type="button" disabled={sibuk} onClick={()=>{setUbahMode(true);setGalat('');setPesan('')}}>Ubah</button>}<Link href="/calon/pendaftaran">Lihat Pendaftaran saya</Link></div><form noValidate={s1} onSubmit={e=>void simpan(e)}><fieldset className={ubahMode?"registrasi-isian":"registrasi-isian is-locked"} disabled={!ubahMode||sibuk} aria-label="Isian registrasi"><p className="v2-note">Untuk alamat orang tua, pilih provinsi dahulu, lalu kabupaten/kota, kecamatan, dan desa/kelurahan. Pilihan berikutnya mengikuti wilayah yang dipilih.</p>{s1&&<p><span className="signup-wajib">*</span> wajib diisi. {keduaWafat?'Isi nama dan satu nomor telepon atau WhatsApp wali.':'Isi minimal satu nomor telepon atau WhatsApp orang tua yang masih hidup.'}</p>}{nisnWajib&&<fieldset><legend>NISN calon</legend><p>Cari NISN melalui <a href="https://nisn.data.kemendikdasmen.go.id/" target="_blank" rel="noopener noreferrer">situs resmi Kemendikdasmen ↗</a>.</p><label className="registrasi-orang-tua-status"><input type="checkbox" checked={form.nisn_pengganti==='true'} disabled={nisnSibuk} onChange={e=>void pilihTanpaNisn(e.target.checked)}/> Tidak punya NISN</label><label>{form.nisn_pengganti==='true'?'Kode pengganti NISN':'NISN'} <span className="signup-wajib" aria-hidden="true">*</span><input required inputMode="numeric" pattern="[0-9]{10}" minLength={10} maxLength={10} value={form.nisn??''} readOnly={form.nisn_pengganti==='true'} aria-describedby="petunjuk-nisn-tahap3" onChange={e=>ubah('nisn',e.target.value.replace(/\D/g,'').slice(0,10))}/><small id="petunjuk-nisn-tahap3">{nisnSibuk?'Menyiapkan kode pengganti…':form.nisn_pengganti==='true'?'Kode internal PMB diberikan otomatis oleh sistem; bukan NISN resmi kementerian.':'Nomor Induk Siswa Nasional, 10 angka. Nomor dari Tahap 2 terisi otomatis jika tersedia.'}</small></label></fieldset>}{(['ayah','ibu'] as const).map(suffix=>{const meninggal=form[suffix+'_meninggal']==='true';return <fieldset key={suffix}><legend>Data {suffix}</legend><label className="registrasi-orang-tua-status"><input type="checkbox" checked={meninggal} onChange={e=>ubah(suffix+'_meninggal',String(e.target.checked))}/> Sudah meninggal</label><div className="registrasi-grid">{(meninggal?orangTua.slice(0,1):orangTua).map(k=>field(k,suffix))}{!meninggal&&alamatOrangTua(suffix)}</div></fieldset>})}{s1&&keduaWafat&&<fieldset><legend>Data wali</legend><div className="registrasi-grid">
- {field({key:'nama',label:'Nama lengkap wali'},'wali')}
- {field({key:'telepon',label:'Nomor telepon/WhatsApp wali',type:'tel',hint:'Contoh +628123456789.'},'wali')}
-</div></fieldset>}
-<fieldset><legend>{s1?'Keluarga':'Keluarga dan pendidikan terakhir'}</legend><div className="registrasi-grid"><label>Jumlah saudara kandung <span className="signup-wajib" aria-hidden="true">*</span><input type="number" min="0" max="30" required value={form.jumlah_saudara_kandung??''} onChange={e=>ubah('jumlah_saudara_kandung',e.target.value)}/><small>Isi jumlah saudara selain diri sendiri. Anak tunggal isi 0.</small></label>{!s1&&pendidikan.map(k=>field(k))}</div></fieldset>
-{s1&&<>
- <fieldset><legend>Pendidikan calon dari Tahap 2</legend><dl className="registrasi-grid">
-  <div><dt>Sekolah</dt><dd>{form.nama_institusi||'Belum tercatat'}</dd></div>
-  <div><dt>Jenis sekolah</dt><dd>{form.jenis_pendidikan||'Belum tercatat'}</dd></div>
-  <div><dt>Jurusan atau program keahlian</dt><dd>{form.jurusan_atau_prodi||'Belum tercatat'}</dd></div>
- </dl></fieldset>
-</>}
+ const terakhir=daftar[0];
+ const ditutup=!!terakhir?.mundur_pada||terakhir?.status==='ditolak';
+ const tungguTagihan=!nimTerbit&&!terverifikasi;
+ const status=!terpilih
+  ? !terakhir?'Belum ada pendaftaran':ditutup?'Pendaftaran ditutup':'Menunggu keputusan penerimaan'
+  : nimAktif?'NIM sudah aktif.'
+  : registrasiBelumLunas?'Registrasi belum lunas'
+  : bolehIsi?bolehAktivasi?'Lanjutkan aktivasi NIM':'Aktifkan NIM Anda'
+  : nimTerbit?'Bukti NIM sedang disiapkan'
+  : tungguTagihan?'Menunggu konfirmasi registrasi':'Menunggu penerbitan NIM';
+ const Ikon=nimAktif?CircleCheck:bolehIsi?GraduationCap:!terpilih&&!terakhir?ClipboardList:Clock3;
+
+ return <main className="v2-main">
+  <h1>Registrasi &amp; NIM</h1>
+  <section className="v2-panel registrasi-lanjutan">
+   {muat?<p role="status">Memuat status registrasi…</p>:galatMuat?<div>
+    <p className="v2-error" role="alert">{galatMuat}</p>
+    <button type="button" onClick={kabarkanPerkembanganCalon}>Coba lagi</button>
+   </div>:<>
+    {diterima.length>1&&<label>Pendaftaran
+     <select value={terpilih?.id} disabled={sibuk||nisnSibuk} onChange={e=>pilihPendaftaran(e.target.value)}>
+      {diterima.map(p=><option key={p.id} value={p.id}>{p.nomor} · {p.nama}</option>)}
+     </select>
+    </label>}
+    <div className={styles.ringkasan}>
+     <span className={styles.ikon}><Ikon size={22} aria-hidden="true"/></span>
+     <div>
+      <h2 aria-live="polite">{status}</h2>
+      {terpilih&&diterima.length===1&&<div className={styles.identitas}><strong>{terpilih.nama}</strong> · No. pendaftaran {terpilih.nomor}</div>}
+     </div>
+    </div>
+    {!terpilih?<div className={styles.langkah}>
+     <p>{!terakhir?'Daftar terlebih dahulu untuk mengikuti seleksi mahasiswa baru.':ditutup?'Registrasi dan aktivasi NIM tidak tersedia untuk pendaftaran ini.':'Setelah Anda diterima di PMB, langkah registrasi akan tampil di sini.'}</p>
+     <Link className="v2-back-link" href="/calon/pendaftaran">{terakhir?'Lihat pendaftaran':'Mulai pendaftaran'}</Link>
+    </div>:<>
+     {nimAktif&&<div className={styles.langkah}>
+      <div className="registrasi-actions">
+       <Link className="v2-primary" href="/calon/nim">Lihat NIM</Link>
+       {pdfTersedia&&<SuratPenerimaanButton jenis="nim" pendaftaranId={terpilih.id}>Unduh bukti PDF</SuratPenerimaanButton>}
+      </div>
+      {emailAktivasi==='terkirim'?<p role="status">Email aktivasi telah dikirim.</p>:emailAktivasi==='mengirim'?<p role="status">Email aktivasi sedang diproses.</p>:<>
+       {emailAktivasi==='gagal'&&<p role="status">Email aktivasi belum terkirim.</p>}
+       <button type="button" disabled={sibuk} onClick={()=>void aktivasi()}>Kirim email aktivasi</button>
+      </>}
+     </div>}
+     {galat&&<p className="v2-error" role="alert">{galat}</p>}
+     {pesan&&<p className="v2-success" role="status">{pesan}</p>}
+     {!bolehIsi?<div className={styles.langkah}>
+      {registrasiBelumLunas?<><p>{nimAktif?'Masih ada tagihan registrasi yang perlu diselesaikan.':'Aktivasi NIM tersedia setelah tagihan registrasi pertama lunas dan Admisi menerbitkan NIM.'}</p>
+       <Link className="v2-primary" href="/calon/tagihan">Lihat tagihan</Link></>
+       :nimAktif?<p>Admisi sedang menyiapkan bukti registrasi Anda.</p>
+       :tungguTagihan?<><p>Periksa status tagihan registrasi pertama di menu Pembayaran.</p>
+        <Link className="v2-back-link" href="/calon/tagihan">Lihat tagihan</Link></>
+       :<>
+        <p>{nimTerbit?'NIM Anda sudah terbit. Formulir aktivasi akan muncul di sini setelah bukti registrasi siap.':'Admisi UTDI sedang menyiapkan Nomor Induk Mahasiswa (NIM) Anda. Formulir aktivasi akan muncul otomatis di sini.'}</p>
+        <Link className="v2-back-link" href="/calon">Kembali ke Beranda</Link>
+       </>}
+     </div>:<>
+      {!nimAktif&&(bolehAktivasi?<div className={styles.langkah}>
+       <p>{sibuk?'Memproses aktivasi NIM…':'Data registrasi sudah tersimpan. Lanjutkan aktivasi untuk membuka NIM Anda.'}</p>
+       {!sibuk&&<button type="button" className="v2-primary" onClick={()=>void aktivasi()}>Lanjutkan aktivasi</button>}
+      </div>:<p>Lengkapi data {s1?'keluarga':'keluarga dan pendidikan'}{!tersimpan&&berkas.some(b=>b.wajib&&!b.berkas_id)?' dan unggah berkas wajib':''}. NIM aktif otomatis setelah data tersimpan.</p>)}
+     </>}
+     {tersimpan&&<BerkasTahap3Calon key={terpilih.id} db={db} id={terpilih.id} data={berkas} ubahData={setBerkas}/>}
+     {bolehIsi&&<>
+      <div className={styles.judulForm}>
+       <h2>Data registrasi</h2>
+       {!ubahMode&&<button type="button" disabled={sibuk} onClick={()=>{setUbahMode(true);setGalat('');setPesan('')}}>Ubah</button>}
+      </div>
+      {dariKip&&!tersimpan&&<p>Periksa kembali nama dan nomor telepon orang tua yang terisi dari pendaftaran KIP Kuliah.</p>}
+      <form noValidate={s1} onSubmit={e=>void simpan(e)}>
+      <fieldset className={ubahMode?"registrasi-isian":"registrasi-isian is-locked"} disabled={!ubahMode||sibuk} aria-label="Isian registrasi">
+      {ubahMode&&<p className="v2-note">Untuk alamat orang tua, pilih wilayah mulai dari provinsi hingga desa atau kelurahan.</p>}
+        {ubahMode&&s1&&<p><span className="signup-wajib">*</span> wajib diisi. {keduaWafat?'Isi nama dan satu nomor telepon atau WhatsApp wali.':'Isi minimal satu nomor telepon atau WhatsApp orang tua yang masih hidup.'}</p>}
+        {nisnWajib&&<fieldset>
+       <legend>NISN calon</legend>
+       {ubahMode&&<p>Cari NISN melalui <a href="https://nisn.data.kemendikdasmen.go.id/" target="_blank" rel="noopener noreferrer">situs resmi Kemendikdasmen ↗</a>.</p>}
+       <label className="registrasi-orang-tua-status"><input type="checkbox" checked={form.nisn_pengganti==='true'} disabled={nisnSibuk} onChange={e=>void pilihTanpaNisn(e.target.checked)}/> Tidak punya NISN</label>
+       <label>{form.nisn_pengganti==='true'?'Kode pengganti NISN':'NISN'} <span className="signup-wajib" aria-hidden="true">*</span>
+        <input required inputMode="numeric" pattern="[0-9]{10}" minLength={10} maxLength={10} value={form.nisn??''} readOnly={form.nisn_pengganti==='true'} aria-describedby={ubahMode?'petunjuk-nisn-tahap3':undefined} onChange={e=>ubah('nisn',e.target.value.replace(/\D/g,'').slice(0,10))}/>
+        {ubahMode&&<small id="petunjuk-nisn-tahap3">{nisnSibuk?'Menyiapkan kode pengganti…':form.nisn_pengganti==='true'?'Kode internal PMB diberikan otomatis oleh sistem; bukan NISN resmi kementerian.':'Nomor Induk Siswa Nasional, 10 angka. Nomor dari pendaftaran terisi otomatis jika tersedia.'}</small>}
+       </label>
+      </fieldset>}
+        {(['ayah','ibu'] as const).map(suffix=>{const meninggal=form[suffix+'_meninggal']==='true';return <fieldset key={suffix}><legend>Data {suffix}</legend><label className="registrasi-orang-tua-status"><input type="checkbox" checked={meninggal} onChange={e=>ubah(suffix+'_meninggal',String(e.target.checked))}/> Sudah meninggal</label><div className="registrasi-grid">{(meninggal?orangTua.slice(0,1):orangTua).map(k=>field(k,suffix))}{!meninggal&&alamatOrangTua(suffix)}</div></fieldset>})}
+      {s1&&keduaWafat&&<fieldset><legend>Data wali</legend><div className="registrasi-grid">
+       {field({key:'nama',label:'Nama lengkap wali'},'wali')}
+       {field({key:'telepon',label:'Nomor telepon/WhatsApp wali',type:'tel',hint:'Contoh +628123456789.'},'wali')}
+      </div></fieldset>}
+      <fieldset><legend>{s1?'Keluarga':'Keluarga dan pendidikan terakhir'}</legend><div className="registrasi-grid"><label>Jumlah saudara kandung <span className="signup-wajib" aria-hidden="true">*</span><input type="number" min="0" max="30" required value={form.jumlah_saudara_kandung??''} onChange={e=>ubah('jumlah_saudara_kandung',e.target.value)}/>{ubahMode&&<small>Isi jumlah saudara selain diri sendiri. Anak tunggal isi 0.</small>}</label>{!s1&&pendidikan.map(k=>field(k))}</div></fieldset>
+      {s1&&<>
+       <fieldset><legend>Data pendidikan dari pendaftaran</legend><dl className="registrasi-grid">
+        <div><dt>Sekolah</dt><dd>{form.nama_institusi||'Belum tercatat'}</dd></div>
+        <div><dt>Jenis sekolah</dt><dd>{form.jenis_pendidikan||'Belum tercatat'}</dd></div>
+        <div><dt>Jurusan atau program keahlian</dt><dd>{form.jurusan_atau_prodi||'Belum tercatat'}</dd></div>
+       </dl></fieldset>
+      </>}
 {!tersimpan&&berkas.length>0&&<fieldset><legend>Berkas registrasi</legend><div className="registrasi-grid">
  {berkas.map(item=><div key={item.jenis}>
   {item.berkas_id?<><strong>{item.nama}</strong><p>Sudah tersimpan</p></>:
@@ -233,5 +355,14 @@ export function FormulirRegistrasi(){
    </label>}
  </div>)}
 </div></fieldset>}
-</fieldset>{ubahMode&&<div className="registrasi-actions"><button type="submit" className="v2-primary" disabled={sibuk||nisnSibuk}>{sibuk?'Menyimpan…':'Simpan data Tahap 3'}</button></div>}</form></>}{tersimpan&&<BerkasTahap3Calon key={terpilih.id} db={db} id={terpilih.id} data={berkas} ubahData={setBerkas}/>} {(bolehIsi||nimAktif)&&<div className="registrasi-aktivasi">{nimAktif?<><p className="v2-success">NIM sudah aktif.</p><div className="registrasi-actions"><Link className="v2-primary" href="/calon/nim">Lihat NIM</Link>{pdfTersedia&&<SuratPenerimaanButton jenis="nim" pendaftaranId={terpilih.id}>Unduh bukti PDF</SuratPenerimaanButton>}</div>{emailAktivasi==='terkirim'?<p role="status">Email aktivasi telah dikirim.</p>:emailAktivasi==='mengirim'?<p role="status">Email aktivasi sedang diproses.</p>:<>{emailAktivasi==='gagal'&&<p role="status">Email aktivasi belum terkirim.</p>}<button type="button" disabled={sibuk} onClick={()=>void aktivasi()}>Kirim email aktivasi</button></>}</>:<><p>{sibuk?'Memproses data registrasi…':bolehAktivasi?'Data tersimpan. Lanjutkan apabila aktivasi belum selesai.':'NIM akan aktif setelah data wajib tersimpan.'}</p>{bolehAktivasi&&!sibuk&&<button type="button" onClick={()=>void aktivasi()}>Lanjutkan aktivasi</button>}</>}</div>}</>}</section></main>;
+      </fieldset>
+      {ubahMode&&<div className="registrasi-actions">
+       <button type="submit" className="v2-primary" disabled={sibuk||nisnSibuk}>{sibuk?'Menyimpan…':nimAktif?'Simpan perubahan':'Simpan dan aktifkan NIM'}</button>
+      </div>}
+      </form>
+     </>}
+    </>}
+   </>}
+  </section>
+ </main>;
 }

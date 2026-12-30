@@ -68,7 +68,7 @@ async function lihatBerkas(db:Klien,berkas:Berkas){
 }
 
 export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true}:{db:Klien;id:string;data:Berkas[];ubahData:(data:Berkas[])=>void;kip?:boolean;bisaUnggah?:boolean}){
- const judul=kip?'Persyaratan berkas Khusus KIP':'Pemeriksaan berkas Tahap 3';
+ const judul=kip?'Persyaratan berkas Khusus KIP':'Pemeriksaan berkas registrasi';
  const [file,setFile]=useState<Record<string,File|undefined>>({});
  const [sibuk,setSibuk]=useOrbitBusy(kip?'Menyimpan berkas KIP…':'Menyimpan perbaikan berkas…');
  const [galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
