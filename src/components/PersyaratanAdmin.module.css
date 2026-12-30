@@ -3,6 +3,5 @@
 .filters input,.filters select{max-width:100%;min-width:0}
 .summary{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
 .summary p{margin:0}
-.rowActions{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
 @media(max-width:1000px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.filters{grid-template-columns:1fr}}

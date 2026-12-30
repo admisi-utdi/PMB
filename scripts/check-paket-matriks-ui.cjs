@@ -48,7 +48,8 @@ async function buatHalaman(browser,width,role,{tersimpan=false}={}){
  }
  const daftar=[{id:id(30),pengguna_id:id(92),konfigurasi_id:period.id,nomor:'QA-001',nama:'Pendaftar QA S2',telepon:'+62812345678',asal_sekolah:'Kampus Uji',kode_prodi:'MTI',status:tersimpan?'diterima':'dikirim',dasar_seleksi:'seleksi_s2',cara_kuliah:'tatap_muka',paket_biaya_id:null,cara_bayar_s2:'lunas',klaim_biaya_s2:'umum',rincian_biaya:simulasiS2('lunas'),hasil_pembiayaan:'langsung',gelombang_id:gelombang.id}];
  const riwayat=[],panggilan=[];
- const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*','content-type':'application/json'};
+ const syarat={id:id(51),konfigurasi_id:period.id,tahap:2,nama:'Rapor',jenis:'rapor',keterangan:'Unggah rapor',format_berkas:['application/pdf'],urutan:1,aktif:true,wajib:true};
+ const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS','access-control-allow-headers':'*','content-type':'application/json'};
  await ctx.route(fixture+'/**',async route=>{
   const req=route.request(),url=new URL(req.url());
   if(req.method()==='OPTIONS'){await route.fulfill({status:204,headers:cors});return}
@@ -56,6 +57,15 @@ async function buatHalaman(browser,width,role,{tersimpan=false}={}){
   const body=req.method()==='POST'?(req.postDataJSON()??{}):{};
   let value=[];
   if(url.pathname.startsWith('/auth/'))value=pengguna;
+  else if(ident==='persyaratan_pmb'){
+   if(req.method()==='PATCH'){
+    assert.equal(url.searchParams.get('id'),'eq.'+syarat.id);
+    assert.equal(url.searchParams.get('konfigurasi_id'),'eq.'+period.id);
+    assert.equal(url.searchParams.get('aktif'),'eq.'+syarat.aktif);
+    syarat.aktif=req.postDataJSON().aktif;
+    panggilan.push([ident,syarat.aktif]);value=[{id:syarat.id}];
+   }else value=[syarat];
+  }else if(ident==='kode_negara_whatsapp')value=[{kode:'ID',nama:'Indonesia',awalan:'+62',aktif:true}];
   else if(url.pathname.includes('/rpc/')){
    panggilan.push([ident,body]);
    switch(ident){
@@ -112,12 +122,55 @@ case 'matriks_pilihan_pmb':value=matrix(body.p_gelombang);break;
  });
  const page=await ctx.newPage();
  page.setDefaultTimeout(13000);
+ page.setDefaultNavigationTimeout(45000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  return {ctx,page,panggilan,errors};
 }
 const field=(where,name)=>where.getByRole('combobox',{name,exact:true});
 
 function simulasiS2(cara){return {...quote,skema_s2:true,cara_bayar_s2:cara,rincian:[],jadwal_s2:[]}}
+async function aksiPengaturan(browser,width){
+ const {ctx,page,panggilan,errors}=await buatHalaman(browser,width,'admin');
+ const perubahan=()=>panggilan.filter(([nama])=>nama==='persyaratan_pmb').map(([,aktif])=>aktif);
+ const tombol=(name,root=page)=>root.getByRole('button',{name,exact:true});
+ const tab=name=>page.getByRole('tab',{name,exact:true});
+ const pilih=name=>page.getByRole('menuitem',{name,exact:true});
+ await page.goto(origin+'/admin');
+ await tab('Persyaratan Berkas').click();
+ const aksi=tombol('Aksi persyaratan Rapor');
+ await aksi.click();
+ const menu=page.getByRole('menu',{name:'Aksi persyaratan Rapor'});
+ await menu.waitFor();
+ assert(await menu.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight}));
+ await pilih('Edit').click();
+ await page.getByRole('heading',{name:'Edit persyaratan'}).waitFor();
+ assert(await aksi.isDisabled());
+ await tombol('Batal',page.locator('.persyaratan-editor')).click();
+ const dialog=page.getByRole('dialog',{name:'Arsipkan persyaratan?'});
+ const arsipkan=async()=>{
+  await aksi.press('ArrowUp');
+  await pilih('Arsipkan').waitFor();
+  assert(await pilih('Arsipkan').evaluate(el=>el===document.activeElement));
+  await page.keyboard.press('Enter');
+  await dialog.waitFor();
+ };
+ await arsipkan();
+ assert.equal(await dialog.evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),'blur(8px)');
+ await tombol('Batal',dialog).click();
+ assert.deepEqual(perubahan(),[]);
+ await arsipkan();await tombol('Arsipkan',dialog).click();
+ await aksi.waitFor({state:'hidden'});
+ await field(page.getByRole('group',{name:'Filter persyaratan berkas'}),'Status').selectOption('tidak');
+ await aksi.click();await pilih('Aktifkan kembali').press('Enter');
+ await aksi.waitFor({state:'hidden'});assert.deepEqual(perubahan(),[false,true]);
+ await tab('Periode & Gelombang').click();await tombol('Edit Gelombang awal').click();
+ await page.getByRole('heading',{name:'Ubah gelombang'}).waitFor();
+ await page.goto(origin+'/admin/kode-negara');
+ await tombol('Edit kode negara Indonesia').click();
+ await page.getByRole('heading',{name:'Edit Indonesia'}).waitFor();
+ assert.deepEqual(errors,[]);await ctx.close();
+ console.log(width,'PASS pengaturan, menu persyaratan, edit, konfirmasi arsip, aktifkan kembali, gelombang, kode negara');
+}
 async function cWait(page){await page.waitForFunction(()=>document.querySelector('[aria-label="Total SPP sampai lulus"]').value.replace(/\D/g,'')==='12000000')}
 async function tarifKip(browser,width){
  const nonKip=paketAktif.filter(p=>p.kelompok!=='kip');
@@ -185,6 +238,7 @@ async function tarifKip(browser,width){
  const initial=structuredClone(paketAktif);
  try{for(const width of [390,1440]){
  closed.clear();
+ await aksiPengaturan(browser,width);
  await tarifKip(browser,width);
  paketAktif.splice(0,paketAktif.length,...structuredClone(initial));
  const a=await buatHalaman(browser,width,'admin'),page=a.page;

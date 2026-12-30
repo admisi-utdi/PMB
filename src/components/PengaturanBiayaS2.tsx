@@ -4,6 +4,8 @@ import {useCallback,useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {namaKombinasiS2} from '@/lib/kombinasi-s2';
 import {InputRupiah} from './InputRupiah';
+import {Pencil} from 'lucide-react';
+import {MenuAksi} from './MenuAksi';
 
 type Aturan={
  konfigurasi_id:string;kode_prodi:string;bulan_awal:number;
@@ -76,7 +78,9 @@ export function PengaturanBiayaS2({konfigurasi,prodi,bagian='potongan'}:{bagian?
   <p>{bagian==='potongan'?'Pilih kombinasi potongan yang boleh diberikan kepada calon S2. Potongan terbaik dihitung dari sisa biaya setelah potongan alumni jika keduanya digabung. Potongan pembayaran sekaligus diberikan terakhir.':'Atur jumlah bulan yang dibayar sekaligus pada tagihan awal untuk pilihan bulanan.'}</p>
   {galat&&<p className="v2-error" role="alert">{galat}</p>}
   {pesan&&<p className="v2-success" role="status">{pesan}</p>}
-  {bagian==='pembayaran'?<div className="v2-scroll"><table><thead><tr><th>Program studi</th><th>Bulan dibayar di awal</th><th>Tindakan</th></tr></thead><tbody>{tersedia.map(r=><tr key={r.kode_prodi}><th>{prodi.find(p=>p.kode===r.kode_prodi)?.nama}</th><td>{edit?.kode_prodi===r.kode_prodi?<input aria-label="Jumlah bulan dibayar di awal" type="number" min="1" max="12" value={edit.bulan_awal} onChange={e=>setEdit({...edit,bulan_awal:Number(e.target.value)})}/>:r.bulan_awal+' bulan'}</td><td>{edit?.kode_prodi===r.kode_prodi?<div className="v2-row-actions"><button className="v2-primary" disabled={sibuk} onClick={()=>void simpan()}>Simpan</button><button disabled={sibuk} onClick={()=>setEdit(null)}>Batal</button></div>:<button disabled={sibuk||konfigurasi.status!=='rancangan'} onClick={()=>setEdit({...r})}>Edit</button>}</td></tr>)}</tbody></table></div>:<div className="aturan-s2-daftar">{tersedia.map(r=>{
+  {bagian==='pembayaran'?<div className="v2-scroll"><table><thead><tr><th>Program studi</th><th>Bulan dibayar di awal</th><th>Aksi</th></tr></thead><tbody>{tersedia.map(r=><tr key={r.kode_prodi}><th>{prodi.find(p=>p.kode===r.kode_prodi)?.nama}</th><td>{edit?.kode_prodi===r.kode_prodi?<input aria-label="Jumlah bulan dibayar di awal" type="number" min="1" max="12" value={edit.bulan_awal} onChange={e=>setEdit({...edit,bulan_awal:Number(e.target.value)})}/>:r.bulan_awal+' bulan'}</td><td>{edit?.kode_prodi===r.kode_prodi?<div className="v2-row-actions"><button className="v2-primary" disabled={sibuk} onClick={()=>void simpan()}>Simpan</button><button disabled={sibuk} onClick={()=>setEdit(null)}>Batal</button></div>:<MenuAksi label={'Aksi '+r.kode_prodi} items={[{
+   label:'Edit jumlah bulan awal '+r.kode_prodi,icon:Pencil,disabled:sibuk||konfigurasi.status!=='rancangan',onSelect:()=>setEdit({...r}),
+  }]}/>}</td></tr>)}</tbody></table></div>:<div className="aturan-s2-daftar">{tersedia.map(r=>{
    const aktif=edit?.kode_prodi===r.kode_prodi;
    const nilai=aktif?edit:r;
    return <article className="aturan-s2-kartu" key={r.kode_prodi}>

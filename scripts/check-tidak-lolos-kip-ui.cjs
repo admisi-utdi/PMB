@@ -72,13 +72,17 @@ async function run(){
    });
    try{
     await page.goto(origin+'/admin/kip');
-    await page.getByRole('button',{name:/Edit seleksi Calon/}).click();
-    const tolak=page.getByRole('button',{name:/Tidak lolos ·/}),modal=page.getByRole('dialog');
+    const menu=page.getByRole('button',{name:'Aksi '+row.nama,exact:true});
+    await menu.click();
+    await page.getByRole('menuitem',{name:/Edit seleksi Calon/}).click();
+    await menu.click();
+    const tolak=page.getByRole('menuitem',{name:/Tidak lolos ·/}),modal=page.getByRole('dialog');
     await tolak.waitFor();await check();
     await tolak.click();await modal.waitFor();await check();
     await modal.getByRole('button',{name:'Nyatakan tidak lolos'}).click();
     await modal.getByRole('alert').waitFor();
     await page.keyboard.press('Escape');assert.equal(calls.length,0);
+    await menu.click();
     await tolak.click();
     await modal.getByRole('textbox').fill('Hasil seleksi tidak memenuhi syarat');
     await modal.getByRole('button',{name:'Nyatakan tidak lolos'}).click();

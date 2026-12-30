@@ -23,8 +23,6 @@
 .app-shell .tagihan-grup td{width:36.5%;min-width:0;padding:10px 9px}
 .app-shell .tagihan-item{gap:3px}
 .app-shell .tagihan-item span,.app-shell .tagihan-item small{line-height:1.4}
-.app-shell .tagihan-actions{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
-.app-shell .tagihan-actions button{min-height:33px}
 .tagihan-kosong{color:var(--color-on-surface-muted)}
 @media(max-width:900px){
  .app-shell .proses-pmb-table,.app-shell .proses-pmb-table tbody{display:block}
@@ -40,7 +38,6 @@
  .app-shell .tagihan-grup th,.app-shell .tagihan-grup td{padding:8px 5px}
  .app-shell .tagihan-grup th:first-child{width:31%}
  .app-shell .tagihan-grup td{width:34.5%}
- .app-shell .tagihan-actions button{width:100%;white-space:normal}
 }
 
 /* Native constraint validation uses the same PMB dialog across forms. */

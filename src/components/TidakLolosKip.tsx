@@ -21,9 +21,12 @@ function tarifLengkap(data:Subsidi|null):data is Subsidi{
     &&[data.ipi,data.kemahasiswaan].every(n=>Number.isSafeInteger(n)&&n>=0);
 }
 
-export function AksiTidakLolosKip({db,calon:c,edit,diblokir,selesai}:{
+type Props={
   db:ReturnType<typeof createPmbClient>;calon:Calon;edit:boolean;diblokir:boolean;selesai:(pesan:string)=>void;
-}){
+};
+
+// Bagikan izin, validasi, dan dialog yang sama dengan tombol di detail pendaftaran.
+export function useTidakLolosKip({db,calon:c,edit,diblokir,selesai}:Props){
   const akun=useAkunPortal();
   const [buka,setBuka]=useState(false),[sibuk,setSibuk]=useState(false),[galat,setGalat]=useState('');
   const [catatan,setCatatan]=useState(''),[tarif,setTarif]=useState('');
@@ -38,15 +41,17 @@ export function AksiTidakLolosKip({db,calon:c,edit,diblokir,selesai}:{
     },()=>{if(aktif)setSubsidi(null)});
     return ()=>{aktif=false};
   },[akun?.peran,buka,c.id,db,verifikasi]);
-  if(!c.id||c.ditetapkan_pada||c.mundur_pada||c.pmb_mundur)return null;
+  if(!c.id||c.ditetapkan_pada||c.mundur_pada||c.pmb_mundur)return {};
   const pengganti=labelTarifPenggantiKip(c.verifikasi_tarif_kip,c.biaya_berkala);
-  if(c.hasil_pembiayaan==='tidak_lolos'||pengganti)return <>
+  if(c.hasil_pembiayaan==='tidak_lolos'||pengganti)return {status:<>
     <strong>Tidak lolos</strong>{pengganti&&<small>{pengganti}</small>}
-  </>;
-  if(c.nim||c.hasil_pembiayaan!=='menunggu'||!['dikirim','diperiksa'].includes(c.status_pmb??''))return null;
-  if(!verifikasi&&!edit)return null;
-  if(verifikasi&&akun?.peran!=='admin')return <><strong>Tidak lolos</strong><small>Menunggu verifikasi tarif oleh Admin</small></>;
-  const aksi=verifikasi?'Verifikasi tarif':'Tidak lolos';
+  </>};
+  if(c.nim||c.hasil_pembiayaan!=='menunggu'||!['dikirim','diperiksa'].includes(c.status_pmb??''))return {};
+  if(!verifikasi&&!edit)return {};
+  if(verifikasi&&akun?.peran!=='admin')return {status:<><strong>Tidak lolos</strong><small>Menunggu verifikasi tarif oleh Admin</small></>};
+  const label=verifikasi?'Verifikasi tarif':'Tidak lolos';
+  const aksi={label,ariaLabel:label+' · '+c.nama,danger:!verifikasi,disabled:diblokir||sibuk,
+    title:diblokir?'Simpan perubahan seleksi terlebih dahulu.':label,onSelect:()=>setBuka(true)};
   function tutup(){
     setBuka(false);setGalat('');setTarif('');setCatatan('');setSubsidi(undefined);
   }
@@ -73,12 +78,7 @@ export function AksiTidakLolosKip({db,calon:c,edit,diblokir,selesai}:{
       memproses.current=false;setSibuk(false);
     }
   }
-  return <>
-    {verifikasi&&<strong>Tidak lolos</strong>}
-    <button type="button" className={verifikasi?'v2-primary':'v2-danger'}
-      disabled={diblokir||sibuk} title={diblokir?'Simpan perubahan seleksi terlebih dahulu.':aksi}
-      aria-label={aksi+' · '+c.nama} aria-haspopup="dialog" onClick={()=>setBuka(true)}>{aksi}</button>
-    {buka&&<div data-sedang-edit="true" onClick={e=>e.stopPropagation()} style={{textAlign:'left'}}>
+  const dialog=buka&&<div data-sedang-edit="true" onClick={e=>e.stopPropagation()} style={{textAlign:'left'}}>
       <ConfirmDialog open title={verifikasi?'Tentukan tarif setelah seleksi KIP':'Nyatakan tidak lolos KIP?'}
         description={verifikasi?'Tagihan registrasi terbit setelah calon diterima di PMB.':'Seleksi dan unggahan KIP ditutup. Pendaftaran PMB tetap berjalan setelah Admin memverifikasi tarif.'}
         confirmLabel={verifikasi?'Tetapkan tarif':'Nyatakan tidak lolos'} danger={!verifikasi}
@@ -108,6 +108,15 @@ export function AksiTidakLolosKip({db,calon:c,edit,diblokir,selesai}:{
         </label>
         {galat&&<p role="alert" className="v2-error">{galat}</p>}
       </ConfirmDialog>
-    </div>}
-  </>;
+    </div>;
+  return {status:verifikasi&&<strong>Tidak lolos</strong>,aksi,dialog};
+}
+
+export function AksiTidakLolosKip(props:Props){
+  const {status,aksi,dialog}=useTidakLolosKip(props);
+  return <>{status}
+    {aksi&&<button type="button" className={aksi.danger?'v2-danger':'v2-primary'}
+      disabled={aksi.disabled} title={aksi.title} aria-label={aksi.ariaLabel}
+      aria-haspopup="dialog" onClick={aksi.onSelect}>{aksi.label}</button>}
+    {dialog}</>;
 }

@@ -121,4 +121,108 @@ function simulasiS2(cara){return {...quote,skema_s2:true,cara_bayar_s2:cara,rinc
 async function cWait(page){await page.waitForFunction(()=>document.querySelector('[aria-label="Total SPP sampai lulus"]').value.replace(/\D/g,'')==='12000000')}
 
 
-(async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});try{for(const width of [390,1440]){const {ctx,page,errors,daftar}=await buatHalaman(browser,width,'admin',{tersimpan:true});let counts={pendaftar:5,pembayaran:2,nim:3};const send=(r,d)=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(d)});await ctx.route(fixture+'/rest/v1/rpc/badge_menu_petugas_pmb',r=>{const input=r.request().postDataJSON();if(input.p_baca)counts[input.p_baca]=0;return send(r,counts)});const calon={nomor:'2700001',nama:'Calon Uji',telepon:'+628123456789',kode_prodi:'IF',status:'diterima'};await ctx.route(fixture+'/rest/v1/tagihan?*',r=>send(r,[{id:id(32),pendaftaran_id:id(30),jenis:'pendaftaran',nominal:100000,status:'lunas',pembayar:'calon',kredit_pengalihan:0,divalidasi_pada:'2026-12-29T01:15:00Z',metode_pelunasan:'manual',jatuh_tempo:'2027-01-05',pendaftaran:calon},{id:id(33),pendaftaran_id:id(30),jenis:'kuliah_pertama',nominal:3500000,status:'lunas',pembayar:'calon',metode_pelunasan:'va',divalidasi_pada:'2026-12-29T02:20:00Z',jatuh_tempo:'2027-01-28',pendaftaran:calon},{id:id(34),pendaftaran_id:id(31),jenis:'kuliah_pertama',nominal:2500000,status:'belum_bayar',pembayar:'calon',jatuh_tempo:'2027-01-28',pendaftaran:{...calon,nomor:'2700002',nama:'Calon Pending'}}]));await ctx.route(fixture+'/rest/v1/riwayat_verifikasi_pembayaran_pmb?*',r=>send(r,[{id:id(40),tagihan_id:id(32),tindakan:'verifikasi_manual',tanggal_bayar:'2026-12-29',dicatat_pada:'2026-12-29T01:15:00Z',nomor_referensi_keuangan:'REF-01',catatan:'Dikonfirmasi Keuangan'}]));await page.goto(origin+'/admin/akun');if(width<1024)await page.getByRole('button',{name:'Buka menu',exact:true}).click();await page.getByRole('button',{name:'Buka submenu Proses PMB',exact:true}).click();await page.getByLabel('5 pendaftar baru belum dibuka',{exact:true}).waitFor();await page.getByLabel('2 pembayaran baru belum dibuka',{exact:true}).waitFor();await page.getByLabel('3 calon menunggu penerbitan NIM',{exact:true}).waitFor();await page.getByRole('link',{name:/^Pembayaran/}).click();await page.getByRole('combobox',{name:'Tampilkan',exact:true}).selectOption('semua');await page.getByRole('button',{name:'Verifikasi manual',exact:true}).click();await page.getByRole('region',{name:'Verifikasi biaya registrasi · 2700002',exact:true}).waitFor();await page.getByRole('button',{name:'Tutup verifikasi',exact:true}).click();await page.getByText('VA',{exact:true}).waitFor();await page.getByText('Manual',{exact:true}).waitFor();await page.getByText(/29 Desember 2026 pukul 08.15 WIB/).waitFor();const item=page.locator('.tagihan-item').first(),info=await item.locator('.tagihan-info').boundingBox(),actions=await item.locator('.tagihan-actions').boundingBox();assert(actions.x>=info.x+info.width+8,JSON.stringify({info,actions}));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);counts={pendaftar:6,pembayaran:1};await page.evaluate(()=>window.dispatchEvent(new Event('focus')));if(width<1024)await page.getByRole('button',{name:'Buka menu',exact:true}).click();await page.getByLabel('1 pembayaran baru belum dibuka',{exact:true}).waitFor();await page.getByRole('link',{name:/^Pembayaran/}).click();await page.waitForFunction(()=>!document.querySelector('[aria-label="1 pembayaran baru belum dibuka"]'));assert.deepEqual(errors,[]);await page.screenshot({path:'tmp-tagihan-badge-'+width+'.png',fullPage:true});await page.goto(origin+'/admin/proses');await page.locator('.proses-pmb-table').waitFor();daftar.push({...daftar[0],id:id(98),nomor:'2700099',nama:'Pendaftar Badge Baru'});counts.pendaftar=1;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));if(width<1024)await page.getByRole('button',{name:'Buka menu',exact:true}).click();await page.getByLabel('1 pendaftar baru belum dibuka',{exact:true}).waitFor();await page.getByRole('link',{name:/^Ringkasan proses/}).click();await page.getByText('Pendaftar Badge Baru',{exact:true}).waitFor();console.log(width,'PASS unread menu badge, clear on open/reopen, focus update, side actions, manual/VA validation time, no overflow');await ctx.close()}}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+const btn=(page,name)=>page.getByRole('button',{name,exact:typeof name==='string'});
+const aksi=(page,name)=>page.getByRole('menuitem',{name,exact:true});
+async function ujiMenuTagihan(page,width){
+ const belum=btn(page,/^Aksi Biaya registrasi · 2700002/);
+ await belum.click();
+ await aksi(page,'Verifikasi manual').waitFor();
+ const menu=page.getByRole('menu');
+ const kotak=await menu.boundingBox();
+ assert(kotak.x>=0&&kotak.x+kotak.width<=width&&kotak.y>=0&&kotak.y+kotak.height<=page.viewportSize().height);
+ if(process.env.PMB_QA_DIR)await page.screenshot({path:process.env.PMB_QA_DIR+'/menu-tagihan-'+width+'.png'});
+ await aksi(page,'Verifikasi manual').click();
+ await page.getByRole('region',{name:'Verifikasi biaya registrasi · 2700002',exact:true}).waitFor();
+ await belum.click();
+ await aksi(page,'Tutup verifikasi').click();
+ assert(await belum.evaluate(el=>el===document.activeElement));
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>{window.salinan=JSON.parse(value)}}}));
+ await btn(page,/^Salin JSON · Biaya registrasi · 2700001/).click();
+ assert.equal(await page.evaluate(()=>window.salinan.id_tagihan_pmb),id(33));
+ await belum.press('ArrowUp');
+ assert(await aksi(page,'Salin JSON').evaluate(el=>el===document.activeElement));
+ await page.keyboard.press('Enter');
+ assert.equal(await page.evaluate(()=>window.salinan.id_tagihan_pmb),id(34));
+ assert(await belum.evaluate(el=>el===document.activeElement));
+ const lunas=btn(page,/^Aksi Biaya daftar · 2700001/);
+ await lunas.click();
+ await aksi(page,'Koreksi verifikasi').click();
+ const dialog=page.getByRole('dialog',{name:'Batalkan verifikasi manual?'});
+ await dialog.waitFor();
+ assert.equal(await dialog.evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),'blur(8px)');
+ assert(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth));
+ assert(await btn(page,'Ya, batalkan verifikasi').isDisabled());
+ await dialog.getByLabel('Alasan koreksi verifikasi manual *').fill('Referensi keliru');
+ assert(await btn(page,'Ya, batalkan verifikasi').isEnabled());
+ if(process.env.PMB_QA_DIR)await page.screenshot({path:process.env.PMB_QA_DIR+'/dialog-koreksi-'+width+'.png'});
+ await btn(page,'Batal').click();
+ assert(await lunas.evaluate(el=>el===document.activeElement));
+}
+async function ujiProspek(browser,width,peran){
+ const {ctx,page,errors}=await buatHalaman(browser,width,peran);
+ const p={id:id(41),nama:'Uji FU',email:'uji@fixture.invalid',whatsapp:'081234567890',dibuat_pada:'2027-01-09',status_tindak_lanjut:'baru',catatan_tindak_lanjut:'',sudah_mendaftar:false};
+ const prospek=[p,{...p,nama:'Sudah PMB',id:id(42),sudah_mendaftar:true}];
+ await ctx.route(fixture+'/rest/v1/rpc/daftar_prospek_pmb',r=>r.fulfill({json:{total:2,prospek}}));
+ let hapus=0;
+ await ctx.route('**/api/admin/calon-baru/hapus',r=>{hapus++;return r.fulfill({json:{pesan:'Simulasi'}})});
+ await page.goto(origin+'/'+peran+'/calon-baru');
+ const langsung=btn(page,'Catat tindak lanjut Sudah PMB');
+ await langsung.waitFor();
+ assert.equal(await langsung.getAttribute('aria-haspopup'),null);
+ if(peran==='admin'){
+  const tombol=btn(page,'Aksi Uji FU');
+  await tombol.click();
+  await aksi(page,'Hapus akun').waitFor();
+  if(process.env.PMB_QA_DIR)await page.screenshot({path:process.env.PMB_QA_DIR+'/menu-fu-'+width+'.png'});
+  await aksi(page,'Hapus akun').click();
+  const dialog=page.getByRole('dialog',{name:'Hapus akun calon?'});
+  await dialog.waitFor();
+  assert.equal(await dialog.evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),'blur(8px)');
+  await btn(page,'Batal').click();
+  assert.equal(hapus,0);
+  await tombol.click();
+  await aksi(page,'Catat tindak lanjut').click();
+ }else{
+  assert.equal(await page.locator('.prospek-table button[aria-haspopup=menu]').count(),0);
+  await btn(page,'Catat tindak lanjut Uji FU').click();
+ }
+ const panel=page.getByRole('region',{name:'Tindak lanjut: Uji FU'});
+ await panel.waitFor();
+ assert(await panel.evaluate(el=>el===document.activeElement));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert.deepEqual(errors,[]);
+ await ctx.close();
+ console.log(width,peran,'PASS FU menu, konfirmasi hapus, izin, fokus dan tombol tunggal');
+}
+(async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});try{for(const width of [390,1440]){const {ctx,page,errors,daftar}=await buatHalaman(browser,width,'admin',{tersimpan:true});let counts={pendaftar:5,pembayaran:2,nim:3};
+const send=(r,d)=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(d)});
+await ctx.route(fixture+'/rest/v1/rpc/badge_menu_petugas_pmb',r=>{const input=r.request().postDataJSON();if(input.p_baca)counts[input.p_baca]=0;return send(r,counts)});
+const calon={nomor:'2700001',nama:'Calon Uji',telepon:'+628123456789',kode_prodi:'IF',status:'diterima'};
+await ctx.route(fixture+'/rest/v1/tagihan?*',r=>send(r,[{id:id(32),pendaftaran_id:id(30),jenis:'pendaftaran',nominal:100000,status:'lunas',pembayar:'calon',kredit_pengalihan:0,divalidasi_pada:'2026-12-29T01:15:00Z',metode_pelunasan:'manual',jatuh_tempo:'2027-01-05',pendaftaran:calon},{id:id(33),pendaftaran_id:id(30),jenis:'kuliah_pertama',nominal:3500000,status:'lunas',pembayar:'calon',metode_pelunasan:'va',divalidasi_pada:'2026-12-29T02:20:00Z',jatuh_tempo:'2027-01-28',pendaftaran:calon},{id:id(34),pendaftaran_id:id(31),jenis:'kuliah_pertama',nominal:2500000,status:'belum_bayar',pembayar:'calon',jatuh_tempo:'2027-01-28',pendaftaran:{...calon,nomor:'2700002',nama:'Calon Pending'}}]));
+await ctx.route(fixture+'/rest/v1/riwayat_verifikasi_pembayaran_pmb?*',r=>send(r,[{id:id(40),tagihan_id:id(32),tindakan:'verifikasi_manual',tanggal_bayar:'2026-12-29',dicatat_pada:'2026-12-29T01:15:00Z',nomor_referensi_keuangan:'REF-01',catatan:'Dikonfirmasi Keuangan'}]));
+await page.goto(origin+'/admin/akun');if(width<1024)await page.getByRole('button',{name:'Buka menu',exact:true}).click();
+await page.getByRole('button',{name:'Buka submenu Proses PMB',exact:true}).click();
+await page.getByLabel('5 pendaftar baru belum dibuka',{exact:true}).waitFor();
+await page.getByLabel('2 pembayaran baru belum dibuka',{exact:true}).waitFor();
+await page.getByLabel('3 calon menunggu penerbitan NIM',{exact:true}).waitFor();
+await page.getByRole('link',{name:/^Pembayaran/}).click();
+await page.getByRole('combobox',{name:'Tampilkan',exact:true}).selectOption('semua');
+await ujiMenuTagihan(page,width);
+await page.getByText('VA',{exact:true}).waitFor();
+await page.getByText('Manual',{exact:true}).waitFor();
+await page.getByText(/29 Desember 2026 pukul 08.15 WIB/).waitFor();
+const item=page.locator('.tagihan-item').first(),info=await item.locator('.tagihan-info').boundingBox(),actions=await item.getByRole('button').boundingBox();
+assert(actions.x>=info.x+info.width+8,JSON.stringify({info,actions}));
+assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);counts={pendaftar:6,pembayaran:1};
+await page.evaluate(()=>window.dispatchEvent(new Event('focus')));if(width<1024)await page.getByRole('button',{name:'Buka menu',exact:true}).click();
+await page.getByLabel('1 pembayaran baru belum dibuka',{exact:true}).waitFor();
+await page.getByRole('link',{name:/^Pembayaran/}).click();
+await page.waitForFunction(()=>!document.querySelector('[aria-label="1 pembayaran baru belum dibuka"]'));
+assert.deepEqual(errors,[]);if(process.env.PMB_QA_DIR)await page.screenshot({path:process.env.PMB_QA_DIR+'/tmp-tagihan-badge-'+width+'.png',fullPage:true});
+await page.goto(origin+'/admin/proses');
+await page.locator('.proses-pmb-table').waitFor();daftar.push({...daftar[0],id:id(98),nomor:'2700099',nama:'Pendaftar Badge Baru'});counts.pendaftar=1;
+await page.evaluate(()=>window.dispatchEvent(new Event('focus')));if(width<1024)await page.getByRole('button',{name:'Buka menu',exact:true}).click();
+await page.getByLabel('1 pendaftar baru belum dibuka',{exact:true}).waitFor();
+await page.getByRole('link',{name:/^Ringkasan proses/}).click();
+await page.getByText('Pendaftar Badge Baru',{exact:true}).waitFor();console.log(width,'PASS unread menu badge, clear on open/reopen, focus update, side actions, manual/VA validation time, no overflow');
+await ctx.close();for(const peran of ['admin','operator'])await ujiProspek(browser,width,peran)}}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

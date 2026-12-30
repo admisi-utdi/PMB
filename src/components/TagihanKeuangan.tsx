@@ -1,5 +1,6 @@
 'use client';
 import {useRouter} from 'next/navigation';
+import {ClipboardCheck,Copy,Undo2,X} from 'lucide-react';
 import {sisaTagihan} from '@/lib/sisa-tagihan';
 import {labelLunasKip,nominalVoucherKip,registrasiKipLunas} from '@/lib/pembayaran-pmb';
 import {formatTanggalId,formatTanggalWaktuId,tanggalHariIniWib} from '@/lib/format-tanggal-id';
@@ -8,6 +9,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {formatNominal} from './InputRupiah';
 import {ConfirmDialog} from './ConfirmDialog';
+import {MenuAksi} from './MenuAksi';
 
 type Baris={divalidasi_pada?:string|null;metode_pelunasan?:string|null;id:string;jenis:string;urutan:number;nominal:number;kredit_pengalihan?:number;jatuh_tempo:string;status:string;rincian:unknown;nomor_keuangan:string|null;pembayar:string;pendaftaran_id:string;pendaftaran:{nomor:string;nama:string;telepon:string;kode_prodi:string;status:string}|null};
 type Audit={id:string;tagihan_id:string;tindakan:string;nomor_referensi_keuangan:string|null;tanggal_bayar:string|null;dicatat_pada?:string|null;catatan:string};
@@ -16,6 +18,11 @@ type Form={referensi:string;konfirmator:string;tanggal:string;catatan:string};
 const namaJenis:Record<string,string>={pendaftaran:'Biaya daftar',kuliah_pertama:'Kuliah pertama',ipi:'IPI sekali',berkala:'SPP'};
 const namaStatus:Record<string,string>={belum_bayar:'Belum bayar',menunggu:'Menunggu konfirmasi',lunas:'Lunas',kedaluwarsa:'Lewat jatuh tempo'};
 const hariIni=tanggalHariIniWib;
+
+function labelTagihan(t:Baris){
+ const jenis=t.jenis==='kuliah_pertama'?'Biaya registrasi':namaJenis[t.jenis]??t.jenis;
+ return [jenis+(t.jenis==='berkala'?' '+t.urutan:''),t.pendaftaran?.nomor,t.pendaftaran?.nama].filter(Boolean).join(' · ');
+}
 
 export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  const db=useMemo(()=>createPmbClient(),[]),router=useRouter();
@@ -105,6 +112,9 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
     {t.divalidasi_pada&&<small>Penetapan Admin · {formatTanggalWaktuId(t.divalidasi_pada)} WIB</small>}
    </div>;
   }
+  const label=labelTagihan(t),terbuka=pilih===t.id;
+  const bolehVerifikasi=t.status!=='lunas'&&t.nominal>0&&t.pembayar==='calon';
+  const bolehKoreksi=peran==='admin'&&t.status==='lunas'&&a?.tindakan==='verifikasi_manual';
   return <div className="tagihan-item" key={t.id}><div className="tagihan-info">
    {!['pendaftaran','kuliah_pertama'].includes(t.jenis)&&<strong>{namaJenis[t.jenis]??t.jenis}{t.jenis==='berkala'?' '+t.urutan:''}</strong>}
    <b className="tagihan-nominal">Rp{formatNominal(t.nominal)}</b>{!!t.kredit_pengalihan&&<small>Pengalihan Rp{formatNominal(t.kredit_pengalihan)} · Sisa bayar Rp{formatNominal(sisaTagihan(t))}</small>}
@@ -114,7 +124,18 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
    {t.status==='lunas'&&t.nominal>0&&<small className="tagihan-lunas-detail">Metode: <strong>{t.metode_pelunasan==='manual'||a?.tindakan==='verifikasi_manual'?'Manual':t.metode_pelunasan==='va'?'VA':t.metode_pelunasan==='pengalihan'?'Pengalihan pembayaran':'Belum tercatat'}</strong><br/>Validasi lunas: {t.divalidasi_pada||a?.dicatat_pada?<time dateTime={t.divalidasi_pada??a?.dicatat_pada??''}>{formatTanggalWaktuId(t.divalidasi_pada??a?.dicatat_pada)} WIB</time>:'Waktu belum tercatat'}</small>}
    {t.status==='lunas'&&a?.tindakan==='verifikasi_manual'&&<details className="tagihan-catatan"><summary>Detail konfirmasi</summary><small>Tanggal bayar: {formatTanggalId(a.tanggal_bayar)} · Ref. {a.nomor_referensi_keuangan}<br/>Alasan: {a.catatan}</small></details>}
    </div>
-   <div className="tagihan-actions"><button onClick={()=>void salin(t)}>Salin JSON</button>{t.status!=='lunas'&&t.nominal>0&&t.pembayar==='calon'&&<button type="button" id={`verifikasi-${t.id}`} className={pilih===t.id?undefined:'v2-primary'} aria-expanded={pilih===t.id} aria-controls={pilih===t.id?'form-verifikasi-manual':undefined} onClick={()=>pilih===t.id?tutupVerifikasi():mulai(t)}>{pilih===t.id?'Tutup verifikasi':'Verifikasi manual'}</button>}{peran==='admin'&&t.status==='lunas'&&a?.tindakan==='verifikasi_manual'&&<button onClick={()=>{setKoreksi(t);setAlasan('')}}>Koreksi</button>}</div>
+   <div id={`verifikasi-${t.id}`}>
+    <MenuAksi label={'Aksi '+label} items={[
+     bolehVerifikasi&&{
+      label:terbuka?'Tutup verifikasi':'Verifikasi manual',icon:terbuka?X:ClipboardCheck,
+      expanded:terbuka,disabled:sibuk,onSelect:()=>terbuka?tutupVerifikasi():mulai(t),
+     },
+     {label:'Salin JSON',icon:Copy,ariaLabel:bolehVerifikasi||bolehKoreksi?undefined:'Salin JSON · '+label,onSelect:()=>void salin(t)},
+     bolehKoreksi&&{
+      label:'Koreksi verifikasi',icon:Undo2,danger:true,disabled:sibuk,onSelect:()=>{setKoreksi(t);setAlasan('')},
+     },
+    ]}/>
+   </div>
   </div>
  }
 
@@ -130,7 +151,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  }
  function mulai(t:Baris){setPilih(t.id);setForm({referensi:'',konfirmator:'',tanggal:hariIni(),catatan:''});setGalatVerifikasi('')}
  function tutupVerifikasi(){
-  document.getElementById(`verifikasi-${pilih}`)?.focus();
+  document.getElementById(`verifikasi-${pilih}`)?.querySelector('button')?.focus();
   setPilih('');
   setGalatVerifikasi('');
  }
@@ -160,7 +181,16 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  </table></div>
  {!terlihat.length&&<p>Tidak ada tagihan pada filter ini.</p>}
  </section>
- {koreksi&&<div className="tagihan-verifikasi"><label>Alasan koreksi verifikasi manual *<input value={alasan} maxLength={1000} onChange={e=>setAlasan(e.target.value)} placeholder="Minimal 10 karakter"/></label><button className="v2-danger" disabled={alasan.trim().length<10||sibuk} onClick={()=>void batalkan()}>Batalkan verifikasi dan simpan riwayat</button><button onClick={()=>setKoreksi(null)}>Tutup</button></div>}
+ {koreksi&&<ConfirmDialog open danger title="Batalkan verifikasi manual?"
+  description="Status tagihan akan kembali seperti sebelum verifikasi. Alasan koreksi disimpan dalam riwayat."
+  confirmLabel="Ya, batalkan verifikasi" confirmDisabled={alasan.trim().length<10} busy={sibuk}
+  onConfirm={()=>void batalkan()} onCancel={()=>setKoreksi(null)}>
+  <p><strong>{labelTagihan(koreksi)}</strong> · Rp{formatNominal(koreksi.nominal)}</p>
+  <label>Alasan koreksi verifikasi manual *
+   <textarea required minLength={10} maxLength={1000} rows={3} disabled={sibuk} value={alasan}
+    onChange={e=>setAlasan(e.target.value)} placeholder="Minimal 10 karakter"/>
+  </label>
+ </ConfirmDialog>}
  <ConfirmDialog open={!!konfirmasi} title={konfirmasi?.jenis==='pendaftaran'?'Verifikasi biaya pendaftaran?':`Verifikasi pembayaran ${konfirmasi?.jenis==='kuliah_pertama'?'registrasi':(namaJenis[konfirmasi?.jenis??'']??'').toLocaleLowerCase('id-ID')}?`} description={konfirmasi?`Keuangan mengonfirmasi Rp${formatNominal(sisaTagihan(konfirmasi))} dengan referensi ${form.referensi.trim()}. Pencatatan ini membuka tahap berikutnya sesuai jenis tagihan.`:''} confirmLabel="Ya, tandai lunas" busy={sibuk} onCancel={()=>setKonfirmasi(null)} onConfirm={()=>void verifikasi()}/>
  </main>;
 }

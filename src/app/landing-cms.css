@@ -21,7 +21,6 @@ html:has(.cms-announcement-dialog[open]) { overflow: hidden; }
   box-shadow: var(--shadow-md);
 }
 .cms-announcement-dialog[data-preview="mobile"] { width: min(390px, calc(100% - 24px)); }
-.cms-announcement-dialog::backdrop { background: rgb(0 0 0 / .55); }
 .cms-announcement-dialog-head {
   position: sticky; top: 0; z-index: 1; display: flex; align-items: center;
   justify-content: space-between; gap: 12px; padding: 8px clamp(16px,4vw,24px);

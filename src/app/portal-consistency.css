@@ -103,7 +103,6 @@ html[data-theme] .app-shell .app-page button.nim-icon-action { min-width: var(--
   padding: 20px; border: 1px solid var(--color-border); border-radius: 14px 0 0 14px;
   background: var(--color-surface); color: var(--color-on-surface);
 }
-.nim-detail-panel::backdrop { background: rgb(0 0 0 / .4); }
 .nim-detail-header h2 { margin: 0; overflow-wrap: anywhere; }
 .nim-pengunduran summary { font-weight: 700; cursor: pointer; }
 .nim-pengunduran .v2-form { display: grid; grid-template-columns: 1fr; }
@@ -243,12 +242,14 @@ html[data-theme] .app-shell :is(.app-page,.pmb-confirm-actions)
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.app-shell .app-page .tagihan-actions button { width: 100%; }
-/* Align billing actions first, even when one cell has longer audit notes. */
-.app-shell .app-page .tagihan-grup tbody td { vertical-align: bottom; }
-.app-shell .app-page .tagihan-grup .tagihan-actions {
-  min-height: calc(var(--portal-control-height) * 2 + 5px);
-  justify-content: flex-start;
+@media (min-width:761px) {
+  .app-shell .app-page .v2-scroll table:has(th.portal-aksi-ringkas) tr>:last-child,
+  .app-shell .app-page .v2-scroll table.prospek-table tr>:last-child {
+    width: 56px;
+    min-width: 56px;
+    text-align: center;
+    padding-inline: 6px;
+  }
 }
 .app-shell .app-page a.proses-pmb-detail-link { width: 100%; }
 
@@ -341,7 +342,15 @@ html[data-theme] .app-shell .app-page .pendaftaran-table-head {
   }
   .app-shell .portal-responsive-table :is(.portal-table-name,.portal-table-wide,.portal-table-action) { grid-column: 1 / -1; }
   .app-shell .portal-responsive-table .portal-table-name { font-weight: 700; }
-  .app-shell .portal-responsive-table .portal-table-action::before { display: none; }
+  html[data-theme] .app-shell:is(.portal-admin,.portal-operator) .app-page
+    .portal-responsive-table tbody tr:nth-child(n)>td.portal-table-action {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .app-shell .portal-responsive-table tbody td.portal-table-action[data-label]::before {
+    margin: 0 auto 0 0;
+  }
   .app-shell .portal-responsive-table .portal-table-action .v2-toolbar { margin: 0; }
   .app-shell .portal-responsive-table .nim-icon-action { min-width: 44px; min-height: 44px; }
   .app-shell .portal-responsive-table small { font-size: 12px; }
@@ -368,19 +377,13 @@ html[data-theme] .app-shell .app-page .proses-pmb-table small { font-size: 12px;
 }
 .app-shell .app-submenu>a { display:flex;align-items:center;gap:8px; }
 .app-shell .app-page .tagihan-grup tbody td { vertical-align:top; }
-.app-shell .app-page .tagihan-grup .tagihan-item { display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:start; }
+.app-shell .app-page .tagihan-grup .tagihan-item { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start; }
 .app-shell .tagihan-info { display:grid;gap:3px;min-width:0; }
 .app-shell .tagihan-kip-rincian { display:grid;gap:3px;margin:0;font-variant-numeric:tabular-nums; }
 .app-shell .tagihan-kip-rincian > div { display:flex;justify-content:space-between;gap:8px; }
 .app-shell .tagihan-kip-rincian dd { margin:0;white-space:nowrap; }
-.app-shell .app-page .tagihan-grup .tagihan-actions { margin:0;min-height:0;gap:6px; }
 .app-shell .tagihan-catatan { margin:0;font-size:11px; }
 .app-shell .tagihan-catatan summary { font-size:11px; }
-@media(min-width:761px) and (max-width:1100px){
- .app-shell .app-page .tagihan-grup .tagihan-item { grid-template-columns:minmax(0,1fr); }
- .app-shell .app-page .tagihan-grup .tagihan-actions { flex-direction:row;flex-wrap:wrap; }
- .app-shell .app-page .tagihan-grup .tagihan-actions button { width:auto;flex:1; }
-}
 @media(max-width:760px){
  .app-shell .app-page .tagihan-grup { display:block;--portal-control-height:44px; }
  .app-shell .app-page .tagihan-grup thead { display:none; }
@@ -388,7 +391,6 @@ html[data-theme] .app-shell .app-page .proses-pmb-table small { font-size: 12px;
  .app-shell .app-page .tagihan-grup tr { display:block; }
  .app-shell .app-page .tagihan-grup tr>:is(th,td) { display:block;width:100%;min-width:0;border-right:0;padding:10px; }
  .app-shell .app-page .tagihan-grup td[data-label]::before { content:attr(data-label);display:block;font-weight:700;margin-bottom:8px; }
- .app-shell .app-page .tagihan-grup .tagihan-item { grid-template-columns:minmax(0,1fr) 110px; }
 }
 .app-shell .nim-detail-panel .nim-penetapan { grid-template-columns:minmax(0,1fr); }
 .app-shell .nim-preview {

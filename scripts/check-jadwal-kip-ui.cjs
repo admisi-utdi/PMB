@@ -51,20 +51,33 @@ async function periksa(browser,width) {
  const page=await ctx.newPage();
  page.setDefaultTimeout(16000);
  const tombol=label=>page.getByRole('button',{name:label,exact:true});
- const edit=tombol('Edit seleksi '+nama),save=tombol('Simpan seleksi '+nama);
+ const menu=tombol('Aksi '+nama),save=tombol('Simpan seleksi '+nama);
+ const item=label=>page.getByRole('menuitem',{name:label,exact:true});
+ const edit=item('Edit seleksi '+nama);
+ async function pilih(label){
+  await menu.click();
+  await item(label).click();
+  assert.equal(await page.getByRole('menu').count(),0);
+ }
  const jadwal=page.getByLabel(/Jadwal wawancara/),hasil=page.getByLabel(/Hasil wawancara/);
  const notes=page.getByLabel('Catatan wawancara');
  const jenis=page.getByLabel('Jenis KIP '+nama),prodi=page.getByLabel('Pencalonan '+nama);
  async function cek(tahap){
-  const overflow=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.app-page,.kip-antrean-scroll,dialog[open],.kip-wawancara')]
+  const overflow=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.app-page,.kip-antrean-scroll,dialog[open],.kip-wawancara,td[data-label=Aksi],[role=menu]')]
    .filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>[e.tagName,e.className,e.clientWidth,e.scrollWidth]));
   assert.deepEqual(overflow,[],width+' px, '+tahap+': '+JSON.stringify(overflow));
   if(process.env.PMB_QA_DIR)await page.screenshot({path:process.env.PMB_QA_DIR+'/kip-jadwal-'+width+'-'+tahap+'.png'});
  }
  try {
   await page.goto(origin+'/admin/kip');
-  await edit.click();
-  await tombol('Isi').click();
+  await menu.click();
+  await edit.waitFor();
+  assert.equal(await page.getByRole('dialog').count(),0);
+  await cek('menu');
+  await page.keyboard.press('Escape');
+  assert(await menu.evaluate(el=>el===document.activeElement));
+  await pilih('Edit seleksi '+nama);
+  await pilih('Isi wawancara');
   assert.equal(await notes.inputValue(),catatan);
   await jadwal.fill('2027-02-25T13:30');
   await page.getByText(/catatan lama masuk riwayat/i).waitFor();
@@ -73,7 +86,7 @@ async function periksa(browser,width) {
   assert.equal(await notes.inputValue(),'');
   await cek('jadwal-ulang');
   await save.click();
-  await tombol('Lihat').click();
+  await pilih('Lihat wawancara');
   const arsip=page.locator('details').filter({hasText:'Riwayat wawancara (1)'});
   await arsip.locator('summary').click();
   assert.match(await arsip.innerText(),/2027-02-17 10:00 WIB.*Lulus.*Hasil wawancara terdahulu/);
@@ -87,11 +100,13 @@ async function periksa(browser,width) {
    riwayat_wawancara:null,revisi:id(22)});
   await page.reload();
   await page.getByText('PMB001',{exact:true}).waitFor();
-  await edit.click();
+  await pilih('Isi wawancara');
   await jenis.selectOption('reguler');
   assert(await prodi.isDisabled());
+  await menu.click();
+  assert(await item('Tidak lolos · '+nama).isDisabled());
+  await page.keyboard.press('Escape');
   await jenis.selectOption('');
-  await tombol('Isi').click();
   assert(await jadwal.isDisabled());
   assert.equal(await hasil.inputValue(),'belum');
   await hasil.selectOption('lulus');
@@ -107,12 +122,16 @@ async function periksa(browser,width) {
   await prodi.selectOption('SI');
   await cek('jenis');
   await save.click();
-  await tombol('Berkas').waitFor();
+  await menu.click();
+  await item('Berkas pencalonan').waitFor();
   assert.equal(simpan[1].p_jenis,'aspirasi');
   assert.equal(simpan[1].p_prodi,'SI');
   assert.equal(simpan[1].p_catatan,'Wawancara kedua selesai');
   await edit.click();
-  await tombol('Mundur').click();
+  await menu.click();
+  await item('Catat pengunduran diri').waitFor();
+  await cek('menu-edit');
+  await item('Catat pengunduran diri').click();
   assert(await tombol('Catat mundur').isDisabled());
   await page.getByLabel('Alasan mundur').fill(alasan);
   await tombol('Catat mundur').click();
@@ -124,9 +143,15 @@ async function periksa(browser,width) {
   assert.equal(simpan.length,3);
   assert.equal(simpan[2].p_mundur,true);
   assert.equal(simpan[2].p_catatan,alasan);
-  assert(await edit.isDisabled());
-  await tombol('Lihat').click();
+  await menu.click();
+  await item('Lihat wawancara').waitFor();
+  assert.equal(await edit.count(),0);
+  assert.equal(await item('Catat pengunduran diri').count(),0);
+  await item('Lihat wawancara').click();
   assert.equal(await notes.inputValue(),'Wawancara kedua selesai');
+  await page.getByText('PMB001',{exact:true}).click();
+  await dialog.getByText(alasan).waitFor();
+  await page.keyboard.press('Escape');
   await tombol('Lihat detail '+nama).click();
   await dialog.getByText('Alasan mundur').waitFor();
   await dialog.getByText(alasan).waitFor();

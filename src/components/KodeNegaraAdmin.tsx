@@ -3,6 +3,8 @@ import {useOrbitBusy} from '@/components/OrbitDot';
 
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {createPmbClient} from '@/lib/supabase';
+import {Pencil} from 'lucide-react';
+import {MenuAksi} from './MenuAksi';
 
 type Negara={kode:string;nama:string;awalan:string;aktif:boolean};
 const kosong:Negara={kode:'',nama:'',awalan:'+',aktif:true};
@@ -27,7 +29,11 @@ export function KodeNegaraAdmin(){
  }
  return <main className="v2-main"><h1>Kode negara WhatsApp</h1><p>Pilih kode negara yang tersedia saat calon membuat akun. Nomor tersimpan lengkap dengan awalan internasional.</p>
   <section className="v2-panel"><div className="v2-toolbar"><h2>Daftar negara</h2><button type="button" onClick={()=>{setBaru(true);setPilihan(kosong);setGalat('');setPesan('')}}>+ Tambah negara</button></div>
-   {muat?<p>Memuat daftar…</p>:<div className="v2-scroll"><table className="portal-responsive-table" role="table" aria-label="Kode negara WhatsApp"><thead role="rowgroup"><tr role="row"><th role="columnheader">Negara</th><th role="columnheader">Kode</th><th role="columnheader">Awalan</th><th role="columnheader">Status</th><th role="columnheader">Tindakan</th></tr></thead><tbody role="rowgroup">{daftar.map(item=><tr role="row" key={item.kode}><th role="rowheader" data-label="Negara" className="portal-table-name">{item.nama}</th><td role="cell" data-label="Kode">{item.kode}</td><td role="cell" data-label="Awalan">{item.awalan}</td><td role="cell" data-label="Status">{item.aktif?'Aktif':'Nonaktif'}</td><td role="cell" data-label="Tindakan" className="portal-table-action"><button type="button" onClick={()=>{setPilihan(item);setBaru(false);setGalat('');setPesan('')}}>Edit</button></td></tr>)}</tbody></table></div>}
+   {muat?<p>Memuat daftar…</p>:<div className="v2-scroll"><table className="portal-responsive-table" role="table" aria-label="Kode negara WhatsApp"><thead role="rowgroup"><tr role="row"><th role="columnheader">Negara</th><th role="columnheader">Kode</th><th role="columnheader">Awalan</th><th role="columnheader">Status</th><th role="columnheader" className="portal-aksi-ringkas">Aksi</th></tr></thead><tbody role="rowgroup">{daftar.map(item=><tr role="row" key={item.kode}><th role="rowheader" data-label="Negara" className="portal-table-name">{item.nama}</th><td role="cell" data-label="Kode">{item.kode}</td><td role="cell" data-label="Awalan">{item.awalan}</td><td role="cell" data-label="Status">{item.aktif?'Aktif':'Nonaktif'}</td><td role="cell" data-label="Aksi" className="portal-table-action">
+    <MenuAksi label={'Aksi '+item.nama} items={[
+     {label:'Edit kode negara '+item.nama,icon:Pencil,disabled:sibuk,onSelect:()=>{setPilihan(item);setBaru(false);setGalat('');setPesan('')}},
+    ]}/>
+   </td></tr>)}</tbody></table></div>}
   </section>
   <section className="v2-panel"><h2>{baru?'Tambah kode negara':`Edit ${pilihan.nama}`}</h2><form onSubmit={e=>void simpan(e)}><div className="v2-form">
    <label>Kode singkat<input required maxLength={10} pattern="[A-Za-z_]{2,10}" disabled={!baru||sibuk} value={pilihan.kode} onChange={e=>ubah('kode',e.target.value.toUpperCase())} placeholder="TL"/></label>

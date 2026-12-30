@@ -93,7 +93,8 @@ async function cek(browser,width){
     assert(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.app-page,dialog[open],.v2-scroll')].every(e=>e.scrollWidth<=e.clientWidth+1)),name+' overflow '+width);
   };
   const tetapkan=async()=>{
-    await btn('Edit seleksi Calon Simulasi').click();
+    await btn('Aksi Calon Simulasi').click();
+    await page.getByRole('menuitem',{name:'Edit seleksi Calon Simulasi'}).click();
     await page.getByLabel('Penetapan Calon Simulasi').selectOption('ya');
     await btn('Simpan seleksi Calon Simulasi').click();
   };

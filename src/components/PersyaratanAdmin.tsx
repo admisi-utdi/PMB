@@ -5,6 +5,9 @@ import {createPmbClient} from '@/lib/supabase';
 import styles from './PersyaratanAdmin.module.css';
 import {KELAS_PMB,labelKelasPmb} from '@/lib/kelas-pmb';
 import {petunjukKip} from '@/lib/panduan-kip';
+import {Archive,ArchiveRestore,Pencil} from 'lucide-react';
+import {MenuAksi} from './MenuAksi';
+import {ConfirmDialog} from './ConfirmDialog';
 
 type Tahap=2|3|4;
 type Aturan={id?:string;konfigurasi_id:string;tahap:Tahap;jenis:string;nama:string;keterangan:string;jenjang:string|null;jalur:string|null;kelompok:string|null;kelas:string|null;dasar_seleksi:string|null;kode_prodi:string|null;paket_id:string|null;klaim_s2:string|null;format_berkas:string[];wajib:boolean;aktif:boolean;urutan:number;kategori_kip?:string|null;prioritas_kip?:number|null};
@@ -15,6 +18,7 @@ const pilihan=(value:string|null)=>value??'';
 export function PersyaratanAdmin({konfigurasiId,draft,prodi,hanyaKip=false}:{konfigurasiId:string;draft:boolean;prodi:{kode:string;nama:string;jenjang:string}[];hanyaKip?:boolean}){
  const db=useMemo(()=>createPmbClient(),[]),[aturan,setAturan]=useState<Aturan[]>([]),[paket,setPaket]=useState<{id:string;nama:string}[]>([]);
  const [filter,setFilter]=useState(filterAwal);
+ const [arsip,setArsip]=useState<Aturan|null>(null);
  const [tahap,setTahap]=useState<Tahap>(hanyaKip?4:2);
  const khususKip=tahap===4;
  const [edit,setEdit]=useState<Aturan|null>(null),[sibuk,setSibuk]=useOrbitBusy('Menyimpan persyaratan…'),[pesan,setPesan]=useState(''),[galat,setGalat]=useState('');
@@ -107,14 +111,19 @@ export function PersyaratanAdmin({konfigurasiId,draft,prodi,hanyaKip=false}:{kon
  <div className={styles.summary}><p role="status">{daftar.length} dari {aturanTahap.length} persyaratan</p>{jumlahFilter>0&&<button type="button" onClick={()=>setFilter(filterAwal)}>Reset filter ({jumlahFilter})</button>}</div>
  <p className="v2-note">Filter mengikuti pengelompokan aturan. Pilih Umum untuk aturan tanpa batasan pada kategori tersebut.</p>
  {!daftar.length&&<p>Tidak ada persyaratan yang sesuai filter.</p>}
- <div className="v2-scroll"><table className="portal-responsive-table"><thead><tr><th>Persyaratan</th><th>{khususKip?'Kategori dan prioritas':'Berlaku untuk'}</th><th>Wajib</th><th>Status</th>{draft&&<th>Tindakan</th>}</tr></thead><tbody>{daftar.map(r=><tr key={r.id}><th scope="row" className="portal-table-name">{r.nama}<small>{r.jenis}</small></th><td data-label={khususKip?'Kategori dan prioritas':'Berlaku untuk'} className="portal-table-wide">{khususKip?[r.kategori_kip,r.prioritas_kip?'Prioritas '+r.prioritas_kip:null].filter(Boolean).join(' · '):[r.jenjang,r.klaim_s2==='alumni'?'Alumni UTDI':r.klaim_s2==='alumni_terbaik'?'Alumni UTDI · lulusan terbaik':null,r.jalur==='non_rpl'?'Non-RPL':r.jalur==='rpl'?'RPL':null,r.kelompok?(labelKelompok[r.kelompok]??r.kelompok):null,r.kelas?labelKelasPmb(r.kelas,'S1'):null,r.dasar_seleksi,r.kode_prodi,r.paket_id?paket.find(p=>p.id===r.paket_id)?.nama:null].filter(Boolean).join(' · ')||'Semua pilihan'}</td><td data-label="Kewajiban">{r.wajib?'Wajib':'Opsional'}</td><td data-label="Status">{r.aktif?'Aktif':'Arsip'}</td>
+ <div className="v2-scroll"><table className="portal-responsive-table"><thead><tr><th>Persyaratan</th><th>{khususKip?'Kategori dan prioritas':'Berlaku untuk'}</th><th>Wajib</th><th>Status</th>{draft&&<th className="portal-aksi-ringkas">Aksi</th>}</tr></thead><tbody>{daftar.map(r=><tr key={r.id}><th scope="row" className="portal-table-name">{r.nama}<small>{r.jenis}</small></th><td data-label={khususKip?'Kategori dan prioritas':'Berlaku untuk'} className="portal-table-wide">{khususKip?[r.kategori_kip,r.prioritas_kip?'Prioritas '+r.prioritas_kip:null].filter(Boolean).join(' · '):[r.jenjang,r.klaim_s2==='alumni'?'Alumni UTDI':r.klaim_s2==='alumni_terbaik'?'Alumni UTDI · lulusan terbaik':null,r.jalur==='non_rpl'?'Non-RPL':r.jalur==='rpl'?'RPL':null,r.kelompok?(labelKelompok[r.kelompok]??r.kelompok):null,r.kelas?labelKelasPmb(r.kelas,'S1'):null,r.dasar_seleksi,r.kode_prodi,r.paket_id?paket.find(p=>p.id===r.paket_id)?.nama:null].filter(Boolean).join(' · ')||'Semua pilihan'}</td><td data-label="Kewajiban">{r.wajib?'Wajib':'Opsional'}</td><td data-label="Status">{r.aktif?'Aktif':'Arsip'}</td>
   {draft&&<td className="portal-table-action">
-   <div className={styles.rowActions}>
-    <button type="button" disabled={sibuk||!!edit} onClick={()=>setEdit({...r})}>Edit</button>
-    <button type="button" aria-label={`${r.aktif?'Arsipkan':'Aktifkan kembali'} ${r.nama}`} disabled={sibuk||!!edit}
-     onClick={()=>void ubahStatus(r)}>{r.aktif?'Arsipkan':'Aktifkan kembali'}</button>
-   </div>
+   <MenuAksi label={'Aksi persyaratan '+r.nama} items={[
+    {label:'Edit',icon:Pencil,disabled:sibuk||!!edit,onSelect:()=>setEdit({...r})},
+    r.aktif
+     ?{label:'Arsipkan',icon:Archive,danger:true,disabled:sibuk||!!edit,onSelect:()=>setArsip(r)}
+     :{label:'Aktifkan kembali',icon:ArchiveRestore,disabled:sibuk||!!edit,onSelect:()=>void ubahStatus(r)},
+   ]}/>
   </td>}</tr>)}</tbody></table></div>
+ {arsip&&draft&&arsip.konfigurasi_id===konfigurasiId&&<ConfirmDialog open danger busy={sibuk}
+  title="Arsipkan persyaratan?"
+  description={`Persyaratan “${arsip.nama}” akan dipindahkan ke arsip rancangan. Perubahan berlaku setelah rancangan diterbitkan.`}
+  confirmLabel="Arsipkan" onCancel={()=>setArsip(null)} onConfirm={()=>{setArsip(null);void ubahStatus(arsip)}}/>}
  </div>;
 }
 

@@ -5,6 +5,8 @@ import {createPmbClient} from '@/lib/supabase';
 import {kemungkinanMatriks,labelMatriks,type BarisMatriks,type ProdiMatriks} from '@/lib/matriks-pilihan';
 import type {Paket} from './PengaturanPaket';
 import styles from './PaketBelumTarif.module.css';
+import {Eye,Pencil} from 'lucide-react';
+import {MenuAksi} from './MenuAksi';
 
 const filterKolom=[
  {key:'jalur',label:'Jalur masuk',opsi:['non_rpl','rpl']},
@@ -82,7 +84,7 @@ export default function PaketMatriks({id,prodi,paket,pilih,bukaKip,terkunci,ranc
    </div>
    <div className={styles.tableScroll} role="region" aria-label="Daftar biaya kombinasi" tabIndex={0}>
     <table className={styles.table}>
-     <thead><tr>{['Program studi','Jalur masuk','Kelas','Pembiayaan','Skema bayar','Status biaya','Aksi'].map(j=><th key={j} scope="col">{j}{filterKolom.filter(f=>f.label===j).map(f=><select key={f.key} aria-label={`Filter ${f.label.toLowerCase()} paket`} value={filter[f.key]} onChange={e=>setFilter(v=>({...v,[f.key]:e.target.value}))}>
+     <thead><tr>{['Program studi','Jalur masuk','Kelas','Pembiayaan','Skema bayar','Status biaya','Aksi'].map(j=><th key={j} scope="col" className={j==='Aksi'?'portal-aksi-ringkas':undefined}>{j}{filterKolom.filter(f=>f.label===j).map(f=><select key={f.key} aria-label={`Filter ${f.label.toLowerCase()} paket`} value={filter[f.key]} onChange={e=>setFilter(v=>({...v,[f.key]:e.target.value}))}>
       <option value="">Semua</option>{f.opsi.map(v=><option key={v} value={v}>{v==='-'?'Tidak dibedakan (S2)':labelMatriks[v]}</option>)}
      </select>)}{j==='Status biaya'&&<select aria-label="Filter ketersediaan biaya paket" value={biaya} onChange={e=>setBiaya(e.target.value)}>
       <option value="">Semua biaya</option><option value="sudah">Sudah punya biaya</option><option value="belum">Belum punya biaya</option>
@@ -94,7 +96,10 @@ export default function PaketMatriks({id,prodi,paket,pilih,bukaKip,terkunci,ranc
       <td>{labelMatriks[r.baris.dana]}</td>
       <td>{labelMatriks[r.baris.bayar]}</td>
       <td>{r.dasar?'Tarif Prodi':r.siap?'Biaya aktif':r.paket?'Biaya belum aktif':'Belum diisi'}<small>{r.dipilih?'Dicentang':'Ditutup'}</small></td>
-      <td><button type="button" disabled={terkunci||!r.dipilih&&!r.paket&&!r.dasar} onClick={()=>pilih(r)}>{r.dasar||r.paket?'Lihat biaya':'Isi biaya'}</button></td>
+      <td><MenuAksi label={'Aksi biaya '+r.prodi.nama} items={[{
+       label:r.dasar||r.paket?'Lihat biaya':'Isi biaya',icon:r.dasar||r.paket?Eye:Pencil,
+       disabled:terkunci||!r.dipilih&&!r.paket&&!r.dasar,onSelect:()=>pilih(r),
+      }]}/></td>
      </tr>)}</tbody>
     </table>
    </div>

@@ -66,7 +66,8 @@ async function run(){
   try{
    await page.goto(origin+'/admin/kip');
    const btn=page.getByRole('button',{name:/Terima di PMB ·/}),modal=page.getByRole('dialog');
-   await page.getByRole('button',{name:/Edit seleksi Calon/}).click();
+   await page.getByRole('button',{name:'Aksi '+row.nama,exact:true}).click();
+   await page.getByRole('menuitem',{name:/Edit seleksi Calon/}).click();
    assert.equal(await btn.count(),0);
    await page.getByLabel('Penetapan '+row.nama).selectOption('ya');
    await page.getByRole('button',{name:/Simpan seleksi/}).click();

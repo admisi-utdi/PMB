@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Check,Eye,Save,TriangleAlert} from 'lucide-react';
+import {Check,CircleX,Files,MessageSquareText,Pencil,ReceiptText,Save,TriangleAlert,UserMinus} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
 import {pesanPembiayaanKip} from '@/lib/pembayaran-pmb';
 import {pindahTabDenganKeyboard} from '@/lib/tab-keyboard';
@@ -9,9 +9,10 @@ import {BerkasTahap3Admin} from './BerkasTahap3';
 import {RekapPencalonanKip,type PencalonanKip} from './RekapPencalonanKip';
 import {useOrbitBusy} from './OrbitDot';
 import {ConfirmDialog} from './ConfirmDialog';
+import {MenuAksi} from './MenuAksi';
 import {GrupKipAdmin} from './GrupKipAdmin';
 import {PenjadwalanKip} from './PenjadwalanKip';
-import {AksiTidakLolosKip} from './TidakLolosKip';
+import {useTidakLolosKip} from './TidakLolosKip';
 import {KuotaKip,bacaKuotaKip} from './KuotaKip';
 import {ModalDetailCalon,pemicuDetailCalon,type BukaDetailCalon,type RingkasanCalon} from './ModalDetailCalon';
 import {useAkunPortal} from './PortalShell';
@@ -403,6 +404,10 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
   const bolehCalon=cocok&&!!jenis&&nilai!==''&&hasil==='lulus'&&!blokir;
   const adaPerubahan=jenis!==(c.jenis_kip??'')||nilai!==String(c.nilai_tpa??'')||jadwal!==keWib(c.jadwal_wawancara)
     ||hasil!==c.hasil_wawancara||catatan!==(c.catatan??'')||!!prodi||tetapkan;
+  const keputusanKip=useTidakLolosKip({db,calon:c,edit,diblokir:sibuk||adaPerubahan||panel==='mundur',
+    selesai:pesan=>{setEdit(false);setPanel(null);selesai(false,pesan)}});
+  const adaWawancara=sudahWawancara||!!c.riwayat_wawancara?.length;
+  const isiWawancara=edit||!adaWawancara;
   function buka(target:typeof panel){setPanel(panel===target?null:target);setGalat('');}
   function simpan(mode:'baris'|'mundur'){
     if(blokir||!edit)return;
@@ -459,11 +464,9 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
       </select>}</td>
       <td data-label="TPA">{!edit?(c.nilai_tpa??'—'):<input aria-label={'Nilai TPA '+nama} type="number" min="0" max="999999.99" step=".01"
         value={nilai} disabled={blokir} onChange={e=>setNilai(e.target.value)}/>}</td>
-      <td data-label="Wawancara">{sudahWawancara&&!jadwalUlang?'Sudah':'Belum'} {(edit||sudahWawancara||!!c.riwayat_wawancara?.length)&&<button type="button" aria-expanded={panel==='wawancara'}
-        onClick={()=>buka('wawancara')}>{edit?'Isi':'Lihat'}</button>}</td>
+      <td data-label="Wawancara">{sudahWawancara&&!jadwalUlang?'Sudah':'Belum'}</td>
       <td data-label="Pencalonan">{c.dicalonkan_pada?<><div>{tujuan}</div>
-        {(c.mundur_pada||c.pmb_mundur)&&<small>Mundur</small>}<button type="button" aria-expanded={panel==='berkas'} onClick={()=>buka('berkas')}>Berkas</button>
-        {edit&&!blokir&&<button className="v2-danger" type="button" onClick={()=>buka('mundur')}>Mundur</button>}</>:!edit?'—':
+        {(c.mundur_pada||c.pmb_mundur)&&<small>Mundur</small>}</>:!edit?'—':
         <select aria-label={'Pencalonan '+nama} title={!jenis?'Pilih jenis KIP terlebih dahulu':prodi?namaProdi(prodi):'Pilih prodi tujuan'} disabled={!bolehCalon} value={prodi} onChange={e=>setProdi(e.target.value)}>
           <option value="">—</option>{cocok&&[c.web1,c.web2].filter((k):k is string=>!!k)
             .map(k=><option key={k} value={k}>{namaProdi(k)}</option>)}</select>}</td>
@@ -474,14 +477,23 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
         disabled={blokir||!jenis||!c.prodi_dicalonkan||!c.dicalonkan_pada||!c.berkas_siap||!cocok}
         value={tetapkan?'ya':''} onChange={e=>setTetapkan(e.target.value==='ya')}><option value="">—</option>
         {c.prodi_dicalonkan&&<option value="ya">{tujuan}</option>}</select>}
-        <AksiTidakLolosKip db={db} calon={c} edit={edit} diblokir={sibuk||adaPerubahan||panel==='mundur'}
-          selesai={pesan=>{setEdit(false);setPanel(null);selesai(false,pesan)}}/>
+        {keputusanKip.status}
       </td>
       <td data-label="Aksi">
-        <button type="button" className={edit?'kip-aksi v2-primary':'kip-aksi'} disabled={blokir||!!prodi&&!bolehCalon}
-          aria-label={labelAksi} title={labelAksi} onClick={()=>{if(edit)void simpan('baris');else setEdit(true)}}>
-          {edit?<Save size={17} aria-hidden="true"/>:<Eye size={17} aria-hidden="true"/>}
-        </button>
+        <MenuAksi label={'Aksi '+nama} items={[
+          !terkunci&&{label:edit?'Simpan seleksi':'Edit seleksi',ariaLabel:labelAksi,icon:edit?Save:Pencil,primary:edit,
+            disabled:blokir||!!prodi&&!bolehCalon,onSelect:()=>{if(edit)simpan('baris');else setEdit(true)}},
+          (adaWawancara||!terkunci)&&{
+            label:panel==='wawancara'?'Tutup wawancara':isiWawancara?'Isi wawancara':'Lihat wawancara',
+            icon:MessageSquareText,expanded:panel==='wawancara',disabled:sibuk,
+            onSelect:()=>{if(isiWawancara)setEdit(true);buka('wawancara')}},
+          !!c.dicalonkan_pada&&{label:panel==='berkas'?'Tutup berkas':'Berkas pencalonan',
+            icon:Files,expanded:panel==='berkas',disabled:sibuk,onSelect:()=>buka('berkas')},
+          keputusanKip.aksi&&{...keputusanKip.aksi,icon:keputusanKip.aksi.danger?CircleX:ReceiptText,primary:!keputusanKip.aksi.danger},
+          edit&&!!c.dicalonkan_pada&&!terkunci&&{label:panel==='mundur'?'Tutup pengunduran diri':'Catat pengunduran diri',
+            icon:UserMinus,danger:true,expanded:panel==='mundur',disabled:sibuk,onSelect:()=>buka('mundur')},
+        ]}/>
+        {keputusanKip.dialog}
       </td>
     </tr>
     {(panel||galat)&&<tr><td colSpan={12} className="portal-table-wide">
