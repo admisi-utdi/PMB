@@ -14,6 +14,7 @@ type Klien=ReturnType<typeof createPmbClient>;
 export function StatusBerkasTahap3({berkas}:{berkas:Berkas}){
  return <>
   <span className={styles.status} data-status={berkas.status}>{statusBerkasTahap3[berkas.status]}</span>
+  {berkas.status==='sesuai'&&berkas.revisi===null&&<p className={styles.catatan}>Sudah diverifikasi di KIP.</p>}
   {berkas.catatan&&<p className={styles.catatan}>{berkas.status==='menunggu'?'Catatan sebelumnya: ':'Catatan Admin: '}{berkas.catatan}</p>}
  </>;
 }
@@ -104,7 +105,7 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
 
  return <section className={styles.panel} id={kip?'berkas-kip':'berkas-tahap3'} aria-label={judul}>
   <h2>{judul}</h2>
-  {kip&&bisaUnggah&&<p>Unggah satu PDF untuk setiap syarat. Gabungkan semua halaman dokumen dalam satu file. {data.some(b=>b.prioritas_kip!=null)&&aturanBuktiKip}</p>}
+  {kip&&bisaUnggah&&<p>PDF yang sesuai dari pendaftaran digunakan kembali. Unggah satu PDF per berkas yang belum tersedia atau perlu perbaikan. {data.some(b=>b.prioritas_kip!=null)&&aturanBuktiKip}</p>}
   {galat&&<p className="v2-error" role="alert">{galat}</p>}
   {pesan&&<p className="v2-success" role="status">{pesan}</p>}
   <div className={styles.grid}>{data.map(berkas=>{
@@ -179,7 +180,7 @@ export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{d
     {berkas.berkas_id&&<p className={styles.nama}>{berkas.nama_asli}</p>}
    </div>
    {berkas.berkas_id&&<>
-    {bisaPeriksa&&<textarea className={styles.isianCatatan} placeholder="Catatan untuk calon"
+    {bisaPeriksa&&berkas.revisi!==null&&<textarea className={styles.isianCatatan} placeholder="Catatan untuk calon"
      aria-label={`Catatan untuk calon · ${berkas.nama}`} value={catatan[berkas.jenis]??''} maxLength={1000} rows={1} disabled={sibuk}
      onChange={e=>setCatatan(sebelum=>({...sebelum,[berkas.jenis]:e.target.value}))}/>}
     <div className={styles.aksiPemeriksaan} role="group" aria-label={`Tindakan berkas · ${berkas.nama}`}>
@@ -187,7 +188,7 @@ export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{d
       aria-label={`Lihat berkas ${berkas.nama} di tab baru`} onClick={()=>void aksi(()=>lihatBerkas(db,berkas))}>
       <Eye size={18} aria-hidden="true"/>
      </button>
-     {bisaPeriksa&&<>
+     {bisaPeriksa&&berkas.revisi!==null&&<>
       <button type="button" disabled={sibuk||(catatan[berkas.jenis]?.trim().length??0)<3}
        title="Minta perbaikan (isi catatan minimal 3 karakter)" aria-label={`Minta perbaikan · ${berkas.nama}`}
        onClick={()=>void periksa(berkas,'perbaiki')}>

@@ -18,6 +18,16 @@ import {bacaBerkasTahap3,hapusUnggahanCalon,unggahBerkasCalon,type BerkasTahap3,
 type Pendaftaran={id:string;nomor:string;nama:string;asal_sekolah:string;kode_prodi:string;status:string;mundur_pada:string|null;hasil_pembiayaan:string|null;rincian_biaya:{tagihan_pertama?:number;individual?:unknown}|null};
 type KontakKip={nisn?:string;nama_ayah:string;nama_ibu_kandung:string;telepon_seluler_ayah:string;whatsapp_ayah:string;telepon_seluler_ibu:string;whatsapp_ibu:string};
 const formatInternasional=/^\+[1-9][0-9]{7,14}$/;
+function kontakKip(...nomor:(string|undefined)[]){
+ const pilihan=nomor.map(n=>{
+  const asli=n?.trim()??'';
+  if(!/^\+?\d+(?:[ -]\d+)*$/.test(asli))return asli;
+  const rapi=asli.replace(/[ -]/g,'').replace(/^(?:0|62)(8[1-9]\d{7,10})$/,'+62$1');
+  return formatInternasional.test(rapi)?rapi:asli;
+ });
+ return pilihan.find(n=>formatInternasional.test(n))??pilihan.find(Boolean)??'';
+}
+const bagianAlamat=['alamat','provinsi','kabupaten','kecamatan','desa_kelurahan'] as const;
 const petunjukTelepon='Gunakan format internasional, misalnya +628123456789. Jangan awali dengan 08.';
 type Kolom={key:string;label:string;type?:string;hint?:string};
 const orangTua:Kolom[]=[
@@ -39,6 +49,7 @@ export function FormulirRegistrasi(){
  const db=useMemo(()=>createPmbClient(),[]),akun=useAkunPortal();
  const [daftar,setDaftar]=useState<Pendaftaran[]>([]),[pilih,setPilih]=useState(''),[form,setForm]=useState<Record<string,string>>({});
  const [dariKip,setDariKip]=useState(false),[terverifikasi,setTerverifikasi]=useState(false);
+ const [alamatCalon,setAlamatCalon]=useState<Record<string,string>>({});
  const [galatMuat,setGalatMuat]=useState('');
  const [muat,setMuat]=useState(true),[nimTerbit,setNimTerbit]=useState(false),[nimAktif,setNimAktif]=useState(false),[sibuk,setSibuk]=useOrbitBusy('Menyimpan data registrasi…'),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
  const [nisnSibuk,setNisnSibuk]=useState(false),[nisnAsli,setNisnAsli]=useState('');
@@ -94,7 +105,7 @@ export function FormulirRegistrasi(){
     const [registrasi,kip,awal,dokumen,prodi,email]=await Promise.all([
      db.from('registrasi_lanjutan').select('*').eq('pendaftaran_id',id).maybeSingle(),
      db.from('data_kip_pendaftaran').select('nisn,nama_ayah,nama_ibu_kandung,telepon_seluler_ayah,whatsapp_ayah,telepon_seluler_ibu,whatsapp_ibu').eq('pendaftaran_id',id).maybeSingle(),
-     db.from('data_awal_pendaftaran').select('jalur_masuk,jenis_sekolah,jurusan_sekolah,nisn,nisn_pengganti').eq('pendaftaran_id',id).maybeSingle(),
+     db.from('data_awal_pendaftaran').select('jalur_masuk,jenis_sekolah,jurusan_sekolah,nisn,nisn_pengganti,status_kelulusan,tahun_lulus,alamat_tinggal,provinsi_tinggal,kabupaten_tinggal,kecamatan_tinggal,desa_kelurahan_tinggal').eq('pendaftaran_id',id).maybeSingle(),
      db.rpc('berkas_tahap3_pmb',{p_id:id}),
      db.from('program_studi').select('jenjang').eq('kode',calon.kode_prodi).maybeSingle(),
      aktif?db.from('penerbitan_nim_pmb').select('email_aktivasi_status').eq('pendaftaran_id',id).eq('status_nim','berlaku').maybeSingle():null
@@ -106,7 +117,7 @@ export function FormulirRegistrasi(){
     const lengkap=!!registrasi.data?.kelengkapan_s1_pada;
     const initial=Object.fromEntries(Object.entries(registrasi.data??{}).map(([key,value])=>[key,value==null?'':String(value)]));
     const k=kip.data as KontakKip|null;
-    const kontak=(...nomor:(string|undefined)[])=>nomor.find(n=>n&&formatInternasional.test(n))??nomor.find(Boolean)??'';
+    setAlamatCalon(Object.fromEntries(bagianAlamat.map(key=>[key,awal.data?.[`${key}_tinggal`]?.trim()??''])));
     setS1(khusus);setNisnWajib(prodi.data?.jenjang==='S1');
     setBerkas(dokumen.data??[]);
     setFileBaru({});setTeleponDiperiksa({});setDariKip(!!k&&!registrasi.data);
@@ -117,8 +128,9 @@ export function FormulirRegistrasi(){
     setForm({...initial,nisn:nisnAwal,nisn_pengganti:String(!!awal.data?.nisn_pengganti),
      nama_ayah:initial.nama_ayah||k?.nama_ayah||'',
      nama_ibu:initial.nama_ibu||k?.nama_ibu_kandung||'',
-     telepon_ayah:registrasi.data?(initial.telepon_ayah??''):kontak(k?.whatsapp_ayah,k?.telepon_seluler_ayah),
-     telepon_ibu:registrasi.data?(initial.telepon_ibu??''):kontak(k?.whatsapp_ibu,k?.telepon_seluler_ibu),
+     telepon_ayah:registrasi.data?(initial.telepon_ayah??''):kontakKip(k?.whatsapp_ayah,k?.telepon_seluler_ayah),
+     telepon_ibu:registrasi.data?(initial.telepon_ibu??''):kontakKip(k?.whatsapp_ibu,k?.telepon_seluler_ibu),
+     tahun_lulus:initial.tahun_lulus??(awal.data?.status_kelulusan==='sudah_lulus'?String(awal.data.tahun_lulus??''):''),
      jenis_pendidikan:(khusus?awal.data?.jenis_sekolah:initial.jenis_pendidikan)||initial.jenis_pendidikan||'',
      nama_institusi:(khusus?calon.asal_sekolah:initial.nama_institusi)||initial.nama_institusi||calon.asal_sekolah||'',
      jurusan_atau_prodi:(khusus?awal.data?.jurusan_sekolah:initial.jurusan_atau_prodi)||initial.jurusan_atau_prodi||awal.data?.jurusan_sekolah||''
@@ -147,7 +159,17 @@ export function FormulirRegistrasi(){
   catch(e){setForm(before=>({...before,nisn:cadangan,nisn_pengganti:'false'}));setGalat(e instanceof Error?e.message:'Kode pengganti belum tersedia. Coba lagi.')}
   finally{setNisnSibuk(false)}
  }
- function alamatOrangTua(suffix:'ayah'|'ibu'){return <PilihanWilayah id={`alamat-${suffix}`} nilai={{provinsi:form[`provinsi_${suffix}`]??'',kabupaten:form[`kabupaten_${suffix}`]??'',kecamatan:form[`kecamatan_${suffix}`]??'',desa_kelurahan:form[`desa_kelurahan_${suffix}`]??''}} ubah={(t,nama)=>ubah(`${t}_${suffix}`,nama)}/>}
+ function alamatOrangTua(suffix:'ayah'|'ibu'){
+  const bisaSalin=ubahMode&&bagianAlamat.every(key=>alamatCalon[key]&&!form[`${key}_${suffix}`]?.trim());
+  function salinAlamat(){
+   const alamat=Object.fromEntries(bagianAlamat.map(key=>[`${key}_${suffix}`,alamatCalon[key]]));
+   setForm(before=>({...before,...alamat}));setBelumTersimpan(true);setPesan('');
+  }
+  return <>
+   {bisaSalin&&<button type="button" style={{alignSelf:'center',justifySelf:'start'}} aria-label={`Gunakan alamat calon untuk ${suffix}`} onClick={salinAlamat}>Gunakan alamat calon</button>}
+   <PilihanWilayah id={`alamat-${suffix}`} nilai={{provinsi:form[`provinsi_${suffix}`]??'',kabupaten:form[`kabupaten_${suffix}`]??'',kecamatan:form[`kecamatan_${suffix}`]??'',desa_kelurahan:form[`desa_kelurahan_${suffix}`]??''}} ubah={(t,nama)=>ubah(`${t}_${suffix}`,nama)}/>
+  </>;
+ }
  function field(k:Kolom,suffix=''){
   const key=suffix?`${k.key}_${suffix}`:k.key;
   const nomor=k.type==='tel';
@@ -340,11 +362,14 @@ export function FormulirRegistrasi(){
         <div><dt>Sekolah</dt><dd>{form.nama_institusi||'Belum tercatat'}</dd></div>
         <div><dt>Jenis sekolah</dt><dd>{form.jenis_pendidikan||'Belum tercatat'}</dd></div>
         <div><dt>Jurusan atau program keahlian</dt><dd>{form.jurusan_atau_prodi||'Belum tercatat'}</dd></div>
+        {form.tahun_lulus&&<div><dt>Tahun lulus</dt><dd>{form.tahun_lulus}</dd></div>}
        </dl></fieldset>
       </>}
 {!tersimpan&&berkas.length>0&&<fieldset><legend>Berkas registrasi</legend><div className="registrasi-grid">
  {berkas.map(item=><div key={item.jenis}>
-  {item.berkas_id?<><strong>{item.nama}</strong><p>Sudah tersimpan</p></>:
+  {item.berkas_id?<><strong>{item.nama}</strong><p>
+   {item.status==='sesuai'&&item.revisi===null?'Sudah diverifikasi di KIP.':'Menggunakan berkas dari pendaftaran.'}
+  </p></>:
    <label>{item.nama}{item.wajib&&<span className="signup-wajib" aria-hidden="true"> *</span>}
     <input type="file" accept={item.format_berkas.join(',')} required={item.wajib} onChange={e=>{
      const file=e.target.files?.[0];
