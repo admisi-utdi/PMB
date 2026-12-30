@@ -3,7 +3,7 @@ import {formatTanggalId} from '@/lib/format-tanggal-id';
 import {dokumenAdmisi,warna,type IdentitasSurat} from './pdf-admisi';
 
 export async function buatBuktiNim(data:IdentitasSurat&{nim:string;tanggal:string}){
- const surat=await dokumenAdmisi(data,'Surat penerbitan NIM','nim');
+ const surat=await dokumenAdmisi(data,'Surat Penerbitan NIM','nim');
  const {paragraf,bagian,jarak}=surat;
  paragraf('Bukti registrasi mahasiswa baru'+(data.kip?' · KIP Kuliah':data.jalur==='RPL'?' · Rekognisi Pembelajaran Lampau':''),10.5,surat.tebal,warna.sekunder);
  jarak(15);

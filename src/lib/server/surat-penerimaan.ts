@@ -25,7 +25,7 @@ function komponen(t:Tagihan){
 }
 
 export async function buatSuratPenerimaan(data:DataSurat){
- const surat=await dokumenAdmisi(data,'Surat penerimaan mahasiswa baru','surat');
+ const surat=await dokumenAdmisi(data,'Surat Penerimaan Mahasiswa Baru','surat');
  const {paragraf,bagian,baris,jarak}=surat;
  const revisi=data.revisi?' · Revisi '+data.revisi:'';
  paragraf('Tanggal keputusan '+formatTanggalId(data.diterima)+revisi,10,surat.biasa,warna.sekunder);

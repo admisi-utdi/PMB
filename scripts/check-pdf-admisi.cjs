@@ -28,8 +28,11 @@ const awal={jenis:'kuliah_pertama',urutan:1,status:'belum_bayar',pembayar:'calon
  {nama:'SPP variabel',nominal:3600000,pertama:false}]};
 const kip={...identitas,kip:true,tagihan:[{...awal,pembayar:'program',nominal:0,status:'lunas',
  rincian:[{kode:'kip',nama:'Voucher KIP Kuliah',nominal:0,persen_voucher:100,nominal_voucher:4250000}]}]};
-const subsidi={...identitas,tarifKip:'subsidi',tagihan:[{...awal,nominal:650000,rincian:[
- {nama:'Dana kemahasiswaan',nominal:150000},{nama:'SPP Agustus',nominal:500000}]}]};
+// Contoh mengikuti paket subsidi S1 terbit TA 2027/2028. Surat asli membaca tagihan aktif.
+const subsidi={...identitas,tarifKip:'subsidi',tagihan:[{...awal,nominal:2500000,rincian:[
+ {nama:'IPI sekali bayar',nominal:1000000},
+ ...['Agustus','September','Oktober'].map(bulan=>({nama:'SPP '+bulan,nominal:500000}))]}]};
+const contoh=[];
 const cetak=pdf.PDFPage.prototype.drawText;
 let teks=[];
 pdf.PDFPage.prototype.drawText=function(t,opt){
@@ -44,11 +47,14 @@ async function uji(data,nama='',nim=false,panjang=false){
  const doc=await pdf.PDFDocument.load(bytes);
  if(!panjang)assert.equal(doc.getPageCount(),1);
  else assert(doc.getPageCount()>1);
- if(nama&&folder){
-  fs.mkdirSync(folder,{recursive:true});
-  fs.writeFileSync(path.join(folder,nama+'.pdf'),bytes);
- }
  const isi=teks.join(' ');
+ const judul=nim?'Surat Penerbitan NIM':'Surat Penerimaan Mahasiswa Baru';
+ assert(isi.includes(judul));
+ assert.equal(doc.getTitle(),judul+' - '+data.nomor);
+ if(nama){
+  assert(!isi.includes('Rp150.000'));
+  if(folder)contoh.push({nama,bytes,doc});
+ }
  assert(!/voucher|\b(undefined|NaN|null)\b/i.test(isi));
  assert(isi.includes('2027/2028')&&isi.includes('DEMO-001')&&isi.includes(identitas.fakultas));
  assert(isi.includes('Pindai kode QR'));
@@ -61,7 +67,9 @@ async function uji(data,nama='',nim=false,panjang=false){
  const lolos=await uji(kip,'contoh-penerimaan-kip');
  assert(!lolos.includes('Batas pembayaran'));assert(lolos.includes('Rp0')&&lolos.includes('Rp4.250.000'));
  const alih=await uji(subsidi,'contoh-penerimaan-subsidi');
- assert(alih.includes('Rp650.000')&&!alih.includes('LUNAS - KIP'));
+ for(const v of ['IPI sekali bayar','Rp1.000.000','SPP Agustus','SPP September','SPP Oktober','Rp2.500.000'])assert(alih.includes(v),v);
+ assert.equal(alih.split('Rp500.000').length-1,3);
+ assert(!/kemahasiswaan|LUNAS - KIP/i.test(alih));
  const nim=await uji(identitas,'contoh-nim-reguler',true);
  const nimKip=await uji(kip,'contoh-nim-kip',true);
  assert(!nim.includes('KIP')&&nim.includes(identitas.nim));
@@ -81,5 +89,15 @@ async function uji(data,nama='',nim=false,panjang=false){
  assert.equal((await konteksSurat(db,p)).kip,true);
  assert.equal((await konteksSurat(db,{...p,hasil_pembiayaan:'tidak_lolos'})).kip,false);
  assert.equal((await konteksSurat(db,{...p,rincian_biaya:{kelompok:'kerjasama'}})).kip,false);
- console.log('PASS PDF penerimaan dan NIM reguler/KIP, subsidi, RPL, rincian aktif, alokasi, lunas, teks panjang dan lampiran.');
+ if(folder){
+  fs.mkdirSync(folder,{recursive:true});
+  const kumpulan=await pdf.PDFDocument.create();
+  kumpulan.setTitle('Contoh Surat PMB UTDI - Data Simulasi');
+  for(const {nama,bytes,doc} of contoh){
+   fs.writeFileSync(path.join(folder,nama+'.pdf'),bytes);
+   for(const halaman of await kumpulan.copyPages(doc,doc.getPageIndices()))kumpulan.addPage(halaman);
+  }
+  fs.writeFileSync(path.join(folder,'contoh-surat-pmb.pdf'),await kumpulan.save());
+ }
+ console.log('PASS PDF penerimaan dan NIM reguler/KIP, judul, subsidi, RPL, rincian aktif, alokasi, lunas, teks panjang dan lampiran.');
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>{pdf.PDFPage.prototype.drawText=cetak});
