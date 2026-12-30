@@ -65,7 +65,7 @@ export async function buatSuratPenerimaan(data:{nomor:string;nama:string;prodi:s
 
  page.drawRectangle({x:left,y:244,width,height:46,borderColor:lineColor,borderWidth:1});
  draw(data.kip?'Status registrasi':'Tagihan kuliah pertama',left+12,270,9,regular,muted);
- draw(data.kip?'LUNAS - Voucher KIP Kuliah (100%)':rupiah(data.tagihan),left+174,270,11,bold);
+ draw(data.kip?'LUNAS - KIP Kuliah (100%)':rupiah(data.tagihan),left+174,270,11,bold);
  draw(data.kip?'Kewajiban pembayaran':'Batas pembayaran',left+12,252,9,regular,muted);
  draw(data.kip?'Rp0':data.tempo?formatTanggalId(data.tempo):'Lihat akun PMB',left+174,252,9);
 

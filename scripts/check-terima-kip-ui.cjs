@@ -33,9 +33,9 @@ async function run(){
     if(p==='/auth/v1/user'||p==='/rest/v1/pengguna')result=user;
     if(p==='/rest/v1/konfigurasi_pmb')result=[published];
     if(p==='/rest/v1/program_studi')result=url.searchParams.has('kode')?program[1]:program;
-    if(p==='/rest/v1/pendaftaran')result=[{id:row.id,nomor:row.nomor,nama:row.nama,kode_prodi:'SI',status:row.status_pmb,hasil_pembiayaan:row.hasil_pembiayaan,rincian_biaya:{kelompok:'kip',biaya_daftar:0,tagihan_pertama:0},kip:[{pendaftaran_id:row.id}],awal:{jalur_masuk:'non_rpl'}}];
+    if(p==='/rest/v1/pendaftaran')result=[{id:row.id,nomor:row.nomor,nama:row.nama,kode_prodi:'SI',status:row.status_pmb,hasil_pembiayaan:row.hasil_pembiayaan,rincian_biaya:{kelompok:'kip',biaya_daftar:0,tagihan_pertama:0,individual:width===820&&stage===8?{cara:'semester'}:undefined},kip:[{pendaftaran_id:row.id}],awal:{jalur_masuk:'non_rpl'}}];
     if(p==='/rest/v1/data_kip_pendaftaran')result=[{pendaftaran_id:row.id,kode_prodi_2:'SI'}];
-    if(p==='/rest/v1/tagihan')result=user.peran==='calon'&&row.status_pmb!=='diterima'?[]:[{id:id(7),nominal:0,pembayar:'program',status:'lunas',metode_pelunasan:'voucher_kip',rincian:[{kode:'kip',persen_voucher:100,nominal_voucher:3500000}],jenis:'kuliah_pertama',urutan:1,pendaftaran_id:row.id,pendaftaran:{nomor:row.nomor,nama:row.nama,kode_prodi:'SI',status:row.status_pmb}}];
+    if(p==='/rest/v1/tagihan')result=user.peran==='calon'&&row.status_pmb!=='diterima'?[]:[{id:id(7),nominal:0,pembayar:'program',status:'lunas',metode_pelunasan:'voucher_kip',rincian:[{kode:'kip',nama:'Voucher KIP Kuliah (100%)',nominal:0,persen_voucher:100,nominal_voucher:3500000}],jenis:'kuliah_pertama',urutan:1,pendaftaran_id:row.id,pendaftaran:{nomor:row.nomor,nama:row.nama,kode_prodi:'SI',status:row.status_pmb}}];
     if(p==='/rest/v1/tagihan'&&user.peran==='admin'&&width===820&&url.searchParams.get('limit')==='300'){
      if(url.searchParams.get('pembayar')==='eq.program')result.push({...result[0],id:id(500),pendaftaran_id:id(501),pendaftaran:{...result[0].pendaftaran,nomor:'KIP-LAMA',nama:'Calon sebelumnya'}});
      else result.push(...Array.from({length:299},(_,n)=>({id:id(n+100),jenis:'pendaftaran',nominal:0,status:'lunas',pendaftaran_id:id(n+100)})));
@@ -85,7 +85,12 @@ async function run(){
      const body=await hero.innerText();
      assert.match(body,/Selamat, Calon KIP Simulasi!/);
      assert.match(body,/Program Studi S1 Sistem Informasi, Universitas Teknologi Digital Indonesia/);
-     assert.match(body,/Voucher KIP Kuliah .100%./);
+     const pembiayaan=hero.locator('dl > div').filter({has: user.getByText('Pembiayaan',{exact:true})});
+     assert.equal(await pembiayaan.locator('dd').innerText(),'KIP Kuliah (100%)');
+     assert.doesNotMatch(body,/voucher/i);
+     const pemberitahuan=await user.locator('.calon-notification-bar').textContent();
+     assert.match(pemberitahuan,/ditanggung sepenuhnya oleh KIP Kuliah/);
+     assert.doesNotMatch(pemberitahuan,/voucher/i);
      assert.match(body,/LUNAS/);assert.match(body,/Rp0/);
      if(process.env.PMB_QA_DIR)await hero.screenshot({path:process.env.PMB_QA_DIR+'/voucher-hero-'+width+'-'+n+'.png'});
    };
@@ -93,6 +98,9 @@ async function run(){
    assert.match(await hero.innerText(),/menunggu keputusan penerimaan resmi/);
    await user.goto(origin+'/calon/tagihan');
    await user.getByText('Lunas · KIP (Rp0)',{exact:true}).first().waitFor({state:'attached'});
+   const tagihanCalon=user.locator('#tagihan');
+   assert.match(await tagihanCalon.innerText(),/KIP Kuliah \(100%\).*Rp0/);
+   assert.doesNotMatch(await tagihanCalon.innerText(),/voucher/i);
    assert.equal(await user.getByText(/Biaya pendaftaran dapat dibayar sekarang/).count(),0);
    await user.goto(origin+'/calon');
    await hero.getByText('ditetapkan sebagai penerima KIP Kuliah').waitFor();
@@ -123,6 +131,10 @@ async function run(){
    await user.getByText('275120001').waitFor();
    await user.goto(origin+'/calon/tagihan');
    await user.getByText('Lunas · KIP',{exact:true}).waitFor();await check(user);
+   await user.getByRole('button',{name:'Lihat rincian',exact:true}).click();
+   assert.match(await tagihanCalon.innerText(),/Ditanggung KIP Kuliah Rp 3\.500\.000/);
+   assert.doesNotMatch(await tagihanCalon.innerText(),/voucher/i);
+   if(width===820)assert.equal(await tagihanCalon.locator('dt').innerText(),'KIP Kuliah (100%)');
    assert.equal(await user.getByText('Lihat rincian dan cara bayar',{exact:true}).count(),0);
    await page.goto(origin+'/admin/kip');await page.getByRole('link',{name:'Proses NIM'}).waitFor();assert.equal(await btn.count(),0);
    await page.goto(origin+'/admin/tagihan');await page.getByLabel('Tampilkan').selectOption('lunas');

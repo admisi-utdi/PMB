@@ -2,7 +2,7 @@ import 'server-only';
 import nodemailer from 'nodemailer';
 import {bingkaiEmailPmb} from './email-layout';
 
-const infoKip='Biaya registrasi Anda sudah LUNAS melalui Voucher KIP Kuliah (100%). Kewajiban pembayaran Anda Rp0. Pantau penerbitan Nomor Induk Mahasiswa (NIM) di akun PMB dan lengkapi data registrasi setelah NIM terbit.';
+const infoKip='Biaya registrasi Anda sudah LUNAS dan ditanggung oleh KIP Kuliah (100%). Kewajiban pembayaran Anda Rp0. Pantau penerbitan Nomor Induk Mahasiswa (NIM) di akun PMB dan lengkapi data registrasi setelah NIM terbit.';
 
 const escape=(value:string)=>value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 

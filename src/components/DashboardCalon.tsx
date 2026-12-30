@@ -90,7 +90,7 @@ export function DashboardCalon(){
   ringkasan?.nimAktif?{judul:'NIM sudah aktif',isi:'Selamat bergabung di UTDI! Nomor dan bukti registrasi dapat dibuka dari akun ini.',url:'/calon/nim',aksi:'Lihat bukti NIM'}:
   perluLunasiSelisih?{judul:'Selesaikan sisa tagihan registrasi',isi:'NIM sudah diterbitkan. Setelah Keuangan mengonfirmasi pelunasan, lanjutkan aktivasi NIM.',url:'/calon/tagihan',aksi:'Lihat sisa tagihan'}:
   ringkasan?.nimTerbit?{judul:'NIM sudah diterbitkan',isi:'Selamat bergabung di UTDI! Lengkapi data keluarga dan pendidikan. Data ini diperlukan untuk mengaktifkan NIM dan membuka bukti PDF.',url:'/calon/registrasi',aksi:'Lengkapi'}:
-  tampilKip?{judul:`Selamat, ${p.nama}!`,isi:`${diterimaKip?'Anda dinyatakan diterima di':'Anda ditetapkan sebagai penerima KIP Kuliah di'} ${ringkasan?.prodi}. Registrasi lunas melalui Voucher KIP Kuliah. ${berikutnyaKip}`,url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
+  tampilKip?{judul:`Selamat, ${p.nama}!`,isi:`${diterimaKip?'Anda dinyatakan diterima di':'Anda ditetapkan sebagai penerima KIP Kuliah di'} ${ringkasan?.prodi}. Biaya registrasi Anda ditanggung sepenuhnya oleh KIP Kuliah. ${berikutnyaKip}`,url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
   ringkasan?.tagihanLunas?{judul:'Pembayaran terkonfirmasi',isi:'Petugas akan menerbitkan NIM. Pantau halaman ini untuk langkah berikutnya.',url:'/calon/registrasi',aksi:'Lihat registrasi'}:
   verifikasiKip?{judul:'Menunggu penetapan tarif',isi:'Pengajuan KIP belum lolos. Admisi sedang memeriksa tarif yang berlaku untuk Anda.',url:'/calon/tagihan',aksi:'Lihat pembiayaan'}:
   koreksi.length?{judul:'Perbaiki berkas KIP',isi:`${koreksi.length} berkas perlu diperbaiki. Baca catatan Admisi di bawah, lalu unggah PDF pengganti.`,url:'/calon/pendaftaran#'+koreksi[0].jenis,aksi:'Perbaiki berkas'}:
@@ -138,7 +138,7 @@ export function DashboardCalon(){
        <p>Biaya registrasi Anda ditanggung sepenuhnya melalui Program KIP Kuliah.</p>
        <dl>
         <div><dt>Status pembayaran</dt><dd><strong>LUNAS</strong></dd></div>
-        <div><dt>Metode</dt><dd>Voucher KIP Kuliah (100%)</dd></div>
+        <div><dt>Pembiayaan</dt><dd>KIP Kuliah (100%)</dd></div>
         <div><dt>Kewajiban pembayaran</dt><dd><strong>Rp0</strong></dd></div>
        </dl>
        <p>{berikutnyaKip}</p>

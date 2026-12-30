@@ -110,7 +110,8 @@ async function server(){
   await assert.rejects(()=>kerja(p.id),/SMTP/);
   assert.equal(surat.id_drive,'1');assert.equal(jumlahId,1);
   assert.deepEqual(files,['1','1']);
-  assert(lines.includes('LUNAS - Voucher KIP Kuliah (100%)'));assert(lines.includes('Rp0'));assert(lines.includes('S1 Teknik Komputer'));
+  assert(lines.includes('LUNAS - KIP Kuliah (100%)'));assert(lines.includes('Rp0'));assert(lines.includes('S1 Teknik Komputer'));
+  assert.doesNotMatch(lines.join(' '),/voucher/i);
   assert(!lines.some(l=>l.includes('Batas pembayaran')||l.includes('Selesaikan pembayaran')));
   putusSmtp=false;
   await Promise.allSettled([kerja(p.id),proses.prosesSuratPenerimaan(p.id)]);
@@ -118,7 +119,8 @@ async function server(){
   await kerja(p.id);await proses.prosesSuratPenerimaan(p.id);
   assert.equal(emails.length,1);assert.equal(new Set(output).size,1);assert.equal(files.length,2);
   for(const v of [emails[0].html,emails[0].text]){
-   assert(v.includes('Voucher KIP Kuliah (100%)')&&v.includes('Rp0')&&v.includes('S1 Teknik Komputer'));
+   assert(v.includes('KIP Kuliah (100%)')&&v.includes('LUNAS')&&v.includes('Rp0')&&v.includes('S1 Teknik Komputer'));
+   assert.doesNotMatch(v,/voucher/i);
    assert(v.includes('/calon/pendaftaran')&&!v.includes('memeriksa tagihan'));
   }
   assert(!emails[0].html.includes('<Calon>'));
