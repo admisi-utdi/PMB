@@ -1,6 +1,6 @@
 'use client';
 
-import {type CSSProperties,useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {createPmbClient} from '@/lib/supabase';
 import {pemicuDetailCalon,type BukaDetailCalon} from './ModalDetailCalon';
 import styles from './KuotaKip.module.css';
@@ -134,79 +134,6 @@ function capaian(terisi:number,kuota:number|null){
   return Math.min(99.9,Math.round(terisi*1000/kuota)/10).toLocaleString('id-ID')+'%';
 }
 
-const seri={kuota:'Kuota',pendaftar:'Pendaftar',dicalonkan:'Dicalonkan'};
-const metrik=Object.keys(seri) as (keyof typeof seri)[];
-function batasGrafik(maksimum:number){
-  // Empat interval dengan penanda bilangan bulat, termasuk untuk prodi kecil.
-  const skala=10**Math.floor(Math.log10(Math.max(1,maksimum/4)));
-  const langkah=[1,2,2.5,5,10].map(n=>n*skala).find(n=>Number.isInteger(n)&&n*4>=maksimum);
-  return 4*(langkah??skala*10);
-}
-function ukuran(nilai:number|null,batas:number|null){
-  return {'--ukuran':(batas?Math.min(100,100*(nilai??0)/batas):0)+'%'} as CSSProperties;
-}
-
-function GrafikKuota({daftar,kuota,terisi,sisa,buka}:{
-  daftar:Baris[];kuota:number|null;terisi:number;sisa:number|null;buka:(k:Kelompok,b:Baris)=>void;
-}){
-  const maksimum=batasGrafik(Math.max(...daftar.flatMap(b=>metrik.map(k=>b[k]??0))));
-  const lengkap=!daftar.some(b=>b.kuota==null&&b.ditetapkan>0);
-  const target=lengkap?kuota:null;
-  return <div className={styles.grafik} role="group" aria-label="Grafik kuota KIP">
-    <figure className={styles.banding} aria-label="Pendaftar dan pencalonan per prodi"
-      style={{'--padat':daftar.length>6||maksimum>=1000?'ya':'tidak'} as CSSProperties}>
-      <figcaption>Pendaftar dan pencalonan per prodi</figcaption>
-      <div className={styles.legenda}>
-        {metrik.map(k=><span key={k}><i className={styles[k]}/>{seri[k]}</span>)}
-      </div>
-      <div className={styles.plot}>
-        <div className={styles.sumbu} aria-hidden="true">
-          {[4,3,2,1,0].map(i=><span key={i}>{maksimum*i/4}</span>)}
-        </div>
-        {daftar.map(b=><div className={styles.grup} key={b.kode_prodi}>
-          <span className={styles.nama}>{b.nama_prodi}</span>
-          <div className={styles.kolom}>
-            {metrik.map(k=>{
-              const n=b[k], label=seri[k]+' · '+b.nama_prodi+' · '+(n??'Belum diatur');
-              const isi=<span className={styles[k]} style={ukuran(n,maksimum)}><b>{n??'—'}</b></span>;
-              return k!=='kuota'&&n?
-                <button type="button" key={k} className={styles.batang} title={label} aria-label={'Grafik '+label}
-                  aria-haspopup="dialog" onClick={()=>buka(k,b)}>{isi}</button>:
-                <span key={k} className={styles.batang} title={label} role="img" aria-label={label}>{isi}</span>;
-            })}
-          </div>
-        </div>)}
-      </div>
-    </figure>
-    <figure className={styles.capaian} aria-label="Capaian kuota per prodi">
-      <figcaption>Capaian kuota per prodi</figcaption>
-      <div className={styles.ikhtisar}>
-        <div className={styles.cincin} style={ukuran(terisi,target)}>
-          <strong>{capaian(terisi,target)}</strong>
-        </div>
-        <div className={styles.legenda}>
-          <span><i className={styles.ditetapkan}/><b>{terisi}</b> ditetapkan</span>
-          {target?<span><i className={styles.sisa}/><b>{sisa}</b> kursi tersisa</span>:
-            <span>{kuota==null?'Kuota belum diatur':!lengkap?'Kuota belum lengkap':'Kuota 0 kursi'}</span>}
-        </div>
-      </div>
-      <div className={styles.isianGrafik}>
-        {daftar.map(b=>{
-          const isi=<><span>{b.nama_prodi}</span>
-            <span>{b.ditetapkan} / {b.kuota??'—'}</span>
-            <b>{b.kuota==null?'Belum diatur':capaian(b.ditetapkan,b.kuota)}</b>
-            <span className={styles.lintasan} aria-hidden="true"><span style={ukuran(b.ditetapkan,b.kuota)}/></span></>;
-          const label='Ditetapkan · '+b.nama_prodi+' · '+b.ditetapkan;
-          return b.ditetapkan?
-            <button key={b.kode_prodi} data-prodi={b.kode_prodi} type="button" className={styles.prodi} aria-haspopup="dialog"
-              aria-label={'Grafik '+label} title={label} onClick={()=>buka('ditetapkan',b)}>{isi}</button>:
-            <div key={b.kode_prodi} data-prodi={b.kode_prodi} className={styles.prodi}>{isi}</div>;
-        })}
-      </div>
-    </figure>
-  </div>;
-}
-
 export function KuotaKip(props:Props){
   const {db,tahun}=props;
   const [data,setData]=useState<Baris[]|null>(null),[versi,setVersi]=useState(0);
@@ -237,6 +164,7 @@ export function KuotaKip(props:Props){
   const daftar=data.filter(b=>b.jenis_kip===jenis);
   const tanpaJenis=data.filter(b=>!b.jenis_kip).reduce((n,b)=>n+b.pendaftar,0);
   const belum=daftar.filter(b=>b.kuota==null);
+  const skala=Math.max(1,...daftar.flatMap(b=>[b.pendaftar,b.dicalonkan,b.kuota??0]));
   const jumlah=(k:Kelompok|'kuota')=>daftar.reduce((n,b)=>n+(b[k]??0),0);
   const kuota=belum.length===daftar.length?null:jumlah('kuota');
   const terisi=jumlah('ditetapkan');
@@ -245,6 +173,22 @@ export function KuotaKip(props:Props){
     const n=b?b[k]:jumlah(k);
     return n?<button className={styles.angka} type="button" aria-haspopup="dialog"
       aria-label={kelompok[k]+' · '+(b?.nama_prodi??'Semua prodi')+' · '+n} onClick={()=>setPilihan({jenis,kelompok:k,prodi:b})}>{n}</button>:0;
+  }
+  function batang(k:Kelompok|'kuota',b:Baris){
+    const nilai=b[k];
+    if(nilai==null)return 'Belum diatur';
+    const maksimum=k==='ditetapkan'?b.kuota:skala;
+    if(!maksimum)return angka('ditetapkan',b);
+    const akses=k==='ditetapkan'?{
+      role:'progressbar','aria-label':'Capaian kuota '+b.nama_prodi,
+      'aria-valuemin':0,'aria-valuemax':maksimum,'aria-valuenow':nilai,
+      'aria-valuetext':nilai+' dari '+maksimum+' kursi terisi'
+    }:{'aria-hidden':true};
+    return <div className={styles.sel}>
+      <span className={styles.lintasan} {...akses}>
+        <span className={styles[k]} style={{width:Math.min(100,100*nilai/maksimum)+'%'}}/>
+      </span><span>{k==='kuota'?nilai:angka(k,b)}</span>
+    </div>;
   }
   return <section className={'v2-panel '+styles.panel} aria-label="Monitoring kuota KIP">
     <div className={styles.baris}>
@@ -270,8 +214,7 @@ export function KuotaKip(props:Props){
         <div>Capaian<strong>{belum.some(b=>b.ditetapkan)?'—':capaian(terisi,kuota)}</strong></div>
       </div>
       {belum.length>0&&<p className={styles.peringatan}>Kuota {belum.length} prodi belum diatur dan belum masuk total. Atur kuota sebelum menetapkan penerima.</p>}
-      <GrafikKuota daftar={daftar} kuota={kuota} terisi={terisi} sisa={sisa} buka={(k,b)=>setPilihan({jenis,kelompok:k,prodi:b})}/>
-      <small>Pilih batang pendaftar, pencalonan, atau penetapan untuk melihat nama calon. Pendaftar dihitung dari pilihan pertama. Pencalonan mengikuti prodi tujuan dan mencakup penerima yang sudah ditetapkan. Hanya penetapan yang memakai kuota.</small>
+      <p>Pendaftar mengikuti pilihan pertama di PMB. Pencalonan mengikuti prodi tujuan dan mencakup penerima yang sudah ditetapkan.</p>
       <div className="v2-scroll">
         <table aria-label={'Kuota KIP '+jenisKip[jenis]+' per prodi'} className={'portal-responsive-table '+styles.tabel}>
           <thead><tr>{['Program studi','Kuota','Pendaftar','Dicalonkan','Ditetapkan','Capaian','Sisa'].map(k=><th scope="col" key={k}>{k}</th>)}</tr></thead>
@@ -280,10 +223,10 @@ export function KuotaKip(props:Props){
             const hampir=s!=null&&b.kuota&&s<=b.kuota*.1;
             return <tr key={b.kode_prodi}>
               <th scope="row" className="portal-table-name">{b.nama_prodi}</th>
-              <td data-label="Kuota">{b.kuota??'Belum diatur'}</td>
-              <td data-label="Pendaftar">{angka('pendaftar',b)}</td>
-              <td data-label="Dicalonkan">{angka('dicalonkan',b)}</td>
-              <td data-label="Ditetapkan">{angka('ditetapkan',b)}</td>
+              <td data-label="Kuota">{batang('kuota',b)}</td>
+              <td data-label="Pendaftar">{batang('pendaftar',b)}</td>
+              <td data-label="Dicalonkan">{batang('dicalonkan',b)}</td>
+              <td data-label="Ditetapkan">{batang('ditetapkan',b)}</td>
               <td data-label="Capaian">{capaian(b.ditetapkan,b.kuota)}</td>
               <td data-label="Sisa"><strong className={hampir?styles.peringatan:undefined}>
                 {s===0&&b.kuota?'Penuh':s??'—'}
@@ -292,6 +235,7 @@ export function KuotaKip(props:Props){
           })}</tbody>
         </table>
       </div>
+      <small>Batang hijau menunjukkan kuota yang terpakai setelah penetapan. Pilih angka bergaris bawah untuk melihat nama calon.</small>
     </>}
     {edit&&<EditKuota db={db} tahun={tahun} jenis={jenis} daftar={daftar} tutup={sukses=>{
       setEdit(false);if(sukses){setData(null);setPesan('Kuota KIP '+jenisKip[jenis]+' tersimpan.')}

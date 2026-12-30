@@ -50,34 +50,42 @@ async function cek(browser,width){
   const btn=name=>page.getByRole('button',{name,exact:true});
   const tab=name=>page.getByRole('tab',{name,exact:true}).click();
   const dialog=page.getByRole('dialog');
-  const grafik=page.getByRole('group',{name:'Grafik kuota KIP',exact:true});
-  const minat=grafik.getByRole('figure',{name:'Pendaftar dan pencalonan per prodi',exact:true});
-  const capaian=grafik.getByRole('figure',{name:'Capaian kuota per prodi',exact:true});
-  const baris=kode=>capaian.locator('[data-prodi="'+kode+'"]');
-  const cekGrafik=async jenis=>{
-    await minat.waitFor();
-    await capaian.waitFor();
-    assert.equal(await grafik.getByRole('figure').count(),2);
-    assert.doesNotMatch(await grafik.innerText(),/NaN|Infinity|undefined/);
-    assert(await grafik.evaluate(g=>[g,...g.querySelectorAll('figure')].every(el=>el.scrollWidth<=el.clientWidth+1)),'Grafik melebar di '+width);
+  const panel=page.locator('section[aria-label="Monitoring kuota KIP"]');
+  const tabel=panel.locator('table[aria-label^="Kuota KIP"]');
+  const cekTabel=async jenis=>{
+    await tabel.waitFor();
+    assert.equal(await panel.locator('figure, [aria-label="Grafik kuota KIP"]').count(),0);
+    assert.doesNotMatch(await tabel.innerText(),/NaN|Infinity|undefined/);
+    assert(await tabel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Tabel melebar di '+width);
     for(const b of data.filter(r=>r.jenis_kip===jenis)){
-      for(const [area,label,n] of [[minat,'Pendaftar',b.pendaftar],[minat,'Dicalonkan',b.dicalonkan],[capaian,'Ditetapkan',b.ditetapkan]]){
-        if(n>0)await area.getByRole('button',{name:'Grafik '+label+' · '+b.nama_prodi+' · '+n,exact:true}).waitFor();
+      const baris=tabel.locator('tbody tr').filter({has:page.getByText(b.nama_prodi,{exact:true})});
+      for(const [label,n] of [['Pendaftar',b.pendaftar],['Dicalonkan',b.dicalonkan],['Ditetapkan',b.ditetapkan]]){
+        if(n>0)await baris.getByRole('button',{name:label+' · '+b.nama_prodi+' · '+n,exact:true}).waitFor();
       }
-      const teks=await baris(b.kode_prodi).innerText();
-      if(!b.kuota)assert.doesNotMatch(teks,/%/,'Kuota nol atau kosong tidak punya persentase');
-      else assert(teks.includes((100*b.ditetapkan/b.kuota).toLocaleString('id-ID',{maximumFractionDigits:1})+'%'),teks);
+      const teks=await baris.locator('[data-label="Capaian"]').innerText();
+      const progres=baris.locator('[data-label="Ditetapkan"]').getByRole('progressbar');
+      if(!b.kuota){
+        assert.doesNotMatch(teks,/%/,'Kuota nol atau kosong tidak punya persentase');
+        assert.equal(await progres.count(),0);
+      }else{
+        const rasio=b.ditetapkan/b.kuota;
+        assert.equal(teks.trim(),(100*rasio).toLocaleString('id-ID',{maximumFractionDigits:1})+'%');
+        assert.equal(await progres.getAttribute('aria-valuenow'),String(b.ditetapkan));
+        assert.equal(await progres.getAttribute('aria-valuemax'),String(b.kuota));
+        const [lebar,isi]=await progres.evaluate(el=>[el.getBoundingClientRect().width,el.firstElementChild.getBoundingClientRect().width]);
+        assert(lebar>0&&Math.abs(isi-lebar*rasio)<1,'Panjang batang '+b.nama_prodi+' pada lebar '+width);
+      }
     }
   };
-  const fotoGrafik=async()=>{
+  const fotoTabel=async()=>{
     if(!process.env.PMB_QA_DIR)return;
     const ukuran=page.viewportSize();
-    const tinggi=Math.ceil((await grafik.boundingBox()).height)+240;
+    const tinggi=Math.ceil((await tabel.boundingBox()).height)+240;
     // Lebar uji tetap sama. Sediakan ruang vertikal antara navigasi dan footer saat mengambil gambar.
     if(tinggi>ukuran.height)await page.setViewportSize({width,height:tinggi});
     try{
-      await grafik.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-      await grafik.screenshot({path:process.env.PMB_QA_DIR+'/kuota-'+width+'-grafik.png',animations:'disabled'});
+      await tabel.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await tabel.screenshot({path:process.env.PMB_QA_DIR+'/kuota-'+width+'-chart.png',animations:'disabled'});
     }finally{if(tinggi>ukuran.height)await page.setViewportSize(ukuran)}
   };
   const visual=async name=>{
@@ -98,20 +106,17 @@ async function cek(browser,width){
     await tab('Kuota KIP');
     await btn('Dicalonkan · Sistem Informasi · 25').waitFor();
     await visual('monitor');
-    await cekGrafik('reguler');
-    const bentuk=await minat.getByRole('button',{name:'Grafik Pendaftar · Informatika · 85'}).locator(':scope > span').boundingBox();
-    assert(width<500?bentuk.width>bentuk.height:bentuk.height>bentuk.width,'Arah grafik mengikuti lebar layar');
-    assert.match(await capaian.innerText(),/83,8%/);
-    await fotoGrafik();
-    await btn('Grafik Pendaftar · Informatika · 85').click();
+    await cekTabel('reguler');
+    assert.match(await panel.innerText(),/83,8%/);
+    await fotoTabel();
+    await btn('Pendaftar · Informatika · 85').click();
     await dialog.getByText('Calon 1',{exact:true}).waitFor();
     assert.deepEqual(details.at(-1),{p_tahun:2027,p_jenis:'reguler',p_prodi:'IF',p_kelompok:'pendaftar'});
     await page.keyboard.press('Escape');
-    if(process.env.PMB_QA_DIR)await page.getByRole('table',{name:/Kuota KIP/}).screenshot({path:process.env.PMB_QA_DIR+'/kuota-'+width+'-chart.png'});
     await btn('KIP Aspirasi').click();
     await btn('Ditetapkan · Sistem Informasi · 5').waitFor();
-    await cekGrafik('aspirasi');
-    await btn('Grafik Ditetapkan · Sistem Informasi · 5').click();
+    await cekTabel('aspirasi');
+    await btn('Ditetapkan · Sistem Informasi · 5').click();
     await dialog.getByText('Calon 1',{exact:true}).waitFor();
     assert.deepEqual(details.at(-1),{p_tahun:2027,p_jenis:'aspirasi',p_prodi:'SI',p_kelompok:'ditetapkan'});
     await page.keyboard.press('Escape');
@@ -134,7 +139,7 @@ async function cek(browser,width){
     await visual('edit');
     await btn('Simpan kuota').click();
     await page.getByText(/Kuota KIP Reguler tersimpan/).waitFor();
-    await cekGrafik('reguler');
+    await cekTabel('reguler');
     assert.deepEqual(saves,[{p_tahun:2027,p_data:[{jenis_kip:'reguler',kode_prodi:'SI',revisi:id(23),kuota:21}]}]);
     await tab('Seleksi');
     await btn('Simpan seleksi Calon Simulasi').click();
@@ -150,11 +155,11 @@ async function cek(browser,width){
     }
     Object.assign(si,{pendaftar:1,dicalonkan:1,ditetapkan:1});
     await tab('Kuota KIP');
-    await btn('Grafik Ditetapkan · Sistem Informasi · 1').waitFor();
-    await cekGrafik('reguler');
-    assert.doesNotMatch(await capaian.innerText(),/%/);
-    assert.match(await capaian.innerText(),/Kuota belum diatur/);
-    console.log('PASS',width,'dua grafik KIP, persentase, kuota kosong dan nol, rincian, simpan, kursi terakhir, voucher');
+    await btn('Ditetapkan · Sistem Informasi · 1').waitFor();
+    await cekTabel('reguler');
+    assert.doesNotMatch(await tabel.innerText(),/%/);
+    assert.match(await tabel.innerText(),/Belum diatur/);
+    console.log('PASS',width,'tabel KIP, batang capaian, persentase, kuota kosong dan nol, rincian, simpan, kursi terakhir, voucher');
   }catch(e){
     console.error(width,(await page.locator('body').innerText()).slice(-1300));throw e;
   }finally{await ctx.close()}
