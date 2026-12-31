@@ -10,7 +10,7 @@ import {useOrbitBusy} from './OrbitDot';
 import styles from './PenjadwalanKip.module.css';
 
 const kegiatanKip={tpa:'TPA',wawancara:'Wawancara'};
-const hasil={belum:'Belum wawancara',pending:'Menunggu hasil',lulus:'Lulus',tidak_lulus:'Tidak lulus'};
+const hasil={belum:'Belum wawancara',pending:'Perlu wawancara ulang',lulus:'Layak dicalonkan',tidak_lulus:'Tidak layak'};
 type Kegiatan=keyof typeof kegiatanKip;
 type Riwayat={
   kegiatan:Kegiatan; jadwal_baru:string; jadwal_lama:string|null; dicatat_pada:string;
@@ -186,3 +186,4 @@ export function PenjadwalanKip({db,tahun,namaProdi,perHalaman,bukaDetail}:Props)
       busy={sibuk} onCancel={()=>setKonfirmasi(false)} onConfirm={()=>void simpan()}/>
   </section>;
 }
+

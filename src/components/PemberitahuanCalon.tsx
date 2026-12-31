@@ -13,7 +13,7 @@ import {usePembaruanCalon} from './usePembaruanCalon';
 import {useToast} from './Toast';
 import styles from './PemberitahuanCalon.module.css';
 
-type Pendaftaran={id:string;nomor:string;nama:string;kode_prodi:string;status:string;hasil_pembiayaan:string;mundur_pada:string|null;rincian_biaya:{tagihan_pertama?:number;biaya_daftar?:number;biaya_berkala?:number;kelompok?:string;verifikasi_tarif_kip?:string}|null};
+type Pendaftaran={id:string;nomor:string;nama:string;kode_prodi:string;status:string;hasil_pembiayaan:string;mundur_pada:string|null;rincian_biaya:{tagihan_pertama?:number;biaya_daftar?:number;biaya_berkala?:number;bulan_awal?:number;kelompok?:string;verifikasi_tarif_kip?:string;persetujuan_subsidi_kip?:string}|null};
 type Tagihan={kredit_pengalihan?:number;jenis:string;nominal:number;status:string;pembayar:string};
 type Ringkasan={pendaftaran:Pendaftaran|null;prodi:string;biayaDaftar:number;biayaDaftarLunas:boolean;tagihanLunas:boolean;suratTersedia:boolean;nimTerbit:boolean;nimSudahDiterbitkan:boolean;nimAktif:boolean;nomorNim:string|null;perbaikan?:Pick<BerkasTahap3,'jenis'|'nama'|'catatan'|'revisi'>[];galatBerkas?:boolean;perluBayar?:number;berkasKip?:BerkasTahap3[]};
 
@@ -94,7 +94,7 @@ function useRingkasan(penggunaId:string){
  const statusPemberitahuan=p&&ringkasan&&!jadwal.memuat ? [
   p.status,p.kode_prodi,p.hasil_pembiayaan,verifikasiKip,ringkasan.biayaDaftarLunas,ringkasan.suratTersedia,
   ringkasan.tagihanLunas,ringkasan.nimTerbit,ringkasan.nimAktif,!!p.mundur_pada,
-  ...(mundurKip?['mundur_kip']:[]),...(tarifPengganti?[tarifPengganti]:[]),
+  ...(mundurKip?['mundur_kip']:[]),...(tarifPengganti?[tarifPengganti,p.rincian_biaya?.persetujuan_subsidi_kip??'']:[]),
   ...(panduanAktif?[panduanAktif.dicalonkan,!!panduanAktif.tautan]:[]),
   ...agenda.map(a=>a.nama+a.waktu)
  ].join(':') : null;
@@ -182,3 +182,4 @@ export function BadgeCalon({url}:{url:string}){
  const arti=merah?'berkas perlu diperbaiki':url==='/calon'?'pemberitahuan baru':url==='/calon/tagihan'?'tagihan belum lunas':'aktivasi NIM menunggu';
  return <span className={styles.angka+(merah?' '+styles.perbaikan:'')} aria-label={n+' '+arti} title={n+' '+arti}>{n>99?'99+':n}</span>;
 }
+

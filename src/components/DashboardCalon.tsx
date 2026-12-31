@@ -9,6 +9,7 @@ import {JadwalKipCalon} from './JadwalKipCalon';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
 import {SuratPenerimaanButton} from './SuratPenerimaanButton';
 import {FilePenLine,Upload} from 'lucide-react';
+import {PersetujuanSubsidiKipCalon} from './PersetujuanSubsidiKipCalon';
 
 import {useInfoCalon} from './PemberitahuanCalon';
 
@@ -35,7 +36,7 @@ export function DashboardCalon(){
   tampilKip?{judul:`Selamat, ${p.nama}!`,isi:`${diterimaKip?'Anda dinyatakan diterima di':'Anda ditetapkan sebagai penerima KIP Kuliah di'} ${ringkasan?.prodi}. Biaya registrasi Anda ditanggung sepenuhnya oleh KIP Kuliah. ${berikutnyaKip}`,url:'/calon/pendaftaran',aksi:'Lihat pendaftaran'}:
   ringkasan?.tagihanLunas?{judul:'Pembayaran terkonfirmasi',isi:'Petugas akan menerbitkan NIM. Pantau halaman ini untuk langkah berikutnya.',url:'/calon/registrasi',aksi:'Lihat registrasi'}:
   verifikasiKip?{judul:'Menunggu verifikasi tarif',isi:'Anda tidak lolos seleksi KIP. Admisi sedang memeriksa tarif yang berlaku. Anda tidak perlu mengunggah berkas KIP lagi.',url:'/calon/tagihan',aksi:'Lihat pembiayaan'}:
-  tarifPengganti&&p.status!=='diterima'?{judul:'Tarif kuliah sudah ditetapkan',isi:'Anda tidak lolos seleksi KIP. Admisi menetapkan tarif '+tarifPengganti+' untuk Anda. Tunggu keputusan penerimaan PMB.',url:'/calon/biaya',aksi:'Lihat rincian pembiayaan'}:
+  tarifPengganti&&p.status!=='diterima'?{judul:p.rincian_biaya?.persetujuan_subsidi_kip==='menunggu'?'Jawab penawaran Subsidi 500':'Tarif kuliah sudah ditetapkan',isi:p.rincian_biaya?.persetujuan_subsidi_kip==='menunggu'?'Anda tidak lolos seleksi KIP. Periksa penawaran Subsidi 500 dan beri jawaban di Beranda.':p.rincian_biaya?.persetujuan_subsidi_kip==='ditolak'?'Anda tidak bersedia menerima Subsidi 500. Admisi sedang meninjau pilihan pembiayaan berikutnya.':'Anda tidak lolos seleksi KIP. Tarif '+tarifPengganti+' telah dicatat. Tunggu keputusan penerimaan PMB.',url:p.rincian_biaya?.persetujuan_subsidi_kip==='menunggu'?'/calon#penawaran-subsidi':'/calon/biaya',aksi:p.rincian_biaya?.persetujuan_subsidi_kip==='menunggu'?'Lihat penawaran':'Lihat rincian pembiayaan'}:
   koreksi.length?{judul:'Perbaiki berkas KIP',isi:'Unggah PDF pengganti sesuai catatan Admisi pada Pemberitahuan. Berkas yang sudah sesuai tidak perlu dikirim ulang.',url:urlPerbaikan+koreksi[0].jenis,aksi:'Perbaiki berkas'}:
   panduanAktif?.dicalonkan?{judul:'Anda sudah dicalonkan',isi:'Periksa kelengkapan berkas KIP dan pantau hasil pemeriksaan Admisi.',url:'/calon/pendaftaran#berkas-kip',aksi:'Lihat berkas KIP'}:
   agenda.length?{judul:agenda.some(a=>a.ulang)?'Jadwal seleksi KIP diperbarui':'Jadwal seleksi KIP tersedia',isi:'Periksa tanggal dan jam '+agenda.map(a=>a.nama==='TPA'?a.nama:'wawancara').join(' dan ')+' di bawah ini. Semua jadwal menggunakan Waktu Indonesia Barat (WIB).',url:'/calon/pendaftaran#seleksi-kip',aksi:'Lihat seleksi KIP'}:
@@ -80,6 +81,7 @@ export function DashboardCalon(){
     </li>)}</ul>
    </section>}
    </div>}
+   {p&&p.rincian_biaya?.persetujuan_subsidi_kip&&<div id="penawaran-subsidi"><PersetujuanSubsidiKipCalon pendaftaran={p}/></div>}
    <div className="calon-bento">
    <section className={`calon-home-hero${perluAktivasi?' calon-hero-aktivasi':''}`} aria-live="polite">
     <div>
@@ -119,3 +121,4 @@ export function DashboardCalon(){
   </>}
  </main>;
 }
+

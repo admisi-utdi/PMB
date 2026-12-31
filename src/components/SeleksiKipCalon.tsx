@@ -9,7 +9,7 @@ import {BerkasTahap3Calon} from './BerkasTahap3';
 import {PanduanKipCalon} from './PanduanKipCalon';
 import type {PanduanKip} from '@/lib/panduan-kip';
 
-const hasilWawancara:Record<string,string>={belum:'Belum wawancara',pending:'Menunggu hasil',lulus:'Lulus',tidak_lulus:'Tidak lulus'};
+const hasilWawancara:Record<string,string>={belum:'Belum wawancara',pending:'Perlu wawancara ulang',lulus:'Layak dicalonkan',tidak_lulus:'Tidak layak'};
 
 export function SeleksiKipCalon({seleksi,galatJadwal}:{seleksi:Seleksi;galatJadwal:boolean}){
   const db=useMemo(createPmbClient,[]);
@@ -61,3 +61,4 @@ export function SeleksiKipCalon({seleksi,galatJadwal}:{seleksi:Seleksi;galatJadw
     </section>
   </div>;
 }
+

@@ -34,11 +34,11 @@ type Calon=StatusPmbKip&{
   status_portal:'cocok'|'belum'|'periksa'|'belum_pmb';nilai_tpa:number|null;jadwal_wawancara:string|null;
   hasil_wawancara:string;catatan:string|null;dicalonkan_pada:string|null;
   mundur_pada:string|null;pmb_mundur:boolean;bisa_dicalonkan:boolean;
-  alasan_mundur?:string|null;verifikasi_tarif_kip?:'menunggu'|'subsidi'|'normal'|null;biaya_berkala?:number|null;
+  alasan_mundur?:string|null;verifikasi_tarif_kip?:'menunggu'|'subsidi'|'normal'|null;persetujuan_subsidi_kip?:string|null;biaya_berkala?:number|null;
   riwayat_wawancara?:{jadwal_lama:string|null;jadwal_baru:string;hasil_lama:string;catatan_lama:string;dicatat_pada:string}[]|null;
 };
 const kolom=['No. PMB','Nama calon','NIK','NIM','Desil','Kartu KIP','Jenis KIP','TPA','Wawancara','Pencalonan','Penetapan','Aksi'];
-const hasilWawancara={belum:'Belum wawancara',pending:'Menunggu hasil',lulus:'Lulus',tidak_lulus:'Tidak lulus'};
+const hasilWawancara={belum:'Belum wawancara',pending:'Perlu wawancara ulang',lulus:'Layak dicalonkan',tidak_lulus:'Tidak layak'};
 const labelTahun=(tahun:string)=>tahun+'/'+(Number(tahun)+1);
 const perHalaman=15;
 const tabKip={seleksi:'Seleksi',jadwal:'Penjadwalan',rekap:'Pencalonan & Penetapan',kuota:'Kuota KIP'};
@@ -356,7 +356,7 @@ export function SeleksiKipAdmin(){
         {calon.length>0&&<div className="v2-scroll kip-antrean-scroll"><table aria-label={judul} className="portal-responsive-table kip-antrean"><thead><tr>
           {kolom.map(label=><th key={label} scope="col">{label}</th>)}
         </tr></thead><tbody>
-          {tampil.map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi,item.verifikasi_tarif_kip].join(':')} calon={item} periksa={setPeriksa} bukaDetail={setDetail} konfirmasi={setKeputusan}
+          {tampil.map(item=><BarisKip key={[tahun,item.id??item.nik,item.revisi,item.verifikasi_tarif_kip,item.persetujuan_subsidi_kip].join(':')} calon={item} periksa={setPeriksa} bukaDetail={setDetail} konfirmasi={setKeputusan}
             tahun={tahun} db={db} namaProdi={namaProdi} terima={setPenerimaan} selesai={(ditetapkan,pesan)=>{
               setKonfirmasi(pesan??(ditetapkan?'KIP ditetapkan untuk '+item.nama+'. Biaya registrasi lunas melalui KIP Kuliah (100%). Lanjutkan dengan Terima di PMB.':'Data seleksi tersimpan untuk '+(item.nama||item.nomor||'calon ini')+'.'));
               setVersi(v=>v+1);
@@ -429,7 +429,10 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
     if(nilai!==''&&(!Number.isFinite(Number(nilai))||Number(nilai)<0||Number(nilai)>999999.99)){
       setGalat('Periksa nilai TPA.');return;
     }
-    if(panel==='wawancara'&&hasil==='belum'&&catatan.trim()!==''&&!jadwal){setGalat('Pilih hasil wawancara, termasuk Menunggu hasil jika penilaian masih berlangsung.');return;}
+    if(panel==='wawancara'&&hasil==='belum'&&catatan.trim()!==''&&!jadwal){setGalat('Pilih hasil wawancara atau jadwalkan ulang bila penilaian belum selesai.');return;}
+    if(!jadwalUlang&&['pending','tidak_lulus'].includes(hasil)&&catatan.trim().length<5){
+      setGalat('Tulis alasan wawancara ulang atau tidak layak minimal 5 karakter.');return;
+    }
     if(tetapkan||mode==='mundur'){
       konfirmasi({nama,nomor:c.nomor,tujuan,kodeProdi:c.prodi_dicalonkan,jenis,mundur:mode==='mundur',alasan:alasanMundur.trim(),
         proses:()=>void kirim(mode)});
@@ -535,3 +538,4 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
     </td></tr>}
   </>;
 }
+

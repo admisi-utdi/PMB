@@ -28,7 +28,7 @@ function pesanSeleksi(s:SeleksiKipCalon|null){
  if(!s)return 'Menunggu informasi seleksi KIP.';
  if(s.jadwal_tpa&&s.nilai_tpa==null)return s.jadwal_wawancara&&s.hasil_wawancara==='belum'
   ?'Lihat jadwal TPA dan wawancara di Pendaftaran.':'Lihat jadwal TPA di Pendaftaran.';
- if(s.hasil_wawancara==='pending')return 'Menunggu hasil wawancara.';
+ if(s.hasil_wawancara==='pending')return 'Menunggu jadwal wawancara ulang dari Admisi.';
  if(s.hasil_wawancara==='tidak_lulus')return 'Menunggu keputusan Admisi.';
  if(s.hasil_wawancara!=='lulus'&&s.jadwal_wawancara)return 'Lihat jadwal wawancara di Pendaftaran.';
  if(s.nilai_tpa==null)return 'Menunggu nilai TPA.';
@@ -68,3 +68,4 @@ export function progresKip(p:Pendaftaran,daftarLunas:boolean,nim:{aktif:boolean;
  if(!daftarLunas)return tahap(1,'Periksa biaya pendaftaran di Pembayaran.');
  return tahap(2,pesanSeleksi(s));
 }
+
