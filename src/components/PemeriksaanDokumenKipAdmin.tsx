@@ -4,7 +4,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {Check,Clock3,FileWarning,Minus} from 'lucide-react';
 import type {createPmbClient} from '@/lib/supabase';
 import {bacaBerkasTahap3,type BerkasTahap3} from '@/lib/berkas-calon';
-import {BerkasTahap3Admin} from './BerkasTahap3';
+import {BerkasTahap3Admin,lihatBerkas} from './BerkasTahap3';
 import {DokumenPernyataanKipAdmin} from './DokumenPernyataanKipAdmin';
 import styles from './PemeriksaanDokumenKipAdmin.module.css';
 
@@ -13,6 +13,7 @@ type Calon={id:string;nomor:string;nama:string;nik:string|null;jenis_kip:'regule
 type Status=BerkasTahap3['status'];
 const labelStatus:Record<Status,string>={belum_unggah:'Belum diunggah',menunggu:'Menunggu pemeriksaan',perbaiki:'Perlu perbaikan',sesuai:'Sesuai'};
 const perHalaman=15;
+type Syarat={jenis:string;nama:string;urutan:number};
 
 function IkonStatus({status,nama}:{status:Status;nama:string}){
  const Ikon=status==='sesuai'?Check:status==='menunggu'?Clock3:status==='perbaiki'?FileWarning:Minus;
@@ -23,12 +24,30 @@ function IkonStatus({status,nama}:{status:Status;nama:string}){
 
 function BerkasPencalonan({db,tahun}:{db:Klien;tahun:number}){
  const [calon,setCalon]=useState<Calon[]>([]),[berkas,setBerkas]=useState<Record<string,BerkasTahap3[]>>({});
+ const [syarat,setSyarat]=useState<Syarat[]>([]);
  const [jenis,setJenis]=useState('semua'),[cari,setCari]=useState(''),[status,setStatus]=useState('semua'),[halaman,setHalaman]=useState(0);
  const [buka,setBuka]=useState<string|null>(null),[versi,setVersi]=useState(0),[muat,setMuat]=useState(true),[muatFilter,setMuatFilter]=useState(false),[galat,setGalat]=useState('');
  useEffect(()=>{let hidup=true;setMuat(true);setGalat('');
   void db.rpc('rekap_pencalonan_kip_pmb',{p_tahun:tahun}).then(({data,error})=>{
    if(!hidup)return;if(error)setGalat(error.message);else setCalon(Array.isArray(data)?data as Calon[]:[]);setMuat(false);
   });return()=>{hidup=false};
+ },[db,tahun,versi]);
+ useEffect(()=>{let hidup=true;
+  void (async()=>{
+   const konfigurasi=await db.from('konfigurasi_pmb').select('id').eq('status','terbit')
+    .eq('tahun_akademik_mulai',tahun).eq('semester_masuk','ganjil').maybeSingle();
+   if(konfigurasi.error)throw Error(konfigurasi.error.message);
+   if(!konfigurasi.data){if(hidup)setSyarat([]);return}
+   const hasil=await db.from('persyaratan_pmb').select('jenis,nama,urutan').eq('konfigurasi_id',konfigurasi.data.id)
+    .eq('tahap',4).eq('aktif',true).order('urutan');
+   if(hasil.error)throw Error(hasil.error.message);
+   const unik=new Map<string,Syarat>();
+   for(const item of hasil.data??[])if(!unik.has(item.jenis))unik.set(item.jenis,item);
+   const daftar=[...unik.values()].sort((a,b)=>
+    Number(b.jenis==='kip_pasca_kartu_peserta')-Number(a.jenis==='kip_pasca_kartu_peserta')||a.urutan-b.urutan);
+   if(hidup)setSyarat(daftar);
+  })().catch(e=>{if(hidup)setGalat(e instanceof Error?e.message:'Daftar syarat KIP belum dapat dimuat.')});
+  return()=>{hidup=false};
  },[db,tahun,versi]);
  const terfilter=useMemo(()=>calon.filter(c=>(jenis==='semua'||c.jenis_kip===jenis)&&c.status!=='mundur'
   &&(`${c.nama} ${c.nomor} ${c.nik??''}`).toLocaleLowerCase('id').includes(cari.trim().toLocaleLowerCase('id'))),[calon,jenis,cari]);
@@ -63,7 +82,7 @@ function BerkasPencalonan({db,tahun}:{db:Klien;tahun:number}){
  },[db,ids,versi,status]);
  function muatUlang(){setBerkas({});setVersi(v=>v+1)}
  return <section className={styles.section} aria-label="Pemeriksaan berkas Khusus KIP">
-  <div className={styles.heading}><div><h2>Berkas Khusus KIP</h2><p>Semua calon yang sudah dicalonkan. Centang hijau berarti berkas sudah dinyatakan sesuai oleh Admin.</p></div>
+  <div className={styles.heading}><div><h2>Berkas Khusus KIP</h2><p>Semua calon yang sudah dicalonkan. Ikon abu-abu berarti belum diunggah; ikon berwarna dapat diklik untuk melihat berkas.</p></div>
    <button type="button" onClick={muatUlang} disabled={muat}>Muat ulang</button></div>
   <div className={styles.filter}>
    <label>Jenis KIP<select value={jenis} onChange={e=>{setJenis(e.target.value);setHalaman(0);setBuka(null)}}><option value="semua">Semua jenis</option><option value="reguler">Reguler</option><option value="aspirasi">Aspirasi</option></select></label>
@@ -71,15 +90,23 @@ function BerkasPencalonan({db,tahun}:{db:Klien;tahun:number}){
    <label>Cari calon<input type="search" value={cari} onChange={e=>{setCari(e.target.value);setHalaman(0)}} placeholder="Nama, nomor PMB, atau NIK"/></label>
   </div>
   {galat&&<p role="alert" className="v2-error">{galat}</p>}
+  {syarat.length>0&&<div className={styles.syaratLegenda} aria-label="Legenda nomor syarat KIP">
+   {syarat.map((item,i)=><span key={item.jenis}><b>{i+1}.</b> {item.jenis==='kip_pasca_kartu_peserta'?'Kartu KIP':item.nama}</span>)}
+  </div>}
   {muat||muatFilter?<p role="status">Memuat status berkas KIP…</p>:!rows.length?<p>Belum ada calon KIP sesuai filter.</p>:<>
    <p className="v2-note">{terlihat.length} calon · {rows.length} ditampilkan · TA {tahun}/{tahun+1}. Klik nama untuk memeriksa semua berkas.</p>
-   <table className={styles.table}><colgroup><col style={{width:'9%'}}/><col style={{width:'22%'}}/><col style={{width:'14%'}}/><col style={{width:'11%'}}/><col style={{width:'12%'}}/><col style={{width:'32%'}}/></colgroup>
-    <thead><tr><th scope="col">No. PMB</th><th scope="col">Nama calon</th><th scope="col">NIK</th><th scope="col">Jenis KIP</th><th scope="col">Kelengkapan</th><th scope="col">Status berkas</th></tr></thead>
+   <table className={styles.table}><colgroup><col style={{width:'9%'}}/><col style={{width:'18%'}}/><col style={{width:'14%'}}/><col style={{width:'9%'}}/><col style={{width:'10%'}}/>
+    {syarat.map(item=><col key={item.jenis} style={{width:`${40/Math.max(1,syarat.length)}%`}}/>)}</colgroup>
+    <thead><tr><th scope="col">No. PMB</th><th scope="col">Nama calon</th><th scope="col">NIK</th><th scope="col">Jenis KIP</th><th scope="col">Kelengkapan</th>{syarat.map((item,i)=><th scope="col" key={item.jenis} title={item.nama}>{i+1}</th>)}</tr></thead>
     <tbody>{rows.map(c=>{const dok=berkas[c.id],wajib=dok?.filter(b=>b.wajib)??[],sesuai=wajib.filter(b=>b.status==='sesuai').length;
      return <tr key={c.id}><td data-label="No. PMB">{c.nomor}</td><th scope="row" data-label="Nama calon"><button type="button" className={styles.nama} aria-expanded={buka===c.id} onClick={()=>setBuka(buka===c.id?null:c.id)}>{c.nama}</button></th>
       <td data-label="NIK">{c.nik||'—'}</td><td data-label="Jenis KIP">{c.jenis_kip==='aspirasi'?'Aspirasi':'Reguler'}</td>
       <td data-label="Kelengkapan">{dok?`${sesuai}/${wajib.length} wajib sesuai`:'Memuat…'}</td>
-      <td data-label="Status berkas"><div className={styles.dokumen}>{dok?.map(b=><IkonStatus key={b.jenis} status={b.status} nama={b.nama}/>)??'Memuat…'}</div></td></tr>})}</tbody></table>
+      {syarat.map((item,i)=>{const b=dok?.find(berkas=>berkas.jenis===item.jenis);return <td key={item.jenis} data-label={String(i+1)} className={styles.syaratCell}>
+       {b?.berkas_id?<button type="button" className={styles.statusButton} title={`Lihat ${b.nama} · ${labelStatus[b.status]}`}
+        aria-label={`Lihat berkas ${b.nama} milik ${c.nama} · ${labelStatus[b.status]}`} onClick={()=>void lihatBerkas(db,b).catch(e=>setGalat(e instanceof Error?e.message:'Berkas belum dapat dibuka.'))}>
+        <IkonStatus status={b.status} nama={b.nama}/></button>:<IkonStatus status="belum_unggah" nama={item.nama}/>}
+      </td>})}</tr>})}</tbody></table>
    {rows.filter(c=>c.id===buka).map(c=><div key={c.id} className={styles.detail}><h3>{c.nama} · {c.nomor}</h3><div className={styles.legend}>Status per berkas: {berkas[c.id]?.map(b=><span key={b.jenis}><IkonStatus status={b.status} nama={b.nama}/>{b.nama}</span>)}</div>
     <BerkasTahap3Admin key={`${c.id}-${versi}`} db={db} id={c.id} kip bisaPeriksa={c.status==='dicalonkan'} onChange={muatUlang}/></div>)}
    {pages>1&&<div className={styles.pagination}><span>Halaman {safe+1} dari {pages}</span><button type="button" disabled={safe===0} onClick={()=>{setHalaman(safe-1);setBuka(null)}}>Sebelumnya</button><button type="button" disabled={safe===pages-1} onClick={()=>{setHalaman(safe+1);setBuka(null)}}>Berikutnya</button></div>}

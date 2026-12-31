@@ -36,7 +36,7 @@ async function ambilBerkas(db:Klien,berkas:Berkas,signal:AbortSignal){
  return hasil.data;
 }
 
-async function lihatBerkas(db:Klien,berkas:Berkas){
+export async function lihatBerkas(db:Klien,berkas:Berkas){
  const tab=window.open('about:blank','_blank');
  if(!tab)throw Error('Izinkan situs PMB membuka tab baru, lalu klik Lihat berkas lagi.');
  tab.opener=null;

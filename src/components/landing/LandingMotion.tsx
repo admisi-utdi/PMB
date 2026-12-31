@@ -9,6 +9,28 @@ export function LandingMotion({children}:{children:ReactNode}){
  const root=useRef<HTMLDivElement>(null);
  const progress=useRef<HTMLDivElement>(null);
  useEffect(()=>{
+  // Wheel smoothing belongs to the public landing route only. Touch and keyboard stay native.
+  const eligible=window.matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  let alive=true;
+  let instance:import('lenis').default|null=null;
+  const update=async()=>{
+   if(!eligible.matches){instance?.destroy();instance=null;return}
+   if(instance)return;
+   const {default:Lenis}=await import('lenis');
+   if(!alive||!eligible.matches||instance)return;
+   instance=new Lenis({autoRaf:true,autoToggle:true,lerp:0.12,smoothWheel:true,
+    syncTouch:false,allowNestedScroll:true,anchors:true,stopInertiaOnNavigate:true});
+  };
+  const sync=()=>{void update()};
+  const restore=()=>requestAnimationFrame(()=>instance?.reset());
+  eligible.addEventListener('change',sync);
+  window.addEventListener('popstate',restore);
+  window.addEventListener('pageshow',restore);
+  sync();
+  return()=>{alive=false;eligible.removeEventListener('change',sync);window.removeEventListener('popstate',restore);
+   window.removeEventListener('pageshow',restore);instance?.destroy()};
+ },[]);
+ useEffect(()=>{
   const bar=progress.current;if(!bar)return;
   let frame=0;
   const update=()=>{

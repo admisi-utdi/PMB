@@ -90,10 +90,9 @@ export function BeritaAcaraVervalKip({db,tahun}:{db:Klien;tahun:number}){
         <div className="v2-scroll"><table className={styles.tabel}><thead><tr>{kolomAkreditasi.map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
           <tbody><tr>{kolomAkreditasi.map((label,i)=><td key={label}><span className={styles.labelHp}>{label}</span>
             <strong>{rekap.akreditasi[i].toLocaleString('id-ID')}</strong></td>)}</tr></tbody></table></div>
-        {rekap.belum_akreditasi>0&&<p className="v2-note">{rekap.belum_akreditasi} peserta lolos verval belum memiliki kategori akreditasi prodi. Isi pengaturan di bawah sebelum menyalin angka ke dokumen.</p>}
+        {rekap.belum_akreditasi>0&&<p className="v2-note">{rekap.belum_akreditasi} peserta lolos verval belum memiliki kategori akreditasi prodi. Isi di Pengaturan PMB → Data Prodi KIP sebelum menyalin angka ke dokumen.</p>}
       </section>
     </>}
-    <LampiranBeritaAcaraKip db={db} tahun={tahun} jenis={jenis} onAkreditasiTersimpan={()=>setVersi(v=>v+1)}/>
+    <LampiranBeritaAcaraKip db={db} tahun={tahun} jenis={jenis}/>
   </section>;
 }
-

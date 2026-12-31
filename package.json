@@ -50,6 +50,7 @@
     "clsx": "^2.1.1",
     "csv-parse": "^7.0.3",
     "fflate": "^0.8.4",
+    "lenis": "1.3.32",
     "lucide-react": "^0.468.0",
     "next": "16.4.5",
     "nodemailer": "^11.2.0",

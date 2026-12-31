@@ -1,4 +1,8 @@
 .landing-motion-root{--duration-instant:100ms;--duration-fast:150ms;--duration-base:250ms;--duration-slow:400ms;--ease-out:cubic-bezier(.16,1,.3,1);--ease-in:cubic-bezier(.7,0,.84,0);--ease-spring:cubic-bezier(.34,1.56,.64,1)}
+/* Lenis only adds these classes while the public landing page is mounted. */
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-autoToggle{transition-property:overflow;transition-duration:1ms;transition-behavior:allow-discrete}
+.lenis [data-lenis-prevent]{overscroll-behavior:contain}
 .landing-motion-root .lp-stat strong .lp-stat-count{display:inline;color:inherit;font:inherit;margin:0}
 /* Only entry animation hides content temporarily; base and no-JS states remain visible. */
 @keyframes landing-enter{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}

@@ -1,0 +1,18 @@
+.panel{display:grid;gap:12px;min-width:0}
+.panel h2,.panel p{margin:0}
+.tableWrap{min-width:0}
+.table{width:100%;table-layout:fixed;border-collapse:collapse}
+.table th,.table td{border:1px solid var(--color-border,#d4dfed);padding:8px;vertical-align:middle}
+.table thead th{background:var(--color-primary,#193758);color:#fff;text-align:center}
+.table th:first-child{width:14%}.table th:nth-child(2){width:30%}
+.table select,.table input{width:100%;min-width:0}
+.actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+@media(max-width:650px){
+ .table,.table tbody,.table tr,.table th,.table td{display:block;width:100%}
+ .table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .table tr{border:1px solid var(--color-border,#d4dfed);border-radius:10px;overflow:hidden;margin-bottom:10px}
+ .table th,.table td{border:0;border-bottom:1px solid var(--color-border,#d4dfed)}
+ .table tr>:last-child{border-bottom:0}
+ .table [data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+ .actions>*{flex:1}
+}

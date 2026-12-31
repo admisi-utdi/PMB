@@ -47,3 +47,13 @@
 }
 .signup-wajib,.signup-fields .signup-field-error{color:var(--color-danger)}
 .login-layout input[aria-invalid="true"]{border-color:var(--color-danger)}
+.login-layout form>p.login-inline-error{margin:8px 0 0;color:var(--color-danger);font-size:12px;font-weight:700;line-height:1.5}
+@media (prefers-reduced-motion:no-preference){
+ @keyframes akun-masuk{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes akun-galat{from{opacity:0;transform:translateX(5px)}to{opacity:1;transform:translateX(0)}}
+ .login-page .login-story,.login-page .login-layout form,.login-page .signup-confirmation{animation:akun-masuk 320ms cubic-bezier(.16,1,.3,1) both}
+ .login-page .login-layout form{animation-delay:60ms}
+ .login-layout form>p.login-inline-error{animation:akun-galat 180ms ease-out both}
+ .login-page .pmb-primary{transition:transform 150ms ease,filter 150ms ease}
+ .login-page .pmb-primary:not(:disabled):active{transform:scale(.99)}
+}
