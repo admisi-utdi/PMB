@@ -39,6 +39,7 @@ export function opsiPendaftaran(prodi:Prodi[],tarif:Tarif[],paket:Paket[],gelomb
   if(!gelombang)continue;
   for(const p of paket){
    if(!p.aktif||p.kode_prodi!==program.kode||(p.gelombang_id&&p.gelombang_id!==gelombang))continue;
+   if(semester==='genap'&&jenjang==='S1'&&p.jalur!=='rpl')continue;
    if(p.kelompok==='kip'?p.hasil!=='menunggu':!['langsung','menunggu'].includes(p.hasil))continue;
    opsi.push({prodi:program,jenjang,jalur:p.jalur,kelas:jenjang==='S1'?p.kelas:null,
     pembiayaan:p.kelompok==='kip'?'kip':p.kelompok==='kerjasama'?'kerjasama':'mandiri',kelompok:p.kelompok,paketId:p.id});

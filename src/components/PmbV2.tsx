@@ -90,7 +90,7 @@ function StatusSuratPenerimaan({surat,sibuk,kirim,periksa}:{
   </button>}
  </div>;
 }
-const namaBerkas=(jenis:string)=>({rapor:'Rapor',ijazah_skl:'Ijazah / SKL',ijazah_s1:'Ijazah S1',transkrip_s1:'Transkrip S1',pas_foto:'Pas foto',kartu_keluarga:'Kartu Keluarga',bukti_desil:'Bukti Desil 1–4',foto_rumah:'Foto rumah tampak depan',surat_bebas_narkoba:'Surat Keterangan Bebas Narkoba'} as Record<string,string>)[jenis]??jenis.replaceAll('_',' ').replace(/\b\w/g,s=>s.toUpperCase());
+const namaBerkas=(jenis:string)=>({rapor:'Rapor',ijazah_skl:'Ijazah / SKL',ijazah_s1:'Ijazah S1',transkrip_s1:'Transkrip S1',pas_foto:'Pas foto',kartu_keluarga:'Kartu Keluarga',bukti_desil:'Bukti Desil',foto_rumah:'Foto rumah tampak depan',surat_bebas_narkoba:'Surat Keterangan Bebas Narkoba'} as Record<string,string>)[jenis]??jenis.replaceAll('_',' ').replace(/\b\w/g,s=>s.toUpperCase());
 
 function labelUnduhan(jenis:string){
  if(!jenis.startsWith('kip_pasca_'))return namaBerkas(jenis);
@@ -201,7 +201,7 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
  const aktif=tarif.find(t=>t.kode_prodi===kode);
  const prodiAktif=prodi.find(p=>p.kode===kode);
  const rancangan=konfig?.status==='rancangan';
- const versiTerbit=versi.find(item=>item.status==='terbit');
+ const versiTerbit=versi.find(item=>item.status==='terbit'&&item.tahun_akademik_mulai===konfig?.tahun_akademik_mulai&&item.semester_masuk===konfig?.semester_masuk);
  const [edit,setEdit]=useState(false),[editBaris,setEditBaris]=useState<string|null>(null);
  const [danaBaru,setDanaBaru]=useState<string[]>([]);
  const [konfirmasiTerbit,setKonfirmasiTerbit]=useState(false);
@@ -254,7 +254,7 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
   if(!res.ok)throw Error(result.pesan??'Surat atau email belum berhasil diproses.');
  }
  async function unduhBerkas(berkas:BerkasAwal){let blob:Blob,namaFile=berkas.nama_asli;if(berkas.lokasi_berkas.includes('/drive/')){const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Sesi berakhir. Silakan masuk kembali.');const res=await fetch(`/api/berkas?id=${encodeURIComponent(berkas.id)}`,{headers:{Authorization:`Bearer ${session.access_token}`}});if(!res.ok)throw Error('Berkas Drive belum dapat diunduh.');blob=await res.blob();namaFile=namaUnduhan(res,namaFile)}else{const hasil=await db.storage.from('berkas-pmb').download(berkas.lokasi_berkas);if(hasil.error)throw Error(hasil.error.message);blob=hasil.data}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=namaFile;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
- async function baca(){setGalat('');const {data:a}=await db.auth.getUser();setAkun(a.user?.id??'');let role='';if(a.user){const {data:p}=await db.from('pengguna').select('peran').eq('id',a.user.id).single();role=p?.peran??'';setPeran(role)}const p=await db.from('program_studi').select('*').order('nama');if(p.error)throw Error(p.error.message);setProdi(p.data??[]);if(halaman==='admin'&&role!=='admin')return;if(halaman==='operator'){if(['admin','operator'].includes(role))await bacaDaftar();return}let q=db.from('konfigurasi_pmb').select('*').order('dibuat_pada',{ascending:false});if(halaman==='publik'||halaman==='calon')q=q.eq('status','terbit');const v=await q;if(v.error)throw Error(v.error.message);setVersi(v.data??[]);setPilihanVersi(x=>v.data?.some(item=>item.id===x)?x:v.data?.find(item=>item.status==='rancangan'||item.status==='terbit')?.id??v.data?.[0]?.id??'');if(a.user&&halaman==='calon'&&!pendaftaranAdmin)await bacaDaftar()}
+ async function baca(){setGalat('');const {data:a}=await db.auth.getUser();setAkun(a.user?.id??'');let role='';if(a.user){const {data:p}=await db.from('pengguna').select('peran').eq('id',a.user.id).single();role=p?.peran??'';setPeran(role)}const p=await db.from('program_studi').select('*').order('nama');if(p.error)throw Error(p.error.message);setProdi(p.data??[]);if(halaman==='admin'&&role!=='admin')return;if(halaman==='operator'){if(['admin','operator'].includes(role))await bacaDaftar();return}let q=db.from('konfigurasi_pmb').select('*').order('dibuat_pada',{ascending:false});if(halaman==='publik'||halaman==='calon')q=q.eq('status','terbit');const v=await q;if(v.error)throw Error(v.error.message);setVersi(v.data??[]);setPilihanVersi(x=>v.data?.some(item=>item.id===x)?x:(halaman==='calon'?v.data?.find(item=>item.status==='terbit'&&item.semester_masuk==='ganjil')?.id:v.data?.find(item=>item.status==='rancangan'||item.status==='terbit')?.id)??v.data?.[0]?.id??'');if(a.user&&halaman==='calon'&&!pendaftaranAdmin)await bacaDaftar()}
  useEffect(()=>{void baca().catch(e=>setGalat(e.message)).finally(()=>setMuat(false))},[db,halaman,bagian,pendaftaranAdmin]);
  useEffect(()=>{
   if(!pilihanVersi)return;
@@ -442,6 +442,7 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
  {seleksiAktif&&<SeleksiKipCalon key={seleksiAktif.id} seleksi={seleksiAktif} galatJadwal={galatJadwal}/>}
  {halaman==='calon'&&bagian==='pendaftaran'&&!daftar.length&&<section className="v2-panel pilihan-pendaftaran">
   <h2>Pilihan pendaftaran</h2>
+  {versi.length>1&&<label>Periode masuk<select value={pilihanVersi} onChange={e=>{setPilihanVersi(e.target.value);pilihPendaftaranCalon(null)}}>{versi.map(v=><option key={v.id} value={v.id}>{v.nama.replace(/(?:\s*·\s*revisi)+\s*$/i,'').trim()} · {v.semester_masuk==='genap'?'Genap':'Ganjil'}</option>)}</select></label>}
   <div className="v2-form"><PilihanPendaftaran opsi={opsiCalon}
     jenjang={opsiCalon.length&&!opsiCalon.some(o=>o.jenjang===jenjangCalon)?opsiCalon[0].jenjang:jenjangCalon}
     pilihan={pilihanCalon}

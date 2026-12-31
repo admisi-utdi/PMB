@@ -103,7 +103,7 @@ export function KoreksiPembiayaanKip({calon,awal,prodi,berkasTersedia,terkunciTa
    !paketTujuan||!pilihanKedua.some(p=>p.kode_prodi===prodiKedua)||!opsiSeleksi.includes(seleksi)
   ){setGalat('Pilih prodi pertama, prodi kedua yang berbeda, dan dasar seleksi.');return}
   if(!/^\d{10}$/.test(isian.nisn??'')||!/^\d{8}$/.test(isian.npsn??'')||!/^\d{16}$/.test(isian.nomor_kk??'')||
-   perluNik&&!/^\d{16}$/.test(isian.nomor_identitas??'')||!['L','P'].includes(isian.jenis_kelamin)||!/^[1-4]$/.test(isian.desil??'')){
+   perluNik&&!/^\d{16}$/.test(isian.nomor_identitas??'')||!['L','P'].includes(isian.jenis_kelamin)||!/^[1-6]$/.test(isian.desil??'')){
    setGalat('Periksa NISN, NPSN, NIK, nomor KK, jenis kelamin, dan Desil.');return;
   }
   if((isian.nama_ibu_kandung?.trim().length??0)<3||!isian.rt?.trim()||!isian.rw?.trim()||!isian.dusun?.trim()){
@@ -196,7 +196,7 @@ export function KoreksiPembiayaanKip({calon,awal,prodi,berkasTersedia,terkunciTa
       </label>
       <label>Desil DTSEN <span className="signup-wajib" aria-hidden="true">*</span>
        <select value={isian.desil??''} onChange={e=>ubah('desil',e.target.value)}><option value="">Sesuai bukti Desil</option>
-        {[1,2,3,4].map(v=><option key={v} value={v}>Desil {v}</option>)}</select>
+        {[1,2,3,4,5,6].map(v=><option key={v} value={v}>Desil {v}{v>4?' · perlu verifikasi Admisi':''}</option>)}</select>
       </label>
       {input('nisn','NISN',{max:10,numerik:true,wajib:true})}
       {input('npsn','NPSN asal sekolah',{max:8,numerik:true,wajib:true})}
