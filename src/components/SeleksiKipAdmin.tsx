@@ -15,6 +15,7 @@ import {GrupKipAdmin} from './GrupKipAdmin';
 import {PenjadwalanKip} from './PenjadwalanKip';
 import {useTidakLolosKip} from './TidakLolosKip';
 import {KuotaKip,bacaKuotaKip} from './KuotaKip';
+import {BeritaAcaraVervalKip} from './BeritaAcaraVervalKip';
 import {ModalDetailCalon,pemicuDetailCalon,type BukaDetailCalon,type RingkasanCalon} from './ModalDetailCalon';
 import {useAkunPortal} from './PortalShell';
 import {AksiPenerimaanKip,DialogPenerimaanKip,type KonfirmasiPmbKip,type StatusPmbKip} from './PenerimaanKip';
@@ -41,7 +42,7 @@ const kolom=['No. PMB','Nama calon','NIK','NIM','Desil','Kartu KIP','Jenis KIP',
 const hasilWawancara={belum:'Belum wawancara',pending:'Perlu wawancara ulang',lulus:'Layak dicalonkan',tidak_lulus:'Tidak layak'};
 const labelTahun=(tahun:string)=>tahun+'/'+(Number(tahun)+1);
 const perHalaman=15;
-const tabKip={seleksi:'Seleksi',jadwal:'Penjadwalan',rekap:'Pencalonan & Penetapan',kuota:'Kuota KIP'};
+const tabKip={seleksi:'Seleksi',jadwal:'Penjadwalan',rekap:'Pencalonan & Penetapan',kuota:'Kuota KIP',verval:'Berita Acara Verval'};
 const tabelKip={
   pmb:{judul:'Hasil pencocokan pendaftar PMB',kosong:'Belum ada pendaftar KIP di PMB yang sesuai.'},
   impor:{judul:'Data Kementerian yang belum cocok',kosong:'Tidak ada peserta impor yang belum cocok pada pilihan ini.'},
@@ -244,7 +245,7 @@ export function SeleksiKipAdmin(){
     return()=>{hidup=false};
   },[db]);
   useEffect(()=>{
-    if(!tahun||tab==='jadwal'||tab==='kuota')return;
+    if(!tahun||tab==='jadwal'||tab==='kuota'||tab==='verval')return;
     let hidup=true;
     let berjalan=false;
     async function baca(otomatis=false){
@@ -296,7 +297,7 @@ export function SeleksiKipAdmin(){
     <section className="v2-panel">
       <div className="kip-bagian">
         <div role="tablist" aria-label="Kelola KIP" className="v2-tabs kip-tabs" onKeyDown={pindahTabDenganKeyboard}>
-          {(['seleksi','jadwal','rekap','kuota'] as const).map(k=><button key={k} type="button" role="tab" id={'tab-kip-'+k}
+          {(['seleksi','jadwal','rekap','kuota','verval'] as const).filter(k=>k!=='verval'||akun?.peran==='admin').map(k=><button key={k} type="button" role="tab" id={'tab-kip-'+k}
             aria-selected={tab===k} aria-controls={'panel-kip-'+k} tabIndex={tab===k?0:-1} className={tab===k?'aktif':''}
             onClick={()=>{if(k!==tab){setGalat('');setKonfirmasi('');setTab(k)}}}>{tabKip[k]}</button>)}
         </div>
@@ -317,6 +318,9 @@ export function SeleksiKipAdmin(){
     <div role="tabpanel" id="panel-kip-rekap" aria-labelledby="tab-kip-rekap" hidden={tab!=='rekap'}>
       {tab==='rekap'&&muat&&<p role="status">Memuat rekap KIP…</p>}
       {rekap&&<RekapPencalonanKip key={tahun} daftar={rekap} namaProdi={namaProdi} perHalaman={perHalaman} bukaDetail={setDetail} terima={setPenerimaan}/>}
+    </div>
+    <div role="tabpanel" id="panel-kip-verval" aria-labelledby="tab-kip-verval" hidden={tab!=='verval'}>
+      {tab==='verval'&&tahun&&akun?.peran==='admin'&&<BeritaAcaraVervalKip key={tahun} db={db} tahun={Number(tahun)}/>}
     </div>
     <div role="tabpanel" id="panel-kip-seleksi" aria-labelledby="tab-kip-seleksi" hidden={tab!=='seleksi'}>
     {tahun&&<section className="v2-panel">
@@ -538,4 +542,5 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
     </td></tr>}
   </>;
 }
+
 

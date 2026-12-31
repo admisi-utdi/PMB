@@ -1,0 +1,87 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright-core');
+const {join}=require('node:path');
+const {tmpdir}=require('node:os');
+const origin=process.env.PMB_QA_URL||'http://127.0.0.1:3399';
+assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
+const id='11111111-1111-4111-8111-111111111111';
+const admin={id,peran:'admin',nama:'Admin Uji',email:'qa@fixture.invalid',role:'authenticated',aktif:true,aud:'authenticated',factors:[],app_metadata:{},user_metadata:{}};
+const token=[{alg:'HS256',typ:'JWT'},{sub:id,aud:'authenticated',role:'authenticated',aal:'aal1',exp:4102444800}]
+  .map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')+'.fixture';
+const session={access_token:token,refresh_token:'fixture',expires_at:4102444800,expires_in:86400,token_type:'bearer',user:admin};
+const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS','content-type':'application/json'};
+
+async function periksa(browser,width){
+  const ctx=await browser.newContext({viewport:{width,height:820},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'});
+  await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin});
+  await ctx.addCookies([{name:'sb-rxmbmnpcqvulyivkqtgi-auth-token',url:origin,
+    value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url')}]);
+  const akreditasi={};
+  await ctx.route('**/*',async route=>{
+    const req=route.request(),url=new URL(req.url()),path=url.pathname;
+    if(url.origin===origin&&!path.startsWith('/api/'))return route.continue();
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    let data=[];
+    if(path==='/auth/v1/user'||path==='/rest/v1/pengguna')data=admin;
+    if(path==='/rest/v1/konfigurasi_pmb')data=[{tahun_akademik_mulai:2027,status:'terbit'}];
+    if(path==='/rest/v1/program_studi')data=[{kode:'IF',nama:'Informatika',jenjang:'S1'}];
+    if(path.endsWith('/rekap_ba_verval_kip_pmb')){
+      const jenis=req.postDataJSON().p_jenis;
+      data=jenis==='reguler'?
+        {prioritas:[[75,74,81,75,305],[17,32,0,4,53]],akreditasi:[53,0,53,0],
+          belum_terklasifikasi:[0,0],belum_akreditasi:akreditasi.IF?0:53,jenis_belum_diatur:3}:
+        {prioritas:[[12,20,9,2,43],[12,16,7,1,36]],akreditasi:[36,0,36,0],
+          belum_terklasifikasi:[0,0],belum_akreditasi:0,jenis_belum_diatur:3};
+    }
+    if(path==='/rest/v1/akreditasi_prodi_kip_pmb')data=akreditasi.IF?[akreditasi.IF]:[];
+    if(path.endsWith('/simpan_akreditasi_prodi_kip_pmb')){
+      const item=req.postDataJSON().p_data[0];
+      akreditasi.IF={kode_prodi:'IF',kategori:item.kategori,revisi:'33333333-3333-4333-8333-333333333333'};
+      data=null;
+    }
+    if(path.endsWith('/lampiran_ba_verval_kip_pmb'))data=[{id,nomor:'2700001',nama:'Calon Uji',nisn:'0012345678',
+      prodi:'Informatika',jenjang:'S1',akreditasi:akreditasi.IF?.kategori||null,status:'Ya',keterangan:'-'}];
+    if(path.endsWith('/daftar_pencocokan_kip_pmb'))data={pmb:[],impor:[]};
+    if(req.headers().accept?.includes('vnd.pgrst.object'))data=Array.isArray(data)?data[0]??null:data;
+    return route.fulfill({status:200,headers,body:JSON.stringify(data)});
+  });
+  const page=await ctx.newPage();
+  if(process.env.PMB_QA_DEBUG){page.on('console',m=>console.log('console',m.type(),m.text().slice(0,200)));page.on('request',r=>{if(r.url().includes('supabase'))console.log('request',r.method(),new URL(r.url()).pathname)});page.on('pageerror',e=>console.log('pageerror',e.message));}
+  page.setDefaultTimeout(15000);
+  await page.goto(origin+'/admin/kip');
+  try{
+  await page.getByRole('tab',{name:'Berita Acara Verval'}).click();
+  const form=page.getByRole('region',{name:'Berita Acara Verval KIP'});
+  await form.getByRole('heading',{name:'Rekap prioritas · Reguler'}).waitFor();
+  assert((await form.getByRole('row',{name:/Data Pendaftar/}).first().getByRole('cell').first().innerText()).trim().endsWith('75'));
+  assert.equal(await form.getByRole('button',{name:'Salin tabel'}).count(),2);
+  if(width===1366){
+    await form.getByRole('button',{name:'Salin tabel'}).first().click();
+    const salinan=await page.evaluate(()=>navigator.clipboard.readText());
+    assert(salinan.includes('Data Pendaftar\t75\t74\t81\t75\t305'));
+  }
+  await form.getByText('Pengaturan akreditasi prodi · TA 2027/2028').click();
+  await form.getByRole('combobox',{name:'Informatika'}).selectOption('B');
+  await form.getByRole('button',{name:'Simpan akreditasi'}).click();
+  await form.getByText('Akreditasi prodi tersimpan untuk TA 2027/2028.').waitFor();
+  const unduhan=page.waitForEvent('download');
+  await form.getByRole('button',{name:'Unduh lampiran Excel'}).click();
+  const file=await unduhan;
+  assert.equal(file.suggestedFilename(),'Lampiran_BA_Verval_KIP_Reguler_2027-2028.xlsx');
+  await file.saveAs(join(tmpdir(),`ba-verval-qa-${width}.xlsx`));
+  await form.getByRole('button',{name:'Aspirasi'}).click();
+  await form.getByRole('heading',{name:'Rekap prioritas · Aspirasi'}).waitFor();
+  assert(await form.getByText('Prioritas B.2 (KIP SMA, Desil 5–10/Tanpa DTSEN)').count()>0);
+  const overflow=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.app-page,[aria-label="Berita Acara Verval KIP"]')]
+    .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>[el.className,el.clientWidth,el.scrollWidth]));
+  assert.deepEqual(overflow,[],width+'px overflow: '+JSON.stringify(overflow));
+  console.log('BA Verval UI lulus pada '+width+'px');
+  }catch(error){console.error('UI',width,page.url(),(await page.locator('body').innerText()).slice(0,1200));throw error;}
+  await ctx.close();
+}
+
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',headless:true});
+  try{for(const width of [1366,390])await periksa(browser,width)}finally{await browser.close();}
+})().catch(error=>{console.error(error instanceof Error?error.message:error);process.exitCode=1});
+
