@@ -26,6 +26,11 @@ async function periksa(browser,width){
     if(path==='/auth/v1/user'||path==='/rest/v1/pengguna')data=admin;
     if(path==='/rest/v1/konfigurasi_pmb')data=[{tahun_akademik_mulai:2027,status:'terbit'}];
     if(path==='/rest/v1/program_studi')data=[{kode:'IF',nama:'Informatika',jenjang:'S1'}];
+    if(path.endsWith('/peringkat_tpa_kip_pmb')){
+      const jenis=req.postDataJSON().p_jenis;
+      data=jenis==='aspirasi'?[{id:null,nomor:null,nama:'Peserta Impor',nik:'1234567890123456',prodi:'Informatika',nim:null,nilai_tpa:88,hasil_wawancara:'lulus',tahap:'Belum PMB',cocok_web_kip:false,peringkat_jenis:1,peringkat_prodi:1}]:
+        Array.from({length:17},(_,i)=>({id:`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`,nomor:String(2700001+i),nama:`Calon Peringkat ${i+1}`,nik:String(1234567890123456+i),prodi:'Informatika',nim:null,nilai_tpa:i===16?null:100-i,hasil_wawancara:'lulus',tahap:'Seleksi',cocok_web_kip:true,peringkat_jenis:i===16?null:i+1,peringkat_prodi:i===16?null:i+1}));
+    }
     if(path.endsWith('/rekap_ba_verval_kip_pmb')){
       const jenis=req.postDataJSON().p_jenis;
       data=jenis==='reguler'?
@@ -69,6 +74,16 @@ async function periksa(browser,width){
   page.setDefaultTimeout(15000);
   await page.goto(origin+'/admin/kip');
   try{
+  await page.getByRole('tab',{name:'Peringkat TPA'}).click();
+  const peringkat=page.getByRole('region',{name:'Peringkat TPA KIP'});
+  await peringkat.getByText('17 peserta reguler').waitFor();
+  assert.equal(await peringkat.locator('tbody tr').count(),15);
+  await peringkat.getByRole('button',{name:'Berikutnya'}).click();
+  assert.equal(await peringkat.locator('tbody tr').count(),2);
+  await peringkat.getByRole('combobox',{name:'Jenis KIP'}).selectOption('aspirasi');
+  await peringkat.getByText('1 peserta aspirasi').waitFor();
+  await peringkat.getByText('Peserta Impor').waitFor();
+  assert.equal(await peringkat.locator('tbody tr').count(),1);
   await page.getByRole('tab',{name:'Berita Acara Verval'}).click();
   const form=page.getByRole('region',{name:'Berita Acara Verval KIP'});
   await form.getByRole('heading',{name:'Rekap prioritas · Reguler'}).waitFor();
@@ -133,7 +148,7 @@ async function periksa(browser,width){
   const overflow=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.app-page,[aria-label="Bulk Rekening KIP"]')]
     .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>[el.className,el.clientWidth,el.scrollWidth]));
   assert.deepEqual(overflow,[],width+'px overflow: '+JSON.stringify(overflow));
-  console.log('BA Verval, Bulk Rekening, dan Dokumen KIP UI lulus pada '+width+'px');
+  console.log('Peringkat TPA dan halaman KIP lain lulus pada '+width+'px');
   }catch(error){console.error('UI',width,page.url(),(await page.locator('body').innerText()).slice(0,1200));throw error;}
   await ctx.close();
 }
