@@ -22,7 +22,7 @@ export function DokumenPernyataanKipAdmin({db,tahun}:{db:Klien;tahun:number}){
    if(!hidup)return;if(error)setGalat(error.message);else setData(Array.isArray(hasil)?hasil as DokumenKipCalon[]:[]);setMuat(false);
   });return()=>{hidup=false};
  },[db,tahun,versi]);
- const tampil=useMemo(()=>data.filter(c=>c.jenis_kip===jenis&&(c.nama+' '+c.nomor+' '+c.prodi).toLocaleLowerCase('id').includes(cari.trim().toLocaleLowerCase('id'))),[data,jenis,cari]);
+ const tampil=useMemo(()=>data.filter(c=>c.jenis_kip===jenis&&(c.nama+' '+c.nomor+' '+(c.nik??'')+' '+c.prodi).toLocaleLowerCase('id').includes(cari.trim().toLocaleLowerCase('id'))),[data,jenis,cari]);
  const terpilih=tampil.filter(c=>pilihan.has(c.id));
  const pages=Math.max(1,Math.ceil(tampil.length/15)),safe=Math.min(halaman,pages-1),rows=tampil.slice(safe*15,(safe+1)*15);
  function pilih(id:string,on:boolean){setPilihan(before=>{const n=new Set(before);if(on)n.add(id);else n.delete(id);return n})}
@@ -54,17 +54,18 @@ export function DokumenPernyataanKipAdmin({db,tahun}:{db:Klien;tahun:number}){
    <button type="button" onClick={()=>setVersi(v=>v+1)} disabled={muat}>Muat ulang</button></div>
   <div className={styles.filter}><label>Jenis KIP<select value={jenis} onChange={e=>{setJenis(e.target.value as typeof jenis);setPilihan(new Set());setHalaman(0);setBuka(null)}}>
    <option value="reguler">Reguler</option><option value="aspirasi">Aspirasi</option></select></label>
-   <label>Cari calon<input type="search" value={cari} onChange={e=>{setCari(e.target.value);setHalaman(0)}} placeholder="Nama, No. PMB, atau prodi"/></label></div>
-  <div className={styles.filter}><button type="button" disabled={muat||!tampil.length} onClick={()=>setPilihan(new Set(tampil.map(c=>c.id)))}>Pilih semua ({tampil.length})</button>
+   <label>Cari calon<input type="search" value={cari} onChange={e=>{setCari(e.target.value);setHalaman(0)}} placeholder="Nama, NIK, No. PMB, atau prodi"/></label></div>
+  <div className={styles.unduhBaris}><button type="button" disabled={muat||!tampil.length} onClick={()=>setPilihan(new Set(tampil.map(c=>c.id)))}>Pilih semua ({tampil.length})</button>
    <button type="button" disabled={!pilihan.size} onClick={()=>setPilihan(new Set())}>Kosongkan pilihan</button>
    {jenisSurat.map(j=><button key={j} type="button" className="v2-primary" disabled={muat||sibuk||!terpilih.length}
-    onClick={()=>void unduh(terpilih,j)}>Unduh gabungan · {labelSuratKip[j]} ({terpilih.length})</button>)}</div>
+    title={'Unduh gabungan · '+labelSuratKip[j]} aria-label={'Unduh gabungan · '+labelSuratKip[j]+' ('+terpilih.length+')'}
+    onClick={()=>void unduh(terpilih,j)}>↓ {j==='tidak_mundur'?'Tidak Mundur':j==='mahasiswa'?'Mahasiswa':'Orang Tua/Wali'} ({terpilih.length})</button>)}</div>
   {galat&&<p className="v2-error" role="alert">{galat}</p>}
   {muat?<p role="status">Memuat dokumen KIP…</p>:<><p className="v2-note">{tampil.length} mahasiswa KIP {jenis} dengan NIM · {terpilih.length} dipilih · TA {tahun}/{tahun+1}.</p>
    {!tampil.length?<p>Belum ada mahasiswa KIP {jenis} dengan NIM pada tahun ini.</p>:<>
-    <table className={styles.tabel}><thead><tr>{['Pilih','No. PMB','Nama','NIM','Program studi','Surat','Tindakan'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
+    <table className={styles.tabel}><colgroup>{[5,10,16,18,11,21,9,10].map((w,i)=><col key={i} style={{width:w+'%'}}/>)}</colgroup><thead><tr>{['Pilih','No. PMB','Nama','NIK','NIM','Program studi','Surat','Tindakan'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
      <tbody>{rows.map(c=><tr key={c.id}><td data-label="Pilih"><input type="checkbox" aria-label={`Pilih ${c.nama} ${c.nomor}`} checked={pilihan.has(c.id)} onChange={e=>pilih(c.id,e.target.checked)}/></td>
-      <td data-label="No. PMB">{c.nomor}</td><td data-label="Nama">{c.nama}</td><td data-label="NIM">{c.nim}</td><td data-label="Program studi">{c.prodi}</td>
+      <td data-label="No. PMB">{c.nomor}</td><td data-label="Nama">{c.nama}</td><td data-label="NIK">{c.nik||'—'}</td><td data-label="NIM">{c.nim}</td><td data-label="Program studi">{c.prodi}</td>
       <td data-label="Surat">{jenisSurat.filter(j=>status(c,j)==='sesuai').length} / 3 sesuai</td>
       <td data-label="Tindakan"><button type="button" aria-expanded={buka===c.id} onClick={()=>setBuka(buka===c.id?null:c.id)}>{buka===c.id?'Tutup':'Periksa'}</button></td></tr>)}</tbody></table>
     {rows.filter(c=>c.id===buka).map(c=><div className={styles.pemeriksaanSurat} key={c.id}><h3>{c.nama} · {c.nim}</h3><div className={styles.gridSurat}>

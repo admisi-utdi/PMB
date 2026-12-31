@@ -52,11 +52,11 @@
   html[data-theme] .app-shell .app-page table.kip-rekap tr>:is(th,td) {
     min-width: 0; padding: .6rem .45rem; overflow-wrap: anywhere; text-align: left;
   }
-  html[data-theme] .app-shell .app-page table.kip-rekap thead th:first-child { width: 9%; }
-  html[data-theme] .app-shell .app-page table.kip-rekap thead th:nth-child(2) { width: 19%; }
-  html[data-theme] .app-shell .app-page table.kip-rekap thead th:nth-child(4) { width: 8%; }
-  html[data-theme] .app-shell .app-page table.kip-rekap thead th:nth-child(5) { width: 16%; }
+  html[data-theme] .app-shell .app-page table.kip-rekap thead th { width: auto; }
 }
+.kip-rekap-status {display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.kip-rekap-status .kip-lanjut-pmb {margin:0;display:inline-flex;align-items:center;gap:.25rem;flex-wrap:wrap}
+.kip-rekap-status .kip-lanjut-pmb button,.kip-rekap-status .kip-lanjut-pmb a {font-size:.75rem;padding:.3rem .45rem}
 @media (max-width: 760px) {
   .kip-bagian > label { flex-basis: 100%; }
   .app-shell .app-page .kip-tabs { display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); }

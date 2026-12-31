@@ -9,7 +9,7 @@ import styles from './BeritaAcaraVervalKip.module.css';
 
 type Klien=ReturnType<typeof createPmbClient>;
 type Jenis='reguler'|'aspirasi';
-type Akreditasi={kode_prodi:string;nama:string;kategori:'A'|'B'|'C'|'';revisi:string|null};
+type Akreditasi={kode_prodi:string;nama:string;kategori:'A'|'B'|'C'|'';usulan_ukt_spp:number|null;revisi:string|null};
 
 export function LampiranBeritaAcaraKip({db,tahun,jenis,onAkreditasiTersimpan}:{db:Klien;tahun:number;jenis:Jenis;onAkreditasiTersimpan:()=>void}){
   const toast=useToast();
@@ -19,17 +19,17 @@ export function LampiranBeritaAcaraKip({db,tahun,jenis,onAkreditasiTersimpan}:{d
   const [sibuk,setSibuk]=useOrbitBusy('Menyiapkan lampiran Berita Acara Verval…');
   const [galat,setGalat]=useState('');
   const [pesan,setPesan]=useState('');
-  const perubahan=useMemo(()=>daftar.filter((item,i)=>item.kategori!==tersimpan[i]?.kategori),[daftar,tersimpan]);
+  const perubahan=useMemo(()=>daftar.filter((item,i)=>item.kategori!==tersimpan[i]?.kategori||item.usulan_ukt_spp!==tersimpan[i]?.usulan_ukt_spp),[daftar,tersimpan]);
 
   async function baca(){
     const [prodi,akreditasi]=await Promise.all([
       db.from('program_studi').select('kode,nama').eq('jenjang','S1').order('nama'),
-      db.from('akreditasi_prodi_kip_pmb').select('kode_prodi,kategori,revisi').eq('tahun',tahun),
+      db.from('akreditasi_prodi_kip_pmb').select('kode_prodi,kategori,usulan_ukt_spp,revisi').eq('tahun',tahun),
     ]);
     if(prodi.error||akreditasi.error)throw Error(prodi.error?.message||akreditasi.error?.message);
     const peta=new Map((akreditasi.data??[]).map(item=>[item.kode_prodi,item]));
     const baru:Akreditasi[]=(prodi.data??[]).map(p=>({kode_prodi:p.kode,nama:p.nama,
-      kategori:(peta.get(p.kode)?.kategori??'') as Akreditasi['kategori'],revisi:peta.get(p.kode)?.revisi??null}));
+      kategori:(peta.get(p.kode)?.kategori??'') as Akreditasi['kategori'],usulan_ukt_spp:peta.get(p.kode)?.usulan_ukt_spp??null,revisi:peta.get(p.kode)?.revisi??null}));
     setDaftar(baru);setTersimpan(baru);
   }
   useEffect(()=>{
@@ -37,13 +37,13 @@ export function LampiranBeritaAcaraKip({db,tahun,jenis,onAkreditasiTersimpan}:{d
     setMemuat(true);setGalat('');
     void Promise.all([
       db.from('program_studi').select('kode,nama').eq('jenjang','S1').order('nama'),
-      db.from('akreditasi_prodi_kip_pmb').select('kode_prodi,kategori,revisi').eq('tahun',tahun),
+      db.from('akreditasi_prodi_kip_pmb').select('kode_prodi,kategori,usulan_ukt_spp,revisi').eq('tahun',tahun),
     ]).then(([prodi,akreditasi])=>{
       if(!hidup)return;
       if(prodi.error||akreditasi.error)throw Error(prodi.error?.message||akreditasi.error?.message);
       const peta=new Map((akreditasi.data??[]).map(item=>[item.kode_prodi,item]));
       const baru:Akreditasi[]=(prodi.data??[]).map(p=>({kode_prodi:p.kode,nama:p.nama,
-        kategori:(peta.get(p.kode)?.kategori??'') as Akreditasi['kategori'],revisi:peta.get(p.kode)?.revisi??null}));
+        kategori:(peta.get(p.kode)?.kategori??'') as Akreditasi['kategori'],usulan_ukt_spp:peta.get(p.kode)?.usulan_ukt_spp??null,revisi:peta.get(p.kode)?.revisi??null}));
       setDaftar(baru);setTersimpan(baru);
     }).catch(error=>{if(hidup)setGalat(error instanceof Error?error.message:'Akreditasi belum dapat dimuat.');})
       .finally(()=>{if(hidup)setMemuat(false)});
@@ -51,16 +51,16 @@ export function LampiranBeritaAcaraKip({db,tahun,jenis,onAkreditasiTersimpan}:{d
   },[db,tahun]);
 
   async function simpan(){
-    if(sibuk||!perubahan.length||perubahan.some(item=>!item.kategori))return;
+    if(sibuk||!perubahan.length||perubahan.some(item=>!item.kategori||item.usulan_ukt_spp!==null&&(!Number.isInteger(item.usulan_ukt_spp)||item.usulan_ukt_spp<0||item.usulan_ukt_spp>1_000_000_000)))return;
     setSibuk(true);setGalat('');setPesan('');
     try{
       const {error}=await db.rpc('simpan_akreditasi_prodi_kip_pmb',{p_tahun:tahun,
-        p_data:perubahan.map(({kode_prodi,kategori,revisi})=>({kode_prodi,kategori,revisi}))});
+        p_data:perubahan.map(({kode_prodi,kategori,usulan_ukt_spp,revisi})=>({kode_prodi,kategori,usulan_ukt_spp,revisi}))});
       if(error)throw Error(error.message);
       await baca();
       onAkreditasiTersimpan();
-      setPesan('Akreditasi prodi tersimpan untuk TA '+tahun+'/'+(tahun+1)+'.');
-      toast('sukses','Akreditasi prodi tersimpan.');
+      setPesan('Pengaturan prodi tersimpan untuk TA '+tahun+'/'+(tahun+1)+'.');
+      toast('sukses','Akreditasi dan usulan UKT/SPP tersimpan.');
     }catch(error){setGalat(error instanceof Error?error.message:'Akreditasi belum tersimpan.');}
     finally{setSibuk(false);}
   }
@@ -94,9 +94,9 @@ export function LampiranBeritaAcaraKip({db,tahun,jenis,onAkreditasiTersimpan}:{d
       <button type="button" className="v2-primary" disabled={sibuk||memuat||perubahan.length>0} onClick={()=>void unduh()}>Unduh lampiran Excel</button>
     </div>
     <details className="v2-prodi"><summary>Pengaturan akreditasi prodi · TA {tahun}/{tahun+1}</summary>
-      <p>Isi sekali per prodi. Kategori ini digunakan otomatis pada rekap dan lampiran tahun akademik tersebut.</p>
+      <p>Isi akreditasi dan usulan UKT/SPP per prodi. Nilainya digunakan pada peringkat TPA untuk tahun akademik ini.</p>
       {memuat?<p role="status">Memuat akreditasi…</p>:<div className={styles.akreditasiProdi}>
-        {daftar.map((item,i)=><label key={item.kode_prodi}>{item.nama}
+        {daftar.map((item,i)=><div key={item.kode_prodi} className={styles.prodiInput}><strong>{item.nama}</strong><label>Akreditasi
           <select value={item.kategori} disabled={sibuk} onChange={event=>setDaftar(lama=>lama.map((row,n)=>n===i?
             {...row,kategori:event.target.value as Akreditasi['kategori']}:row))}>
             <option value="" disabled={!!item.revisi}>Belum diatur</option>
@@ -104,16 +104,18 @@ export function LampiranBeritaAcaraKip({db,tahun,jenis,onAkreditasiTersimpan}:{d
             <option value="B">B / Baik Sekali</option>
             <option value="C">C / Baik</option>
           </select>
-        </label>)}
+        </label><label>Usulan UKT/SPP (Rp)
+          <input type="number" inputMode="numeric" min="0" max="1000000000" step="1" value={item.usulan_ukt_spp??''} disabled={sibuk}
+            onChange={event=>{const raw=event.target.value;setDaftar(lama=>lama.map((row,n)=>n===i?{...row,usulan_ukt_spp:raw===''?null:Number(raw)}:row))}}/>
+        </label></div>)}
       </div>}
       <div className={styles.aksi}>
         <button type="button" disabled={sibuk||!perubahan.length} onClick={()=>setDaftar(tersimpan)}>Batalkan perubahan</button>
-        <button type="button" className="v2-primary" disabled={sibuk||!perubahan.length||perubahan.some(item=>!item.kategori)}
-          onClick={()=>void simpan()}>{sibuk?'Menyimpan…':'Simpan akreditasi'}</button>
+        <button type="button" className="v2-primary" disabled={sibuk||!perubahan.length||perubahan.some(item=>!item.kategori||item.usulan_ukt_spp!==null&&(!Number.isInteger(item.usulan_ukt_spp)||item.usulan_ukt_spp<0||item.usulan_ukt_spp>1_000_000_000))}
+          onClick={()=>void simpan()}>{sibuk?'Menyimpan…':'Simpan pengaturan prodi'}</button>
       </div>
     </details>
     {pesan&&<p className="v2-success" role="status">{pesan}</p>}
     {galat&&<p className="v2-error" role="alert">{galat}</p>}
   </section>;
 }
-

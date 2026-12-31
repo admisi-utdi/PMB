@@ -9,11 +9,11 @@ const jenisKip={reguler:'Reguler',aspirasi:'Aspirasi',kosong:'Belum dipilih'};
 const tahapKip={semua:'Semua',dicalonkan:'Dicalonkan',ditetapkan:'Ditetapkan',mundur:'Mundur',tidak_lolos:'Tidak lolos'};
 type Tahap=keyof typeof tahapKip;
 export type PencalonanKip=StatusPmbKip&{
-  id:string;nomor:string;nama:string;jenis_kip:'reguler'|'aspirasi'|null;desil:string|null;
+  id:string;nomor:string;nama:string;nik:string|null;jenis_kip:'reguler'|'aspirasi'|null;desil:string|null;
   prodi_dicalonkan:string;dicalonkan_pada:string;ditetapkan_pada:string|null;status:Exclude<Tahap,'semua'>;
 };
 const tanggal=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Jakarta'});
-const kolom=['No. PMB','Nama calon','Jenis KIP','Desil','Prodi pencalonan','Tgl. pencalonan','Tgl. penetapan','Status KIP'];
+const kolom=['No. PMB','Nama calon','NIK','Jenis KIP','Desil','Prodi pencalonan','Tgl. pencalonan','Tgl. penetapan','Status KIP'];
 
 export function RekapPencalonanKip({daftar,namaProdi,perHalaman,bukaDetail,terima}:{
   daftar:PencalonanKip[];namaProdi:(kode:string)=>string;perHalaman:number;bukaDetail:BukaDetailCalon;terima:KonfirmasiPmbKip;
@@ -26,7 +26,7 @@ export function RekapPencalonanKip({daftar,namaProdi,perHalaman,bukaDetail,terim
   const opsiProdi=Array.from(new Set(daftar.map(c=>c.prodi_dicalonkan))).sort((a,b)=>namaProdi(a).localeCompare(namaProdi(b),'id'));
   const kata=cari.trim().toLowerCase();
   const sesuai=daftar.filter(c=>(!jenis||(c.jenis_kip??'kosong')===jenis)&&(!prodi||c.prodi_dicalonkan===prodi)
-    &&(!kata||(c.nomor+' '+c.nama).toLowerCase().includes(kata)));
+    &&(!kata||(c.nomor+' '+c.nama+' '+(c.nik??'')).toLowerCase().includes(kata)));
   const hasil=status==='semua'?sesuai:sesuai.filter(c=>c.status===status);
   const jumlahHalaman=Math.max(1,Math.ceil(hasil.length/perHalaman));
   const aktif=Math.min(halaman,jumlahHalaman-1);
@@ -61,6 +61,7 @@ export function RekapPencalonanKip({daftar,namaProdi,perHalaman,bukaDetail,terim
     </div>
     {!hasil.length?<p role="status">{daftar.length?'Tidak ada calon yang sesuai dengan filter.':'Belum ada pencalonan KIP untuk tahun akademik ini.'}</p>:<>
       <div className="v2-scroll"><table aria-label="Rekap KIP" className="portal-responsive-table kip-rekap">
+        <colgroup>{[8,15,15,9,7,15,10,10,11].map((w,i)=><col key={i} style={{width:w+'%'}}/>)}</colgroup>
         <thead><tr>{kolom.map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{hasil.slice(awal,awal+perHalaman).map(c=>{
           const detail=pemicuDetailCalon({id:c.id,nama:c.nama,nomor:c.nomor,tambahan:{
@@ -69,15 +70,15 @@ export function RekapPencalonanKip({daftar,namaProdi,perHalaman,bukaDetail,terim
           }},bukaDetail);
           return <tr key={c.id} {...detail.baris}>
           <td data-label="No. PMB">{c.nomor}</td>
-          <th data-label="Nama calon" scope="row">{detail.nama}</th>
+          <th data-label="Nama calon" scope="row">{detail.nama}</th><td data-label="NIK">{c.nik||'—'}</td>
           <td data-label="Jenis KIP">{jenisKip[c.jenis_kip??'kosong']}</td>
           <td data-label="Desil">{c.desil||'—'}</td>
           <td data-label="Prodi pencalonan">{namaProdi(c.prodi_dicalonkan)}</td>
           <td data-label="Tgl. pencalonan">{tanggal.format(new Date(c.dicalonkan_pada))}</td>
           <td data-label="Tgl. penetapan">{c.ditetapkan_pada?tanggal.format(new Date(c.ditetapkan_pada)):'—'}</td>
-          <td data-label="Status KIP"><span className={c.status==='ditetapkan'?styles.finished:undefined}>{tahapKip[c.status]}</span>
+          <td data-label="Status KIP"><div className="kip-rekap-status"><span className={c.status==='ditetapkan'?styles.finished:undefined}>{tahapKip[c.status]}</span>
             {c.status==='ditetapkan'&&<AksiPenerimaanKip calon={c} konfirmasi={terima}/>}
-          </td>
+          </div></td>
         </tr>})}</tbody>
       </table></div>
       <div role="navigation" aria-label="Halaman rekap KIP" className="nim-pagination">

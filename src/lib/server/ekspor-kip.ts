@@ -92,6 +92,15 @@ export async function bacaEksporKip(bytes: Buffer, nama: string) {
   const kartu = kolom('no kip','nomor kartu kip','no kartu kip');
   const isiKolom = (value:unknown) => typeof value==='number' && Number.isSafeInteger(value) ? String(value) : teks(value);
   const desil = kolom('desil dtsen','desil','desil p3ke'), prodi1 = kolom('pilihan prodi 1'), prodi2 = kolom('pilihan prodi 2');
+  const emailKip=kolom('alamat email','email address','email'), tanggalDaftar=kolom('tanggal daftar','tgl daftar');
+  function tanggalIso(value:unknown){
+    const raw=teks(value);if(!raw)return null;
+    const cocok=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw);
+    if(!cocok)return null;
+    const iso=`${cocok[3]}-${cocok[2].padStart(2,'0')}-${cocok[1].padStart(2,'0')}`;
+    const date=new Date(iso+'T00:00:00Z');
+    return !Number.isNaN(date.getTime())&&date.toISOString().startsWith(iso)?iso:null;
+  }
 
   // Ekspor Kementerian menulis nomor pendaftaran sebagai lima kelompok digit.
   function nomorPendaftaran(value:unknown){
@@ -109,5 +118,7 @@ export async function bacaEksporKip(bytes: Buffer, nama: string) {
     desil:isiKolom(row[desil])?.slice(0,80),
     prodi_1:teks(row[prodi1])?.slice(0,150),
     prodi_2:teks(row[prodi2])?.slice(0,150),
+    email_kip:teks(row[emailKip])?.slice(0,254)??null,
+    tanggal_daftar:tanggalIso(row[tanggalDaftar]),
   }] : []);
 }

@@ -6,7 +6,7 @@ export const labelSuratKip:Record<JenisSuratKip,string>={
  tidak_mundur:'Kesediaan Tidak Mundur',mahasiswa:'Pernyataan Mahasiswa',orang_tua:'Pernyataan Orang Tua/Wali',
 };
 export type DokumenKipCalon=CalonTidakMundurKip&{
- tahun:number;jenjang:string;asal_sekolah:string|null;jenis_kelamin:string|null;
+ tahun:number;jenjang:string;nik:string|null;asal_sekolah:string|null;jenis_kelamin:string|null;
  nama_ayah:string|null;nama_wali:string|null;alamat_ibu:string|null;alamat_ayah:string|null;
  alamat_tinggal:string|null;desa_ibu:string|null;kabupaten_ibu:string|null;provinsi_ibu:string|null;
  id_tidak_mundur:string|null;status_tidak_mundur:string|null;catatan_tidak_mundur:string|null;revisi_tidak_mundur:string|null;

@@ -90,7 +90,7 @@ export function BulkRekeningKip({db,tahun}:{db:Klien;tahun:number}){
       <p className="v2-note">{tampil.length} calon dari total {peserta.length} · TA {tahun}/{tahun+1}. File Excel mengikuti filter yang dipilih.</p>
       {tidakLengkap.length>0&&<p className="v2-error" role="alert">{tidakLengkap.length} calon masih memiliki kolom kosong pada filter ini. Lengkapi data sebelum mengunduh. {tidakLengkap.slice(0,3).map(p=>`${p.nama}: ${kolomKosongBulkRekeningKip({...p,nspts:nsptsTersimpan}).join(', ')}`).join(' · ')}</p>}
       {tampil.length===0?<p>Belum ada peserta yang memenuhi syarat Bulk Rekening pada filter ini.</p>:<>
-        <table className={styles.tabel}><thead><tr>{['No','Nama Mahasiswa','NIM','Jenis KIP','Kelengkapan'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
+        <table className={styles.tabel}><colgroup>{[5,26,17,14,38].map((w,i)=><col key={i} style={{width:w+'%'}}/>)}</colgroup><thead><tr>{['No','Nama Mahasiswa','NIM','Jenis KIP','Kelengkapan'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
           <tbody>{potongan.map((p,i)=>{const kosong=kolomKosongBulkRekeningKip({...p,nspts:nsptsTersimpan});return <tr key={p.id}>
             <td data-label="No">{halamanAman*perHalaman+i+1}</td><td data-label="Nama Mahasiswa">{p.nama}</td>
             <td data-label="NIM">{p.nim}</td><td data-label="Jenis KIP">{p.jenis_kip==='reguler'?'Reguler':'Aspirasi'}</td>

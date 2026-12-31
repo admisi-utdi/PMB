@@ -7,10 +7,12 @@ import styles from './PeringkatTpaKip.module.css';
 
 type Klien=ReturnType<typeof createPmbClient>;
 type Baris={id:string|null;nomor:string|null;nama:string;nik:string|null;prodi:string;nim:string|null;
- nilai_tpa:number|null;hasil_wawancara:string;tahap:string;cocok_web_kip:boolean;
+ nomor_kip:string|null;email_kip:string|null;tanggal_daftar:string|null;jenis_kip:'reguler'|'aspirasi';usulan_ukt_spp:number|null;
+ nilai_tpa:number|null;cocok_web_kip:boolean;
  peringkat_jenis:number|null;peringkat_prodi:number|null};
 const perHalaman=15;
-const wawancara:Record<string,string>={belum:'Belum',pending:'Ulang',lulus:'Layak',tidak_lulus:'Tidak layak'};
+const uang=new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0});
+const tanggal=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 
 export function PeringkatTpaKip({db,tahun,bukaDetail}:{db:Klien;tahun:number;bukaDetail:BukaDetailCalon}){
  const [jenis,setJenis]=useState<'reguler'|'aspirasi'>('reguler'),[data,setData]=useState<Baris[]>([]);
@@ -44,14 +46,18 @@ export function PeringkatTpaKip({db,tahun,bukaDetail}:{db:Klien;tahun:number;buk
    <div className={styles.angka}><span><strong>{data.length}</strong> peserta {jenis}</span><span><strong>{bernilai}</strong> sudah ada nilai TPA</span>
     <span><strong>{data.length-bernilai}</strong> belum ada nilai</span></div>
    <p className="v2-note">{prodi?'Peringkat dihitung dalam prodi '+prodi+'.':'Peringkat dihitung untuk seluruh prodi dalam jenis KIP '+jenis+'.'} Peserta yang belum PMB tetap ditampilkan bila ada nilai TPA.</p>
-   {!tampil.length?<p>Belum ada peserta pada filter ini.</p>:<><table className={styles.tabel}><thead><tr>{['Peringkat','Nama peserta','No. PMB','Nilai TPA','Program studi','Wawancara','Tahap'].map(k=><th key={k} scope="col">{k}</th>)}</tr></thead>
+   {!tampil.length?<p>Belum ada peserta pada filter ini.</p>:<><table className={styles.tabel}><colgroup>{[5,13,14,8,11,8,7,10,16,8].map((w,i)=><col key={i} style={{width:w+'%'}}/>)}</colgroup><thead><tr>{['Rank','No. Pendaftaran KIP','Nama','NIM','Prodi','Jenis KIP','Nilai TPA','Usulan UKT/SPP','Email Mahasiswa (Email KIP)','Tanggal Daftar'].map(k=><th key={k} scope="col">{k}</th>)}</tr></thead>
     <tbody>{rows.map((c,i)=><tr key={c.id??c.nik??i}>
-     <td data-label="Peringkat" className={styles.nilai}>{c.nilai_tpa===null?'—':prodi?c.peringkat_prodi:c.peringkat_jenis}</td>
-     <td data-label="Nama peserta">{c.id?<button type="button" className="v2-link-button" onClick={()=>bukaDetail({id:c.id,nama:c.nama,nomor:c.nomor})}>{c.nama}</button>:<strong>{c.nama}</strong>}
+     <td data-label="Rank" className={styles.nilai}>{c.nilai_tpa===null?'—':prodi?c.peringkat_prodi:c.peringkat_jenis}</td>
+     <td data-label="No. Pendaftaran KIP">{c.nomor_kip||'—'}</td>
+     <td data-label="Nama">{c.id?<button type="button" className="v2-link-button" onClick={()=>bukaDetail({id:c.id,nama:c.nama,nomor:c.nomor})}>{c.nama}</button>:<strong>{c.nama}</strong>}
       {!c.cocok_web_kip&&<small className={styles.sub}>{c.id?'Belum cocok Web KIP':'Belum PMB UTDI'}</small>}</td>
-     <td data-label="No. PMB">{c.nomor||'—'}</td><td data-label="Nilai TPA" className={styles.nilai}>{c.nilai_tpa??'Belum diisi'}</td>
-     <td data-label="Program studi">{c.prodi}</td><td data-label="Wawancara">{wawancara[c.hasil_wawancara]??c.hasil_wawancara}</td>
-     <td data-label="Tahap">{c.tahap}</td></tr>)}</tbody></table>
+     <td data-label="NIM">{c.nim||'—'}</td><td data-label="Prodi">{c.prodi}</td>
+     <td data-label="Jenis KIP">{c.jenis_kip==='reguler'?'Reguler':'Aspirasi'}</td>
+     <td data-label="Nilai TPA" className={styles.nilai}>{c.nilai_tpa??'—'}</td>
+     <td data-label="Usulan UKT/SPP">{c.usulan_ukt_spp===null?'—':uang.format(c.usulan_ukt_spp)}</td>
+     <td data-label="Email Mahasiswa (Email KIP)">{c.email_kip||'—'}</td>
+     <td data-label="Tanggal Daftar">{c.tanggal_daftar?tanggal.format(new Date(c.tanggal_daftar+'T00:00:00Z')):'—'}</td></tr>)}</tbody></table>
     {pages>1&&<div className={styles.navigasi}><span>Halaman {safe+1} dari {pages} · {tampil.length} peserta sesuai filter</span>
      <button type="button" disabled={safe===0} onClick={()=>setHalaman(safe-1)}>Sebelumnya</button>
      <button type="button" disabled={safe>=pages-1} onClick={()=>setHalaman(safe+1)}>Berikutnya</button></div>}</>}

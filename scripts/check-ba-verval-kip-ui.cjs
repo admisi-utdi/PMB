@@ -28,8 +28,8 @@ async function periksa(browser,width){
     if(path==='/rest/v1/program_studi')data=[{kode:'IF',nama:'Informatika',jenjang:'S1'}];
     if(path.endsWith('/peringkat_tpa_kip_pmb')){
       const jenis=req.postDataJSON().p_jenis;
-      data=jenis==='aspirasi'?[{id:null,nomor:null,nama:'Peserta Impor',nik:'1234567890123456',prodi:'Informatika',nim:null,nilai_tpa:88,hasil_wawancara:'lulus',tahap:'Belum PMB',cocok_web_kip:false,peringkat_jenis:1,peringkat_prodi:1}]:
-        Array.from({length:17},(_,i)=>({id:`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`,nomor:String(2700001+i),nama:`Calon Peringkat ${i+1}`,nik:String(1234567890123456+i),prodi:'Informatika',nim:null,nilai_tpa:i===16?null:100-i,hasil_wawancara:'lulus',tahap:'Seleksi',cocok_web_kip:true,peringkat_jenis:i===16?null:i+1,peringkat_prodi:i===16?null:i+1}));
+      data=jenis==='aspirasi'?[{id:null,nomor:null,nama:'Peserta Impor',nik:'1234567890123456',nomor_kip:'2026000000000000001',email_kip:'impor@example.org',tanggal_daftar:'2026-06-15',jenis_kip:'aspirasi',usulan_ukt_spp:500000,prodi:'Informatika',nim:null,nilai_tpa:88,cocok_web_kip:false,peringkat_jenis:1,peringkat_prodi:1}]:
+        Array.from({length:17},(_,i)=>({id:`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`,nomor:String(2700001+i),nama:`Calon Peringkat ${i+1}`,nik:String(1234567890123456+i),nomor_kip:String(2026000000000000001+i),email_kip:'kip@example.org',tanggal_daftar:'2026-06-15',jenis_kip:'reguler',usulan_ukt_spp:500000,prodi:'Informatika',nim:null,nilai_tpa:i===16?null:100-i,cocok_web_kip:true,peringkat_jenis:i===16?null:i+1,peringkat_prodi:i===16?null:i+1}));
     }
     if(path.endsWith('/rekap_ba_verval_kip_pmb')){
       const jenis=req.postDataJSON().p_jenis;
@@ -42,7 +42,7 @@ async function periksa(browser,width){
     if(path==='/rest/v1/akreditasi_prodi_kip_pmb')data=akreditasi.IF?[akreditasi.IF]:[];
     if(path.endsWith('/simpan_akreditasi_prodi_kip_pmb')){
       const item=req.postDataJSON().p_data[0];
-      akreditasi.IF={kode_prodi:'IF',kategori:item.kategori,revisi:'33333333-3333-4333-8333-333333333333'};
+      akreditasi.IF={kode_prodi:'IF',kategori:item.kategori,usulan_ukt_spp:item.usulan_ukt_spp,revisi:'33333333-3333-4333-8333-333333333333'};
       data=null;
     }
     if(path.endsWith('/lampiran_ba_verval_kip_pmb'))data=[{id,nomor:'2700001',nama:'Calon Uji',nisn:'0012345678',
@@ -62,8 +62,8 @@ async function periksa(browser,width){
       nama_ptki:'Universitas Teknologi Digital Indonesia',nspts,alamat_pts:'Jl. Raya Janti No. 143, Banguntapan, Bantul, DI Yogyakarta 55198',kode_pos:'55198',
     }))};
     if(path.endsWith('/data_dokumen_pernyataan_kip_pmb'))data=[
-      {id:'00000000-0000-4000-8000-000000000001',nomor:'2700001',nama:'Calon Pertama',jenis_kip:'reguler',prodi:'Informatika',jenjang:'S1',tahun:2027,asal_sekolah:'SMA Contoh',nomor_kip:'1234567890123456789',tempat_lahir:'Bantul',tanggal_lahir:'2007-06-30',nim:'275510001',nama_ibu:'Ibu Pertama',nama_ayah:null,nama_wali:null,alamat_ibu:'Bantul',alamat_ayah:null,desa_ibu:null,kabupaten_ibu:null,provinsi_ibu:null},
-      {id:'00000000-0000-4000-8000-000000000002',nomor:'2700002',nama:'Calon Kedua',jenis_kip:'aspirasi',prodi:'Informatika',jenjang:'S1',tahun:2027,asal_sekolah:'SMA Contoh',nomor_kip:'2234567890123456789',tempat_lahir:'Sleman',tanggal_lahir:'2006-05-21',nim:'275510002',nama_ibu:'Ibu Kedua',nama_ayah:null,nama_wali:null,alamat_ibu:'Sleman',alamat_ayah:null,desa_ibu:null,kabupaten_ibu:null,provinsi_ibu:null},
+      {id:'00000000-0000-4000-8000-000000000001',nomor:'2700001',nama:'Calon Pertama',nik:'1234567890123456',jenis_kip:'reguler',prodi:'Informatika',jenjang:'S1',tahun:2027,asal_sekolah:'SMA Contoh',nomor_kip:'1234567890123456789',tempat_lahir:'Bantul',tanggal_lahir:'2007-06-30',nim:'275510001',nama_ibu:'Ibu Pertama',nama_ayah:null,nama_wali:null,alamat_ibu:'Bantul',alamat_ayah:null,desa_ibu:null,kabupaten_ibu:null,provinsi_ibu:null},
+      {id:'00000000-0000-4000-8000-000000000002',nomor:'2700002',nama:'Calon Kedua',nik:'2345678901234567',jenis_kip:'aspirasi',prodi:'Informatika',jenjang:'S1',tahun:2027,asal_sekolah:'SMA Contoh',nomor_kip:'2234567890123456789',tempat_lahir:'Sleman',tanggal_lahir:'2006-05-21',nim:'275510002',nama_ibu:'Ibu Kedua',nama_ayah:null,nama_wali:null,alamat_ibu:'Sleman',alamat_ayah:null,desa_ibu:null,kabupaten_ibu:null,provinsi_ibu:null},
     ];
     if(path.endsWith('/daftar_pencocokan_kip_pmb'))data={pmb:[],impor:[]};
     if(req.headers().accept?.includes('vnd.pgrst.object'))data=Array.isArray(data)?data[0]??null:data;
@@ -95,9 +95,10 @@ async function periksa(browser,width){
     assert(salinan.includes('Data Pendaftar\t75\t74\t81\t75\t305'));
   }
   await form.getByText('Pengaturan akreditasi prodi · TA 2027/2028').click();
-  await form.getByRole('combobox',{name:'Informatika'}).selectOption('B');
-  await form.getByRole('button',{name:'Simpan akreditasi'}).click();
-  await form.getByText('Akreditasi prodi tersimpan untuk TA 2027/2028.').waitFor();
+  await form.getByRole('combobox',{name:'Akreditasi'}).selectOption('B');
+  await form.getByRole('spinbutton',{name:'Usulan UKT/SPP (Rp)'}).fill('500000');
+  await form.getByRole('button',{name:'Simpan pengaturan prodi'}).click();
+  await form.getByText('Pengaturan prodi tersimpan untuk TA 2027/2028.').waitFor();
   const unduhan=page.waitForEvent('download');
   await form.getByRole('button',{name:'Unduh lampiran Excel'}).click();
   const file=await unduhan;

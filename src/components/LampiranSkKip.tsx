@@ -88,7 +88,7 @@ export function LampiranSkKip({db,tahun}:{db:Klien;tahun:number}){
       <p className="v2-note">{tampil.length} calon dari total {peserta.length} · TA {tahun}/{tahun+1}. Unduhan mengikuti filter yang dipilih.</p>
       {tanpaAkreditasi>0&&<p className="v2-note">{tanpaAkreditasi} peserta belum memiliki akreditasi prodi. Isi melalui Berita Acara Verval → Pengaturan akreditasi prodi sebelum mengunduh Lampiran SK.</p>}
       {tampil.length===0?<p>Belum ada peserta yang memenuhi syarat Lampiran SK pada filter ini.</p>:<>
-        <table className={styles.tabel}><thead><tr>{['No','Nama','NIM','Jenjang','Program Studi','Akreditasi Prodi'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
+        <table className={styles.tabel}><colgroup>{[5,24,13,9,23,26].map((w,i)=><col key={i} style={{width:w+'%'}}/>)}</colgroup><thead><tr>{['No','Nama','NIM','Jenjang','Program Studi','Akreditasi Prodi'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
           <tbody>{potongan.map((p,i)=><tr key={p.id}>
             <td data-label="No">{halamanAman*perHalaman+i+1}</td>
             <td data-label="Nama">{p.nama}</td><td data-label="NIM">{p.nim}</td><td data-label="Jenjang">{p.jenjang}</td>
@@ -102,4 +102,3 @@ export function LampiranSkKip({db,tahun}:{db:Klien;tahun:number}){
     </>}
   </section>;
 }
-
