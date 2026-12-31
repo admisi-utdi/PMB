@@ -2,6 +2,14 @@ import 'server-only';
 import sharp from 'sharp';
 import {PDFDocument,PDFName,PDFDict,PDFArray,PDFRef} from 'pdf-lib';
 const dilarang=new Set(['JS','JavaScript','OpenAction','AA','EmbeddedFiles','EF','Launch','XFA','RichMedia','RichMediaContent','SubmitForm','ImportData','GoToR','GoToE']);
+export function pesanBerkasTidakValid(error:unknown,mime:string){
+ const detail=error instanceof Error?`${error.name} ${error.message}`:'';
+ if(/encrypted|enkripsi/i.test(detail))return 'PDF masih terenkripsi. Simpan ulang sebagai PDF tanpa kata sandi, lalu unggah kembali.';
+ if(error instanceof Error&&/^PDF (tidak valid|harus memuat|memuat skrip)|^Struktur PDF/.test(error.message))return error.message;
+ if(error instanceof Error&&error.message==='Isi berkas tidak cocok.')return 'Isi file tidak sesuai dengan format yang dipilih. Pilih PDF atau gambar asli yang valid.';
+ if(error instanceof Error&&error.message==='Ukuran dokumen tidak valid.')return 'Berkas kosong atau melebihi batas 6 MB.';
+ return mime==='application/pdf'?'PDF tidak dapat dibaca. Pastikan file utuh, tanpa kata sandi, skrip, atau lampiran.':'Gambar tidak dapat dibaca. Gunakan JPG atau PNG yang valid.';
+}
 export async function periksaBerkas(bytes:Uint8Array,mime:string){
  if(!bytes.length||bytes.length>6291456)throw Error('Ukuran dokumen tidak valid.');
  if(mime==='application/pdf'){

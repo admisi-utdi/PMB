@@ -76,6 +76,7 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
  const [file,setFile]=useState<Record<string,File|undefined>>({});
  const [sibuk,setSibuk]=useOrbitBusy(kip?'Menyimpan berkas KIP…':'Menyimpan perbaikan berkas…');
  const [galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const [galatJenis,setGalatJenis]=useState('');
  useEffect(()=>{
   if(kip||!data.length)return;
   const tujuan=window.location.hash.slice(1);
@@ -91,11 +92,12 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
  async function kirim(berkas:Berkas){
   const terpilih=file[berkas.jenis];
   if(!terpilih||sibuk)return;
-  setGalat('');setPesan('');setSibuk(true);
+  setGalat('');setGalatJenis('');setPesan('');setSibuk(true);
   let unggahan:UnggahanCalon|undefined;
   let tersimpan=false;
   try{
-   if(!berkas.format_berkas.includes(terpilih.type))throw Error('Format berkas tidak sesuai.');
+   if(!berkas.format_berkas.includes(terpilih.type))throw Error(kip?'Pilih file PDF. Jika dokumen berupa foto, simpan sebagai PDF terlebih dahulu.':'Format berkas tidak sesuai.');
+   if(terpilih.size===0||terpilih.size>6291456)throw Error(terpilih.size===0?'Berkas kosong. Pilih file lain.':'Ukuran berkas melebihi batas 6 MB.');
    unggahan=await unggahBerkasCalon(db,terpilih,berkas.jenis,id);
    const {error}=await db.rpc(kip?'kirim_berkas_pencalonan_kip_pmb':'kirim_perbaikan_tahap3_pmb',{p_id:id,p_dokumen:[unggahan]});
    if(error)throw Error(error.message);
@@ -112,9 +114,11 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
    kabarkanPerkembanganCalon();
    setPesan(kip&&berkas.status==='perbaiki'?'PDF pengganti sudah tersimpan. Menunggu pemeriksaan ulang Admisi.':'Berkas dikirim. Admin akan memeriksanya.');
   }catch(e){
-   toast(tersimpan?'info':'galat',tersimpan?'Berkas tersimpan. Muat ulang untuk melihat statusnya.':'Unggahan gagal. Periksa berkas dan coba lagi.');
+   const detail=e instanceof Error?e.message:'Berkas belum dapat dikirim.';
+   setGalatJenis(berkas.jenis);
+   toast(tersimpan?'info':'galat',tersimpan?'Berkas tersimpan. Muat ulang untuk melihat statusnya.':`${berkas.nama}: ${detail}`);
    if(!tersimpan&&unggahan)await hapusUnggahanCalon(db,[unggahan]).catch(()=>{});
-   setGalat(tersimpan?'Berkas tersimpan. Muat ulang halaman untuk melihat status terbaru.':e instanceof Error?e.message:'Berkas belum dapat dikirim.');
+   setGalat(tersimpan?'Berkas tersimpan. Muat ulang halaman untuk melihat status terbaru.':`${berkas.nama}: ${detail}`);
   }finally{setSibuk(false)}
  }
 
@@ -127,6 +131,7 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
    const dapatUnggah=bisaUnggah&&(berkas.status==='perbaiki'||berkas.status==='belum_unggah');
    const pilihan=file[berkas.jenis];
    const bukanPdf=kip&&!!pilihan&&pilihan.type!=='application/pdf';
+   const ukuranSalah=!!pilihan&&(pilihan.size===0||pilihan.size>6291456);
    return <article id={kip?berkas.jenis:'tahap3-'+berkas.jenis} className={kip?`${styles.item} ${styles.kartuKip}`:styles.item} key={berkas.jenis}>
     <h3>{berkas.nama}</h3>
     {kip&&<p className={styles.catatan}>{labelSyaratKip(berkas)}</p>}
@@ -134,14 +139,16 @@ export function BerkasTahap3Calon({db,id,data,ubahData,kip=false,bisaUnggah=true
     {dapatUnggah&&<div className={styles.isian}>
      <label>{berkas.status==='perbaiki'?'Berkas pengganti':'Unggah berkas'}<span className={kip?'pmb-sr-only':undefined}> · {berkas.nama}</span>
       <input key={berkas.revisi??berkas.jenis} type="file" accept={kip?'application/pdf':berkas.format_berkas.join(',')} disabled={sibuk}
-       aria-invalid={bukanPdf||undefined} aria-describedby={`petunjuk-${berkas.jenis}`}
-       onChange={e=>setFile(sebelum=>({...sebelum,[berkas.jenis]:e.target.files?.[0]}))}/>
+       aria-invalid={bukanPdf||ukuranSalah||undefined} aria-describedby={`petunjuk-${berkas.jenis}`}
+       onChange={e=>{setGalatJenis('');setGalat('');setFile(sebelum=>({...sebelum,[berkas.jenis]:e.target.files?.[0]}))}}/>
      </label>
      <small id={`petunjuk-${berkas.jenis}`}>{kip?petunjukKip(berkas):berkas.keterangan} {kip?'PDF saja, maksimal 6 MB.':'Maksimal 6 MB.'}
       {kip&&berkas.status==='perbaiki'&&<strong> PDF baru akan menggantikan berkas lama setelah berhasil disimpan.</strong>}
       {bukanPdf&&<span role="alert" className={styles.salahFormat}>Pilih file PDF. Jika dokumen berupa foto, simpan sebagai PDF terlebih dahulu.</span>}
+      {ukuranSalah&&<span role="alert" className={styles.salahFormat}>{pilihan?.size===0?'Berkas kosong. Pilih file lain.':'Ukuran berkas melebihi batas 6 MB.'}</span>}
+      {galatJenis===berkas.jenis&&galat&&!bukanPdf&&!ukuranSalah&&<span role="alert" className={styles.salahFormat}>{galat}</span>}
      </small>
-     <button className="v2-primary" type="button" disabled={sibuk||!pilihan||bukanPdf} onClick={()=>void kirim(berkas)}>
+     <button className="v2-primary" type="button" disabled={sibuk||!pilihan||bukanPdf||ukuranSalah} onClick={()=>void kirim(berkas)}>
       {berkas.status==='perbaiki'?'Kirim perbaikan':'Kirim berkas'}
      </button>
     </div>}
@@ -204,7 +211,7 @@ export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{d
     {berkas.berkas_id&&<p className={styles.nama}>{berkas.nama_asli}</p>}
    </div>
    {berkas.berkas_id&&<>
-    {bisaPeriksa&&berkas.revisi!==null&&<textarea className={styles.isianCatatan} placeholder="Catatan untuk calon"
+    {bisaPeriksa&&berkas.revisi!==null&&berkas.status!=='perbaiki'&&<textarea className={styles.isianCatatan} placeholder="Catatan untuk calon"
      aria-label={`Catatan untuk calon · ${berkas.nama}`} value={catatan[berkas.jenis]??''} maxLength={1000} rows={1} disabled={sibuk}
      onChange={e=>setCatatan(sebelum=>({...sebelum,[berkas.jenis]:e.target.value}))}/>}
     <div className={styles.aksiPemeriksaan} role="group" aria-label={`Tindakan berkas · ${berkas.nama}`}>
@@ -213,14 +220,14 @@ export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{d
       <Eye size={18} aria-hidden="true"/>
      </button>
      {bisaPeriksa&&berkas.revisi!==null&&<>
-      <button type="button" disabled={sibuk||(catatan[berkas.jenis]?.trim().length??0)<3}
+      <button type="button" disabled={sibuk||berkas.status==='perbaiki'||(catatan[berkas.jenis]?.trim().length??0)<3}
        title="Minta perbaikan (isi catatan minimal 3 karakter)" aria-label={`Minta perbaikan · ${berkas.nama}`}
        onClick={()=>void periksa(berkas,'perbaiki')}>
        <FilePenLine size={18} aria-hidden="true"/>
       </button>
       <button type="button" className={berkas.status==='sesuai'?undefined:'v2-primary'}
-       title={berkas.status==='sesuai'?'Sudah sesuai':'Tandai sesuai'} aria-label={`Tandai sesuai · ${berkas.nama}`}
-       disabled={sibuk||berkas.status==='sesuai'} onClick={()=>void periksa(berkas,'sesuai')}>
+       title={berkas.status==='sesuai'?'Sudah sesuai':berkas.status==='perbaiki'?'Menunggu calon mengunggah perbaikan':'Tandai sesuai'} aria-label={`Tandai sesuai · ${berkas.nama}`}
+       disabled={sibuk||berkas.status!=='menunggu'} onClick={()=>void periksa(berkas,'sesuai')}>
        <Check size={19} strokeWidth={2.5} aria-hidden="true"/>
       </button>
      </>}
@@ -229,4 +236,3 @@ export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{d
   </article>)}</div>
  </div>;
 }
-

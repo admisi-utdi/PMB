@@ -1,5 +1,5 @@
 import {kuotaUnggah,galatPublik,gagalAman} from '@/lib/server/request-security';
-import {periksaBerkas} from '@/lib/server/validasi-berkas';
+import {periksaBerkas,pesanBerkasTidakValid} from '@/lib/server/validasi-berkas';
 import {bacaJson,bacaBytes} from '@/lib/server/request-security';
 import {NextResponse} from 'next/server';
 import {adminDb,session} from '@/lib/server/pmb-auth';
@@ -72,7 +72,7 @@ export async function PUT(request:Request){
    const file=await ambilDrive(result.id);
    const clean=await periksaBerkas(file.bytes,row.mime);
    await gantiIsiDrive(result.id,clean,row.mime);
-  }catch{await hapusDrive(result.id).catch(()=>{});await db.from('sesi_unggah_drive_pmb').delete().eq('id',id);return NextResponse.json({pesan:khususKip?'Gunakan PDF yang valid tanpa kata sandi, skrip, atau lampiran.':'Dokumen tidak dapat diproses. Gunakan PDF tanpa skrip/lampiran atau gambar JPG/PNG yang valid.'},{status:400})}
+  }catch(error){await hapusDrive(result.id).catch(()=>{});await db.from('sesi_unggah_drive_pmb').delete().eq('id',id);return NextResponse.json({pesan:pesanBerkasTidakValid(error,row.mime)},{status:400})}
   const lokasi=`${row.pengguna_id}/drive/${result.id}`;
   const {error}=await db.from('unggahan_drive_pmb').insert({pengguna_id:row.pengguna_id,pengunggah_admin_id:row.pengunggah_admin_id,lokasi_berkas:lokasi,id_drive:result.id,jenis:row.jenis,mime:row.mime,nama_asli:row.nama_asli});
   if(error){await hapusDrive(result.id).catch(()=>{});throw Error('Berkas terunggah, tetapi catatannya gagal disimpan.')}

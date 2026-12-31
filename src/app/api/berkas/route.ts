@@ -1,5 +1,5 @@
 import {kuotaUnggah,galatPublik,gagalAman} from '@/lib/server/request-security';
-import {periksaBerkas} from '@/lib/server/validasi-berkas';
+import {periksaBerkas,pesanBerkasTidakValid} from '@/lib/server/validasi-berkas';
 import {bacaForm} from '@/lib/server/request-security';
 import {NextResponse} from 'next/server';
 import {adminDb,session} from '@/lib/server/pmb-auth';
@@ -35,8 +35,8 @@ export async function POST(request:Request){
   try{
    bytes=await periksaBerkas(new Uint8Array(await file.arrayBuffer()),file.type);
    if(!cocokIsi(bytes,file.type))throw Error('Isi berkas tidak cocok.');
-  }catch{
-   return NextResponse.json({pesan:khususKip?'Gunakan PDF yang valid tanpa kata sandi, skrip, atau lampiran.':'Dokumen tidak dapat diproses. Gunakan PDF tanpa skrip/lampiran atau gambar JPG/PNG yang valid.'},{status:400});
+  }catch(error){
+   return NextResponse.json({pesan:pesanBerkasTidakValid(error,file.type)},{status:400});
   }
   const tujuan=id?await tujuanUnggahRegistrasi(id,s.user.id,jenis,types[file.type]):null;
   if(process.env.NEXT_PUBLIC_DRIVE_UPLOAD_ENABLED!=='true'){

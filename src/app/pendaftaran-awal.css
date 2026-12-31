@@ -78,6 +78,8 @@
 .persyaratan-editor .persyaratan-lebar{grid-column:1/-1}
 /* Portal calon memakai shell berbeda dari landing; kedua permukaan memakai grid yang sama. */
 .app-shell .app-page{font-size:13px}
+.app-shell .app-page .pendaftaran-inline-error{display:block;margin-top:5px;color:#a42c2c;font-size:12px;font-weight:600;line-height:1.4}
+.app-shell .app-page input[aria-invalid="true"]{border-color:#c44141;box-shadow:0 0 0 1px #c44141}
 .app-shell .app-page h1{font-size:23px;line-height:1.25}
 .app-shell .app-page h2{font-size:16px;line-height:1.35}
 .app-shell .app-page :is(input:not([type=checkbox]),select,textarea,button){font-size:13px}

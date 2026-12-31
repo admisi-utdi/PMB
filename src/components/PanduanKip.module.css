@@ -1,4 +1,6 @@
 .panel{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.ringkasan{border-left:4px solid var(--color-primary)!important;background:var(--color-primary-soft)!important}
+.ringkasan .judul{padding-bottom:.7rem;border-bottom:1px solid var(--color-border)}
 .panel .grup,.panel .baris,.panel .judul,.form{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35rem .85rem}
 .panel .grup{padding:.85rem;gap:.75rem;border-radius:.6rem;background:var(--color-primary-soft)}
 .panel .grup>div{flex:1 1 16rem}

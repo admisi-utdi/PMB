@@ -16,18 +16,18 @@ export function PanduanKipCalon({panduan,diForm=false}:{panduan:PanduanKip;diFor
  const grup=tautanGrupKip(panduan.tautan);
  const perbaikan=syarat.filter(b=>b.status==='perbaiki');
  const lainnya=syarat.filter(b=>b.status!=='perbaiki');
- return <section className={styles.panel+(diForm?'':' v2-panel')} aria-label="Panduan pendaftar KIP">
+ return <section className={`${styles.panel}${diForm?'':' v2-panel'}${dicalonkan&&!diForm?' '+styles.ringkasan:''}`} aria-label="Panduan pendaftar KIP">
   {(diForm||!grup)&&<div className={styles.grup}>
    <div><h2>Grup WhatsApp KIP</h2><p>{grup?'Gabung untuk mengikuti informasi seleksi dari Admisi.':grupBelumAda}</p></div>
    <TombolGrupKip tautan={grup}/>
   </div>}
   {(!diForm||!dicalonkan)&&<>
    <div className={styles.judul}>
-    <h2>{dicalonkan?'Berkas pencalonan KIP':'Siapkan berkas KIP'} {syarat.length>0&&<span>({syarat.length})</span>}</h2>
-    {dicalonkan&&<Link href="/calon/pendaftaran#berkas-kip">Buka unggahan</Link>}
+    <h2>{dicalonkan?(diForm?'Berkas pencalonan KIP':'Status berkas pencalonan KIP'):'Siapkan berkas KIP'} {syarat.length>0&&<span>({syarat.length})</span>}</h2>
+    {dicalonkan&&!diForm&&<Link href="/calon/pendaftaran#berkas-kip">Buka formulir unggah →</Link>}
    </div>
    {!syarat.length?<p>Daftar berkas akan tersedia setelah diterbitkan oleh Admisi.</p>:<>
-    <p>{!dicalonkan&&<><strong>Unggah setelah dicalonkan.</strong> </>}{aturanPdfKip} {syarat.some(b=>b.prioritas_kip!=null)&&aturanBuktiKip}</p>
+    <p>{dicalonkan?!diForm&&<><strong>Ringkasan pemeriksaan.</strong> Unggah atau ganti berkas melalui tombol “Buka formulir unggah”. </>:<><strong>Unggah setelah dicalonkan.</strong> </>}{aturanPdfKip} {syarat.some(b=>b.prioritas_kip!=null)&&aturanBuktiKip}</p>
     <ul className={styles.daftar}>
      {[...perbaikan,...lainnya].map(b=><li key={b.jenis} data-status={b.status}>
       <div className={styles.baris}>
