@@ -6,7 +6,7 @@ import {useOrbitBusy} from './OrbitDot';
 import {useToast} from './Toast';
 import {unggahBerkasCalon,hapusUnggahanCalon,type UnggahanCalon} from '@/lib/berkas-calon';
 import {pdfPernyataanKip,labelSuratKip,type DokumenKipCalon,type JenisSuratKip} from '@/lib/pdf-pernyataan-kip';
-import {Download,Eye} from 'lucide-react';
+import {CircleCheck,Clock3,Download,Eye,FileWarning,Upload} from 'lucide-react';
 import {MenuAksi} from './MenuAksi';
 import styles from './LampiranSkKip.module.css';
 
@@ -56,8 +56,12 @@ export function DokumenPernyataanKipCalon(){
   {muat?<p role="status">Memuat dokumen KIP…</p>:!data.length?<p>Dokumen ini tersedia setelah Anda ditetapkan sebagai penerima KIP, diterima di PMB, dan mendapat NIM.</p>:
    data.map(c=><div key={c.id}><h2>{c.nama} · {c.nim}</h2><p>{c.prodi} · KIP {c.jenis_kip}</p>
     {jenis.every(j=>status(c,j)==='sesuai')&&<p className="v2-success" role="status">Ketiga surat telah diverifikasi dan dinyatakan sesuai oleh Admin.</p>}
-    <div className={styles.gridSurat}>{jenis.map(j=>{const s=status(c,j),key=c.id+j;return <article key={j}>
-     <h3>{labelSuratKip[j]}</h3><p>Status: <strong>{s==='belum'?'Belum diunggah':s==='menunggu'?'Menunggu pemeriksaan':s==='perbaiki'?'Perlu perbaikan':'Sesuai'}</strong></p>
+    <div className={styles.gridSurat}>{jenis.map(j=>{const s=status(c,j),key=c.id+j;
+     const ikon=s==='sesuai'?CircleCheck:s==='menunggu'?Clock3:s==='perbaiki'?FileWarning:Upload;
+     const Ikon=ikon;
+     const statusTeks=s==='belum'?'Belum diunggah':s==='menunggu'?'Sudah diunggah · Menunggu pemeriksaan':s==='perbaiki'?'Sudah diunggah · Perlu perbaikan':'Sudah diunggah · Sesuai';
+     return <article key={j} data-status={s}>
+     <h3>{labelSuratKip[j]}</h3><p className={styles.statusSurat}><Ikon size={16} strokeWidth={2} aria-hidden="true"/><strong>{statusTeks}</strong></p>
      {c[`catatan_${j}`]&&<p>Catatan Admin: {c[`catatan_${j}`]}</p>}
      {s==='sesuai'?<MenuAksi label={'Lihat surat '+labelSuratKip[j]} items={[
       {label:'Unduh PDF terisi',icon:Download,onSelect:()=>void unduh(c,j),disabled:sibuk},
