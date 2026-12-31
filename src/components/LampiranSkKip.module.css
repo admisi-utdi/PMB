@@ -35,11 +35,12 @@
 .gridSurat textarea{width:100%;min-height:62px;margin:10px 0}
 .gridSurat article{display:flex;flex-direction:column;gap:10px;align-items:stretch}
 .gridSurat article h3,.gridSurat article p{margin:0}
+.gridSurat article[data-status] h3{min-height:2.5em}
 .gridSurat article[data-status=belum]{border-style:dashed;background:color-mix(in srgb,var(--color-on-surface-muted,#53627a) 4%,var(--color-surface,#fff))}
 .gridSurat article[data-status=menunggu]{border-color:color-mix(in srgb,var(--color-warning,#9a5c00) 42%,var(--color-border,#d4dfed));background:color-mix(in srgb,var(--color-warning,#9a5c00) 6%,var(--color-surface,#fff))}
 .gridSurat article[data-status=perbaiki]{border-color:color-mix(in srgb,var(--color-danger,#a32e28) 48%,var(--color-border,#d4dfed));background:color-mix(in srgb,var(--color-danger,#a32e28) 6%,var(--color-surface,#fff))}
 .gridSurat article[data-status=sesuai]{border-color:color-mix(in srgb,var(--color-success,#087443) 40%,var(--color-border,#d4dfed));background:color-mix(in srgb,var(--color-success,#087443) 6%,var(--color-surface,#fff))}
-.statusSurat{display:flex;align-items:center;gap:7px;align-self:flex-start;padding:6px 9px;border-radius:999px;font-size:12px;line-height:1.3;background:#e8ebef;color:#526173}
+.statusSurat{display:flex;align-items:center;gap:7px;align-self:stretch;min-height:44px;box-sizing:border-box;padding:6px 9px;border-radius:10px;font-size:12px;line-height:1.3;background:#e8ebef;color:#526173}
 .gridSurat article[data-status=menunggu] .statusSurat{background:#fff1d1;color:#825408}
 .gridSurat article[data-status=perbaiki] .statusSurat{background:#ffe1de;color:#a32e28}
 .gridSurat article[data-status=sesuai] .statusSurat{background:#daf5e5;color:#087443}
