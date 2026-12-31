@@ -23,9 +23,14 @@ export async function POST(request:Request){
  const data=await bacaJson(request).catch(()=>null);
  if(!data||typeof data.jenis!=='string'||!jenisValid.test(data.jenis)||!extension[data.mime]||!Number.isInteger(data.ukuran)||data.ukuran<1||data.ukuran>6291456||typeof data.nama!=='string'||data.nama.length<3||data.nama.length>180)
   return NextResponse.json({pesan:'Metadata berkas tidak valid.'},{status:400});
- if(data.jenis.startsWith('kip_pasca_')){
-  if(!data.pendaftaran_id)return NextResponse.json({pesan:'Pilih pendaftaran untuk unggahan Khusus KIP.'},{status:400});
-  if(data.mime!=='application/pdf')return NextResponse.json({pesan:'Berkas Khusus KIP harus berupa PDF.'},{status:400});
+ const suratKip=['surat_kip_tidak_mundur','surat_kip_mahasiswa','surat_kip_orang_tua'].includes(data.jenis);
+ if(data.jenis.startsWith('kip_pasca_')||suratKip){
+  if(!data.pendaftaran_id)return NextResponse.json({pesan:'Pilih pendaftaran untuk unggahan KIP.'},{status:400});
+  if(data.mime!=='application/pdf')return NextResponse.json({pesan:'Berkas KIP harus berupa PDF.'},{status:400});
+ }
+ if(suratKip){
+  const {data:surat,error}=await s.db.rpc('data_dokumen_pernyataan_kip_pmb',{p_id:data.pendaftaran_id,p_tahun:null});
+  if(error||!Array.isArray(surat)||surat.length!==1)return NextResponse.json({pesan:'Surat KIP belum dapat diunggah sebelum NIM terbit.'},{status:403});
  }
  try{
   const db=adminDb();
@@ -54,7 +59,7 @@ export async function PUT(request:Request){
  const unggahan=db.from('sesi_unggah_drive_pmb').select('*').eq('id',id).eq('pengguna_id',target??s.user.id);
  const {data:row}=await (target?unggahan.eq('pengunggah_admin_id',s.user.id):unggahan.is('pengunggah_admin_id',null)).single();
  if(!row||Date.now()-new Date(row.dibuat_pada).getTime()>24*3600_000)return NextResponse.json({pesan:'Sesi unggah tidak ditemukan atau kedaluwarsa.'},{status:404});
- const khususKip=row.jenis.startsWith('kip_pasca_');
+ const khususKip=row.jenis.startsWith('kip_pasca_')||row.jenis.startsWith('surat_kip_');
  if(khususKip&&row.mime!=='application/pdf')return NextResponse.json({pesan:'Berkas Khusus KIP harus berupa PDF.'},{status:400});
  if(row.offset_terkirim!==offset)return NextResponse.json({pesan:'Posisi unggah berbeda. Ulangi unggahan dari awal.'},{status:409});
  const bytes=new Uint8Array(await bacaBytes(request,1048576));

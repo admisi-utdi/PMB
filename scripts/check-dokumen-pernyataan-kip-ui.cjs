@@ -1,0 +1,42 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright-core');
+const origin=process.env.PMB_QA_URL||'http://127.0.0.1:3399';
+assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
+const uid='11111111-1111-4111-8111-111111111111',pid='22222222-2222-4222-8222-222222222222';
+const user={id:uid,peran:'calon',nama:'Calon Uji',email:'calon@example.org',role:'authenticated',aktif:true,aud:'authenticated',factors:[],app_metadata:{},user_metadata:{}};
+const token=[{alg:'HS256',typ:'JWT'},{sub:uid,aud:'authenticated',role:'authenticated',aal:'aal1',exp:4102444800}].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')+'.fixture';
+const session={access_token:token,refresh_token:'fixture',expires_at:4102444800,expires_in:86400,token_type:'bearer',user};
+const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS','content-type':'application/json'};
+const calon={id:pid,nomor:'2700001',nama:'Calon Uji',jenis_kip:'reguler',prodi:'Teknik Komputer',jenjang:'S1',tahun:2027,
+ asal_sekolah:'SMA Contoh',nomor_kip:'2600012345678901234',tempat_lahir:'Bantul',tanggal_lahir:'2007-06-30',nim:'275510001',nama_ibu:'Ibu Uji',nama_ayah:null,nama_wali:null,alamat_ibu:'Jl. Rumah',alamat_ayah:null,desa_ibu:'Bantul',kabupaten_ibu:'Bantul',provinsi_ibu:'DIY',status_mahasiswa:null,status_orang_tua:null,status_tidak_mundur:null};
+async function uji(browser,width){const ctx=await browser.newContext({viewport:{width,height:820},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block',acceptDownloads:true});
+ await ctx.addCookies([{name:'sb-rxmbmnpcqvulyivkqtgi-auth-token',url:origin,value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url')}]);
+ let terkirim=0;
+ await ctx.route('**/*',async route=>{const req=route.request(),url=new URL(req.url()),path=url.pathname;
+  if(url.origin===origin&&!path.startsWith('/api/'))return route.continue();
+  if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+  let data=[];
+  if(path==='/auth/v1/user'||path==='/rest/v1/pengguna')data=user;
+  if(path==='/rest/v1/pendaftaran')data=[{id:pid}];
+  if(path.endsWith('/data_dokumen_pernyataan_kip_pmb'))data=[{...calon,status_mahasiswa:terkirim?'menunggu':null}];
+  if(path.endsWith('/kirim_dokumen_pernyataan_kip_pmb')){terkirim++;data=null}
+  if(path==='/api/berkas')data={lokasi:`${uid}/surat_kip_mahasiswa/test.pdf`,nama:'surat.pdf'};
+  if(req.headers().accept?.includes('vnd.pgrst.object'))data=Array.isArray(data)?data[0]??null:data;
+  return route.fulfill({status:200,headers,body:JSON.stringify(data)});
+ });
+ const page=await ctx.newPage();page.setDefaultTimeout(15000);await page.goto(origin+'/calon/dokumen-kip');
+ await page.getByRole('heading',{name:'Dokumen KIP',exact:true}).waitFor();
+ await page.getByText('275510001',{exact:false}).first().waitFor();
+ assert.equal(await page.getByRole('button',{name:'Unduh PDF terisi'}).count(),3);
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'Unduh PDF terisi'}).nth(1).click();
+ assert.equal((await download).suggestedFilename(),'Surat_KIP_mahasiswa_2700001.pdf');
+ const article=page.locator('article').filter({hasText:'Pernyataan Mahasiswa'});
+ await article.locator('input[type=file]').setInputFiles({name:'surat.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%test')});
+ await article.getByRole('button',{name:'Kirim surat'}).click();
+ await article.getByText('Menunggu pemeriksaan').waitFor();
+ assert.equal(terkirim,1);
+ const overflow=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.app-page')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>[el.className,el.scrollWidth,el.clientWidth]));
+ assert.deepEqual(overflow,[],`${width}px overflow`);
+ console.log(`Dokumen KIP calon lulus pada ${width}px`);await ctx.close();}
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+ try{for(const width of [1366,390])await uji(browser,width)}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -23,6 +23,12 @@ const labelTahapTiga:Record<string,string>={
 };
 export async function tujuanUnggahRegistrasi(pendaftaranId:unknown,pemilik:string,jenis:string,ext:string){
  if(typeof pendaftaranId!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pendaftaranId))throw Error('Dokumen registrasi tidak valid.');
+ if(jenis.startsWith('surat_kip_')){
+  if(ext!=='pdf'||!['surat_kip_tidak_mundur','surat_kip_mahasiswa','surat_kip_orang_tua'].includes(jenis))throw Error('Jenis surat KIP tidak valid.');
+  if(process.env.NEXT_PUBLIC_DRIVE_UPLOAD_ENABLED!=='true')return null;
+  const folder=await pastikanFolderCalon(pendaftaranId);
+  return {parent:folder.id,nama:`${folder.nomor} - ${namaDriveAman(jenis.replaceAll('_',' '))} - ${crypto.randomUUID().slice(0,8)}.pdf`};
+ }
  const mime=ext==='pdf'?'application/pdf':ext==='png'?'image/png':'image/jpeg';
  const kip=jenis.startsWith('kip_pasca_');
  const {data,error}=await adminDb().rpc(kip?'aturan_unggah_kip_pmb':'aturan_unggah_tahap3_pmb',{p_id:pendaftaranId,p_pemilik:pemilik,p_jenis:jenis}).maybeSingle<{nama:string;format_berkas:string[]}>();

@@ -56,9 +56,9 @@ async function periksa(browser,width){
       whatsapp:'+628123456789',email:'calon@example.org',dusun:'Contoh',rt:'001',rw:'002',
       nama_ptki:'Universitas Teknologi Digital Indonesia',nspts,alamat_pts:'Jl. Raya Janti No. 143, Banguntapan, Bantul, DI Yogyakarta 55198',kode_pos:'55198',
     }))};
-    if(path.endsWith('/daftar_surat_tidak_mundur_kip_pmb'))data=[
-      {id:'00000000-0000-4000-8000-000000000001',nomor:'2700001',nama:'Calon Pertama',jenis_kip:'reguler',prodi:'Informatika',nomor_kip:'1234567890123456789',tempat_lahir:'Bantul',tanggal_lahir:'2007-06-30',nim:null},
-      {id:'00000000-0000-4000-8000-000000000002',nomor:'2700002',nama:'Calon Kedua',jenis_kip:'aspirasi',prodi:'Informatika',nomor_kip:'2234567890123456789',tempat_lahir:'Sleman',tanggal_lahir:'2006-05-21',nim:'275510002'},
+    if(path.endsWith('/data_dokumen_pernyataan_kip_pmb'))data=[
+      {id:'00000000-0000-4000-8000-000000000001',nomor:'2700001',nama:'Calon Pertama',jenis_kip:'reguler',prodi:'Informatika',jenjang:'S1',tahun:2027,asal_sekolah:'SMA Contoh',nomor_kip:'1234567890123456789',tempat_lahir:'Bantul',tanggal_lahir:'2007-06-30',nim:'275510001',nama_ibu:'Ibu Pertama',nama_ayah:null,nama_wali:null,alamat_ibu:'Bantul',alamat_ayah:null,desa_ibu:null,kabupaten_ibu:null,provinsi_ibu:null},
+      {id:'00000000-0000-4000-8000-000000000002',nomor:'2700002',nama:'Calon Kedua',jenis_kip:'aspirasi',prodi:'Informatika',jenjang:'S1',tahun:2027,asal_sekolah:'SMA Contoh',nomor_kip:'2234567890123456789',tempat_lahir:'Sleman',tanggal_lahir:'2006-05-21',nim:'275510002',nama_ibu:'Ibu Kedua',nama_ayah:null,nama_wali:null,alamat_ibu:'Sleman',alamat_ayah:null,desa_ibu:null,kabupaten_ibu:null,provinsi_ibu:null},
     ];
     if(path.endsWith('/daftar_pencocokan_kip_pmb'))data={pmb:[],impor:[]};
     if(req.headers().accept?.includes('vnd.pgrst.object'))data=Array.isArray(data)?data[0]??null:data;
@@ -118,23 +118,22 @@ async function periksa(browser,width){
   const fileRekening=await unduhanRekening;
   assert.equal(fileRekening.suggestedFilename(),'Bulk_Rekening_KIP_2027-2028_aspirasi_semua.xlsx');
   await fileRekening.saveAs(join(tmpdir(),`bulk-rekening-qa-${width}.xlsx`));
-  await page.getByRole('tab',{name:'Surat Tidak Mundur'}).click();
-  const surat=page.getByRole('region',{name:'Surat Tidak Mundur KIP'});
-  await surat.getByText('2 calon sesuai filter').waitFor();
+  await page.getByRole('tab',{name:'Dokumen KIP'}).click();
+  const surat=page.getByRole('region',{name:'Dokumen pernyataan KIP Admin'});
+  await surat.getByText('1 mahasiswa KIP reguler dengan NIM').waitFor();
   await surat.getByRole('checkbox',{name:'Pilih Calon Pertama 2700001'}).check();
-  assert.equal(await surat.getByRole('button',{name:'Unduh PDF terpilih (1)'}).isEnabled(),true);
-  await surat.getByRole('button',{name:'Pilih semua sesuai filter (2)'}).click();
+  assert.equal(await surat.getByRole('button',{name:'Unduh gabungan · Pernyataan Mahasiswa (1)'}).isEnabled(),true);
   const unduhanSurat=page.waitForEvent('download');
-  await surat.getByRole('button',{name:'Unduh PDF terpilih (2)'}).click();
+  await surat.getByRole('button',{name:'Unduh gabungan · Pernyataan Mahasiswa (1)'}).click();
   const fileSurat=await unduhanSurat;
-  assert.equal(fileSurat.suggestedFilename(),'Surat_Tidak_Mundur_KIP_2027-2028_2_calon.pdf');
+  assert.equal(fileSurat.suggestedFilename(),'Surat_KIP_mahasiswa_2027-2028_2700001.pdf');
   await fileSurat.saveAs(join(tmpdir(),`surat-tidak-mundur-qa-${width}.pdf`));
   await surat.getByRole('button',{name:'Kosongkan pilihan'}).click();
-  assert.equal(await surat.getByRole('button',{name:'Unduh PDF terpilih (0)'}).isDisabled(),true);
+  assert.equal(await surat.getByRole('button',{name:'Unduh gabungan · Pernyataan Mahasiswa (0)'}).isDisabled(),true);
   const overflow=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.app-page,[aria-label="Bulk Rekening KIP"]')]
     .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>[el.className,el.clientWidth,el.scrollWidth]));
   assert.deepEqual(overflow,[],width+'px overflow: '+JSON.stringify(overflow));
-  console.log('BA Verval, Bulk Rekening, dan Surat Tidak Mundur UI lulus pada '+width+'px');
+  console.log('BA Verval, Bulk Rekening, dan Dokumen KIP UI lulus pada '+width+'px');
   }catch(error){console.error('UI',width,page.url(),(await page.locator('body').innerText()).slice(0,1200));throw error;}
   await ctx.close();
 }

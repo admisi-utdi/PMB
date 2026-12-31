@@ -4,7 +4,8 @@ import {logoUtdi1bPngBase64} from './logo-utdi-1b';
 export type CalonTidakMundurKip={
   id:string;nomor:string;nama:string;jenis_kip:'reguler'|'aspirasi';prodi:string;
   nomor_kip:string|null;tempat_lahir:string|null;tanggal_lahir:string|null;
-  nim:string|null;nama_ibu:string|null;dicalonkan_pada:string;ditetapkan_pada:string|null;
+  nim:string|null;nama_ibu:string|null;dicalonkan_pada?:string;ditetapkan_pada?:string|null;
+  nama_penandatangan?:string|null;hubungan_penandatangan?:string|null;alamat_penandatangan?:string|null;
 };
 
 const W=595.28,H=841.89,M=48,R=W-M;
@@ -85,9 +86,9 @@ export async function pdfTidakMundurKip(calon:CalonTidakMundurKip[],tahun:number
     barisData('4    No. Pendaftaran KIP',item.nomor_kip??'',297);
     barisData('5    Program Studi (Dicalonkan)',item.prodi,314);
     teks('B. Data Orang Tua/Wali',M+8,346,11,tebal);
-    barisData('1    Nama Lengkap','',366);
-    barisData('2    Hubungan dengan Mahasiswa','',383);
-    barisData('3    Alamat','',400);
+    barisData('1    Nama Lengkap',item.nama_penandatangan??'',366);
+    barisData('2    Hubungan dengan Mahasiswa',item.hubungan_penandatangan??'',383);
+    barisData('3    Alamat',item.alamat_penandatangan??'',400);
     let y=430;
     y=paragraf('Dengan ini menyatakan dengan sesungguhnya dan penuh kesadaran, tanpa paksaan dari pihak manapun, hal-hal sebagai berikut:',y,8,R-M-8)+12;
     y=poin(1,pasal[0],y);

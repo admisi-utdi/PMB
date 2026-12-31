@@ -22,9 +22,14 @@ export async function POST(request:Request){
   if(!(file instanceof File)||typeof jenis!=='string'||!/^[a-z][a-z0-9_]{1,49}$/.test(jenis)||!types[file.type]||file.size<1||file.size>6291456)
    return NextResponse.json({pesan:'Jenis, format, atau ukuran berkas tidak sesuai.'},{status:400});
   const khususKip=jenis.startsWith('kip_pasca_');
+  const suratKip=['surat_kip_tidak_mundur','surat_kip_mahasiswa','surat_kip_orang_tua'].includes(jenis);
   const id=form.get('pendaftaran_id');
-  if(khususKip&&!id)return NextResponse.json({pesan:'Pilih pendaftaran untuk unggahan Khusus KIP.'},{status:400});
-  if(khususKip&&file.type!=='application/pdf')return NextResponse.json({pesan:'Berkas Khusus KIP harus berupa PDF.'},{status:400});
+  if((khususKip||suratKip)&&!id)return NextResponse.json({pesan:'Pilih pendaftaran untuk unggahan KIP.'},{status:400});
+  if((khususKip||suratKip)&&file.type!=='application/pdf')return NextResponse.json({pesan:'Berkas KIP harus berupa PDF.'},{status:400});
+  if(suratKip){
+   const {data,error}=await s.db.rpc('data_dokumen_pernyataan_kip_pmb',{p_id:id,p_tahun:null});
+   if(error||!Array.isArray(data)||data.length!==1)return NextResponse.json({pesan:'Surat KIP belum dapat diunggah sebelum NIM terbit.'},{status:403});
+  }
   await kuotaUnggah(s.user.id,file.size);
   let bytes:Uint8Array;
   try{
