@@ -98,6 +98,7 @@ export function PetaSebaranCalon({data,lingkup}:{data:AsalSekolah[];lingkup:stri
  const [terbuka,buka]=useState(false);
  const provinsi=useMemo(()=>rangkum(data),[data]);
  const urutan=[...provinsi.values()].sort(urut);
+ const tersaring=pilihan?urutan.filter(p=>p.nama===pilihan):urutan;
  const teratas=urutan.find(p=>Object.hasOwn(batas,p.nama));
  const ditunjuk=sorot||pilihan;
  const aktif=ditunjuk||teratas?.nama;
@@ -109,12 +110,22 @@ export function PetaSebaranCalon({data,lingkup}:{data:AsalSekolah[];lingkup:stri
  // Peta dan legenda memakai skala yang sama. Pilihan hanya mengubah garis tepi.
  function warna(nama:string){
   if(!Object.hasOwn(batas,nama))return 'var(--color-on-surface-muted)';
+  if(pilihan&&nama!==pilihan)return 'color-mix(in srgb, var(--color-primary) 9%, var(--color-surface))';
   const rasio=(provinsi.get(nama)?.jumlah??0)/(teratas?.jumlah||1);
   const intensitas=rasio>0?Math.round(36+64*Math.sqrt(rasio)):16;
   return 'color-mix(in srgb, var(--color-primary) '+intensitas+'%, var(--color-surface))';
  }
  if(!urutan.length)return <p>Belum ada pendaftar untuk filter ini.</p>;
  return <div className={styles.sebaran} data-banyak={urutan.length>2}>
+  <div className={styles.pilihProvinsi}>
+   <label htmlFor="filter-provinsi-peta">Filter provinsi
+    <select id="filter-provinsi-peta" value={pilihan} onChange={e=>{pilih(e.target.value);soroti('');buka(false)}}>
+     <option value="">Seluruh provinsi</option>
+     {urutan.map(p=><option key={p.nama} value={p.nama}>{ringkas(p.nama)} · {format(p.jumlah)} pendaftar</option>)}
+    </select>
+   </label>
+   {pilihan&&<button type="button" onClick={()=>buka(true)}>Lihat rincian</button>}
+  </div>
   <svg className={styles.peta} viewBox="20 7 1021 383" role="img"
    aria-label="Sebaran pendaftar per provinsi. Warna lebih pekat menunjukkan jumlah pendaftar lebih banyak."
    onMouseLeave={()=>soroti('')}>
@@ -127,7 +138,7 @@ export function PetaSebaranCalon({data,lingkup}:{data:AsalSekolah[];lingkup:stri
    })}
   </svg>
   <ol className={styles.daftar} aria-label="Jumlah pendaftar menurut provinsi">
-   {urutan.map(({nama,jumlah:n})=><li key={nama}>
+   {tersaring.map(({nama,jumlah:n})=><li key={nama}>
     <button type="button" aria-haspopup="dialog" aria-pressed={nama===aktif} aria-label={nama+' · '+format(n)+' pendaftar'}
      onClick={()=>lihat(nama)}>
      <span data-swatch="" aria-hidden="true" style={{backgroundColor:warna(nama)}}/>

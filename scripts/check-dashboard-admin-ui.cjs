@@ -101,6 +101,18 @@ async function cek(browser,width){
     assert.equal(await peta.locator('path').count(),38);
     const provinsi=main.getByRole('list',{name:'Jumlah pendaftar menurut provinsi'});
     assert.equal(await provinsi.getByRole('button',{name:/Daerah Istimewa Yogyakarta/}).getAttribute('aria-pressed'),'true');
+    const pilihProvinsi=main.getByRole('combobox',{name:'Filter provinsi'});
+    assert(await pilihProvinsi.isVisible());
+    await pilihProvinsi.selectOption('Jawa Tengah');
+    assert.equal(await provinsi.getByRole('button').count(),1);
+    assert.equal(await provinsi.getByRole('button',{name:/Jawa Tengah/}).count(),1);
+    assert.equal(await main.getByText('160 pendaftar',{exact:true}).count(),1);
+    await main.getByRole('button',{name:'Lihat rincian'}).click();
+    await dialog.getByRole('heading',{name:'Jawa Tengah'}).waitFor();
+    await dialog.getByText('35',{exact:true}).first().waitFor();
+    await dialog.getByRole('button',{name:'Tutup rincian wilayah'}).click();
+    await pilihProvinsi.selectOption('');
+    assert.equal(await provinsi.getByRole('button').count(),8);
     await provinsi.getByRole('button',{name:/Jawa Tengah/}).click();
     await dialog.getByRole('heading',{name:'Jawa Tengah'}).waitFor();
     await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
