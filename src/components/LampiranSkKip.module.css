@@ -6,6 +6,7 @@
 .filter label{display:grid;gap:5px;min-width:150px;flex:1}
 .filter select{width:100%;min-width:0}
 .filter button{white-space:nowrap}
+.terkunci:disabled{background:#e7ebf0;color:#526173;border-color:#cbd5e1;opacity:1;cursor:not-allowed}
 .tabel{width:100%;border-collapse:collapse;font-size:13px}
 .tabel th,.tabel td{border:1px solid var(--color-border,#d4dfed);padding:10px;text-align:left;overflow-wrap:anywhere}
 .tabel thead th{background:var(--color-primary,#1c3a5b);color:#fff}
@@ -25,4 +26,3 @@
   .tabel td:first-child{width:100%}
   .tabel td:last-child{border-bottom:0}
 }
-

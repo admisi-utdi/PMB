@@ -18,7 +18,6 @@ export function BulkRekeningKip({db,tahun}:{db:Klien;tahun:number}){
   const [prodi,setProdi]=useState('semua');
   const [halaman,setHalaman]=useState(0);
   const [versi,setVersi]=useState(0);
-  const [nspts,setNspts]=useState('');
   const [nsptsTersimpan,setNsptsTersimpan]=useState('');
   const [memuat,setMemuat]=useState(true);
   const [galat,setGalat]=useState('');
@@ -33,7 +32,7 @@ export function BulkRekeningKip({db,tahun}:{db:Klien;tahun:number}){
       else{
         const hasil=data as {nspts?:string;peserta?:PesertaBulkRekeningKip[]}|null;
         const kode=hasil?.nspts??'';
-        setNspts(kode);setNsptsTersimpan(kode);
+        setNsptsTersimpan(kode);
         setPeserta(Array.isArray(hasil?.peserta)?hasil.peserta:[]);
       }
       setMemuat(false);
@@ -51,20 +50,8 @@ export function BulkRekeningKip({db,tahun}:{db:Klien;tahun:number}){
   const potongan=tampil.slice(halamanAman*perHalaman,(halamanAman+1)*perHalaman);
   const tidakLengkap=tampil.filter(p=>kolomKosongBulkRekeningKip({...p,nspts:nsptsTersimpan}).length>0);
 
-  async function simpanNspts(){
-    if(sibuk||memuat)return;
-    setSibuk(true);setGalat('');
-    try{
-      const {error}=await db.rpc('simpan_nspts_bulk_rekening_kip_pmb',{p_nspts:nspts.trim()});
-      if(error)throw error;
-      setNsptsTersimpan(nspts.trim());setVersi(v=>v+1);
-      toast('sukses','NSPTS kampus tersimpan.');
-    }catch(error){setGalat(error instanceof Error?error.message:'NSPTS belum dapat disimpan.');}
-    finally{setSibuk(false);}
-  }
-
   async function unduh(){
-    if(sibuk||memuat||!tampil.length||tidakLengkap.length||nspts!==nsptsTersimpan)return;
+    if(sibuk||memuat||!tampil.length||tidakLengkap.length)return;
     setSibuk(true);setGalat('');
     try{
       const isi=xlsxBulkRekeningKip(tampil.map(p=>({...p,nspts:nsptsTersimpan})));
@@ -92,11 +79,10 @@ export function BulkRekeningKip({db,tahun}:{db:Klien;tahun:number}){
         <option value="semua">Semua prodi</option>{prodiTersedia.map(([kode,nama])=><option key={kode} value={kode}>{nama}</option>)}
       </select></label>
       <button type="button" className="v2-primary" onClick={()=>void unduh()}
-        disabled={memuat||sibuk||!tampil.length||tidakLengkap.length>0||nspts!==nsptsTersimpan}>Unduh Excel</button>
+        disabled={memuat||sibuk||!tampil.length||tidakLengkap.length>0}>Unduh Excel</button>
     </div>
     <div className={styles.filter}>
-      <label>NSPTS UTDI<input value={nspts} maxLength={30} onChange={e=>setNspts(e.target.value)} placeholder="Isi kode NSPTS resmi"/></label>
-      <button type="button" onClick={()=>void simpanNspts()} disabled={memuat||sibuk||nspts===nsptsTersimpan}>Simpan NSPTS</button>
+      <label>NSPTS UTDI<input className={styles.terkunci} value={nsptsTersimpan} disabled aria-label="NSPTS UTDI tersimpan"/></label>
     </div>
     <p className="v2-note">Nama PTS: Universitas Teknologi Digital Indonesia · Alamat: Jl. Raya Janti No. 143, Banguntapan, Bantul, DI Yogyakarta 55198 · Kode pos: 55198.</p>
     {galat&&<p className="v2-error" role="alert">{galat}</p>}
@@ -118,4 +104,3 @@ export function BulkRekeningKip({db,tahun}:{db:Klien;tahun:number}){
     </>}
   </section>;
 }
-

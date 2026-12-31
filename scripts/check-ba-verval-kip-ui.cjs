@@ -17,7 +17,7 @@ async function periksa(browser,width){
   await ctx.addCookies([{name:'sb-rxmbmnpcqvulyivkqtgi-auth-token',url:origin,
     value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url')}]);
   const akreditasi={};
-  let nspts='';
+  const nspts='051028';
   await ctx.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url()),path=url.pathname;
     if(url.origin===origin&&!path.startsWith('/api/'))return route.continue();
@@ -56,7 +56,10 @@ async function periksa(browser,width){
       whatsapp:'+628123456789',email:'calon@example.org',dusun:'Contoh',rt:'001',rw:'002',
       nama_ptki:'Universitas Teknologi Digital Indonesia',nspts,alamat_pts:'Jl. Raya Janti No. 143, Banguntapan, Bantul, DI Yogyakarta 55198',kode_pos:'55198',
     }))};
-    if(path.endsWith('/simpan_nspts_bulk_rekening_kip_pmb')){nspts=req.postDataJSON().p_nspts;data=null;}
+    if(path.endsWith('/daftar_surat_tidak_mundur_kip_pmb'))data=[
+      {id:'00000000-0000-4000-8000-000000000001',nomor:'2700001',nama:'Calon Pertama',jenis_kip:'reguler',prodi:'Informatika',nomor_kip:'1234567890123456789',tempat_lahir:'Bantul',tanggal_lahir:'2007-06-30',nim:null},
+      {id:'00000000-0000-4000-8000-000000000002',nomor:'2700002',nama:'Calon Kedua',jenis_kip:'aspirasi',prodi:'Informatika',nomor_kip:'2234567890123456789',tempat_lahir:'Sleman',tanggal_lahir:'2006-05-21',nim:'275510002'},
+    ];
     if(path.endsWith('/daftar_pencocokan_kip_pmb'))data={pmb:[],impor:[]};
     if(req.headers().accept?.includes('vnd.pgrst.object'))data=Array.isArray(data)?data[0]??null:data;
     return route.fulfill({status:200,headers,body:JSON.stringify(data)});
@@ -105,10 +108,8 @@ async function periksa(browser,width){
   const rekening=page.getByRole('region',{name:'Bulk Rekening KIP'});
   await rekening.getByText('17 calon dari total 17').waitFor();
   assert.equal(await rekening.locator('tbody tr').count(),15);
-  assert.equal(await rekening.getByRole('button',{name:'Unduh Excel'}).isDisabled(),true);
-  await rekening.getByRole('textbox',{name:'NSPTS UTDI'}).fill('KODE-RESMI');
-  await rekening.getByRole('button',{name:'Simpan NSPTS'}).click();
-  await rekening.getByRole('button',{name:'Unduh Excel'}).waitFor();
+  assert.equal(await rekening.getByRole('textbox',{name:'NSPTS UTDI tersimpan'}).isDisabled(),true);
+  assert.equal(await rekening.getByRole('button',{name:'Unduh Excel'}).isEnabled(),true);
   await rekening.getByRole('combobox',{name:'Jenis KIP'}).selectOption('aspirasi');
   await rekening.getByText('1 calon dari total 17').waitFor();
   const unduhanRekening=page.waitForEvent('download');
@@ -116,10 +117,23 @@ async function periksa(browser,width){
   const fileRekening=await unduhanRekening;
   assert.equal(fileRekening.suggestedFilename(),'Bulk_Rekening_KIP_2027-2028_aspirasi_semua.xlsx');
   await fileRekening.saveAs(join(tmpdir(),`bulk-rekening-qa-${width}.xlsx`));
+  await page.getByRole('tab',{name:'Surat Tidak Mundur'}).click();
+  const surat=page.getByRole('region',{name:'Surat Tidak Mundur KIP'});
+  await surat.getByText('2 calon sesuai filter').waitFor();
+  await surat.getByRole('checkbox',{name:'Pilih Calon Pertama 2700001'}).check();
+  assert.equal(await surat.getByRole('button',{name:'Unduh PDF terpilih (1)'}).isEnabled(),true);
+  await surat.getByRole('button',{name:'Pilih semua sesuai filter (2)'}).click();
+  const unduhanSurat=page.waitForEvent('download');
+  await surat.getByRole('button',{name:'Unduh PDF terpilih (2)'}).click();
+  const fileSurat=await unduhanSurat;
+  assert.equal(fileSurat.suggestedFilename(),'Surat_Tidak_Mundur_KIP_2027-2028_2_calon.pdf');
+  await fileSurat.saveAs(join(tmpdir(),`surat-tidak-mundur-qa-${width}.pdf`));
+  await surat.getByRole('button',{name:'Kosongkan pilihan'}).click();
+  assert.equal(await surat.getByRole('button',{name:'Unduh PDF terpilih (0)'}).isDisabled(),true);
   const overflow=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.app-page,[aria-label="Bulk Rekening KIP"]')]
     .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>[el.className,el.clientWidth,el.scrollWidth]));
   assert.deepEqual(overflow,[],width+'px overflow: '+JSON.stringify(overflow));
-  console.log('BA Verval dan Bulk Rekening UI lulus pada '+width+'px');
+  console.log('BA Verval, Bulk Rekening, dan Surat Tidak Mundur UI lulus pada '+width+'px');
   }catch(error){console.error('UI',width,page.url(),(await page.locator('body').innerText()).slice(0,1200));throw error;}
   await ctx.close();
 }
@@ -128,4 +142,3 @@ async function periksa(browser,width){
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',headless:true});
   try{for(const width of [1366,390])await periksa(browser,width)}finally{await browser.close();}
 })().catch(error=>{console.error(error instanceof Error?error.message:error);process.exitCode=1});
-
