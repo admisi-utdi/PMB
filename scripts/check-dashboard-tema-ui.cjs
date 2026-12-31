@@ -11,10 +11,10 @@ const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GE
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
 const contoh={
- tahun:2027,daftar_tahun:[2027,2026],jumlah:3,
+ tahun:2027,daftar_tahun:[2027,2026],daftar_gelombang:['Gelombang 1','Gelombang 2'],jumlah:3,
  tahap:{pemeriksaan:0,pembayaran:0,nim:0,selesai:3,ditolak:0},
  rekap:{non_rpl:3,rpl:0,pagi:3,karyawan:0,tanpa_kelas:0,kip:1,non_kip:2},
- sebaran:[{provinsi:'DI Yogyakarta',jumlah:2},{provinsi:'Aceh',jumlah:1}],
+ sebaran:[{provinsi:'DI Yogyakarta',kabupaten:'Kab. Sleman',sekolah:'SMA Uji A',jumlah:2,aktif:2},{provinsi:'Aceh',kabupaten:'Kota Banda Aceh',sekolah:'SMK Uji B',jumlah:1,aktif:1}],
  prodi:[['BD','Bisnis Digital'],['IF','Informatika'],['MR','Manajemen Ritel'],['SI','Sistem Informasi'],['TK','Teknik Komputer'],['TI','Teknologi Informasi']]
   .map(([kode_prodi,nama],i)=>({kode_prodi,nama,jenjang:i===5?'S2':'S1',pendaftar:[0,1,1,0,1,0][i],aktif:[0,1,1,0,1,0][i],target:null,revisi:null})),
 };
@@ -34,7 +34,7 @@ async function cek(browser,theme,width,height,mfa=false){
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
    let value=[];
    if(p==='user'||p==='pengguna')value=user;
-   if(p==='dashboard_admin_pmb')value=contoh;
+   if(p==='dashboard_admin_sekolah')value=contoh;
    if(p==='tema_tampilan_pmb'){temaDiminta=true;value={tema:theme}}
    return route.fulfill({status:200,headers:cors,body:JSON.stringify(value)});
   });
@@ -49,7 +49,7 @@ async function cek(browser,theme,width,height,mfa=false){
   const peringatan=page.getByText(/Verifikasi dua langkah belum aktif/i);
   assert.equal(await peringatan.count(),mfa?0:1,'Peringatan keamanan sesuai status MFA');
   if(!mfa)assert(await peringatan.isVisible());
-  assert(await main.getByRole('button',{name:/Filter/i}).isVisible());
+  assert(await main.getByRole('button',{name:'Filter tampilan'}).isVisible());
   assert(await main.getByRole('button',{name:/Muat ulang/i}).isVisible());
   assert.equal(await main.getByText('Belum diatur',{exact:true}).count(),6);
   const kartu=main.getByRole('navigation',{name:'Ringkasan proses'});
@@ -80,10 +80,10 @@ async function cek(browser,theme,width,height,mfa=false){
   assert.deepEqual(hasil.melebar,[],'Lebar melebihi viewport '+theme+' '+width+' '+hasil.melebar.join(', '));
   assert(hasil.utama);
   if(width>=1280){
-   const akhir=await main.locator('tbody tr').last().boundingBox();
-   assert(akhir.y+akhir.height<=height,'Baris prodi tidak muat pada layar laptop');
+   const awal=await main.locator('tbody tr').first().boundingBox();
+   assert(awal.height>=34,'Baris target harus diberi ruang baca di laptop');
   }
-  if(output&&!mfa)await page.screenshot({animations:'disabled',path:join(output,'tema-'+theme+'-'+width+'.png'),fullPage:width<500});
+  if(output&&!mfa)await page.screenshot({animations:'disabled',path:join(output,'tema-'+theme+'-'+width+'.png'),fullPage:true});
   if(theme==='nordic-blue'){
    const filter=main.getByRole('button',{name:'Filter tampilan',exact:true});
    const pilih=main.getByRole('group',{name:'Bagian dashboard'});
@@ -96,7 +96,7 @@ async function cek(browser,theme,width,height,mfa=false){
    await pilih.getByRole('button',{name:'Semua bagian',exact:true}).click();
    await filter.click();
    assert(await peta.isVisible()&&await target.isVisible());
-   const baca=page.waitForRequest(req=>req.url().endsWith('/rpc/dashboard_admin_pmb')&&req.method()==='POST');
+   const baca=page.waitForRequest(req=>req.url().endsWith('/rpc/dashboard_admin_sekolah')&&req.method()==='POST');
    await main.getByRole('button',{name:'Muat ulang'}).click();
    await baca;
    await target.waitFor();

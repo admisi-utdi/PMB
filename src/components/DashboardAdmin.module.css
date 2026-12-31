@@ -1,11 +1,11 @@
 :global(.app-shell .app-page) .halaman {
   container-type:inline-size;
-  margin:10px auto 18px;
+  margin:20px auto 28px;
   color:var(--color-on-surface);
   font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere;
-  --jarak:12px;
-  --panel-x:16px;
+  --jarak:18px;
+  --panel-x:20px;
   --grafik:var(--color-primary);
   --grafik-kedua:color-mix(in srgb,var(--color-primary) 38%,var(--color-surface));
   --grafik-ketiga:var(--color-on-surface-muted);
@@ -14,17 +14,41 @@
 .halaman .kepala h1,.halaman .panel :is(h2,h3),.halaman .panel p,.halaman .kepala p,.halaman .panel :global(.v2-scroll) {margin:0}
 .halaman .kepala h1 {font-size:25px;font-weight:800;line-height:1.18;letter-spacing:-.035em}
 .halaman .kepala p,.halaman .panel p.muted {
-  margin-top:3px;font-size:12.5px;line-height:1.35;color:var(--color-on-surface-muted)
+  margin-top:3px;font-size:13px;line-height:1.5;color:var(--color-on-surface-muted)
 }
 .kepala p strong {color:var(--color-on-surface)}
 .filter {display:flex;align-items:flex-end;gap:8px}
-.halaman .filter label {display:grid;gap:4px;min-width:180px;margin:0;font-size:12px;font-weight:600;line-height:1.25}
-:global(html[data-theme] .app-shell.portal-admin .app-page) .filter :is(button,select) {
-  box-sizing:border-box;height:34px;min-height:34px;margin:0;
+
+.periode {
+  display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.4fr) auto;
+  align-items:end;gap:14px;margin-top:var(--jarak);
+}
+:global(.app-shell .app-page) .halaman .periode label {
+  display:grid;gap:6px;min-width:0;margin:0;font-size:13px;font-weight:600;
+}
+:global(html[data-theme] .app-shell.portal-admin .app-page) .periode :is(select,button) {
+  margin:0;min-width:0;min-height:40px;font-size:13px;border-radius:9px;
+}
+:global(html[data-theme] .app-shell.portal-admin .app-page) .periode select {
+  width:100%;background-color:var(--color-surface);padding-inline:10px 24px;text-overflow:ellipsis;
+}
+@container(max-width:690px) {
+  .periode {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px}
+}
+@container(max-width:500px) {
+  .periode {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .periode label:nth-child(3),.periode button {grid-column:1/-1}
+  .periode button:disabled {display:none}
+  .kepala>div:first-child {flex:1;min-width:0}
+  .kepala {align-items:start}
+}
+
+:global(html[data-theme] .app-shell.portal-admin .app-page) .filter button {
+  box-sizing:border-box;height:38px;min-height:38px;margin:0;
   border:1px solid var(--color-border);border-radius:8px;box-shadow:var(--shadow-sm);
   background:var(--color-surface);color:var(--color-on-surface);font-size:13px;
 }
-:global(html[data-theme] .app-shell.portal-admin .app-page) .filter select {width:100%;padding:4px 9px}
+
 :global(html[data-theme] .app-shell.portal-admin .app-page) .filter button {width:38px;min-width:0;padding:0}
 .pilihan:not([hidden]) {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:10px}
 :global(html[data-theme] .app-shell.portal-admin .app-page) .pilihan button {
@@ -41,15 +65,15 @@
 .kartu {grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 :global(.app-shell .app-page) .kartu a {
   display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr;
-  align-items:start;gap:2px 6px;
-  padding:10px 13px;
+  align-items:start;gap:6px;
+  padding:15px 14px;
   border:1px solid var(--color-border);border-radius:11px;
   background:var(--color-surface);color:var(--color-on-surface);box-shadow:var(--shadow-sm);
-  font-size:12.5px;font-weight:500;text-decoration:none;line-height:1.35;
+  font-size:14px;font-weight:500;text-decoration:none;line-height:1.4;
 }
 .kartu .ikon {color:var(--color-primary-strong)}
 .kartu .panah {color:var(--color-on-surface-muted)}
-.kartu a strong {font-size:23px;line-height:1.12;letter-spacing:-.03em;font-weight:800;margin-top:1px}
+.kartu a strong {font-size:26px;line-height:1.15;letter-spacing:-.03em;font-weight:800;margin-top:1px}
 .kartu a :is(strong,span) {grid-column:1/-1}
 :global(.app-shell .app-page) .kartu a[data-tahap=selesai] {
   background:color-mix(in srgb,var(--color-accent) 12%,var(--color-primary-soft));
@@ -58,18 +82,18 @@
 :global(.app-shell .app-page) .kartu a:is(:hover,:focus-visible) {
   border-color:var(--color-primary);box-shadow:var(--portal-elevation-1)
 }
-.duaPanel {grid-template-columns:minmax(0,1.46fr) minmax(0,1fr)}
+.duaPanel {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
 :global(.app-shell .app-page) .halaman .panel {
-  align-content:start;gap:8px;margin:0;padding:12px var(--panel-x);border-radius:13px;
+  align-content:start;gap:15px;margin:0;padding:20px var(--panel-x);border-radius:13px;
   box-shadow:var(--shadow-sm);border:1px solid var(--color-border)
 }
-.halaman .panel h2 {font-weight:800;line-height:1.25;letter-spacing:-.02em;font-size:16px}
+.halaman .panel h2 {font-weight:800;line-height:1.25;letter-spacing:-.02em;font-size:17px}
 .halaman .panel.peta {grid-template-rows:auto 1fr}
 :global(.app-shell .app-page) .halaman .panel.rekap {align-content:space-between}
-.halaman .kelompok h3 {font-size:13px;line-height:1.3;font-weight:700;margin-bottom:5px}
-.kelompok dl {display:grid;margin:5px 0 0;gap:3px;font-size:12.5px;line-height:1.35}
+.halaman .kelompok h3 {font-size:14px;line-height:1.4;font-weight:700;margin-bottom:9px}
+.kelompok dl {display:grid;margin:10px 0 0;gap:8px;font-size:14px;line-height:1.4}
 .kelompok dl div {display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0}
-.kelompok + .kelompok {padding-top:8px;border-top:1px solid var(--color-border)}
+.kelompok + .kelompok {padding-top:13px;border-top:1px solid var(--color-border)}
 .kelompok dt {display:flex;align-items:center;gap:7px}
 .kelompok dd {margin:0;font-weight:700;white-space:nowrap}
 .kelompok dd span {display:inline-block;text-align:right;width:4.7em;font-weight:500;color:var(--color-on-surface-muted)}
@@ -88,7 +112,7 @@
 }
 .total {
   display:grid;grid-template-columns:minmax(0,2fr) minmax(160px,1fr);gap:8px;align-items:center;
-  padding:8px 12px;border-radius:8px;background:var(--color-primary-soft);font-size:13px
+  padding:12px 14px;border-radius:8px;background:var(--color-primary-soft);font-size:13px
 }
 .capaian {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
 .capaian .batang span {border-radius:9px}
@@ -100,36 +124,15 @@
 @media(min-width:761px) {
   :global(html[data-theme] .app-shell .app-page) .halaman .panel :global(.v2-scroll) {border-radius:9px;box-shadow:none}
   :global(html[data-theme] .app-shell.portal-admin .app-page) .halaman .tabel tr>:is(th,td) {
-    text-align:center;font-size:12.5px;padding:5px 10px;line-height:1.3;
+    text-align:center;font-size:13.5px;padding:10px;line-height:1.4;
   }
   :global(html[data-theme] .app-shell.portal-admin .app-page) .halaman .tabel thead th {
-    padding-block:7px;background:var(--color-primary);color:var(--color-on-primary)
+    padding-block:11px;background:var(--color-primary);color:var(--color-on-primary)
   }
   :global(html[data-theme] .app-shell.portal-admin .app-page) .halaman .tabel tr>th:first-child {
     width:31%;text-align:left;padding-left:14px
   }
   :global(html[data-theme] .app-shell.portal-admin .app-page) .halaman .tabel thead th:last-child {width:27%}
-}
-/* Di laptop, padatkan ruang vertikal tanpa memperkecil sasaran sentuh di HP. */
-@media(min-width:1024px) and (max-height:900px) and (pointer:fine) {
-  :global(.app-shell .app-page) .halaman {--jarak:8px;margin-top:6px}
-  .halaman .kepala h1 {font-size:23px}
-  .halaman .kepala p,.halaman .panel p.muted {margin-top:1px;font-size:12px}
-  .halaman .filter label {gap:2px}
-  :global(html[data-theme] .app-shell.portal-admin .app-page) .filter :is(button,select) {height:30px;min-height:30px}
-  :global(.app-shell .app-page) .kartu a {gap:1px 6px;padding:6px 13px;line-height:1.25}
-  .kartu a strong {margin-top:0}
-  :global(.app-shell .app-page) .halaman .panel {gap:5px;padding-block:8px}
-  .halaman .panel h2 {font-size:15px}
-  .halaman .kelompok h3 {margin-bottom:2px;font-size:12.5px}
-  .kelompok dl {gap:1px;margin-top:3px;line-height:1.25}
-  .kelompok + .kelompok {padding-top:5px}
-  .halaman .rekap .batang {height:7px}
-  .total {padding-block:5px}
-  :global(html[data-theme] .app-shell.portal-admin .app-page) .halaman .tabel tr>:is(th,td) {
-    padding-block:2px;font-size:12px;line-height:1.25
-  }
-  :global(html[data-theme] .app-shell.portal-admin .app-page) .halaman .tabel thead th {padding-block:5px}
 }
 @media(max-width:760px) {
   :global(html[data-theme] .app-shell.portal-admin .app-page) .target .tabel tbody tr {
@@ -139,11 +142,11 @@
   .tabel .capaian {margin-top:3px}
 }
 @media(max-width:760px),(pointer:coarse) {
-  :global(html[data-theme] .app-shell.portal-admin .app-page) .halaman :is(.filter,.baris,.pilihan) :is(button,select) {min-height:44px}
+  :global(html[data-theme] .app-shell.portal-admin .app-page) .halaman :is(.filter,.periode,.baris,.pilihan) :is(button,select) {min-height:44px}
   :global(html[data-theme] .app-shell.portal-admin .app-page) .halaman .filter button {width:44px}
 }
 @container(max-width:865px) {
-  :global(.app-shell .app-page) .kartu a {padding:9px 10px}
+  :global(.app-shell .app-page) .kartu a {padding:13px 10px;font-size:13px}
   .kartu {gap:8px}
   .duaPanel {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
   .konten {--panel-x:12px}
@@ -158,8 +161,8 @@
 @container(max-width:560px) {
   .kepala {gap:10px}
   .halaman .kepala h1 {font-size:23px}
-  .filter {width:100%}
-  .filter label {flex:1;min-width:0}
+  .konten {--jarak:14px}
+  :global(.app-shell .app-page) .halaman .panel {padding-block:15px}
   .kartu {grid-template-columns:repeat(2,minmax(0,1fr))}
   .kartu a,.kartu a:nth-child(4) {grid-column:auto}
   :global(.app-shell .app-page) .kartu a:last-child {

@@ -2,9 +2,10 @@
 
 import {useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
+import {useSearchParams} from 'next/navigation';
 import {ArrowUpRight,Banknote,ClipboardCheck,Filter,IdCard,RefreshCw,UserCheck,UserMinus} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
-import {PetaSebaranCalon} from './PetaSebaranCalon';
+import {PetaSebaranCalon,type AsalSekolah} from './PetaSebaranCalon';
 import {useToast} from './Toast';
 import {SkeletonLoader} from './SkeletonLoader';
 import styles from './DashboardAdmin.module.css';
@@ -27,7 +28,8 @@ type Ringkasan={
   tahun:number|null; daftar_tahun:number[]; jumlah:number;
   tahap:Record<typeof tahapan[number][0],number>;
   rekap:Record<'rpl'|'non_rpl'|'pagi'|'karyawan'|'tanpa_kelas'|'kip'|'non_kip',number>;
-  sebaran:{provinsi:string;jumlah:number}[];
+  daftar_gelombang:string[];
+  sebaran:AsalSekolah[];
   prodi:Prodi[];
 };
 type Klien=ReturnType<typeof createPmbClient>;
@@ -114,7 +116,7 @@ function Target({daftar,atur}:{daftar:Prodi[];atur:()=>void}){
     <div className={styles.baris}>
       <div>
         <h2 id="target-prodi">Capaian target per program studi</h2>
-        <p className={styles.muted}>Capaian dihitung dari jumlah mahasiswa dengan NIM aktif.</p>
+        <p className={styles.muted}>Capaian tahunan berdasarkan NIM aktif dari seluruh gelombang.</p>
       </div>
       {daftar.length>0&&<button type="button" className="v2-primary" aria-haspopup="dialog" onClick={atur}>Atur target</button>}
     </div>
@@ -141,7 +143,11 @@ export function DashboardAdmin(){
   const toast=useToast();
   const db=useMemo(()=>createPmbClient(),[]);
   const [data,setData]=useState<Ringkasan|null>(null);
-  const [tahun,setTahun]=useState<number|null>(null);
+  const params=useSearchParams();
+  const periode=params.get('tahun')??'';
+  const tahun=/^\d{4}$/.test(periode)?Number(periode):null;
+  const gelombang=params.get('gelombang')||'';
+  const kode=params.get('prodi')||'';
   const [versi,setVersi]=useState(0),[edit,setEdit]=useState(false);
   const [bukaFilter,setBukaFilter]=useState(false);
   const [bagian,setBagian]=useState<Tampilan>('Semua bagian');
@@ -153,7 +159,9 @@ export function DashboardAdmin(){
     async function baca(){
       setMuat(true);setGalat('');
       try{
-        const hasil=await db.rpc('dashboard_admin_pmb',{p_tahun:tahun});
+        const hasil=await db.rpc('dashboard_admin_sekolah',{
+          p_tahun:tahun,p_gelombang:gelombang||null,p_prodi:kode||null,
+        });
         if(hasil.error)throw Error(hasil.error.message);
         if(aktif)setData(hasil.data);
       }catch(e){
@@ -164,21 +172,33 @@ export function DashboardAdmin(){
     const ulang=()=>setVersi(v=>v+1);
     window.addEventListener('pmb:muat-halaman',ulang);
     return()=>{aktif=false;window.removeEventListener('pmb:muat-halaman',ulang)};
-  },[db,edit,tahun,versi]);
+  },[db,edit,tahun,gelombang,kode,versi]);
+
+  function ubahFilter(ta:number|null,gel:string,program:string){
+    const query=new URLSearchParams(params);
+    if(ta)query.set('tahun',String(ta));else query.delete('tahun');
+    if(gel)query.set('gelombang',gel);else query.delete('gelombang');
+    if(program)query.set('prodi',program);else query.delete('prodi');
+    setPesan('');
+    window.history.replaceState(null,'',window.location.pathname+(query.size?'?'+query:''));
+  }
+  function pintasan(tahap:string,ta:number){
+    const query=new URLSearchParams({tahap,tahun:String(ta)});
+    if(gelombang)query.set('gelombang',gelombang);
+    if(kode)query.set('prodi',kode);
+    return '/admin/proses?'+query;
+  }
+  const daftarProdi=data?.prodi??[];
+  const terpilih=daftarProdi.find(p=>p.kode_prodi===kode);
+  const lingkup=[gelombang||'Semua gelombang',terpilih?prodi(terpilih):kode||'Semua prodi'].join(' · ');
 
   return <main className={'v2-main '+styles.halaman}>
     <header className={styles.kepala}>
       <div>
         <h1>Dashboard PMB</h1>
-        {data?.tahun&&<p><strong>{angka(data.jumlah)} pendaftar</strong> · Semua gelombang{bagian!=='Semua bagian'&&' · '+bagian}</p>}
+        {data?.tahun&&<p aria-live="polite">{muat?'Memperbarui data…':<><strong>{angka(data.jumlah)} pendaftar</strong> · {lingkup}</>}</p>}
       </div>
       <div className={styles.filter}>
-        {data?.tahun&&<label>Tahun akademik
-          <select value={tahun??data.tahun} disabled={muat||edit}
-            onChange={e=>{setPesan('');setMuat(true);setTahun(Number(e.target.value))}}>
-            {data.daftar_tahun.map(t=><option value={t} key={t}>{akademik(t)}</option>)}
-          </select>
-        </label>}
         {data?.tahun&&<button type="button" disabled={muat||edit}
           aria-label="Filter tampilan" title="Filter tampilan" aria-expanded={bukaFilter}
           aria-controls="filter-dashboard" data-aktif={bagian!=='Semua bagian'}
@@ -195,11 +215,36 @@ export function DashboardAdmin(){
       {tampilan.map(label=><button key={label} type="button" aria-pressed={bagian===label}
         onClick={()=>setBagian(label)}>{label}</button>)}
     </div>
-    {galat&&<p className="v2-error" role="alert">{galat}</p>}
+    {data?.tahun&&<div className={styles.periode} role="group" aria-label="Filter pendaftar">
+      <label>Tahun akademik
+        <select value={tahun??data.tahun} disabled={muat||edit}
+          onChange={e=>ubahFilter(Number(e.target.value),'',kode)}>
+          {data.daftar_tahun.map(t=><option value={t} key={t}>{akademik(t)}</option>)}
+        </select>
+      </label>
+      <label>Gelombang
+        <select value={gelombang} disabled={muat||edit}
+          onChange={e=>ubahFilter(data.tahun,e.target.value,kode)}>
+          <option value="">Semua gelombang</option>
+          {gelombang&&!data.daftar_gelombang.includes(gelombang)&&<option value={gelombang} disabled>Gelombang tidak tersedia</option>}
+          {data.daftar_gelombang.map(g=><option key={g} value={g}>{g}</option>)}
+        </select>
+      </label>
+      <label>Program studi
+        <select value={kode} disabled={muat||edit}
+          onChange={e=>ubahFilter(data.tahun,gelombang,e.target.value)}>
+          <option value="">Semua prodi</option>
+          {kode&&!terpilih&&<option value={kode} disabled>Prodi tidak tersedia</option>}
+          {daftarProdi.map(p=><option key={p.kode_prodi} value={p.kode_prodi}>{prodi(p)}</option>)}
+        </select>
+      </label>
+      <button type="button" disabled={muat||edit||!(gelombang||kode)} onClick={()=>ubahFilter(data.tahun,'','')}>Reset filter</button>
+    </div>}
+    {galat&&<div className="v2-error" role="alert">{galat} <Link href="/admin/dashboard">Kembali ke dashboard</Link></div>}
     {pesan&&<p className="v2-success" role="status">{pesan}</p>}
     {muat?<SkeletonLoader label="Memuat Dashboard PMB"/>:data?.tahun?<div className={styles.konten}>
       <div role="navigation" className={styles.kartu} aria-label="Ringkasan proses">
-        {tahapan.map(([key,label,Ikon])=><Link key={key} data-tahap={key} href={'/admin/proses?tahap='+key+'&tahun='+data.tahun}>
+        {tahapan.map(([key,label,Ikon])=><Link key={key} data-tahap={key} href={pintasan(key,data.tahun!)}>
           <Ikon className={styles.ikon} size={19} aria-hidden="true"/><ArrowUpRight className={styles.panah} size={14} aria-hidden="true"/>
           <strong>{angka(data.tahap[key])}</strong><span>{label}</span>
         </Link>)}
@@ -207,10 +252,10 @@ export function DashboardAdmin(){
       {bagian!=='Capaian target'&&<div className={styles.duaPanel}>
         <section className={'v2-panel '+styles.panel+' '+styles.peta} aria-labelledby="sebaran">
           <div>
-            <h2 id="sebaran">Sebaran calon mahasiswa</h2>
-            <p className={styles.muted}>Berdasarkan alamat tinggal calon.</p>
+            <h2 id="sebaran">Sebaran sekolah asal</h2>
+            <p className={styles.muted}>Pilih provinsi untuk melihat jumlah pendaftar per kabupaten/kota dan sekolah atau perguruan tinggi asal.</p>
           </div>
-          <PetaSebaranCalon key={data.tahun} data={data.sebaran}/>
+          <PetaSebaranCalon key={params.toString()} data={data.sebaran} lingkup={akademik(data.tahun)+' · '+lingkup}/>
         </section>
         <section className={'v2-panel '+styles.panel+' '+styles.rekap} aria-labelledby="rekap">
           <h2 id="rekap">Rekap pendaftar</h2>
@@ -222,7 +267,7 @@ export function DashboardAdmin(){
           </>}
         </section>
       </div>}
-      {bagian!=='Sebaran dan rekap'&&<Target daftar={data.prodi} atur={()=>{setPesan('');setEdit(true)}}/>}
+      {bagian!=='Sebaran dan rekap'&&<Target daftar={kode?daftarProdi.filter(p=>p.kode_prodi===kode):daftarProdi} atur={()=>{setPesan('');setEdit(true)}}/>}
       {edit&&<AturTarget db={db} tahun={data.tahun} daftar={data.prodi} tutup={sukses=>{
         if(sukses){
           setPesan('Target tahun akademik '+akademik(data.tahun!)+' tersimpan.');
