@@ -8,7 +8,7 @@ const token=[{alg:'HS256',typ:'JWT'},{sub:uid,aud:'authenticated',role:'authenti
 const session={access_token:token,refresh_token:'fixture',expires_at:4102444800,expires_in:86400,token_type:'bearer',user};
 const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS','content-type':'application/json'};
 const calon={id:pid,nomor:'2700001',nama:'Calon Uji',jenis_kip:'reguler',prodi:'Teknik Komputer',jenjang:'S1',tahun:2027,
- asal_sekolah:'SMA Contoh',nomor_kip:'2600012345678901234',tempat_lahir:'Bantul',tanggal_lahir:'2007-06-30',nim:'275510001',nama_ibu:'Ibu Uji',nama_ayah:null,nama_wali:null,alamat_ibu:'Jl. Rumah',alamat_ayah:null,desa_ibu:'Bantul',kabupaten_ibu:'Bantul',provinsi_ibu:'DIY',status_mahasiswa:null,status_orang_tua:null,status_tidak_mundur:null};
+ asal_sekolah:'SMA Contoh',nomor_kip:'2600012345678901234',tempat_lahir:'Bantul',tanggal_lahir:'2007-06-30',nim:'275510001',nama_ibu:'Ibu Uji',nama_ayah:null,nama_wali:null,alamat_ibu:'Jl. Rumah',alamat_ayah:null,desa_ibu:'Bantul',kabupaten_ibu:'Bantul',provinsi_ibu:'DIY',status_mahasiswa:null,status_orang_tua:null,status_tidak_mundur:null,id_mahasiswa:'33333333-3333-4333-8333-333333333333'};
 async function uji(browser,width){const ctx=await browser.newContext({viewport:{width,height:820},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block',acceptDownloads:true});
  await ctx.addCookies([{name:'sb-rxmbmnpcqvulyivkqtgi-auth-token',url:origin,value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url')}]);
  let terkirim=0;
@@ -18,7 +18,7 @@ async function uji(browser,width){const ctx=await browser.newContext({viewport:{
   let data=[];
   if(path==='/auth/v1/user'||path==='/rest/v1/pengguna')data=user;
   if(path==='/rest/v1/pendaftaran')data=[{id:pid}];
-  if(path.endsWith('/data_dokumen_pernyataan_kip_pmb'))data=[{...calon,status_mahasiswa:terkirim?'menunggu':null}];
+  if(path.endsWith('/data_dokumen_pernyataan_kip_pmb'))data=[{...calon,status_mahasiswa:terkirim>1?'sesuai':terkirim?'menunggu':null}];
   if(path.endsWith('/kirim_dokumen_pernyataan_kip_pmb')){terkirim++;data=null}
   if(path==='/api/berkas')data={lokasi:`${uid}/surat_kip_mahasiswa/test.pdf`,nama:'surat.pdf'};
   if(req.headers().accept?.includes('vnd.pgrst.object'))data=Array.isArray(data)?data[0]??null:data;
@@ -35,6 +35,11 @@ async function uji(browser,width){const ctx=await browser.newContext({viewport:{
  await article.getByRole('button',{name:'Kirim surat'}).click();
  await article.getByText('Menunggu pemeriksaan').waitFor();
  assert.equal(terkirim,1);
+ terkirim=2;await page.getByRole('button',{name:'Muat ulang status'}).click();
+ await article.getByText('Sesuai',{exact:true}).waitFor();
+ assert.equal(await article.locator('input[type=file]').count(),0);
+ await article.getByRole('button',{name:'Lihat surat Pernyataan Mahasiswa'}).click();
+ assert.equal(await page.getByRole('menuitem',{name:'Unduh surat yang disetujui'}).count(),1);
  const overflow=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.app-page')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>[el.className,el.scrollWidth,el.clientWidth]));
  assert.deepEqual(overflow,[],`${width}px overflow`);
  console.log(`Dokumen KIP calon lulus pada ${width}px`);await ctx.close();}

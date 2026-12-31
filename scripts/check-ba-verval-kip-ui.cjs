@@ -17,6 +17,7 @@ async function periksa(browser,width){
   await ctx.addCookies([{name:'sb-rxmbmnpcqvulyivkqtgi-auth-token',url:origin,
     value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url')}]);
   const akreditasi={};
+  const statusSurat={tidak_mundur:'menunggu',mahasiswa:'menunggu',orang_tua:'menunggu'};
   const nspts='051028';
   await ctx.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url()),path=url.pathname;
@@ -62,9 +63,13 @@ async function periksa(browser,width){
       nama_ptki:'Universitas Teknologi Digital Indonesia',nspts,alamat_pts:'Jl. Raya Janti No. 143, Banguntapan, Bantul, DI Yogyakarta 55198',kode_pos:'55198',
     }))};
     if(path.endsWith('/data_dokumen_pernyataan_kip_pmb'))data=[
-      {id:'00000000-0000-4000-8000-000000000001',nomor:'2700001',nama:'Calon Pertama',nik:'1234567890123456',jenis_kip:'reguler',prodi:'Informatika',jenjang:'S1',tahun:2027,asal_sekolah:'SMA Contoh',nomor_kip:'1234567890123456789',tempat_lahir:'Bantul',tanggal_lahir:'2007-06-30',nim:'275510001',nama_ibu:'Ibu Pertama',nama_ayah:null,nama_wali:null,alamat_ibu:'Bantul',alamat_ayah:null,desa_ibu:null,kabupaten_ibu:null,provinsi_ibu:null},
+      {id:'00000000-0000-4000-8000-000000000001',nomor:'2700001',nama:'Calon Pertama',nik:'1234567890123456',jenis_kip:'reguler',prodi:'Informatika',jenjang:'S1',tahun:2027,asal_sekolah:'SMA Contoh',nomor_kip:'1234567890123456789',tempat_lahir:'Bantul',tanggal_lahir:'2007-06-30',nim:'275510001',nama_ibu:'Ibu Pertama',nama_ayah:null,nama_wali:null,alamat_ibu:'Bantul',alamat_ayah:null,desa_ibu:null,kabupaten_ibu:null,
+       ...Object.fromEntries(Object.keys(statusSurat).flatMap((j,i)=>[[`status_${j}`,statusSurat[j]],[`id_${j}`,`33333333-3333-4333-8333-${String(i+1).padStart(12,'0')}`],[`revisi_${j}`,'44444444-4444-4444-8444-444444444444']]))},
       {id:'00000000-0000-4000-8000-000000000002',nomor:'2700002',nama:'Calon Kedua',nik:'2345678901234567',jenis_kip:'aspirasi',prodi:'Informatika',jenjang:'S1',tahun:2027,asal_sekolah:'SMA Contoh',nomor_kip:'2234567890123456789',tempat_lahir:'Sleman',tanggal_lahir:'2006-05-21',nim:'275510002',nama_ibu:'Ibu Kedua',nama_ayah:null,nama_wali:null,alamat_ibu:'Sleman',alamat_ayah:null,desa_ibu:null,kabupaten_ibu:null,provinsi_ibu:null},
     ];
+    if(path.endsWith('/periksa_dokumen_pernyataan_kip_pmb')){
+      const b=req.postDataJSON(),i=Number(b.p_berkas.slice(-1));statusSurat[Object.keys(statusSurat)[i-1]]=b.p_status;data=null;
+    }
     if(path.endsWith('/daftar_pencocokan_kip_pmb'))data={pmb:[],impor:[]};
     if(req.headers().accept?.includes('vnd.pgrst.object'))data=Array.isArray(data)?data[0]??null:data;
     return route.fulfill({status:200,headers,body:JSON.stringify(data)});
@@ -146,6 +151,15 @@ async function periksa(browser,width){
   await fileSurat.saveAs(join(tmpdir(),`surat-tidak-mundur-qa-${width}.pdf`));
   await surat.getByRole('button',{name:'Kosongkan pilihan'}).click();
   assert.equal(await surat.getByRole('button',{name:'Unduh gabungan · Pernyataan Mahasiswa (0)'}).isDisabled(),true);
+  await surat.getByText('Menunggu verifikasi: 3').waitFor();
+  await surat.getByRole('button',{name:'Verifikasi'}).click();
+  for(const j of ['Kesediaan Tidak Mundur','Pernyataan Mahasiswa','Pernyataan Orang Tua/Wali']){
+    await surat.locator('article').filter({hasText:j}).getByRole('button',{name:'Tandai sesuai'}).click();
+    await surat.getByText(new RegExp(`Sesuai: ${Object.values(statusSurat).filter(x=>x==='sesuai').length}`)).waitFor();
+  }
+  await surat.getByText('3 / 3 sesuai').waitFor();
+  await surat.getByRole('button',{name:'Lihat surat Calon Pertama'}).click();
+  assert.equal(await page.getByRole('menuitem',{name:/Lihat Pernyataan Mahasiswa/}).count(),1);
   const overflow=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.app-page,[aria-label="Bulk Rekening KIP"]')]
     .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>[el.className,el.clientWidth,el.scrollWidth]));
   assert.deepEqual(overflow,[],width+'px overflow: '+JSON.stringify(overflow));
