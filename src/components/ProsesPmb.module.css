@@ -4,6 +4,7 @@
 .count { font-size:12px;padding:1px 6px;border:1px solid currentColor;border-radius:999px; }
 .hint { margin:0 0 14px;font-size:13px; }
 .finished { display:inline-block;font-weight:700;padding:4px 7px;border:1px solid var(--color-border);border-radius:6px;background:var(--color-primary-soft); }
+.detail { color:var(--color-primary);text-decoration:underline;text-underline-offset:2px; }
 
 :global(.app-shell) .aksi .lihat { display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--color-border);border-radius:7px;color:var(--color-primary); }
 @media(min-width:901px) {
