@@ -78,6 +78,7 @@ try{
   create table public.surat_penerimaan_pmb(pendaftaran_id uuid primary key,otomatis_kip boolean default false);
  `);
  await db.exec(readFileSync('supabase/migrations/20261230135700_notifikasi_pendaftaran_dan_perbaikan.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20270102090000_kip_bukti_sosial_dan_rapor_lengkap.sql','utf8'));
  await db.exec('create trigger antrikan_surat_penerimaan_pmb after update of status on public.pendaftaran for each row execute function public.antrikan_surat_penerimaan_pmb()');
  const ambil=pendaftaran=>q('select ambil_email_calon_pmb($1) tugas',[pendaftaran]).then(r=>r.rows[0].tugas);
  const selesai=(t,hasil)=>q('select selesaikan_email_calon_pmb($1,$2,$3) ok',[t.id,t.kunci,hasil]).then(r=>r.rows[0].ok);
@@ -150,9 +151,9 @@ try{
  assert.equal((await q("select has_function_privilege('authenticated','tagih_periode_individual(uuid,integer)','execute') x")).rows[0].x,false);
  console.log('PASS Tahap 2/3, draft copy, required upload rollback, S1/S2 activation, access, queue, note, replacement, stale revision and NIM stays active.');
 
- // Berkas dari pendaftaran dan pencalonan harus tetap memakai ID serta lokasi asli.
+ // Berkas KIP yang sama boleh dipakai ulang, kecuali rapor PMB yang tidak lengkap.
  const kip=id(8),paket=id(9),fotoKip=file('pas_foto','kip-foto.jpg'),kkKip=file('kip_pasca_kk','kip-kk.pdf');
- const rapor=file('rapor','kip-rapor.pdf'),surat=file('surat_bebas_narkoba','kip-narkoba.pdf');
+ const rapor=file('rapor','kip-rapor.pdf'),raporKip=file('kip_pasca_rapor','kip-rapor-lengkap.pdf'),surat=file('surat_bebas_narkoba','kip-narkoba.pdf');
  const desil=file('bukti_desil','kip-desil.pdf'),prestasi=file('prestasi','kip-prestasi.pdf');
  const ijazah={jenis:'ijazah_skl',nama:'ijazah.pdf',lokasi:owner+'/ijazah_skl/ijazah.pdf'};
  await q("update persyaratan_pmb set aktif=true where konfigurasi_id=$1 and jenis='surat_bebas_narkoba'",[period]);
@@ -178,8 +179,12 @@ try{
  await q("update unggahan_drive_pmb set mime='image/jpeg' where lokasi_berkas=$1",[rapor.lokasi]);
  assert.equal((await berkasKip('kip_pasca_rapor')).status,'belum_unggah');
  await db.exec('rollback');
+ assert.equal((await berkasKip('kip_pasca_rapor')).status,'belum_unggah','Rapor PMB tidak boleh menjadi rapor KIP');
+ assert.equal((await q("select * from aturan_unggah_kip_pmb($1,$2,'kip_pasca_rapor')",[kip,owner])).rows.length,1);
+ await drive(raporKip);
+ await q('select kirim_berkas_pencalonan_kip_pmb($1,$2)',[kip,JSON.stringify([raporKip])]);
  const raporPencalonan=await berkasKip('kip_pasca_rapor');
- assert.equal(raporPencalonan.berkas_id,tahap2.rapor,'Rapor PDF harus memakai berkas Tahap 2');
+ assert.notEqual(raporPencalonan.berkas_id,tahap2.rapor,'Rapor KIP memakai berkas tersendiri');
  assert.equal(raporPencalonan.status,'menunggu');
  const panduan=()=>q('select panduan_kip_calon_pmb($1) data',[kip]).then(r=>r.rows[0].data.syarat);
  const bawaan=[raporPencalonan];
@@ -189,7 +194,7 @@ try{
   bawaan.push(b);
  }
  assert.equal((await panduan()).filter(b=>b.status==='menunggu').length,4);
- assert.equal((await q("select * from aturan_unggah_kip_pmb($1,$2,'kip_pasca_rapor')",[kip,owner])).rows.length,0);
+ assert.equal((await q("select * from aturan_unggah_kip_pmb($1,$2,'kip_pasca_rapor')",[kip,owner])).rows.length,1,'Rapor KIP bisa diganti sebelum dinyatakan sesuai');
  await q('select kirim_berkas_pencalonan_kip_pmb($1,$2)',[kip,JSON.stringify([kkKip])]);
  const pertama=await berkasKip('kip_pasca_kk');
  assert.equal(pertama.status,'menunggu');
@@ -204,7 +209,7 @@ try{
  assert.equal(await selesai(pesanKip,'gagal'),true);await percepat(pesanKip);
  await become(owner);
  assert.equal((await berkasKip('kip_pasca_rapor')).status,'perbaiki');
- const gantiRapor=file('kip_pasca_rapor','kip-rapor-lengkap.pdf');
+ const gantiRapor=file('kip_pasca_rapor','kip-rapor-perbaikan.pdf');
  await drive(gantiRapor);
  await q('select kirim_berkas_pencalonan_kip_pmb($1,$2)',[kip,JSON.stringify([gantiRapor])]);
  const diperbaiki=await berkasKip('kip_pasca_rapor');
@@ -251,7 +256,7 @@ try{
  await q('select aktivasi_nim_pmb($1)',[kip]);
  assert((await q('select diaktivasi_pada from penerbitan_nim_pmb where pendaftaran_id=$1',[kip])).rows[0].diaktivasi_pada);
  const asli=await q('select lokasi_berkas from berkas_pendaftaran where pendaftaran_id=$1',[kip]);
- assert.deepEqual(asli.rows.map(r=>r.lokasi_berkas).sort(),[fotoKip,kkKip,rapor,desil,prestasi,ijazah,surat].map(b=>b.lokasi).sort());
+ assert.deepEqual(asli.rows.map(r=>r.lokasi_berkas).sort(),[fotoKip,kkKip,rapor,raporKip,desil,prestasi,ijazah,surat].map(b=>b.lokasi).sort());
  await become(admin);
  const antrean=(semua=false)=>q("select menunggu,perbaiki,sesuai from antrean_berkas_tahap3_pmb('2700003',0,$1)",[semua]).then(r=>r.rows);
  assert.deepEqual(await antrean(),[{menunggu:2,perbaiki:0,sesuai:1}]);
@@ -264,8 +269,9 @@ try{
  assert.deepEqual(await antrean(),[]);
  assert.deepEqual(await antrean(true),[{menunggu:0,perbaiki:0,sesuai:3}]);
  assert.deepEqual(await berkasKip('kip_pasca_kk'),sesuai);
- console.log('PASS KIP: reuse Tahap 2 photo and PDF report, verified KK, required drug-free certificate, NIM activation, no duplicate files, isolated reviews and queue.');
+ console.log('PASS KIP: reuse matching documents, require separate full report, verified KK, drug-free certificate, NIM activation, isolated reviews and queue.');
 }catch(e){
  console.error(e instanceof assert.AssertionError?e:{message:e.message,where:e.where,detail:e.detail});
  process.exitCode=1;
 }finally{await db.close()}
+

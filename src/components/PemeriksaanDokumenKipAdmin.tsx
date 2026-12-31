@@ -15,6 +15,15 @@ const labelStatus:Record<Status,string>={belum_unggah:'Belum diunggah',menunggu:
 const perHalaman=15;
 type Syarat={jenis:string;nama:string;urutan:number};
 
+function kelengkapanKip(daftar:BerkasTahap3[]){
+ const wajib=daftar.filter(b=>b.wajib&&b.prioritas_kip==null);
+ const sosial=daftar.filter(b=>b.prioritas_kip!=null);
+ const total=wajib.length+(sosial.length?1:0);
+ const sesuai=wajib.filter(b=>b.status==='sesuai').length+
+  (sosial.some(b=>b.status==='sesuai')?1:0);
+ return {sesuai,total};
+}
+
 function IkonStatus({status,nama}:{status:Status;nama:string}){
  const Ikon=status==='sesuai'?Check:status==='menunggu'?Clock3:status==='perbaiki'?FileWarning:Minus;
  return <span className={styles.status} data-status={status} title={`${nama}: ${labelStatus[status]}`} role="img" aria-label={`${nama}: ${labelStatus[status]}`}>
@@ -54,7 +63,10 @@ function BerkasPencalonan({db,tahun}:{db:Klien;tahun:number}){
  const terlihat=useMemo(()=>terfilter.filter(c=>{
   if(status==='semua')return true;
   const daftar=berkas[c.id];if(!daftar)return true;
-  if(status==='selesai')return daftar.length>0&&daftar.filter(b=>b.wajib).every(b=>b.status==='sesuai');
+  if(status==='selesai'){
+   const {sesuai,total}=kelengkapanKip(daftar);
+   return total>0&&sesuai===total;
+  }
   return daftar.some(b=>b.status===status);
  }),[terfilter,berkas,status]);
  const pages=Math.max(1,Math.ceil(terlihat.length/perHalaman)),safe=Math.min(halaman,pages-1);
@@ -86,10 +98,11 @@ function BerkasPencalonan({db,tahun}:{db:Klien;tahun:number}){
    <button type="button" onClick={muatUlang} disabled={muat}>Muat ulang</button></div>
   <div className={styles.filter}>
    <label>Jenis KIP<select value={jenis} onChange={e=>{setJenis(e.target.value);setHalaman(0);setBuka(null)}}><option value="semua">Semua jenis</option><option value="reguler">Reguler</option><option value="aspirasi">Aspirasi</option></select></label>
-   <label>Status<select value={status} onChange={e=>{setStatus(e.target.value);setHalaman(0);setBuka(null)}}><option value="semua">Semua</option><option value="belum_unggah">Belum diunggah</option><option value="menunggu">Menunggu pemeriksaan</option><option value="perbaiki">Perlu perbaikan</option><option value="selesai">Semua wajib sesuai</option></select></label>
+   <label>Status<select value={status} onChange={e=>{setStatus(e.target.value);setHalaman(0);setBuka(null)}}><option value="semua">Semua</option><option value="belum_unggah">Belum diunggah</option><option value="menunggu">Menunggu pemeriksaan</option><option value="perbaiki">Perlu perbaikan</option><option value="selesai">Syarat wajib dan satu bukti sosial sesuai</option></select></label>
    <label>Cari calon<input type="search" value={cari} onChange={e=>{setCari(e.target.value);setHalaman(0)}} placeholder="Nama, nomor PMB, atau NIK"/></label>
   </div>
   {galat&&<p role="alert" className="v2-error">{galat}</p>}
+  <p className="v2-note">Bukti desil atau penghasilan + SKTM cukup salah satu. Desil 1–5 diprioritaskan. Rapor KIP harus lengkap mulai dari sampul, terpisah dari rapor pendaftaran PMB.</p>
   {syarat.length>0&&<div className={styles.syaratLegenda} aria-label="Legenda nomor syarat KIP">
    {syarat.map((item,i)=><span key={item.jenis}><b>{i+1}.</b> {item.jenis==='kip_pasca_kartu_peserta'?'Kartu KIP':item.nama}</span>)}
   </div>}
@@ -98,10 +111,10 @@ function BerkasPencalonan({db,tahun}:{db:Klien;tahun:number}){
    <table className={styles.table}><colgroup><col style={{width:'9%'}}/><col style={{width:'18%'}}/><col style={{width:'14%'}}/><col style={{width:'9%'}}/><col style={{width:'10%'}}/>
     {syarat.map(item=><col key={item.jenis} style={{width:`${40/Math.max(1,syarat.length)}%`}}/>)}</colgroup>
     <thead><tr><th scope="col">No. PMB</th><th scope="col">Nama calon</th><th scope="col">NIK</th><th scope="col">Jenis KIP</th><th scope="col">Kelengkapan</th>{syarat.map((item,i)=><th scope="col" key={item.jenis} title={item.nama}>{i+1}</th>)}</tr></thead>
-    <tbody>{rows.map(c=>{const dok=berkas[c.id],wajib=dok?.filter(b=>b.wajib)??[],sesuai=wajib.filter(b=>b.status==='sesuai').length;
+    <tbody>{rows.map(c=>{const dok=berkas[c.id],kelengkapan=dok?kelengkapanKip(dok):null;
      return <tr key={c.id}><td data-label="No. PMB">{c.nomor}</td><th scope="row" data-label="Nama calon"><button type="button" className={styles.nama} aria-expanded={buka===c.id} onClick={()=>setBuka(buka===c.id?null:c.id)}>{c.nama}</button></th>
       <td data-label="NIK">{c.nik||'—'}</td><td data-label="Jenis KIP">{c.jenis_kip==='aspirasi'?'Aspirasi':'Reguler'}</td>
-      <td data-label="Kelengkapan">{dok?`${sesuai}/${wajib.length} wajib sesuai`:'Memuat…'}</td>
+      <td data-label="Kelengkapan">{kelengkapan?`${kelengkapan.sesuai}/${kelengkapan.total} syarat terpenuhi`:'Memuat…'}</td>
       {syarat.map((item,i)=>{const b=dok?.find(berkas=>berkas.jenis===item.jenis);return <td key={item.jenis} data-label={String(i+1)} className={styles.syaratCell}>
        {b?.berkas_id?<button type="button" className={styles.statusButton} title={`Lihat ${b.nama} · ${labelStatus[b.status]}`}
         aria-label={`Lihat berkas ${b.nama} milik ${c.nama} · ${labelStatus[b.status]}`} onClick={()=>void lihatBerkas(db,b).catch(e=>setGalat(e instanceof Error?e.message:'Berkas belum dapat dibuka.'))}>
@@ -121,3 +134,4 @@ export function PemeriksaanDokumenKipAdmin({db,tahun}:{db:Klien;tahun:number}){
   <button type="button" role="tab" aria-selected={bagian==='surat'} onClick={()=>setBagian('surat')}>Surat setelah NIM</button>
  </div>{bagian==='berkas'?<BerkasPencalonan db={db} tahun={tahun}/>:<DokumenPernyataanKipAdmin db={db} tahun={tahun}/>}</div>;
 }
+
