@@ -103,9 +103,9 @@ function labelUnduhan(jenis:string){
 function UnduhanPendaftaran({berkas,calon,sibuk,unduh}:{
  berkas:BerkasAwal[];calon:boolean;sibuk:boolean;unduh:(item:BerkasAwal)=>void;
 }){
- if(!calon)return <><b>Berkas pendaftaran</b>{berkas.map(item=>
-  <button key={item.lokasi_berkas} type="button" disabled={sibuk}
-   onClick={()=>unduh(item)}>Unduh {namaBerkas(item.jenis)}</button>)}</>;
+ if(!calon)return <><b>Berkas pendaftaran</b>{berkas.length?<MenuAksi label="Unduh berkas pendaftaran" items={berkas.map(item=>({
+  label:labelUnduhan(item.jenis),icon:Download,disabled:sibuk,onSelect:()=>unduh(item),
+ }))}/>:<span>Belum ada berkas</span>}</>;
  if(!berkas.length)return null;
  if(berkas.length===1)return <button type="button" disabled={sibuk} onClick={()=>unduh(berkas[0])}>
   <Download size={16} aria-hidden="true"/> Unduh {labelUnduhan(berkas[0].jenis)}
@@ -493,4 +493,3 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
  <ConfirmDialog open={!!statusDitinjau} title={statusDitinjau?.status==='diterima'?'Tetapkan status DITERIMA?':`Ubah status menjadi ${statusDitinjau?.status??''}?`} description={`Keputusan untuk ${daftar.find(p=>p.id===statusDitinjau?.id)?.nama??'calon'} akan tersimpan dan dapat memengaruhi tagihan serta pemberitahuan.`} confirmLabel={statusDitinjau?.status==='diterima'?'Ya, tetapkan DITERIMA':'Ya, ubah status'} busy={sibuk} danger={statusDitinjau?.status==='ditolak'} onCancel={()=>setStatusDitinjau(null)} onConfirm={()=>void putuskanStatus()}/>
  {halaman==='publik'&&<LandingContact startsOn={konfig?.mulai} endsOn={konfig?.selesai} loading={muat}/>} </div>{halaman==='publik'&&chrome&&<footer className="v2-footer"><span>PMB UTDI · Universitas Teknologi Digital Indonesia</span><span>Versi {process.env.NEXT_PUBLIC_PMB_VERSION} · build {process.env.NEXT_PUBLIC_PMB_BUILD || 'drive-ta-38'}</span></footer>}</main>
 }
-
