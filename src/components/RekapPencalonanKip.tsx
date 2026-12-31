@@ -4,6 +4,7 @@ import {useState} from 'react';
 import {pemicuDetailCalon,type BukaDetailCalon} from './ModalDetailCalon';
 import styles from './ProsesPmb.module.css';
 import {AksiPenerimaanKip,type KonfirmasiPmbKip,type StatusPmbKip} from './PenerimaanKip';
+import {BadgeCheck} from 'lucide-react';
 
 const jenisKip={reguler:'Reguler',aspirasi:'Aspirasi',kosong:'Belum dipilih'};
 const tahapKip={semua:'Semua',dicalonkan:'Dicalonkan',ditetapkan:'Ditetapkan',mundur:'Mundur',tidak_lolos:'Tidak lolos'};
@@ -13,7 +14,7 @@ export type PencalonanKip=StatusPmbKip&{
   prodi_dicalonkan:string;dicalonkan_pada:string;ditetapkan_pada:string|null;status:Exclude<Tahap,'semua'>;
 };
 const tanggal=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Jakarta'});
-const kolom=['No. PMB','Nama calon','NIK','Jenis KIP','Desil','Prodi pencalonan','Tgl. pencalonan','Tgl. penetapan','Status KIP'];
+const kolom=['No. PMB','Nama calon','NIK','Jenis KIP','Desil','Prodi pencalonan','Tgl. pencalonan','Tgl. penetapan','Status KIP / PMB'];
 
 export function RekapPencalonanKip({daftar,namaProdi,perHalaman,bukaDetail,terima}:{
   daftar:PencalonanKip[];namaProdi:(kode:string)=>string;perHalaman:number;bukaDetail:BukaDetailCalon;terima:KonfirmasiPmbKip;
@@ -76,8 +77,8 @@ export function RekapPencalonanKip({daftar,namaProdi,perHalaman,bukaDetail,terim
           <td data-label="Prodi pencalonan">{namaProdi(c.prodi_dicalonkan)}</td>
           <td data-label="Tgl. pencalonan">{tanggal.format(new Date(c.dicalonkan_pada))}</td>
           <td data-label="Tgl. penetapan">{c.ditetapkan_pada?tanggal.format(new Date(c.ditetapkan_pada)):'—'}</td>
-          <td data-label="Status KIP"><div className="kip-rekap-status"><span className={c.status==='ditetapkan'?styles.finished:undefined}>{tahapKip[c.status]}</span>
-            {c.status==='ditetapkan'&&<AksiPenerimaanKip calon={c} konfirmasi={terima}/>}
+          <td data-label="Status KIP / PMB"><div className={'kip-rekap-status'+(c.status_pmb==='diterima'?' kip-rekap-icons':'')}><span className={c.status==='ditetapkan'?'kip-status-icon kip-status-kip':undefined} role={c.status==='ditetapkan'?'img':undefined} aria-label={c.status==='ditetapkan'?'KIP ditetapkan':undefined} title={c.status==='ditetapkan'?'KIP ditetapkan':undefined}>{c.status==='ditetapkan'?<BadgeCheck size={20} aria-hidden="true"/>:tahapKip[c.status]}</span>
+            {c.status==='ditetapkan'&&<AksiPenerimaanKip calon={c} konfirmasi={terima} ringkas/>}
           </div></td>
         </tr>})}</tbody>
       </table></div>

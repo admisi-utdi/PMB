@@ -55,8 +55,13 @@
   html[data-theme] .app-shell .app-page table.kip-rekap thead th { width: auto; }
 }
 .kip-rekap-status {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;text-align:center}
+.kip-rekap-status.kip-rekap-icons {flex-direction:row}
 .kip-rekap-status .kip-lanjut-pmb {margin:0;display:flex;justify-content:center;align-items:center;gap:.25rem;text-align:center}
 .kip-rekap-status .kip-lanjut-pmb button,.kip-rekap-status .kip-lanjut-pmb a {font-size:.75rem;padding:.3rem .45rem}
+.kip-rekap-status .kip-status-icon {display:inline-grid;place-items:center;width:29px;height:29px;border-radius:7px}
+.kip-rekap-status .kip-status-kip {background:var(--color-primary-soft);color:var(--color-primary)}
+.kip-rekap-status .kip-status-pmb {background:#e3f4e9;color:#167246}
+html[data-theme] .app-shell .app-page .kip-kelola table thead th {text-align:center}
 @media (max-width: 760px) {
   .kip-bagian > label { flex-basis: 100%; }
   .app-shell .app-page .kip-tabs { display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); }

@@ -90,11 +90,13 @@ async function periksa(browser,width){
   await peringkat.getByText('1 peserta aspirasi').waitFor();
   await peringkat.getByText('Peserta Impor').waitFor();
   assert.equal(await peringkat.locator('tbody tr').count(),1);
+  assert.equal(await peringkat.locator('thead th').first().evaluate(el=>getComputedStyle(el).textAlign),'center');
   await page.getByRole('tab',{name:'Pencalonan & Penetapan'}).click();
   const statusKip=page.locator('.kip-rekap-status');
-  await statusKip.getByText('Diterima').waitFor();
-  const posisi=await statusKip.evaluate(el=>{const a=el.querySelector('span').getBoundingClientRect(),b=el.querySelector('strong').getBoundingClientRect(),c=el.getBoundingClientRect();return {atas:a.y+a.height,bawah:b.y,tengahA:a.x+a.width/2,tengahB:b.x+b.width/2,tengahKolom:c.x+c.width/2,overflow:el.scrollWidth>el.clientWidth+1}});
-  assert(posisi.bawah>posisi.atas-5&&Math.abs(posisi.tengahA-posisi.tengahB)<5&&Math.abs(posisi.tengahA-posisi.tengahKolom)<5&&!posisi.overflow,`Status KIP belum rata tengah pada ${width}px: ${JSON.stringify(posisi)}`);
+  await statusKip.getByRole('img',{name:'Diterima di PMB'}).waitFor();
+  const posisi=await statusKip.evaluate(el=>{const a=el.querySelector('[aria-label="KIP ditetapkan"]').getBoundingClientRect(),b=el.querySelector('[aria-label="Diterima di PMB"]').getBoundingClientRect(),c=el.getBoundingClientRect();return {yA:a.y+a.height/2,yB:b.y+b.height/2,xA:a.x+a.width/2,xB:b.x+b.width/2,xKolom:c.x+c.width/2,overflow:el.scrollWidth>el.clientWidth+1}});
+  assert(Math.abs(posisi.yA-posisi.yB)<6&&Math.abs((posisi.xA+posisi.xB)/2-posisi.xKolom)<6&&!posisi.overflow,`Ikon status belum sejajar pada ${width}px: ${JSON.stringify(posisi)}`);
+  assert.equal(await page.locator('.kip-rekap thead th').first().evaluate(el=>getComputedStyle(el).textAlign),'center');
   await page.getByRole('tab',{name:'Berita Acara Verval'}).click();
   const form=page.getByRole('region',{name:'Berita Acara Verval KIP'});
   await form.getByRole('heading',{name:'Rekap prioritas · Reguler'}).waitFor();

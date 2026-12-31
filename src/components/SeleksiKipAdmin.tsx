@@ -285,7 +285,7 @@ export function SeleksiKipAdmin(){
     return()=>{hidup=false;window.clearInterval(timer);window.removeEventListener('focus',perbarui);document.removeEventListener('visibilitychange',perbarui);};
   },[db,tahun,kata,halaman,versi,tab,filter]);
   const namaProdi=(kode:string)=>prodi[kode]??kode;
-  return <main ref={halamanRef} className="v2-main">
+  return <main ref={halamanRef} className="v2-main kip-kelola">
     <h1>Kelola KIP Kuliah</h1>
     {keputusan&&<DialogKeputusanKip db={db} tahun={Number(tahun)} keputusan={keputusan} tutup={()=>setKeputusan(null)}/>}
     {penerimaan&&<DialogPenerimaanKip calon={penerimaan} db={db} prodi={namaProdi(penerimaan.prodi_dicalonkan!)}

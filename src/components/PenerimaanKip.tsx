@@ -7,6 +7,7 @@ import {useRef,useState} from 'react';
 import type {createPmbClient} from '@/lib/supabase';
 import {labelLunasKip,pesanPembiayaanKip} from '@/lib/pembayaran-pmb';
 import {ConfirmDialog} from './ConfirmDialog';
+import {IdCard,UserRoundCheck} from 'lucide-react';
 
 export type StatusPmbKip={
   id:string|null;nomor:string|null;nama:string|null;prodi_dicalonkan:string|null;
@@ -15,11 +16,11 @@ export type StatusPmbKip={
 };
 export type KonfirmasiPmbKip=(calon:StatusPmbKip)=>void;
 
-export function AksiPenerimaanKip({calon:c,konfirmasi}:{calon:StatusPmbKip;konfirmasi:KonfirmasiPmbKip}){
+export function AksiPenerimaanKip({calon:c,konfirmasi,ringkas=false}:{calon:StatusPmbKip;konfirmasi:KonfirmasiPmbKip;ringkas?:boolean}){
   if(!c.id||c.hasil_pembiayaan==='tidak_lolos'||c.status_pmb==='ditolak')return null;
   if(c.status_pmb==='diterima')return <div className="kip-lanjut-pmb">
-    <strong>Diterima</strong>
-    {!c.nim&&<Link href={'/admin/nim?pendaftaran_id='+c.id}>Proses NIM</Link>}
+    {ringkas?<span className="kip-status-icon kip-status-pmb" role="img" aria-label="Diterima di PMB" title="Diterima di PMB"><UserRoundCheck size={20} aria-hidden="true"/></span>:<strong>Diterima</strong>}
+    {!c.nim&&<Link href={'/admin/nim?pendaftaran_id='+c.id} aria-label={ringkas?'Proses NIM':undefined} title={ringkas?'Proses NIM':undefined}>{ringkas?<IdCard size={19} aria-hidden="true"/>:'Proses NIM'}</Link>}
   </div>;
   if(!c.revisi||!c.prodi_dicalonkan||!['dikirim','diperiksa'].includes(c.status_pmb??''))return null;
   if(c.status_prodi!=='cocok')return <small>{c.status_prodi==='belum'?'Periksa NIK di tab Seleksi':'Tinjau prodi di tab Seleksi'}</small>;
