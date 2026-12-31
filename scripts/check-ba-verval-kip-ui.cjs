@@ -32,6 +32,7 @@ async function periksa(browser,width){
       data=jenis==='aspirasi'?[{id:null,nomor:null,nama:'Peserta Impor',nik:'1234567890123456',nomor_kip:'2026000000000000001',email_kip:'impor@example.org',tanggal_daftar:'2026-06-15',jenis_kip:'aspirasi',usulan_ukt_spp:500000,prodi:'Informatika',nim:null,nilai_tpa:88,cocok_web_kip:false,peringkat_jenis:1,peringkat_prodi:1}]:
         Array.from({length:17},(_,i)=>({id:`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`,nomor:String(2700001+i),nama:`Calon Peringkat ${i+1}`,nik:String(1234567890123456+i),nomor_kip:String(2026000000000000001+i),email_kip:'kip@example.org',tanggal_daftar:'2026-06-15',jenis_kip:'reguler',usulan_ukt_spp:500000,prodi:'Informatika',nim:null,nilai_tpa:i===16?null:100-i,cocok_web_kip:true,peringkat_jenis:i===16?null:i+1,peringkat_prodi:i===16?null:i+1}));
     }
+    if(path.endsWith('/rekap_pencalonan_kip_pmb'))data=[{id,nomor:'2700001',nama:'Calon Uji',nik:'1234567890123456',jenis_kip:'reguler',desil:'Desil 3',prodi_dicalonkan:'IF',dicalonkan_pada:'2026-12-29T08:00:00Z',ditetapkan_pada:'2026-12-30T08:00:00Z',status:'ditetapkan',status_pmb:'diterima',hasil_pembiayaan:'lolos',revisi:'55555555-5555-4555-8555-555555555555',nim:'275510001',status_prodi:'cocok'}];
     if(path.endsWith('/rekap_ba_verval_kip_pmb')){
       const jenis=req.postDataJSON().p_jenis;
       data=jenis==='reguler'?
@@ -89,6 +90,11 @@ async function periksa(browser,width){
   await peringkat.getByText('1 peserta aspirasi').waitFor();
   await peringkat.getByText('Peserta Impor').waitFor();
   assert.equal(await peringkat.locator('tbody tr').count(),1);
+  await page.getByRole('tab',{name:'Pencalonan & Penetapan'}).click();
+  const statusKip=page.locator('.kip-rekap-status');
+  await statusKip.getByText('Diterima').waitFor();
+  const posisi=await statusKip.evaluate(el=>{const a=el.querySelector('span').getBoundingClientRect(),b=el.querySelector('strong').getBoundingClientRect(),c=el.getBoundingClientRect();return {atas:a.y+a.height,bawah:b.y,tengahA:a.x+a.width/2,tengahB:b.x+b.width/2,tengahKolom:c.x+c.width/2,overflow:el.scrollWidth>el.clientWidth+1}});
+  assert(posisi.bawah>posisi.atas-5&&Math.abs(posisi.tengahA-posisi.tengahB)<5&&Math.abs(posisi.tengahA-posisi.tengahKolom)<5&&!posisi.overflow,`Status KIP belum rata tengah pada ${width}px: ${JSON.stringify(posisi)}`);
   await page.getByRole('tab',{name:'Berita Acara Verval'}).click();
   const form=page.getByRole('region',{name:'Berita Acara Verval KIP'});
   await form.getByRole('heading',{name:'Rekap prioritas · Reguler'}).waitFor();

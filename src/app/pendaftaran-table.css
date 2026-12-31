@@ -54,8 +54,8 @@
   }
   html[data-theme] .app-shell .app-page table.kip-rekap thead th { width: auto; }
 }
-.kip-rekap-status {display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
-.kip-rekap-status .kip-lanjut-pmb {margin:0;display:inline-flex;align-items:center;gap:.25rem;flex-wrap:wrap}
+.kip-rekap-status {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;text-align:center}
+.kip-rekap-status .kip-lanjut-pmb {margin:0;display:flex;justify-content:center;align-items:center;gap:.25rem;text-align:center}
 .kip-rekap-status .kip-lanjut-pmb button,.kip-rekap-status .kip-lanjut-pmb a {font-size:.75rem;padding:.3rem .45rem}
 @media (max-width: 760px) {
   .kip-bagian > label { flex-basis: 100%; }
