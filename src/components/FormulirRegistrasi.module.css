@@ -17,6 +17,8 @@ label + .ringkasan { margin-top: 16px; }
   color: var(--color-primary-strong);
 }
 .identitas { margin-top: 4px; color: var(--color-on-surface-muted); }
+.galatField :is(input,select,textarea) { border-color:var(--color-danger)!important;background:color-mix(in srgb,var(--color-danger) 6%,var(--color-surface))!important; }
+.galatText { display:block;margin-top:5px;color:var(--color-danger)!important;font-size:12px; }
 .langkah { display: grid; justify-items: start; gap: 12px; margin-top: 16px; }
 .langkah > p, .langkah > div { margin: 0; }
 .judulForm {

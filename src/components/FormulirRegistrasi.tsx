@@ -6,7 +6,7 @@ import {usePembaruanCalon} from './usePembaruanCalon';
 import {registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
 import {Clock3,CircleCheck,ClipboardList,GraduationCap} from 'lucide-react';
 import styles from './FormulirRegistrasi.module.css';
-import {useEffect,useMemo,useState,type FormEvent} from 'react';
+import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {createPmbClient} from '@/lib/supabase';
@@ -58,6 +58,9 @@ export function FormulirRegistrasi(){
  const [nisnSibuk,setNisnSibuk]=useState(false),[nisnAsli,setNisnAsli]=useState('');
  const [belumTersimpan,setBelumTersimpan]=useState(false);
  const [teleponDiperiksa,setTeleponDiperiksa]=useState<Record<string,boolean>>({});
+ const [galatIsian,setGalatIsian]=useState<Record<string,string>>({});
+ const formRef=useRef<HTMLFormElement>(null);
+ const galatRef=useRef<HTMLParagraphElement>(null);
  const [tersimpan,setTersimpan]=useState(false),[ubahMode,setUbahMode]=useState(true);
  const [emailAktivasi,setEmailAktivasi]=useState('');
  const [nisnWajib,setNisnWajib]=useState(false);
@@ -74,6 +77,13 @@ export function FormulirRegistrasi(){
  const diterima=daftar.filter(p=>p.status==='diterima'&&!p.mundur_pada);
  const terpilih=diterima.find(p=>p.id===pilih)??diterima[0];
  const bolehIsi=pdfTersedia&&!registrasiBelumLunas;
+ useEffect(()=>{
+  if(!galat||Object.keys(galatIsian).length)return;
+  requestAnimationFrame(()=>{
+   galatRef.current?.scrollIntoView({behavior:'smooth',block:'center'});
+   galatRef.current?.focus({preventScroll:true});
+  });
+ },[galat,galatIsian]);
 
  useEffect(()=>{
   // Ikuti perkembangan selama menunggu. Jangan muat ulang isian atau file yang sedang diedit.
@@ -150,12 +160,26 @@ export function FormulirRegistrasi(){
 
  function pilihPendaftaran(id:string){
   setMuat(true);setPilih(id);setGalatMuat('');setGalat('');setPesan('');
+  setGalatIsian({});
   setPdfTersedia(false);setNimAktif(false);setTersimpan(false);setBerkas([]);
  }
- function ubah(key:string,value:string){setBelumTersimpan(true);setForm(before=>({...before,[key]:value}));setPesan('')}
+ function ubah(key:string,value:string){
+  setBelumTersimpan(true);setForm(before=>({...before,[key]:value}));setPesan('');setGalat('');
+  setGalatIsian(before=>{if(!before[key])return before;const berikut={...before};delete berikut[key];return berikut});
+ }
+ function tunjukkanIsian(daftarGalat:Record<string,string>,pesan:string){
+  setGalat(pesan);setGalatIsian(daftarGalat);
+  requestAnimationFrame(()=>{
+   const target=Array.from(formRef.current?.querySelectorAll<HTMLElement>('[name]')??[])
+    .find(element=>!!daftarGalat[element.getAttribute('name')??'']);
+   target?.scrollIntoView({behavior:'smooth',block:'center'});
+   target?.focus({preventScroll:true});
+  });
+ }
  async function pilihTanpaNisn(checked:boolean){
   if(!terpilih)return;
   setGalat('');setPesan('');setBelumTersimpan(true);
+  setGalatIsian(before=>{const berikut={...before};delete berikut.nisn;return berikut});
   if(!checked){setForm(before=>({...before,nisn_pengganti:'false',nisn:nisnAsli}));return}
   const cadangan=form.nisn_pengganti==='true'?nisnAsli:form.nisn??'';setNisnAsli(cadangan);
   setForm(before=>({...before,nisn_pengganti:'true',nisn:''}));setNisnSibuk(true);
@@ -179,36 +203,43 @@ export function FormulirRegistrasi(){
   const nomor=k.type==='tel';
   const nilai=form[key]??'';
   const galatNomor=nomor&&teleponDiperiksa[key]&&!!nilai.trim()&&!formatInternasional.test(nilai.trim());
+  const pesanIsian=galatIsian[key]||(galatNomor?petunjukTelepon:'');
   const wajib=['nama_ayah','nama_ibu','jenis_pendidikan','nama_institusi','jurusan_atau_prodi','nama_wali','telepon_wali'].includes(key);
-  return <label key={key}>{k.label}{wajib&&<span className="signup-wajib" aria-hidden="true"> *</span>}
+  return <label key={key} className={pesanIsian?styles.galatField:undefined}>{k.label}{wajib&&<span className="signup-wajib" aria-hidden="true"> *</span>}
    {k.key==='penghasilan'?<InputRupiah label={k.label} nilai={nilai===''?null:Number(nilai)} kosong ubah={n=>ubah(key,n===null?'':String(n))}/>:<input type={k.type??'text'} min={key==='tahun_lulus'?'1950':k.type==='number'?'0':undefined}
     required={wajib} minLength={wajib?2:undefined}
     max={key==='tahun_lulus'?String(new Date().getFullYear()):undefined}
     inputMode={nomor?'tel':k.type==='number'?'numeric':undefined}
-    value={nilai} onChange={e=>ubah(key,e.target.value)}
+    name={key} value={nilai} onChange={e=>ubah(key,e.target.value)}
     onBlur={nomor?()=>setTeleponDiperiksa(sebelum=>({...sebelum,[key]:true})):undefined}
-    aria-invalid={galatNomor||undefined} aria-describedby={galatNomor?`galat-${key}`:undefined}/>}
+    aria-invalid={!!pesanIsian||undefined} aria-describedby={pesanIsian?`galat-${key}`:undefined}/>}
     {ubahMode&&k.hint&&<small>{k.hint}</small>}
-   {galatNomor&&<small className="registrasi-galat-telepon" id={`galat-${key}`} role="alert">{petunjukTelepon}</small>}
+   {pesanIsian&&<small className={styles.galatText} id={`galat-${key}`}>{pesanIsian}</small>}
   </label>;
  }
  async function simpan(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!terpilih||!ubahMode||sibuk)return;
-  if(nisnWajib&&(nisnSibuk||!/^[0-9]{10}$/.test(form.nisn??''))){setGalat('Isi NISN 10 angka atau centang Tidak punya NISN.');return}
-  if(!dataLengkap){setGalat(s1?'Lengkapi nama ayah, nama ibu, dan jumlah saudara kandung.':'Lengkapi nama orang tua, jumlah saudara, dan riwayat pendidikan.');return}
+  const masalah:Record<string,string>={};
+  if(nisnWajib&&(nisnSibuk||!/^[0-9]{10}$/.test(form.nisn??'')))masalah.nisn='Isi NISN dengan 10 angka atau pilih Tidak punya NISN.';
+  for(const key of ['nama_ayah','nama_ibu',...(!s1?['jenis_pendidikan','nama_institusi','jurusan_atau_prodi']:[])]){
+   if((form[key]?.trim().length??0)<2)masalah[key]='Isi minimal 2 karakter.';
+  }
+  if(!/^(?:[0-9]|[12][0-9]|30)$/.test(form.jumlah_saudara_kandung??''))masalah.jumlah_saudara_kandung='Isi angka 0 sampai 30. Anak tunggal isi 0.';
+  if(!s1&&form.tahun_lulus&&(!/^\d{4}$/.test(form.tahun_lulus)||Number(form.tahun_lulus)<1950||Number(form.tahun_lulus)>new Date().getFullYear()))
+   masalah.tahun_lulus='Isi tahun lulus empat angka yang sesuai.';
   if(s1){
    if(keduaWafat&&((form.nama_wali?.trim().length??0)<2||!formatInternasional.test(form.telepon_wali?.trim()??''))){
-    setTeleponDiperiksa(sebelum=>({...sebelum,telepon_wali:true}));
-    setGalat('Isi nama wali dan nomor telepon/WhatsApp wali dengan format internasional.');return;
+    if((form.nama_wali?.trim().length??0)<2)masalah.nama_wali='Isi nama wali minimal 2 karakter.';
+    if(!formatInternasional.test(form.telepon_wali?.trim()??''))masalah.telepon_wali=petunjukTelepon;
    }
    if(!keduaWafat&&!(['ayah','ibu'] as const).some(suffix=>form[suffix+'_meninggal']!=='true'&&form['telepon_'+suffix]?.trim())){
-    setGalat('Isi minimal satu nomor telepon/WhatsApp orang tua yang masih hidup.');return;
+    masalah[form.ayah_meninggal==='true'?'telepon_ibu':'telepon_ayah']='Isi minimal satu nomor orang tua yang masih hidup.';
    }
   }
   for(const item of berkas){
    const file=fileBaru[item.jenis];
-   if(item.wajib&&!item.berkas_id&&!file){setGalat('Unggah '+item.nama+'.');return}
+   if(item.wajib&&!item.berkas_id&&!file)masalah['berkas-'+item.jenis]='Unggah '+item.nama+'.';
    if(file&&(!item.format_berkas.includes(file.type)||file.size<1||file.size>6291456)){
-    setGalat('Format '+item.nama+' tidak sesuai atau ukuran melebihi 6 MB.');return;
+    masalah['berkas-'+item.jenis]='Format tidak sesuai atau ukuran melebihi 6 MB.';
    }
   }
   const salah=(['ayah','ibu'] as const).filter(suffix=>{
@@ -217,9 +248,13 @@ export function FormulirRegistrasi(){
   });
   if(salah.length){
    setTeleponDiperiksa({telepon_ayah:true,telepon_ibu:true});
-   setGalat(petunjukTelepon);
-   return;
+   for(const suffix of salah)masalah['telepon_'+suffix]=petunjukTelepon;
   }
+  for(const input of Array.from(formRef.current?.querySelectorAll<HTMLInputElement>('input[name]')??[])){
+   if(input.willValidate&&!input.validity.valid&&!masalah[input.name])masalah[input.name]=input.validationMessage;
+  }
+  if(Object.keys(masalah).length){tunjukkanIsian(masalah,'Periksa isian yang ditandai merah, lalu simpan kembali.');return}
+  setGalatIsian({});
   const unggahan:UnggahanCalon[]=[];
   let sudahSimpan=false;
   setSibuk(true);setGalat('');setPesan('');
@@ -334,7 +369,7 @@ export function FormulirRegistrasi(){
        <button type="button" disabled={sibuk} onClick={()=>void aktivasi()}>Kirim email aktivasi</button>
       </>}
      </div>}
-     {galat&&<p className="v2-error" role="alert">{galat}</p>}
+     {galat&&<p ref={galatRef} className="v2-error" role="alert" tabIndex={-1}>{galat}</p>}
      {pesan&&<p className="v2-success" role="status">{pesan}</p>}
      {!bolehIsi?<div className={styles.langkah}>
       {registrasiBelumLunas?<><p>{nimAktif?'Masih ada tagihan registrasi yang perlu diselesaikan.':'Aktivasi NIM tersedia setelah tagihan registrasi pertama lunas dan Admisi menerbitkan NIM.'}</p>
@@ -359,7 +394,7 @@ export function FormulirRegistrasi(){
        {!ubahMode&&<button type="button" disabled={sibuk} onClick={()=>{setUbahMode(true);setGalat('');setPesan('')}}>Ubah</button>}
       </div>
       {dariKip&&!tersimpan&&<p>Periksa kembali nama dan nomor telepon orang tua yang terisi dari pendaftaran KIP Kuliah.</p>}
-      <form noValidate={s1} onSubmit={e=>void simpan(e)}>
+      <form ref={formRef} noValidate onSubmit={e=>void simpan(e)}>
       <fieldset className={ubahMode?"registrasi-isian":"registrasi-isian is-locked"} disabled={!ubahMode||sibuk} aria-label="Isian registrasi">
       {ubahMode&&<p className="v2-note">Untuk alamat orang tua, pilih wilayah mulai dari provinsi hingga desa atau kelurahan.</p>}
         {ubahMode&&s1&&<p><span className="signup-wajib">*</span> wajib diisi. {keduaWafat?'Isi nama dan satu nomor telepon atau WhatsApp wali.':'Isi minimal satu nomor telepon atau WhatsApp orang tua yang masih hidup.'}</p>}
@@ -367,9 +402,10 @@ export function FormulirRegistrasi(){
        <legend>NISN calon</legend>
        {ubahMode&&<p>Cari NISN melalui <a href="https://nisn.data.kemendikdasmen.go.id/" target="_blank" rel="noopener noreferrer">situs resmi Kemendikdasmen ↗</a>.</p>}
        <label className="registrasi-orang-tua-status"><input type="checkbox" checked={form.nisn_pengganti==='true'} disabled={nisnSibuk} onChange={e=>void pilihTanpaNisn(e.target.checked)}/> Tidak punya NISN</label>
-       <label>{form.nisn_pengganti==='true'?'Kode pengganti NISN':'NISN'} <span className="signup-wajib" aria-hidden="true">*</span>
-        <input required inputMode="numeric" pattern="[0-9]{10}" minLength={10} maxLength={10} value={form.nisn??''} readOnly={form.nisn_pengganti==='true'} aria-describedby={ubahMode?'petunjuk-nisn-tahap3':undefined} onChange={e=>ubah('nisn',e.target.value.replace(/\D/g,'').slice(0,10))}/>
+       <label className={galatIsian.nisn?styles.galatField:undefined}>{form.nisn_pengganti==='true'?'Kode pengganti NISN':'NISN'} <span className="signup-wajib" aria-hidden="true">*</span>
+        <input name="nisn" required inputMode="numeric" pattern="[0-9]{10}" minLength={10} maxLength={10} value={form.nisn??''} readOnly={form.nisn_pengganti==='true'} aria-invalid={!!galatIsian.nisn||undefined} aria-describedby={galatIsian.nisn?'galat-nisn':ubahMode?'petunjuk-nisn-tahap3':undefined} onChange={e=>ubah('nisn',e.target.value.replace(/\D/g,'').slice(0,10))}/>
         {ubahMode&&<small id="petunjuk-nisn-tahap3">{nisnSibuk?'Menyiapkan kode pengganti…':form.nisn_pengganti==='true'?'Kode internal PMB diberikan otomatis oleh sistem; bukan NISN resmi kementerian.':'Nomor Induk Siswa Nasional, 10 angka. Nomor dari pendaftaran terisi otomatis jika tersedia.'}</small>}
+        {galatIsian.nisn&&<small className={styles.galatText} id="galat-nisn">{galatIsian.nisn}</small>}
        </label>
       </fieldset>}
         {(['ayah','ibu'] as const).map(suffix=>{const meninggal=form[suffix+'_meninggal']==='true';return <fieldset key={suffix}><legend>Data {suffix}</legend><label className="registrasi-orang-tua-status"><input type="checkbox" checked={meninggal} onChange={e=>ubah(suffix+'_meninggal',String(e.target.checked))}/> Sudah meninggal</label><div className="registrasi-grid">{(meninggal?orangTua.slice(0,1):orangTua).map(k=>field(k,suffix))}{!meninggal&&alamatOrangTua(suffix)}</div></fieldset>})}
@@ -377,7 +413,7 @@ export function FormulirRegistrasi(){
        {field({key:'nama',label:'Nama lengkap wali'},'wali')}
        {field({key:'telepon',label:'Nomor telepon/WhatsApp wali',type:'tel',hint:'Contoh +628123456789.'},'wali')}
       </div></fieldset>}
-      <fieldset><legend>{s1?'Keluarga':'Keluarga dan pendidikan terakhir'}</legend><div className="registrasi-grid"><label>Jumlah saudara kandung <span className="signup-wajib" aria-hidden="true">*</span><input type="number" min="0" max="30" required value={form.jumlah_saudara_kandung??''} onChange={e=>ubah('jumlah_saudara_kandung',e.target.value)}/>{ubahMode&&<small>Isi jumlah saudara selain diri sendiri. Anak tunggal isi 0.</small>}</label>{!s1&&pendidikan.map(k=>field(k))}</div></fieldset>
+      <fieldset><legend>{s1?'Keluarga':'Keluarga dan pendidikan terakhir'}</legend><div className="registrasi-grid"><label className={galatIsian.jumlah_saudara_kandung?styles.galatField:undefined}>Jumlah saudara kandung <span className="signup-wajib" aria-hidden="true">*</span><input name="jumlah_saudara_kandung" type="number" min="0" max="30" required value={form.jumlah_saudara_kandung??''} aria-invalid={!!galatIsian.jumlah_saudara_kandung||undefined} aria-describedby={galatIsian.jumlah_saudara_kandung?'galat-jumlah-saudara':undefined} onChange={e=>ubah('jumlah_saudara_kandung',e.target.value)}/>{ubahMode&&<small>Isi jumlah saudara selain diri sendiri. Anak tunggal isi 0.</small>}{galatIsian.jumlah_saudara_kandung&&<small className={styles.galatText} id="galat-jumlah-saudara">{galatIsian.jumlah_saudara_kandung}</small>}</label>{!s1&&pendidikan.map(k=>field(k))}</div></fieldset>
       {s1&&<>
        <fieldset><legend>Data pendidikan dari pendaftaran</legend><dl className="registrasi-grid">
         <div><dt>Sekolah</dt><dd>{form.nama_institusi||'Belum tercatat'}</dd></div>
@@ -391,13 +427,15 @@ export function FormulirRegistrasi(){
   {item.berkas_id?<><strong>{item.nama}</strong><p>
    {item.status==='sesuai'&&item.revisi===null?'Sudah diverifikasi di KIP.':'Menggunakan berkas dari pendaftaran.'}
   </p></>:
-   <label>{item.nama}{item.wajib&&<span className="signup-wajib" aria-hidden="true"> *</span>}
-    <input type="file" accept={item.format_berkas.join(',')} required={item.wajib} onChange={e=>{
+   <label className={galatIsian['berkas-'+item.jenis]?styles.galatField:undefined}>{item.nama}{item.wajib&&<span className="signup-wajib" aria-hidden="true"> *</span>}
+    <input name={'berkas-'+item.jenis} type="file" accept={item.format_berkas.join(',')} required={item.wajib} aria-invalid={!!galatIsian['berkas-'+item.jenis]||undefined} aria-describedby={galatIsian['berkas-'+item.jenis]?'galat-berkas-'+item.jenis:undefined} onChange={e=>{
      const file=e.target.files?.[0];
      setFileBaru(sebelum=>({...sebelum,[item.jenis]:file}));
-     setBelumTersimpan(true);setPesan('');
+     setGalatIsian(sebelum=>{const berikut={...sebelum};delete berikut['berkas-'+item.jenis];return berikut});
+     setBelumTersimpan(true);setPesan('');setGalat('');
     }}/>
     <small>{item.keterangan} Maksimal 6 MB.</small>
+    {galatIsian['berkas-'+item.jenis]&&<small className={styles.galatText} id={'galat-berkas-'+item.jenis}>{galatIsian['berkas-'+item.jenis]}</small>}
    </label>}
  </div>)}
 </div></fieldset>}
