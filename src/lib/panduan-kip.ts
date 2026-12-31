@@ -8,7 +8,7 @@ export function tautanGrupKip(url?:string|null){
 }
 
 const contoh:Record<string,string>={
- kip_pasca_desil:'Unggah bukti desil DTSEN/DTKS yang menampilkan nama dan tingkat desil. Desil 1–5 menjadi prioritas; desil lain tetap diperiksa Admisi.',
+ kip_pasca_desil:'Unggah bukti desil DTSEN/DTKS yang menampilkan nama dan tingkat desil. Desil 1–4 menjadi prioritas; desil lain tetap diperiksa Admisi.',
  kip_pasca_penghasilan_sktm:'Gabungkan surat keterangan penghasilan dan Surat Keterangan Tidak Mampu (SKTM) dalam satu PDF.',
  kip_pasca_kartu_peserta:'Unduh kartu peserta dari portal KIP Kuliah. Pastikan nama dan nomor pendaftaran terbaca.',
  kip_pasca_formulir_peserta:'Unduh formulir peserta dari portal KIP Kuliah dan sertakan semua halamannya.',
@@ -26,7 +26,7 @@ export function petunjukKip(b:Pick<SyaratKip,'jenis'|'keterangan'>){
 export function labelSyaratKip(b:Pick<SyaratKip,'prioritas_kip'|'wajib'|'kategori_kip'>){
  return [b.kategori_kip,b.prioritas_kip!=null?'Prioritas '+b.prioritas_kip:b.wajib?'Wajib':'Opsional'].filter(Boolean).join(' · ');
 }
-export const aturanBuktiKip='Cukup unggah salah satu: bukti desil DTSEN/DTKS atau surat penghasilan ≤ UMP beserta SKTM. Desil 1–5 menjadi prioritas seleksi; Admisi memeriksa bukti dan pengecualian.';
+export const aturanBuktiKip='Cukup unggah salah satu: bukti desil DTSEN/DTKS atau surat penghasilan ≤ UMP beserta SKTM. Desil 1–4 menjadi prioritas seleksi; Admisi memeriksa bukti dan pengecualian.';
 export const aturanPdfKip='Siapkan satu PDF per syarat, maksimal 6 MB per file.';
 export const grupBelumAda='Tautan grup WhatsApp KIP akan tersedia di Beranda setelah dibagikan oleh Admisi.';
 

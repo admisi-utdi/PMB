@@ -79,6 +79,7 @@ try{
  `);
  await db.exec(readFileSync('supabase/migrations/20261230135700_notifikasi_pendaftaran_dan_perbaikan.sql','utf8'));
  await db.exec(readFileSync('supabase/migrations/20270102090000_kip_bukti_sosial_dan_rapor_lengkap.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20270102093000_prioritas_desil_kip_1_4.sql','utf8'));
  await db.exec('create trigger antrikan_surat_penerimaan_pmb after update of status on public.pendaftaran for each row execute function public.antrikan_surat_penerimaan_pmb()');
  const ambil=pendaftaran=>q('select ambil_email_calon_pmb($1) tugas',[pendaftaran]).then(r=>r.rows[0].tugas);
  const selesai=(t,hasil)=>q('select selesaikan_email_calon_pmb($1,$2,$3) ok',[t.id,t.kunci,hasil]).then(r=>r.rows[0].ok);

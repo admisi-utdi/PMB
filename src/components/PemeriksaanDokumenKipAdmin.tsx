@@ -102,7 +102,7 @@ function BerkasPencalonan({db,tahun}:{db:Klien;tahun:number}){
    <label>Cari calon<input type="search" value={cari} onChange={e=>{setCari(e.target.value);setHalaman(0)}} placeholder="Nama, nomor PMB, atau NIK"/></label>
   </div>
   {galat&&<p role="alert" className="v2-error">{galat}</p>}
-  <p className="v2-note">Bukti desil atau penghasilan + SKTM cukup salah satu. Desil 1–5 diprioritaskan. Rapor KIP harus lengkap mulai dari sampul, terpisah dari rapor pendaftaran PMB.</p>
+  <p className="v2-note">Bukti desil atau penghasilan + SKTM cukup salah satu. Desil 1–4 diprioritaskan. Rapor KIP harus lengkap mulai dari sampul, terpisah dari rapor pendaftaran PMB.</p>
   {syarat.length>0&&<div className={styles.syaratLegenda} aria-label="Legenda nomor syarat KIP">
    {syarat.map((item,i)=><span key={item.jenis}><b>{i+1}.</b> {item.jenis==='kip_pasca_kartu_peserta'?'Kartu KIP':item.nama}</span>)}
   </div>}
