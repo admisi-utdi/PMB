@@ -18,7 +18,7 @@ import {KuotaKip,bacaKuotaKip} from './KuotaKip';
 import {BeritaAcaraVervalKip} from './BeritaAcaraVervalKip';
 import {LampiranSkKip} from './LampiranSkKip';
 import {BulkRekeningKip} from './BulkRekeningKip';
-import {DokumenPernyataanKipAdmin} from './DokumenPernyataanKipAdmin';
+import {PemeriksaanDokumenKipAdmin} from './PemeriksaanDokumenKipAdmin';
 import {PeringkatTpaKip} from './PeringkatTpaKip';
 import {ModalDetailCalon,pemicuDetailCalon,type BukaDetailCalon,type RingkasanCalon} from './ModalDetailCalon';
 import {useAkunPortal} from './PortalShell';
@@ -46,7 +46,7 @@ const kolom=['No. PMB','Nama calon','NIK','NIM','Desil','Kartu KIP','Jenis KIP',
 const hasilWawancara={belum:'Belum wawancara',pending:'Perlu wawancara ulang',lulus:'Layak dicalonkan',tidak_lulus:'Tidak layak'};
 const labelTahun=(tahun:string)=>tahun+'/'+(Number(tahun)+1);
 const perHalaman=15;
-const tabKip={seleksi:'Seleksi',peringkat:'Peringkat TPA',jadwal:'Penjadwalan',rekap:'Pencalonan & Penetapan',kuota:'Kuota KIP',verval:'Berita Acara Verval',sk:'Lampiran SK',rekening:'Bulk Rekening',tidak_mundur:'Dokumen KIP'};
+const tabKip={seleksi:'Seleksi',peringkat:'Peringkat TPA',jadwal:'Penjadwalan',rekap:'Pencalonan & Penetapan',kuota:'Kuota KIP',verval:'Berita Acara Verval',sk:'Lampiran SK',rekening:'Bulk Rekening',tidak_mundur:'Pemeriksaan Dokumen'};
 const tabelKip={
   pmb:{judul:'Hasil pencocokan pendaftar PMB',kosong:'Belum ada pendaftar KIP di PMB yang sesuai.'},
   impor:{judul:'Data Kementerian yang belum cocok',kosong:'Tidak ada peserta impor yang belum cocok pada pilihan ini.'},
@@ -336,7 +336,7 @@ export function SeleksiKipAdmin(){
       {tab==='rekening'&&tahun&&akun?.peran==='admin'&&<BulkRekeningKip key={tahun} db={db} tahun={Number(tahun)}/>}
     </div>
     <div role="tabpanel" id="panel-kip-tidak_mundur" aria-labelledby="tab-kip-tidak_mundur" hidden={tab!=='tidak_mundur'}>
-      {tab==='tidak_mundur'&&tahun&&akun?.peran==='admin'&&<DokumenPernyataanKipAdmin key={tahun} db={db} tahun={Number(tahun)}/>}
+      {tab==='tidak_mundur'&&tahun&&akun?.peran==='admin'&&<PemeriksaanDokumenKipAdmin key={tahun} db={db} tahun={Number(tahun)}/>}
     </div>
     <div role="tabpanel" id="panel-kip-seleksi" aria-labelledby="tab-kip-seleksi" hidden={tab!=='seleksi'}>
     {tahun&&<section className="v2-panel">

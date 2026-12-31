@@ -4,13 +4,19 @@ import type {createPmbClient} from '@/lib/supabase';
 import {pdfPernyataanKip,labelSuratKip,type DokumenKipCalon,type JenisSuratKip} from '@/lib/pdf-pernyataan-kip';
 import {useOrbitBusy} from './OrbitDot';
 import {useToast} from './Toast';
-import {Download,Eye} from 'lucide-react';
+import {Check,Clock3,Download,Eye,FileWarning,Minus} from 'lucide-react';
 import {MenuAksi} from './MenuAksi';
 import styles from './LampiranSkKip.module.css';
 
 type Klien=ReturnType<typeof createPmbClient>;
 const jenisSurat:JenisSuratKip[]=['tidak_mundur','mahasiswa','orang_tua'];
 const status=(c:DokumenKipCalon,j:JenisSuratKip)=>c[`status_${j}`]||'Belum diunggah';
+function StatusSurat({calon,jenis}:{calon:DokumenKipCalon;jenis:JenisSuratKip}){
+ const nilai=status(calon,jenis);
+ const Ikon=nilai==='sesuai'?Check:nilai==='menunggu'?Clock3:nilai==='perbaiki'?FileWarning:Minus;
+ const teks=nilai==='sesuai'?'Sesuai':nilai==='menunggu'?'Menunggu pemeriksaan':nilai==='perbaiki'?'Perlu perbaikan':'Belum diunggah';
+ return <span className={styles.ikonStatus} data-status={nilai} title={`${labelSuratKip[jenis]}: ${teks}`} role="img" aria-label={`${labelSuratKip[jenis]}: ${teks}`}><Ikon size={17} strokeWidth={nilai==='sesuai'?3:2} aria-hidden="true"/></span>;
+}
 
 export function DokumenPernyataanKipAdmin({db,tahun}:{db:Klien;tahun:number}){
  const toast=useToast();
@@ -61,7 +67,7 @@ export function DokumenPernyataanKipAdmin({db,tahun}:{db:Klien;tahun:number}){
   <div className={styles.filter}><label>Jenis KIP<select value={jenis} onChange={e=>{setJenis(e.target.value as typeof jenis);setPilihan(new Set());setHalaman(0);setBuka(null)}}>
    <option value="reguler">Reguler</option><option value="aspirasi">Aspirasi</option></select></label>
    <label>Tampilkan<select value={tampilkan} onChange={e=>{setTampilkan(e.target.value);setPilihan(new Set());setHalaman(0);setBuka(null)}}>
-    <option value="semua">Semua</option><option value="menunggu">Perlu verifikasi</option><option value="perbaiki">Perlu perbaikan</option><option value="selesai">Semua surat sesuai</option></select></label>
+    <option value="semua">Semua</option><option value="Belum diunggah">Belum diunggah</option><option value="menunggu">Perlu verifikasi</option><option value="perbaiki">Perlu perbaikan</option><option value="selesai">Semua surat sesuai</option></select></label>
    <label>Cari calon<input type="search" value={cari} onChange={e=>{setCari(e.target.value);setHalaman(0)}} placeholder="Nama, NIK, No. PMB, atau prodi"/></label></div>
   <div className={styles.unduhBaris}><button type="button" disabled={muat||!tampil.length} onClick={()=>setPilihan(new Set(tampil.map(c=>c.id)))}>Pilih semua ({tampil.length})</button>
    <button type="button" disabled={!pilihan.size} onClick={()=>setPilihan(new Set())}>Kosongkan pilihan</button>
@@ -71,10 +77,11 @@ export function DokumenPernyataanKipAdmin({db,tahun}:{db:Klien;tahun:number}){
   {galat&&<p className="v2-error" role="alert">{galat}</p>}
   {muat?<p role="status">Memuat dokumen KIP…</p>:<><p className="v2-note">{tampil.length} mahasiswa KIP {jenis} dengan NIM sesuai filter · {terpilih.length} dipilih · TA {tahun}/{tahun+1}. Menunggu verifikasi: {jumlah('menunggu')} · Perlu perbaikan: {jumlah('perbaiki')} · Sesuai: {jumlah('sesuai')}.</p>
    {!tampil.length?<p>Belum ada mahasiswa KIP {jenis} dengan NIM pada tahun ini.</p>:<>
-    <table className={styles.tabel}><colgroup>{[5,10,16,18,11,21,9,10].map((w,i)=><col key={i} style={{width:w+'%'}}/>)}</colgroup><thead><tr>{['Pilih','No. PMB','Nama','NIK','NIM','Program studi','Surat','Tindakan'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
+    <p className="v2-note">Status surat: ✓ sesuai · jam menunggu pemeriksaan · tanda peringatan perlu perbaikan · — belum diunggah.</p>
+    <table className={styles.tabel}><colgroup>{[5,9,14,14,10,13,9,9,9,8].map((w,i)=><col key={i} style={{width:w+'%'}}/>)}</colgroup><thead><tr>{['Pilih','No. PMB','Nama','NIK','NIM','Program studi','Tidak mundur','Mahasiswa','Orang tua','Tindakan'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
      <tbody>{rows.map(c=><tr key={c.id}><td data-label="Pilih"><input type="checkbox" aria-label={`Pilih ${c.nama} ${c.nomor}`} checked={pilihan.has(c.id)} onChange={e=>pilih(c.id,e.target.checked)}/></td>
       <td data-label="No. PMB">{c.nomor}</td><td data-label="Nama">{c.nama}</td><td data-label="NIK">{c.nik||'—'}</td><td data-label="NIM">{c.nim}</td><td data-label="Program studi">{c.prodi}</td>
-      <td data-label="Surat">{jenisSurat.filter(j=>status(c,j)==='sesuai').length} / 3 sesuai{jenisSurat.some(j=>status(c,j)==='menunggu')&&<small className={styles.statusTunggu}>Perlu verifikasi</small>}</td>
+      {jenisSurat.map(j=><td key={j} data-label={j==='tidak_mundur'?'Tidak mundur':j==='mahasiswa'?'Mahasiswa':'Orang tua'} className={styles.statusCell}><StatusSurat calon={c} jenis={j}/></td>)}
       <td data-label="Tindakan">{jenisSurat.every(j=>status(c,j)==='sesuai')?<MenuAksi label={'Lihat surat '+c.nama} items={jenisSurat.map(j=>({
        label:'Lihat '+labelSuratKip[j],icon:Eye,onSelect:()=>void lihat(c[`id_${j}`]!),disabled:!c[`id_${j}`]
       }))}/>:<button type="button" aria-expanded={buka===c.id} onClick={()=>setBuka(buka===c.id?null:c.id)}>{buka===c.id?'Tutup':'Verifikasi'}</button>}</td></tr>)}</tbody></table>
