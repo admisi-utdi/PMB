@@ -4,6 +4,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {Check,Clock3,FileWarning,Minus} from 'lucide-react';
 import type {createPmbClient} from '@/lib/supabase';
 import {bacaBerkasTahap3,type BerkasTahap3} from '@/lib/berkas-calon';
+import {peringkatBerkasKip} from '@/lib/urutan-berkas-kip';
 import {BerkasTahap3Admin,lihatBerkas} from './BerkasTahap3';
 import {DokumenPernyataanKipAdmin} from './DokumenPernyataanKipAdmin';
 import styles from './PemeriksaanDokumenKipAdmin.module.css';
@@ -53,7 +54,7 @@ function BerkasPencalonan({db,tahun}:{db:Klien;tahun:number}){
    const unik=new Map<string,Syarat>();
    for(const item of hasil.data??[])if(!unik.has(item.jenis))unik.set(item.jenis,item);
    const daftar=[...unik.values()].sort((a,b)=>
-    Number(b.jenis==='kip_pasca_kartu_peserta')-Number(a.jenis==='kip_pasca_kartu_peserta')||a.urutan-b.urutan);
+    peringkatBerkasKip(a.jenis)-peringkatBerkasKip(b.jenis)||a.urutan-b.urutan);
    if(hidup)setSyarat(daftar);
   })().catch(e=>{if(hidup)setGalat(e instanceof Error?e.message:'Daftar syarat KIP belum dapat dimuat.')});
   return()=>{hidup=false};
@@ -120,7 +121,7 @@ function BerkasPencalonan({db,tahun}:{db:Klien;tahun:number}){
         aria-label={`Lihat berkas ${b.nama} milik ${c.nama} · ${labelStatus[b.status]}`} onClick={()=>void lihatBerkas(db,b).catch(e=>setGalat(e instanceof Error?e.message:'Berkas belum dapat dibuka.'))}>
         <IkonStatus status={b.status} nama={b.nama}/></button>:<IkonStatus status="belum_unggah" nama={item.nama}/>}
       </td>})}</tr>})}</tbody></table>
-   {rows.filter(c=>c.id===buka).map(c=><div key={c.id} className={styles.detail}><h3>{c.nama} · {c.nomor}</h3><div className={styles.legend}>Status per berkas: {berkas[c.id]?.map(b=><span key={b.jenis}><IkonStatus status={b.status} nama={b.nama}/>{b.nama}</span>)}</div>
+   {rows.filter(c=>c.id===buka).map(c=><div key={c.id} className={styles.detail}><h3>{c.nama} · {c.nomor}</h3><div className={styles.legend}>Status per berkas: {berkas[c.id]&&[...berkas[c.id]].sort((a,b)=>peringkatBerkasKip(a.jenis)-peringkatBerkasKip(b.jenis)).map(b=><span key={b.jenis}><IkonStatus status={b.status} nama={b.nama}/>{b.nama}</span>)}</div>
     <BerkasTahap3Admin key={`${c.id}-${versi}`} db={db} id={c.id} kip bisaPeriksa={c.status==='dicalonkan'} onChange={muatUlang}/></div>)}
    {pages>1&&<div className={styles.pagination}><span>Halaman {safe+1} dari {pages}</span><button type="button" disabled={safe===0} onClick={()=>{setHalaman(safe-1);setBuka(null)}}>Sebelumnya</button><button type="button" disabled={safe===pages-1} onClick={()=>{setHalaman(safe+1);setBuka(null)}}>Berikutnya</button></div>}
   </>}

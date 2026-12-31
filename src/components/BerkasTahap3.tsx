@@ -7,6 +7,7 @@ import type {createPmbClient} from '@/lib/supabase';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
 import {useToast} from './Toast';
 import {aturanBuktiKip,labelSyaratKip,petunjukKip} from '@/lib/panduan-kip';
+import {peringkatBerkasKip} from '@/lib/urutan-berkas-kip';
 import {useOrbitBusy} from './OrbitDot';
 import styles from './BerkasTahap3.module.css';
 
@@ -196,7 +197,7 @@ export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{d
   {muat&&<p>Memuat berkas…</p>}
   {galat&&<p role="alert" className="v2-error">{galat}</p>}
   {pesan&&<p role="status" className="v2-success">{pesan}</p>}
-  <div className={`${styles.grid} ${styles.pemeriksaan}`}>{data.map(berkas=><article className={styles.item} key={berkas.jenis} aria-label={berkas.nama}>
+  <div className={`${styles.grid} ${styles.pemeriksaan}`}>{(kip?[...data].sort((a,b)=>peringkatBerkasKip(a.jenis)-peringkatBerkasKip(b.jenis)):data).map(berkas=><article className={styles.item} key={berkas.jenis} aria-label={berkas.nama}>
    <h3>{berkas.nama}</h3>
    <div className={styles.statusPemeriksaan}>
     <StatusBerkasTahap3 berkas={berkas}/>
@@ -228,3 +229,4 @@ export function BerkasTahap3Admin({db,id,onChange,kip=false,bisaPeriksa=true}:{d
   </article>)}</div>
  </div>;
 }
+
