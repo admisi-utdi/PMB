@@ -404,7 +404,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
   const [jenis,setJenis]=useState(c.jenis_kip??''),[nilai,setNilai]=useState(String(c.nilai_tpa??''));
   const [jadwal,setJadwal]=useState(keWib(c.jadwal_wawancara)),[hasil,setHasil]=useState(c.hasil_wawancara);
   const [catatan,setCatatan]=useState(c.catatan??''),[prodi,setProdi]=useState('');
-  const [tetapkan,setTetapkan]=useState(false),[panel,setPanel]=useState<'wawancara'|'berkas'|'mundur'|null>(null);
+  const [prodiTetap,setProdiTetap]=useState(''),[panel,setPanel]=useState<'wawancara'|'berkas'|'mundur'|null>(null);
   const [sibuk,setSibuk]=useOrbitBusy('Menyimpan seleksi KIP…'),[galat,setGalat]=useState('');
   const [alasanMundur,setAlasanMundur]=useState('');
   const nama=c.nama||'Nama belum tersedia';
@@ -432,7 +432,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
   const jadwalUlang=jadwalBerubah&&(!!c.jadwal_wawancara||sudahWawancara||!!c.catatan?.trim());
   const bolehCalon=cocok&&!!jenis&&nilai!==''&&hasil==='lulus'&&!blokir;
   const adaPerubahan=jenis!==(c.jenis_kip??'')||nilai!==String(c.nilai_tpa??'')||jadwal!==keWib(c.jadwal_wawancara)
-    ||hasil!==c.hasil_wawancara||catatan!==(c.catatan??'')||!!prodi||tetapkan;
+    ||hasil!==c.hasil_wawancara||catatan!==(c.catatan??'')||!!prodi||!!prodiTetap;
   const keputusanKip=useTidakLolosKip({db,calon:c,edit,diblokir:sibuk||adaPerubahan||panel==='mundur',
     selesai:pesan=>{
       toast('sukses','Keputusan seleksi KIP disimpan.');
@@ -445,7 +445,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
     if(blokir||!edit)return;
     if(mode==='baris'&&!adaPerubahan){setPanel(null);setEdit(false);return;}
     if(jadwalUlang&&!jadwal){setGalat('Pilih jadwal wawancara baru.');return;}
-    if((prodi||tetapkan)&&!jenis){setGalat('Pilih jenis KIP Reguler atau Aspirasi.');return;}
+    if((prodi||prodiTetap)&&!jenis){setGalat('Pilih jenis KIP Reguler atau Aspirasi.');return;}
     if(nilai!==''&&(!Number.isFinite(Number(nilai))||Number(nilai)<0||Number(nilai)>999999.99)){
       setGalat('Periksa nilai TPA.');return;
     }
@@ -453,15 +453,15 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
     if(!jadwalUlang&&['pending','tidak_lulus'].includes(hasil)&&catatan.trim().length<5){
       setGalat('Tulis alasan wawancara ulang atau tidak layak minimal 5 karakter.');return;
     }
-    if(tetapkan||mode==='mundur'){
-      konfirmasi({nama,nomor:c.nomor,tujuan,kodeProdi:c.prodi_dicalonkan,jenis,mundur:mode==='mundur',alasan:alasanMundur.trim(),
+    if(prodiTetap||mode==='mundur'){
+      konfirmasi({nama,nomor:c.nomor,tujuan:prodiTetap?namaProdi(prodiTetap):tujuan,kodeProdi:prodiTetap||c.prodi_dicalonkan,jenis,mundur:mode==='mundur',alasan:alasanMundur.trim(),
         proses:()=>void kirim(mode)});
       return;
     }
     void kirim(mode);
   }
   async function kirim(mode:'baris'|'mundur'){
-    const keputusan=mode==='baris'&&tetapkan;
+    const keputusan=mode==='baris'&&!!prodiTetap;
     setSibuk(true);setGalat('');
     try{
       const input={p_revisi:c.revisi,p_jenis:jenis||null,p_nilai:nilai===''?null:Number(nilai),
@@ -469,7 +469,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
         p_hasil:jadwalUlang?'belum':hasil,p_catatan:mode==='mundur'?alasanMundur:jadwalUlang?'':catatan};
       const {error}=!c.id
         ?await db.rpc('simpan_penilaian_portal_kip',{...input,p_tahun:Number(tahun),p_nik:c.nik})
-        :keputusan?await db.rpc('tetapkan_seleksi_kip',{...input,p_id:c.id})
+        :keputusan?await db.rpc('tetapkan_seleksi_kip_prodi',{...input,p_id:c.id,p_prodi:prodiTetap})
         :await db.rpc('simpan_penilaian_kip_pmb',{...input,p_id:c.id,p_prodi:mode==='baris'&&prodi?prodi:null,p_mundur:mode==='mundur'});
       if(error)throw Error(pesanPembiayaanKip(error.message));
       toast('sukses',keputusan?'Penerima KIP ditetapkan. Lanjutkan ke Terima di PMB.':
@@ -498,7 +498,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
       <td data-label="NIK">{c.nik||'—'}</td><td data-label="NIM">{c.nim||'—'}</td>
       <td data-label="Desil">{c.desil||'—'}</td><td data-label="Kartu KIP">{c.kartu_kip||'—'}</td>
       <td data-label="Jenis KIP">{!edit?(jenis==='reguler'?'Reguler':jenis==='aspirasi'?'Aspirasi':'—'):<select aria-label={'Jenis KIP '+nama} value={jenis} disabled={blokir} onChange={e=>{
-        setJenis(e.target.value);if(!e.target.value){setProdi('');setTetapkan(false)}
+        setJenis(e.target.value);if(!e.target.value){setProdi('');setProdiTetap('')}
       }}>
         <option value="">—</option><option value="aspirasi">Aspirasi</option><option value="reguler">Reguler</option>
       </select>}</td>
@@ -513,10 +513,10 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
       <td data-label="Penetapan">{c.ditetapkan_pada?<>{tujuan}
         {!c.mundur_pada&&!c.pmb_mundur&&<AksiPenerimaanKip calon={c} konfirmasi={terima}/>}
       </>:tidakLolos?null:!edit?'—':<select aria-label={'Penetapan '+nama}
-        title={!c.dicalonkan_pada?'Pilih prodi pencalonan terlebih dahulu.':!c.berkas_siap?'Periksa berkas pencalonan sebelum menetapkan.':tujuan}
+        title={!c.dicalonkan_pada?'Pilih prodi pencalonan terlebih dahulu.':!c.berkas_siap?'Periksa berkas pencalonan sebelum menetapkan.':'Pilih salah satu prodi Web KIP untuk penetapan.'}
         disabled={blokir||!jenis||!c.prodi_dicalonkan||!c.dicalonkan_pada||!c.berkas_siap||!cocok}
-        value={tetapkan?'ya':''} onChange={e=>setTetapkan(e.target.value==='ya')}><option value="">—</option>
-        {c.prodi_dicalonkan&&<option value="ya">{tujuan}</option>}</select>}
+        value={prodiTetap} onChange={e=>setProdiTetap(e.target.value)}><option value="">—</option>
+        {[...new Set([c.web1,c.web2].filter((k):k is string=>!!k))].map(k=><option key={k} value={k}>{namaProdi(k)}</option>)}</select>}
         {keputusanKip.status}
       </td>
       <td data-label="Aksi">
@@ -558,4 +558,3 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
     </td></tr>}
   </>;
 }
-
