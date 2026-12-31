@@ -1,0 +1,28 @@
+.panel{display:grid;gap:16px;min-width:0}
+.kepala{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.kepala h2{margin:0 0 4px}
+.kepala p{margin:0;color:var(--color-on-surface-muted,#53627a)}
+.filter{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.filter label{display:grid;gap:5px;min-width:150px;flex:1}
+.filter select{width:100%;min-width:0}
+.filter button{white-space:nowrap}
+.tabel{width:100%;border-collapse:collapse;font-size:13px}
+.tabel th,.tabel td{border:1px solid var(--color-border,#d4dfed);padding:10px;text-align:left;overflow-wrap:anywhere}
+.tabel thead th{background:var(--color-primary,#1c3a5b);color:#fff}
+.tabel tbody tr:nth-child(even){background:var(--color-primary-soft,#edf3f9)}
+.tabel td:first-child{width:45px}
+.tabel td:nth-child(3){font-variant-numeric:tabular-nums;white-space:nowrap}
+.navigasi{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.navigasi span{margin-right:auto}
+@media(max-width:700px){
+  .filter label{flex:1 1 100%}
+  .filter button{width:100%}
+  .tabel,.tabel tbody,.tabel tr,.tabel td{display:block;width:100%}
+  .tabel thead{display:none}
+  .tabel tr{margin-bottom:12px;border:1px solid var(--color-border,#d4dfed);border-radius:10px;overflow:hidden}
+  .tabel td{border:0;border-bottom:1px solid var(--color-border,#d4dfed);display:flex;justify-content:space-between;gap:12px;text-align:right}
+  .tabel td::before{content:attr(data-label);font-weight:600;text-align:left}
+  .tabel td:first-child{width:100%}
+  .tabel td:last-child{border-bottom:0}
+}
+

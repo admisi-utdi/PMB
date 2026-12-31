@@ -41,6 +41,11 @@ async function periksa(browser,width){
     }
     if(path.endsWith('/lampiran_ba_verval_kip_pmb'))data=[{id,nomor:'2700001',nama:'Calon Uji',nisn:'0012345678',
       prodi:'Informatika',jenjang:'S1',akreditasi:akreditasi.IF?.kategori||null,status:'Ya',keterangan:'-'}];
+    if(path.endsWith('/lampiran_sk_kip_pmb'))data=Array.from({length:17},(_,i)=>({
+      id:`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`,nomor:String(2700001+i),
+      nama:`Calon ${String(i+1).padStart(2,'0')}`,nim:String(275510001+i),kode_prodi:'IF',prodi:'Informatika',
+      jenjang:'S1',jenis_kip:i===16?'aspirasi':'reguler',akreditasi:akreditasi.IF?.kategori||null,
+    }));
     if(path.endsWith('/daftar_pencocokan_kip_pmb'))data={pmb:[],impor:[]};
     if(req.headers().accept?.includes('vnd.pgrst.object'))data=Array.isArray(data)?data[0]??null:data;
     return route.fulfill({status:200,headers,body:JSON.stringify(data)});
@@ -72,6 +77,19 @@ async function periksa(browser,width){
   await form.getByRole('button',{name:'Aspirasi'}).click();
   await form.getByRole('heading',{name:'Rekap prioritas · Aspirasi'}).waitFor();
   assert(await form.getByText('Prioritas B.2 (KIP SMA, Desil 5–10/Tanpa DTSEN)').count()>0);
+  await page.getByRole('tab',{name:'Lampiran SK'}).click();
+  const sk=page.getByRole('region',{name:'Lampiran SK KIP'});
+  await sk.getByText('17 calon dari total 17').waitFor();
+  assert.equal(await sk.locator('tbody tr').count(),15);
+  await sk.getByRole('button',{name:'Berikutnya'}).click();
+  assert.equal(await sk.locator('tbody tr').count(),2);
+  await sk.getByRole('combobox',{name:'Jenis KIP'}).selectOption('aspirasi');
+  await sk.getByText('1 calon dari total 17').waitFor();
+  const unduhanSk=page.waitForEvent('download');
+  await sk.getByRole('button',{name:'Unduh Excel'}).click();
+  const fileSk=await unduhanSk;
+  assert.equal(fileSk.suggestedFilename(),'Lampiran_SK_KIP_2027-2028_aspirasi_semua.xlsx');
+  await fileSk.saveAs(join(tmpdir(),`lampiran-sk-qa-${width}.xlsx`));
   const overflow=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.app-page,[aria-label="Berita Acara Verval KIP"]')]
     .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>[el.className,el.clientWidth,el.scrollWidth]));
   assert.deepEqual(overflow,[],width+'px overflow: '+JSON.stringify(overflow));
