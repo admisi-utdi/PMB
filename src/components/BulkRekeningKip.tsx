@@ -82,7 +82,7 @@ export function BulkRekeningKip({db,tahun}:{db:Klien;tahun:number}){
         disabled={memuat||sibuk||!tampil.length||tidakLengkap.length>0}>Unduh Excel</button>
     </div>
     <div className={styles.filter}>
-      <label>NSPTS UTDI<input className={styles.terkunci} value={nsptsTersimpan} disabled aria-label="NSPTS UTDI tersimpan"/></label>
+      <label>NSPTS UTDI<input className={styles.terkunci} value={nsptsTersimpan} disabled aria-label="NSPTS UTDI tersimpan" style={{backgroundColor:'#e7ebf0',color:'#526173',borderColor:'#cbd5e1',opacity:1}}/></label>
     </div>
     <p className="v2-note">Nama PTS: Universitas Teknologi Digital Indonesia · Alamat: Jl. Raya Janti No. 143, Banguntapan, Bantul, DI Yogyakarta 55198 · Kode pos: 55198.</p>
     {galat&&<p className="v2-error" role="alert">{galat}</p>}

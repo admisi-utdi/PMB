@@ -109,6 +109,7 @@ async function periksa(browser,width){
   await rekening.getByText('17 calon dari total 17').waitFor();
   assert.equal(await rekening.locator('tbody tr').count(),15);
   assert.equal(await rekening.getByRole('textbox',{name:'NSPTS UTDI tersimpan'}).isDisabled(),true);
+  assert.equal(await rekening.getByRole('textbox',{name:'NSPTS UTDI tersimpan'}).evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(231, 235, 240)');
   assert.equal(await rekening.getByRole('button',{name:'Unduh Excel'}).isEnabled(),true);
   await rekening.getByRole('combobox',{name:'Jenis KIP'}).selectOption('aspirasi');
   await rekening.getByText('1 calon dari total 17').waitFor();
