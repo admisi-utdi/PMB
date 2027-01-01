@@ -129,6 +129,12 @@ try {
       await db.query(`update public.pendaftaran set paket_biaya_id='${paket}' where id='${pendaftaran}'`);
       await db.exec(`select set_config('test.uid','${calon}',false);`);
       await assert.rejects(db.query('select public.rpl_rekap_admin()'),/Hanya Admin/);
+      await db.exec(readFileSync('supabase/releases/rpl_validasi_telepon_20270101.sql','utf8'));
+      await assert.rejects(db.query('select public.rpl_simpan_biodata($1,$2)',[id,{telepon_rumah:'0274555123'}]),/format internasional/);
+      await assert.rejects(db.query('select public.rpl_simpan_biodata($1,$2)',[id,{telepon_kantor:'+62 274555123'}]),/format internasional/);
+      await db.query('select public.rpl_simpan_biodata($1,$2)',[id,{telepon_rumah:'+62274555123',telepon_kantor:'+442079460123'}]);
+      assert.equal((await db.query('select telepon_rumah from pmb_private.rpl_pengajuan where id=$1',[id])).rows[0].telepon_rumah,'+62274555123');
+      await db.query('select public.rpl_simpan_biodata($1,$2)',[id,{telepon_rumah:'',telepon_kantor:''}]);
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,1);
       console.log('Gerbang PMB → RPL lulus uji skema lokal.');
     }
