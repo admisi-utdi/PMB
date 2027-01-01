@@ -3,6 +3,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Check,CircleX,Files,MessageSquareText,Pencil,ReceiptText,Save,TriangleAlert,UserMinus} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
+import {KipSummaryCards} from './KipSummaryCards';
 import {pesanPembiayaanKip} from '@/lib/pembayaran-pmb';
 import {pindahTabDenganKeyboard} from '@/lib/tab-keyboard';
 import {BerkasTahap3Admin} from './BerkasTahap3';
@@ -310,6 +311,7 @@ export function SeleksiKipAdmin(){
           {daftarTahun.map(item=><option key={item} value={item}>{labelTahun(item)}</option>)}
         </select></label>
       </div>
+      {tahun&&akun?.peran==='admin'&&<KipSummaryCards key={tahun} tahun={tahun} versi={versi}/>}
       <div hidden={tab!=='seleksi'}>{tahun&&<ImporKip key={tahun} db={db} tahun={tahun} selesai={()=>setVersi(v=>v+1)}/>}</div>
       {tab==='seleksi'&&tahun&&akun?.peran==='admin'&&<GrupKipAdmin key={tahun} db={db} tahun={tahun}/>}
     </section>
@@ -558,3 +560,4 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
     </td></tr>}
   </>;
 }
+
