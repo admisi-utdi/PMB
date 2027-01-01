@@ -6,6 +6,7 @@ import {createPmbClient} from '@/lib/supabase';
 import {RplCandidateForm} from './RplCandidateForm';
 import {RplAdminReview} from './RplAdminReview';
 import {RplBiodataSummary} from './RplBiodataSummary';
+import {RplJadwalWawancara, RplPengelolaPanel} from './RplPengelolaPanel';
 
 type Peran = 'calon' | 'admisi' | 'pengelola' | 'kaprodi';
 type Pengajuan = {id: string; pendaftaran_id: string | null; nomor: string | null; nama: string | null;
@@ -106,13 +107,13 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     {peran === 'calon' && pengajuan && <RplCandidateForm key={pengajuan.id} pengajuan={pengajuan.id}
       status={pengajuan.status} onChange={muat}/>}
     {peran !== 'calon' && pengajuan && <RplBiodataSummary key={`biodata-${pengajuan.id}`} id={pengajuan.id}/>}
-    {peran === 'admisi' && pengajuan && <RplAdminReview key={`pemeriksaan-${pengajuan.id}`} id={pengajuan.id}
+    {peran === 'admisi' && pengajuan && pengajuan.status!=='menunggu_pengelola' && <RplAdminReview key={`pemeriksaan-${pengajuan.id}`} id={pengajuan.id}
       pendaftaranId={pengajuan.pendaftaran_id} nomor={pengajuan.nomor} namaCalon={pengajuan.nama}
       status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/>} 
-    {peran === 'pengelola' && pengajuan?.status === 'menunggu_pengelola' && <section className="v2-panel"><h2>Serah terima ke Kaprodi</h2>
-      <p>Periksa ringkasan dan berkas RPL sebelum meneruskan ke Kaprodi prodi tujuan.</p>
-      <button type="button" disabled={sibuk} onClick={()=>void tindakan('rpl_teruskan_kaprodi',
-        {p_pengajuan:pengajuan.id},'Pengajuan diteruskan ke Kaprodi.')}>Teruskan ke Kaprodi</button></section>}
+    {(peran==='admisi'||peran==='pengelola')&&pengajuan?.status==='menunggu_pengelola'&&
+      <RplPengelolaPanel key={`pengelola-${pengajuan.id}`} id={pengajuan.id} onChange={muat}/>}
+    {pengajuan&&(peran==='calon'||peran==='kaprodi'||peran==='admisi'&&pengajuan.status!=='menunggu_pengelola')&&
+      <RplJadwalWawancara key={`jadwal-${pengajuan.id}`} id={pengajuan.id} status={pengajuan.status}/>}
     {pengajuan?.asesmen_id_hasil && <section className="v2-panel"><h2>Hasil asesmen</h2>
       <button type="button" disabled={sibuk} onClick={() => void bukaTranskrip(pengajuan.asesmen_id_hasil!)}>Buka transkrip PDF</button>
       {peran === 'admisi' && pengajuan.status === 'hasil_kaprodi' && <button type="button" disabled={sibuk}
@@ -154,4 +155,3 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     </section>}
   </main>;
 }
-

@@ -22,7 +22,7 @@ try {
     create table public.program_studi(kode text primary key,nama text not null);
     create table public.konfigurasi_pmb(id uuid primary key,tahun_akademik_mulai integer,semester_masuk text);
     create table public.pendaftaran(id uuid primary key,konfigurasi_id uuid references public.konfigurasi_pmb(id),nomor text,nama text,
-      kode_prodi text,pengguna_id uuid,paket_biaya_id uuid,rincian_biaya jsonb not null default '{}'::jsonb,
+      kode_prodi text,pengguna_id uuid,paket_biaya_id uuid,telepon text,rincian_biaya jsonb not null default '{}'::jsonb,
       sks_anvullen integer,status text default 'dikirim');
     create table public.paket_biaya_pmb(id uuid primary key,jalur text,kode_prodi text,anvullen_per_sks integer);
     create table public.data_awal_pendaftaran(pendaftaran_id uuid,jalur_masuk text,email text default 'uji@example.edu');
@@ -119,6 +119,32 @@ try {
       await db.query(`select public.proses_pendaftaran('${nonRpl}','diperiksa','Jalur lain')`);
       assert.equal((await db.query(`select count(*)::int as n from pmb_private.rpl_pengajuan where pendaftaran_id='${nonRpl}'`)).rows[0].n,0);
       await db.query(`select public.proses_pendaftaran('${pendaftaran}','diperiksa','Berkas terbaca')`);
+      await db.exec(readFileSync('supabase/releases/rpl_jadwal_pengelola.sql','utf8'));
+      await db.exec(`update public.pendaftaran set telepon='+6281234567890' where id='${pendaftaran}';
+        update pmb_private.rpl_pengajuan set status='menunggu_pengelola' where id='${id}';`);
+      await db.exec(`select set_config('test.uid','${pengelola}',false);`);
+      const koordinasi=async()=>(await db.query(`select public.rpl_koordinasi_wawancara('${id}') as data`)).rows[0].data;
+      assert.equal((await koordinasi()).telepon,'+6281234567890');
+      assert.equal((await koordinasi()).wawancara,null);
+      const simpan=`select public.rpl_simpan_jadwal_pengelola('${id}',now()+interval '1 day','Ruang RPL','Bawa transkrip')`;
+      await db.query(simpan);
+      await db.exec(`select set_config('test.uid','${calon}',false);`);
+      await assert.rejects(db.query(simpan),/Hanya Admin atau Pengelola/);
+      assert.equal((await koordinasi()).telepon,null);
+      assert.equal((await koordinasi()).wawancara.lokasi,'Ruang RPL');
+      await db.exec(`select set_config('test.uid','${kaprodi}',false);`);
+      assert.equal(await koordinasi(),null);
+      await db.exec(`select set_config('test.uid','${admin}',false);`);
+      await db.query(`select public.rpl_simpan_jadwal_pengelola('${id}',null,null,null)`);
+      assert.equal((await koordinasi()).wawancara,null);
+      await db.query(simpan);
+      await db.query(`select public.rpl_teruskan_kaprodi('${id}')`);
+      await assert.rejects(db.query(simpan),/tahap Pengelola RPL/);
+      await db.exec(`select set_config('test.uid','${kaprodi}',false);`);
+      assert.equal((await koordinasi()).wawancara.lokasi,'Ruang RPL');
+      await db.exec(`select set_config('test.uid','${admin}',false);
+        update pmb_private.rpl_pengajuan set status='menunggu_berkas' where id='${id}';`);
+      console.log('Kontak dan wawancara Pengelola diuji sesuai peran dan tahap.');
       assert.equal((await db.query(`select status from pmb_private.rpl_pengajuan where id='${id}'`)).rows[0].status,'menunggu_berkas');
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,1);
       assert.notEqual((await db.query(`select public.rpl_detail_pengajuan('${id}') as detail`)).rows[0].detail,null);
@@ -168,7 +194,7 @@ try {
       console.log('Gerbang PMB → RPL lulus uji skema lokal.');
     }
     const rows = await db.query("select count(*)::int as n from pg_tables where schemaname='pmb_private' and tablename like 'rpl_%'");
-    assert.equal(rows.rows[0].n, 16);
+    assert.equal(rows.rows[0].n, process.argv.includes('--alur') ? 17 : 16);
     assert.equal((await db.query('select aktif from pmb_private.rpl_pengaturan')).rows[0].aktif, process.argv.includes('--alur'));
     assert.equal((await db.query("select count(*)::int as n from pmb_private.rpl_jenis_dokumen_asesmen")).rows[0].n, 19);
     console.log('Paket SQL RPL satu transaksi lulus uji lokal.');
