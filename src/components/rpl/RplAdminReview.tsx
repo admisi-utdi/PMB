@@ -1,6 +1,7 @@
 'use client';
 
 import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
 import {Check,Clock3,Eye,FilePenLine,FileWarning,CircleCheck,Minus} from 'lucide-react';
 import styles from './RplAdminReview.module.css';
@@ -21,7 +22,7 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
   const [kurikulumId, setKurikulumId] = useState('');
   const [catatan, setCatatan] = useState('');
   const [bukaRincian, setBukaRincian] = useState(false);
-  const [sibuk, setSibuk] = useState(false);
+  const [sibuk, setSibuk] = useOrbitBusy('Memproses pemeriksaan RPL…');
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
   const muat = useCallback(async () => {
