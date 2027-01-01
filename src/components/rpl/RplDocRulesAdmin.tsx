@@ -1,13 +1,14 @@
 'use client';
 
 import {useEffect, useMemo, useState} from 'react';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
 
 type Aturan = {kode: string; nama: string; wajib: boolean; aktif: boolean};
 export function RplDocRulesAdmin() {
   const db = useMemo(createPmbClient, []);
   const [aturan, setAturan] = useState<Aturan[]>([]);
-  const [pesan, setPesan] = useState(''); const [galat, setGalat] = useState(''); const [sibuk, setSibuk] = useState(false);
+  const [pesan, setPesan] = useState(''); const [galat, setGalat] = useState(''); const [sibuk, setSibuk] = useOrbitBusy('Menyimpan aturan berkas RPL…');
   async function muat() {const {data, error} = await db.rpc('rpl_daftar_syarat_berkas');
     if (error) {setGalat('Aturan berkas belum tersedia.'); return;}
     setAturan(Array.isArray(data) ? data as Aturan[] : []);}
