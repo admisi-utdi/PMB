@@ -5,7 +5,7 @@ import {createPmbClient} from '@/lib/supabase';
 import styles from './RplCandidateForm.module.css';
 import viewer from './RplAsesmenKaprodi.module.css';
 
-export type FileRpl={id:string;jenis:string;kategori:string;nama:string;versi:number;status:string;catatan:string|null};
+export type FileRpl={id:string;jenis:string;kategori:string;nama:string;versi:number;url?:string;status:string;catatan:string|null};
 export type BarisBerkas={kode:string;nama:string;wajib?:boolean;berkas?:FileRpl};
 export function RplTabelBerkas({baris,tindakan}:{baris:BarisBerkas[];tindakan:(r:BarisBerkas)=>ReactNode}){
  const db=useMemo(createPmbClient,[]);
@@ -14,16 +14,16 @@ export function RplTabelBerkas({baris,tindakan}:{baris:BarisBerkas[];tindakan:(r
  useEffect(()=>{
   if(!pilih)return;
   const ctrl=new AbortController();let url='';
-  async function baca(id:string){
+  async function baca(file:FileRpl){
    const {data:{session}}=await db.auth.getSession();
    if(!session)throw Error();
-   const res=await fetch('/api/rpl/berkas?id='+encodeURIComponent(id),{signal:ctrl.signal,headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
+   const res=await fetch(file.url??('/api/rpl/berkas?id='+encodeURIComponent(file.id)),{signal:ctrl.signal,headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
    if(!res.ok)throw Error();
    const blob=await res.blob();
    if(ctrl.signal.aborted)return;
    url=URL.createObjectURL(blob);setMime(blob.type);setSrc(url);
   }
-  void baca(pilih.id).catch(()=>{if(!ctrl.signal.aborted)setGalat('Berkas gagal dibuka. Tutup lalu coba lagi.')});
+  void baca(pilih).catch(()=>{if(!ctrl.signal.aborted)setGalat('Berkas gagal dibuka. Tutup lalu coba lagi.')});
   return ()=>{ctrl.abort();if(url)URL.revokeObjectURL(url)};
  },[db,pilih]);
  return <div className={styles.root}><div className="v2-scroll"><table className={styles.tabelStatus} aria-label="Pemeriksaan berkas RPL">
@@ -31,9 +31,9 @@ export function RplTabelBerkas({baris,tindakan}:{baris:BarisBerkas[];tindakan:(r
  <thead><tr>{['No.','Dokumen','Status','Catatan Admin','Tindakan'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
  <tbody>{baris.map(({berkas:b,...r},i)=>{
  const status=b?.status??'belum';
- const Icon=status==='sesuai'?Check:status==='menunggu'?Clock3:status==='perbaiki'?FileWarning:Minus;
- return <tr key={r.kode} data-status={status}><td>{i+1}</td><th scope="row">{r.nama}{r.wajib&&' (wajib)'}{b&&<><small>{b.nama}</small><small>Versi {b.versi}</small></>}</th>
- <td><span className={styles.badgeStatus} data-status={status}><Icon size={16}/>{({sesuai:'Sesuai',menunggu:'Menunggu pemeriksaan',perbaiki:'Perlu perbaikan',belum:'Belum diunggah'} as Record<string,string>)[status]}</span></td>
+ const Icon=status==='sesuai'||status==='terunggah'?Check:status==='menunggu'?Clock3:status==='perbaiki'?FileWarning:Minus;
+ return <tr key={r.kode} data-status={status}><td>{i+1}</td><th scope="row">{r.nama}{r.wajib&&' (wajib)'}{b&&<><small>{b.nama}</small>{b.kategori!=='pendaftaran'&&<small>Versi {b.versi}</small>}</>}</th>
+ <td><span className={styles.badgeStatus} data-status={status}><Icon size={16}/>{({terunggah:'Terunggah',sesuai:'Sesuai',menunggu:'Menunggu pemeriksaan',perbaiki:'Perlu perbaikan',belum:'Belum diunggah'} as Record<string,string>)[status]}</span></td>
  <td>{b?.catatan||(status==='sesuai'?'Dokumen dinyatakan sesuai.':'—')}</td><td><div className={styles.aksiStatus}>{b&&<button type="button" onClick={()=>{setSrc('');setGalat('');setPilih(b);dialog.current?.showModal()}}><Eye size={16}/> Lihat</button>}{tindakan({...r,berkas:b})}</div></td></tr>
  })}</tbody></table></div>
  <dialog ref={dialog} className={viewer.pratinjau} aria-label="Pratinjau berkas" onClose={()=>setPilih(null)}>
@@ -41,3 +41,4 @@ export function RplTabelBerkas({baris,tindakan}:{baris:BarisBerkas[];tindakan:(r
  {pilih&&(galat?<p role="alert">{galat}</p>:!src?<p role="status">Memuat berkas…</p>:<>{mime==='application/pdf'?<iframe title={pilih.nama} src={src}/>:['image/jpeg','image/png'].includes(mime)&&<img src={src} alt={pilih.nama}/>}<a href={src} download={pilih.nama}>Unduh berkas</a></>)}
  </dialog></div>
 }
+

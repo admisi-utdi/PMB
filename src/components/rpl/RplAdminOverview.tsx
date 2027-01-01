@@ -38,9 +38,14 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
   <p>Pantau seluruh pengajuan yang sudah disahkan di PMB. Klik baris untuk membuka pemeriksaan calon.</p>
   <section className="v2-panel">
    <div className={`${kip.grid} ${styles.ringkas}`}>
-    {kelompok.map(({judul},i)=><button type="button" key={judul} aria-pressed={kartu===i}
-      onClick={()=>{setKartu(i);setStatus('');setCari('');setProdi('');setHalaman(0)}}>
-      <strong>{data.filter(r=>cocok(r,i)).length}</strong><span>{judul}</span></button>)}
+    {kelompok.map(({judul},i)=>{
+      const jumlah=data.filter(r=>cocok(r,i)).length;
+      return <div key={judul} data-dipilih={kartu===i&&i!==0}>
+        <strong>{jumlah}</strong><span>{judul}</span>
+        <button type="button" aria-label={`${judul}: ${jumlah} pengajuan`} aria-pressed={kartu===i}
+          onClick={()=>{setKartu(i);setStatus('');setCari('');setProdi('');setHalaman(0)}}/>
+      </div>
+    })}
    </div>
    <div className={styles.toolbar}>
     <label>Cari calon<input type="search" placeholder="Nama, nomor PMB, atau kampus asal" value={cari} onChange={e=>{setCari(e.target.value);setHalaman(0)}}/></label>

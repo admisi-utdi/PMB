@@ -2,7 +2,7 @@ import {NextResponse} from 'next/server';
 import {adminDb, session} from '@/lib/server/pmb-auth';
 import {ambilDrive} from '@/lib/server/drive';
 
-type Berkas = {id:string; jenis:string; kategori:string; nama:string; versi:number};
+type Berkas = {id:string; jenis:string; kategori:string; nama:string; versi:number; status:string; catatan:string|null};
 const gagal=(status:number)=>NextResponse.json({pesan:'Dokumen belum dapat dibuka.'},{status});
 
 export async function GET(request:Request){
@@ -12,7 +12,7 @@ export async function GET(request:Request){
   const id=params.get('pengajuan');
   const {data:profil}=await s.db.from('pengguna').select('peran').eq('id',s.user.id).single();
   if(profil?.peran!=='kaprodi'||!id)return gagal(403);
-  const {data:calon}=await s.db.rpc('rpl_daftar_pengajuan').eq('id',id).eq('status','asesmen').maybeSingle<{pendaftaran_id:string}>();
+  const {data:calon}=await s.db.rpc('rpl_daftar_pengajuan').eq('id',id).in('status',['asesmen','hasil_kaprodi','hasil_admisi','menunggu_tanggapan','peninjauan','disetujui','tagihan_registrasi','lunas','nim_terbit']).maybeSingle<{pendaftaran_id:string}>();
   if(!calon?.pendaftaran_id)return gagal(404);
   const db=adminDb();
   const awal=db.from('berkas_pendaftaran').select('id,jenis,nama_asli,lokasi_berkas').eq('pendaftaran_id',calon.pendaftaran_id);
@@ -37,8 +37,9 @@ export async function GET(request:Request){
     if((terbaru.get(k)?.versi??0)<b.versi)terbaru.set(k,b);
   }
   const dokumen=[
-    ...Array.from(terbaru.values(),b=>({id:b.id,nama:b.nama,label:nama.get(b.jenis)??b.jenis,grup:b.kategori==='susulan'?'Bukti sanggahan':'Berkas RPL',url:'/api/rpl/berkas?id='+b.id})),
-    ...pmb.data.map(b=>({id:b.id,nama:b.nama_asli,label:String(b.jenis).replaceAll('_',' '),grup:'Berkas pendaftaran',url:'/api/rpl/dokumen-kaprodi?pengajuan='+id+'&berkas='+b.id})),
+    ...Array.from(terbaru.values(),b=>({...b,label:nama.get(b.jenis)??b.jenis,grup:b.kategori==='susulan'?'Bukti sanggahan':'Berkas RPL',url:'/api/rpl/berkas?id='+b.id})),
+    ...pmb.data.map(b=>({id:b.id,nama:b.nama_asli,jenis:b.jenis,kategori:'pendaftaran',status:'terunggah',catatan:null,versi:1,label:String(b.jenis).replaceAll('_',' '),grup:'Berkas pendaftaran',url:'/api/rpl/dokumen-kaprodi?pengajuan='+id+'&berkas='+b.id})),
   ];
   return NextResponse.json(dokumen,{headers:{'Cache-Control':'private, no-store'}});
 }
+

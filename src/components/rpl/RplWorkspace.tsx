@@ -322,8 +322,10 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
       <RplAdminReview id={pengajuan.id}
       pendaftaranId={pengajuan.pendaftaran_id} nomor={pengajuan.nomor} namaCalon={pengajuan.nama}
       status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/></BagianLipat>}
-    {peran === 'kaprodi' && pengajuan?.status === 'asesmen' && <div className={styles.meja}>
+    {peran==='kaprodi'&&pengajuan&&<BagianLipat judul="Dokumen sumber calon" buka>
       <RplDokumenKaprodi key={pengajuan.id} id={pengajuan.id}/>
+    </BagianLipat>}
+    {peran === 'kaprodi' && pengajuan?.status === 'asesmen' && <div className={styles.meja}>
       <section className={`v2-panel ${styles.panel}`}><h2>Penyetaraan mata kuliah{drafAktif ? ` · Versi ${drafAktif.versi}` : ''}</h2>
       {statusDraf==='memuat'?<p role="status">Memuat draf asesmen…</p>:statusDraf==='gagal'?<div className={kontrol.aksi}>
         <span role="alert">Draf asesmen gagal dimuat.</span><button type="button" onClick={()=>void muatDraf(pengajuan.id)}>Muat ulang</button>
