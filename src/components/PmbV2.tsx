@@ -112,6 +112,9 @@ function UnduhanPendaftaran({berkas,calon,rpl,sibuk,unduh}:{
  if(!calon)return <><b>Berkas pendaftaran</b>{berkas.length?<MenuAksi label="Unduh berkas pendaftaran" items={berkas.map(item=>({
   label:labelUnduhan(item.jenis),icon:Download,disabled:sibuk,onSelect:()=>unduh(item),
  }))}/>:<span>Belum ada berkas</span>}</>;
+ if(rpl)return <div className={rplBerkasStyles.calon}>{berkas.map(item=><button type="button" key={item.id}
+  disabled={sibuk} onClick={()=>unduh(item)}><Download size={16} aria-hidden="true"/>
+  Unduh {labelUnduhan(item.jenis)}</button>)}</div>;
  if(!berkas.length)return null;
  if(berkas.length===1)return <button type="button" disabled={sibuk} onClick={()=>unduh(berkas[0])}>
   <Download size={16} aria-hidden="true"/> Unduh {labelUnduhan(berkas[0].jenis)}
@@ -330,8 +333,10 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
    })).catch(()=>{});
    setStatusDitinjau(null);
    await bacaDaftar();
-   toast('sukses',status==='diterima'?'Penerimaan PMB tersimpan.':'Status pendaftaran diperbarui.');
-   setPesan(status==='diterima'?'Keputusan DITERIMA tersimpan. Pantau pengiriman surat dan email di bagian Surat penerimaan.':'Status diperbarui.');
+   const awalRpl=status==='diperiksa'&&(calon?.rincian_biaya as Harga & {jalur?:string}|undefined)?.jalur==='rpl';
+   toast('sukses',awalRpl?'Syarat awal RPL disahkan.':status==='diterima'?'Penerimaan PMB tersimpan.':'Status pendaftaran diperbarui.');
+   setPesan(awalRpl?'Pengajuan masuk Kelola RPL dan unggahan berkas calon terbuka.':status==='diterima'?
+    'Keputusan DITERIMA tersimpan. Pantau pengiriman surat dan email di bagian Surat penerimaan.':'Status diperbarui.');
   }catch(e){
    setStatusDitinjau(null);
    toast(tersimpan?'info':'galat',tersimpan?'Keputusan tersimpan. Muat ulang untuk melihat statusnya.':'Keputusan belum dapat disimpan.');
@@ -492,7 +497,7 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
  {perluPersetujuanSubsidiKip(p)&&<p className="v2-note">{persetujuanSubsidiKip(p)==='ditolak'
   ?<>Calon tidak bersedia menerima Subsidi 500. Admin perlu menetapkan Mandiri normal di <Link href={'/admin/kip?cari='+encodeURIComponent(p.nomor)}>Kelola KIP</Link> sebelum penerimaan PMB.</>
   :'Tawaran Subsidi 500 sudah disampaikan. Tunggu calon menyatakan bersedia sebelum menetapkan DITERIMA di PMB.'}</p>}
- <label>Catatan pemeriksaan<textarea value={catatan[p.id]??''} onChange={e=>setCatatan({...catatan,[p.id]:e.target.value})}/></label><div className="v2-toolbar pendaftaran-keputusan">{['diperiksa','diterima','ditolak'].filter(s=>s!=='diterima'||!penerimaKip(p)).map(s=><button className={s==='diterima'?'v2-primary pendaftaran-terima':s==='ditolak'?'v2-danger':undefined} disabled={sibuk||!!biayaKhususEdit[p.id]||!biayaDaftarTerverifikasi(p,tagihan)||(s==='diterima'&&(menungguHasilKip(p)||perluPersetujuanSubsidiKip(p)))} key={s} onClick={()=>{setStatusGalat(null);setStatusDitinjau({id:p.id,status:s})}} title={!biayaDaftarTerverifikasi(p,tagihan)?'Biaya pendaftaran harus diverifikasi Keuangan dahulu':perluPersetujuanSubsidiKip(p)?'Tunggu jawaban calon atas Subsidi 500':undefined}>{s==='diterima'?(p.rincian_biaya.verifikasi_tarif_kip==='subsidi'?'Tetapkan DITERIMA dengan Subsidi 500':'Tetapkan DITERIMA'):s==='diperiksa'?'Tandai diperiksa':'Tolak'}</button>)}</div>{statusGalat?.id===p.id&&<p className="v2-error pendaftaran-keputusan-error" role="alert">{statusGalat.pesan}</p>}</>}{integrasiDriveAktif&&halaman==='operator'&&p.status==='diterima'&&biayaDaftarTerverifikasi(p,tagihan)&&<StatusSuratPenerimaan surat={suratPenerimaan[p.id]} sibuk={sibuk}
+ <label>Catatan pemeriksaan<textarea value={catatan[p.id]??''} onChange={e=>setCatatan({...catatan,[p.id]:e.target.value})}/></label><div className="v2-toolbar pendaftaran-keputusan">{['diperiksa','diterima','ditolak'].filter(s=>(s!=='diterima'||!penerimaKip(p))&&!(s==='diterima'&&(p.rincian_biaya as Harga & {jalur?:string}).jalur==='rpl')).map(s=><button className={s==='diterima'?'v2-primary pendaftaran-terima':s==='ditolak'?'v2-danger':undefined} disabled={sibuk||!!biayaKhususEdit[p.id]||!biayaDaftarTerverifikasi(p,tagihan)||(s==='diterima'&&(menungguHasilKip(p)||perluPersetujuanSubsidiKip(p)))} key={s} onClick={()=>{setStatusGalat(null);setStatusDitinjau({id:p.id,status:s})}} title={!biayaDaftarTerverifikasi(p,tagihan)?'Biaya pendaftaran harus diverifikasi Keuangan dahulu':perluPersetujuanSubsidiKip(p)?'Tunggu jawaban calon atas Subsidi 500':undefined}>{s==='diterima'?(p.rincian_biaya.verifikasi_tarif_kip==='subsidi'?'Tetapkan DITERIMA dengan Subsidi 500':'Tetapkan DITERIMA'):s==='diperiksa'?((p.rincian_biaya as Harga & {jalur?:string}).jalur==='rpl'?'Sahkan syarat awal RPL':'Tandai diperiksa'):'Tolak'}</button>)}</div>{statusGalat?.id===p.id&&<p className="v2-error pendaftaran-keputusan-error" role="alert">{statusGalat.pesan}</p>}</>}{integrasiDriveAktif&&halaman==='operator'&&p.status==='diterima'&&biayaDaftarTerverifikasi(p,tagihan)&&<StatusSuratPenerimaan surat={suratPenerimaan[p.id]} sibuk={sibuk}
   periksa={()=>void aksi(async()=>{await bacaDaftar()})}
   kirim={konfirmasi=>void aksi(async()=>{await prosesSurat(p.id,false,konfirmasi);toast('sukses','Email penerimaan dikirim.');setPesan('Surat tersedia dan email dikirim.')})}/>}</details>)}</section>}
  {halaman==='admin'&&peran!=='admin'&&!muat&&<p>Masuk sebagai admin melalui <a href="/masuk">halaman akun</a>.</p>}{halaman==='operator'&&!['admin','operator'].includes(peran)&&!muat&&<p>Halaman ini untuk operator dan admin. <a href="/masuk">Masuk</a></p>}
