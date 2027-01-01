@@ -8,6 +8,7 @@ import {ResetSandiAdmin} from './ResetSandiAdmin';
 import {UserCog} from 'lucide-react';
 import {MenuAksi} from './MenuAksi';
 import {useToast} from './Toast';
+import {UndanganKaprodiAdmin} from './UndanganKaprodiAdmin';
 type Pengguna={id:string;nama:string;email:string;peran:PeranPortal;aktif:boolean;terkonfirmasi:boolean};
 type Riwayat={id:string;peran_lama:string;peran_baru:string;aktif_lama:boolean;aktif_baru:boolean;alasan:string;waktu:string};
 const peranLabel:Record<PeranPortal,string>={admin:'Admin',operator:'Operator',calon:'Calon mahasiswa',kaprodi:'Kaprodi RPL'};
@@ -40,7 +41,8 @@ export function PenggunaAdmin(){
    else toast('galat','Perubahan hak akses belum tersimpan.');
   }finally{setSibuk(false)}
  }
- return <main className="v2-main"><h1>Pengguna & Hak Akses</h1><p>Kelola peran dan akses akun yang sudah terdaftar. Petugas baru membuat akun dan mengonfirmasi email melalui halaman Masuk, lalu admin menetapkan perannya di sini.</p>
+ return <main className="v2-main"><h1>Pengguna & Hak Akses</h1><p>Kelola peran dan akses akun yang sudah terdaftar. Kaprodi RPL dapat diundang dari halaman ini; akun petugas lain dibuat melalui halaman Masuk.</p>
+ <UndanganKaprodiAdmin selesai={()=>void ambil()}/>
  <section className="v2-panel"><div className="portal-role-grid"><article><b>Admin</b><p>Konfigurasi PMB, skema biaya, dan hak akses pengguna.</p></article><article><b>Operator</b><p>Memeriksa dan memproses pendaftaran. Tidak mengubah tarif atau peran.</p></article><article><b>Calon mahasiswa</b><p>Mendaftar dan melihat biaya, tagihan, serta status miliknya sendiri.</p></article></div>
  <form className="v2-toolbar" onSubmit={e=>{e.preventDefault();setHalaman(0);setQuery(cari.trim());setPilihan(null)}}><label>Cari nama atau email<input value={cari} maxLength={100} onChange={e=>setCari(e.target.value)}/></label><button disabled={muat||sibuk}>Cari pengguna</button></form>
  {galat&&<div className="v2-error" role="alert">{galat}</div>}{pesan&&<div className="v2-success" role="status">{pesan}</div>}
@@ -57,3 +59,4 @@ export function PenggunaAdmin(){
  {pilihan?.peran==='calon'&&<section className="v2-panel"><ResetSandiAdmin key={pilihan.id} calon={pilihan}/></section>}
  </main>;
 }
+
