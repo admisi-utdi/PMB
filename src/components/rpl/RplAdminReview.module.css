@@ -7,4 +7,23 @@
 .filename,.catatan{margin:0;overflow-wrap:anywhere;font-size:13px}.catatan{color:#a32e28}
 .item textarea{width:100%;min-height:62px}
 .aksi{display:flex;gap:7px;margin-top:auto}.aksi button{display:inline-grid;place-items:center;min-width:38px;min-height:36px}
+.awal{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px}
+.awal button{display:flex;align-items:center;gap:9px;min-width:0;text-align:left}
+.awal button span{min-width:0;overflow-wrap:anywhere}
+.awal button small{display:block;font-weight:400}
+.legenda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 14px;font-size:12px;line-height:1.4}
+.legenda span{min-width:0}.legenda b{font-variant-numeric:tabular-nums}
+.tabelGulung{max-width:100%;overflow-x:auto}
+.tabel{width:100%;min-width:920px;border-collapse:collapse;font-size:13px}
+.tabel th,.tabel td{border:1px solid var(--color-border,#d4dfed);padding:8px;overflow-wrap:anywhere;text-align:left}
+.tabel thead th{background:var(--color-primary,#193758);color:#fff;text-align:center}
+.tabel td:nth-child(n+4){text-align:center;padding:4px}
+.ikonBerkas{display:inline-grid;place-items:center;width:30px;height:30px;border:0;border-radius:7px;background:#e8ebef;color:#526173}
+button.ikonBerkas{cursor:pointer}
+.ikonBerkas[data-status=sesuai]{background:#daf5e5;color:#087443}
+.ikonBerkas[data-status=menunggu]{background:#fff1d1;color:#93600a}
+.ikonBerkas[data-status=perbaiki]{background:#ffe1de;color:#a32e28}
+.bukaRincian{justify-self:start}
+@media(max-width:720px){.legenda{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.legenda{grid-template-columns:1fr}}
 
