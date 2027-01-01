@@ -1,5 +1,6 @@
 'use client';
 
+import {usePembaruanCalon} from '../usePembaruanCalon';
 import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {Pencil, Save} from 'lucide-react';
 import {useOrbitBusy} from '@/components/OrbitDot';
@@ -119,7 +120,10 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     setDipilih(current => pengajuanId ? rows.find(row=>row.id===pengajuanId)?.id??'' :
       rows.some(row=>row.id===current)?current:peran==='kaprodi'?'':rows[0]?.id??'');
   }, [db,pengajuanId,peran]);
-  useEffect(() => {void muat();}, [muat]);
+  const versiPmb=usePembaruanCalon();
+  const pantauRegistrasi=peran==='admisi' && (pengajuan?.status==='tagihan_registrasi'||pengajuan?.status==='lunas');
+  const pembaruanRegistrasi=pantauRegistrasi?versiPmb:0;
+  useEffect(() => {void muat();}, [muat,pembaruanRegistrasi]);
   useEffect(()=>{
     if(peran!=='kaprodi')return;
     let aktif=true;

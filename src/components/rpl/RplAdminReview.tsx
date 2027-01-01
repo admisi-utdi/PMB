@@ -26,28 +26,6 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
   const [sibuk, setSibuk] = useOrbitBusy('Memproses pemeriksaan RPL…');
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
-  const [lunasUntuk,setLunasUntuk]=useState<string|null>(null);
-  const tahapSinkron=status==='tagihan_registrasi'||status==='lunas';
-  useEffect(()=>{
-    setLunasUntuk(null);
-    if(!pendaftaranId||!tahapSinkron)return;
-    let aktif=true,urutan=0;
-    async function baca(){
-      const giliran=++urutan;
-      const [tagihan,calon]=await Promise.all([
-        db.from('tagihan').select('status').eq('pendaftaran_id',pendaftaranId).eq('jenis','kuliah_pertama').eq('aktif',true),
-        db.from('pendaftaran').select('status,rincian_biaya').eq('id',pendaftaranId).maybeSingle()
-      ]);
-      if(!aktif||giliran!==urutan)return;
-      const rincian=calon.data?.rincian_biaya;
-      const lunas=!tagihan.error&&!calon.error&&(tagihan.data?.some(t=>t.status==='lunas') ||
-        (tagihan.data?.length===0 && calon.data?.status==='diterima' && rincian?.tagihan_pertama===0));
-      setLunasUntuk(lunas?pendaftaranId:null);
-    }
-    void baca();
-    window.addEventListener('focus',baca);
-    return ()=>{aktif=false;window.removeEventListener('focus',baca)};
-  },[db,pendaftaranId,status,tahapSinkron]);
   const muat = useCallback(async () => {
     const [d, k, syarat] = await Promise.all([
       db.rpc('rpl_detail_pengajuan', {p_pengajuan: id}),
@@ -131,9 +109,8 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
       {p_pengajuan: id}, 'Calon ditetapkan diterima; tagihan registrasi dihitung dari hasil RPL.')}>Tetapkan diterima dan terbitkan tagihan registrasi</button>}
     {['tagihan_registrasi','lunas','nim_terbit'].includes(status)&&pendaftaranId&&
       <button type="button" disabled={sibuk} onClick={()=>void terbitkanSurat()}>Terbitkan surat penerimaan</button>}
-    {tahapSinkron && <><button type="button" disabled={sibuk||!pendaftaranId||lunasUntuk!==pendaftaranId} onClick={() => void lakukan(
-      'rpl_sinkron_registrasi', {p_pengajuan: id}, 'Status pembayaran dan NIM disinkronkan.')}>Sinkron pembayaran dan NIM</button><p><small>{lunasUntuk&&lunasUntuk===pendaftaranId?'Sinkronkan status RPL dengan pembayaran dan NIM yang sudah tercatat di PMB.':'Sinkronisasi tersedia setelah pembayaran registrasi terverifikasi.'} Penerbitan NIM dilakukan melalui menu NIM.</small></p></>}
-    {status === 'lunas' && <p>Jika syarat registrasi PMB lengkap, terbitkan NIM melalui <a href={nimUrl}>halaman NIM</a>, lalu sinkronkan kembali status RPL.</p>}
+    {status === 'tagihan_registrasi' && <p>Status RPL diperbarui otomatis setelah pembayaran registrasi lunas.</p>}
+    {status === 'lunas' && <p>Jika syarat registrasi PMB lengkap, terbitkan NIM melalui <a href={nimUrl}>menu NIM</a>. Status RPL akan diperbarui otomatis.</p>}
     {status!=='validasi_biaya_pendaftaran'&&<div className={styles.pemeriksaan}><h3>Pemeriksaan berkas RPL</h3>
       <p>{sesuai}/{jumlahWajib} berkas wajib sesuai.</p>
       <RplTabelBerkas baris={[...tampil.map(r=>({kode:r.aturan.kode,nama:r.aturan.nama,wajib:r.wajib,berkas:r.berkas})),

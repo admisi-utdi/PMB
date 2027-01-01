@@ -1,5 +1,6 @@
 'use client';
 
+import {usePembaruanCalon} from '../usePembaruanCalon';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {label} from './RplWorkspace';
@@ -20,13 +21,14 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
  const db=useMemo(createPmbClient,[]);
  const [data,setData]=useState<Baris[]>([]),[muat,setMuat]=useState(true),[galat,setGalat]=useState('');
  const [cari,setCari]=useState(''),[status,setStatus]=useState(''),[prodi,setProdi]=useState(''),[halaman,setHalaman]=useState(0);
- const baca=useCallback(async()=>{setMuat(true);setGalat('');
+ const baca=useCallback(async(senyap=false)=>{if(!senyap)setMuat(true);setGalat('');
   const hasil=await db.rpc('rpl_rekap_admin');
   if(hasil.error)setGalat('Rekap pengajuan RPL belum dapat dimuat.');
   else setData(Array.isArray(hasil.data)?hasil.data as Baris[]:[]);
   setMuat(false);
  },[db]);
- useEffect(()=>{void baca()},[baca]);
+ const versiPmb=usePembaruanCalon();
+ useEffect(()=>{void baca(versiPmb>0)},[baca,versiPmb]);
  const daftarProdi=Array.from(new Map(data.map(r=>[r.kode_prodi,r.nama_prodi])).entries());
  const [kartu,setKartu]=useState(0);
  const cocok=(r:Baris,i:number)=>!i||kelompok[i].tahap.includes(r.status);
