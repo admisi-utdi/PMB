@@ -25,6 +25,8 @@ export function RplBiodataSummary({id}: {id: string}) {
     ['Telepon kantor', detail.teleponKantor], ['Dasar rekognisi', detail.dasarRekognisi],
     ['Riwayat pekerjaan', (detail.riwayatPekerjaan ?? []).map(String).join('; ')],
   ];
+  if (!baris.some(([label, value]) => label !== 'Kebangsaan' && String(value ?? '').trim())) return null;
   return <section className="v2-panel"><h2>Biodata tambahan RPL</h2><dl>{baris.map(([label, value]) =>
     <div key={label}><dt>{label}</dt><dd>{String(value ?? '—')}</dd></div>)}</dl></section>;
 }
+
