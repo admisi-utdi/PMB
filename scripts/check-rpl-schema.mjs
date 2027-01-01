@@ -150,6 +150,12 @@ try {
       assert.deepEqual(skala.map(n=>[n.huruf,n.bobot,n.min_nilai]),[
         ['A',4,80],['A-',3.5,70],['B',3,60],['B-',2.5,50],['C',2,40],['C-',1.5,30],['D',1,20],['E',0,0],
       ]);
+      await db.exec('begin');
+      await db.query("select public.rpl_simpan_skala_lengkap('B-',2.75,'Cukup baik',55)");
+      const sesudahEdit=(await db.query('select huruf,bobot::float8,min_nilai::float8 from public.rpl_daftar_skala_lengkap()')).rows;
+      assert.deepEqual(sesudahEdit,skala.map(n=>n.huruf==='B-'?{...n,bobot:2.75,min_nilai:55}:n));
+      assert.equal((await db.query("select kategori from public.rpl_daftar_skala_lengkap() where huruf='B-'")).rows[0].kategori,'Cukup baik');
+      await db.exec('rollback');
       await assert.rejects(db.query("select public.rpl_simpan_skala_lengkap('A',4,'Sangat baik',110)"),/nilai minimum/);
       await db.exec(`select set_config('test.uid','${calon}',false);`);
       assert.equal((await db.query('select * from public.rpl_daftar_skala_lengkap()')).rows.length,0);
