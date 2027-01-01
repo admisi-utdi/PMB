@@ -7,7 +7,7 @@ import {useToast} from './Toast';
 import styles from './PengaturanProdiKip.module.css';
 
 type Klien=ReturnType<typeof createPmbClient>;
-type ProdiKip={kode_prodi:string;nama:string;kategori:'A'|'B'|'C'|'';usulan_ukt_spp:number|null;revisi:string|null};
+type ProdiKip={kode_prodi:string;kode_prodi_resmi:string|null;nama:string;kategori:'A'|'B'|'C'|'';usulan_ukt_spp:number|null;revisi:string|null};
 
 export function PengaturanProdiKip({db,tahun}:{db:Klien;tahun:number}){
  const toast=useToast();
@@ -19,25 +19,25 @@ export function PengaturanProdiKip({db,tahun}:{db:Klien;tahun:number}){
 
  async function baca(){
   const [prodi,akreditasi]=await Promise.all([
-   db.from('program_studi').select('kode,nama').eq('jenjang','S1').order('nama'),
+   db.from('program_studi').select('kode,kode_prodi_resmi,nama').eq('jenjang','S1').order('nama'),
    db.from('akreditasi_prodi_kip_pmb').select('kode_prodi,kategori,usulan_ukt_spp,revisi').eq('tahun',tahun),
   ]);
   if(prodi.error||akreditasi.error)throw Error(prodi.error?.message||akreditasi.error?.message);
   const peta=new Map((akreditasi.data??[]).map(item=>[item.kode_prodi,item]));
-  const rows:ProdiKip[]=(prodi.data??[]).map(item=>({kode_prodi:item.kode,nama:item.nama,
+  const rows:ProdiKip[]=(prodi.data??[]).map(item=>({kode_prodi:item.kode,kode_prodi_resmi:item.kode_prodi_resmi,nama:item.nama,
    kategori:(peta.get(item.kode)?.kategori??'') as ProdiKip['kategori'],
    usulan_ukt_spp:peta.get(item.kode)?.usulan_ukt_spp??null,revisi:peta.get(item.kode)?.revisi??null}));
   setDaftar(rows);setTersimpan(rows);
  }
  useEffect(()=>{let hidup=true;setMemuat(true);setGalat('');
   void Promise.all([
-   db.from('program_studi').select('kode,nama').eq('jenjang','S1').order('nama'),
+   db.from('program_studi').select('kode,kode_prodi_resmi,nama').eq('jenjang','S1').order('nama'),
    db.from('akreditasi_prodi_kip_pmb').select('kode_prodi,kategori,usulan_ukt_spp,revisi').eq('tahun',tahun),
   ]).then(([prodi,akreditasi])=>{
    if(!hidup)return;
    if(prodi.error||akreditasi.error)throw Error(prodi.error?.message||akreditasi.error?.message);
    const peta=new Map((akreditasi.data??[]).map(item=>[item.kode_prodi,item]));
-   const rows:ProdiKip[]=(prodi.data??[]).map(item=>({kode_prodi:item.kode,nama:item.nama,
+   const rows:ProdiKip[]=(prodi.data??[]).map(item=>({kode_prodi:item.kode,kode_prodi_resmi:item.kode_prodi_resmi,nama:item.nama,
     kategori:(peta.get(item.kode)?.kategori??'') as ProdiKip['kategori'],
     usulan_ukt_spp:peta.get(item.kode)?.usulan_ukt_spp??null,revisi:peta.get(item.kode)?.revisi??null}));
    setDaftar(rows);setTersimpan(rows);
@@ -60,12 +60,12 @@ export function PengaturanProdiKip({db,tahun}:{db:Klien;tahun:number}){
  }
  return <section className={styles.panel} aria-labelledby="judul-prodi-kip">
   <h2 id="judul-prodi-kip">Data program studi KIP</h2>
-  <p>Kode dan nama program studi mengikuti data induk PMB. Akreditasi dan usulan UKT/SPP berlaku untuk TA {tahun}/{tahun+1} dan digunakan pada Berita Acara, Lampiran SK, serta Peringkat TPA.</p>
+  <p>Kode resmi prodi mengikuti data induk PMB dan dapat menjadi rujukan RPL. Kode internal dipakai untuk relasi PMB. Akreditasi dan usulan UKT/SPP berlaku untuk TA {tahun}/{tahun+1}.</p>
   {galat&&<p className="v2-error" role="alert">{galat}</p>}{pesan&&<p className="v2-success" role="status">{pesan}</p>}
   {memuat?<p role="status">Memuat data prodi…</p>:<div className={styles.tableWrap}><table className={styles.table}>
-   <thead><tr><th scope="col">Kode prodi</th><th scope="col">Nama prodi</th><th scope="col">Akreditasi</th><th scope="col">Usulan UKT/SPP (Rp)</th></tr></thead>
+   <thead><tr><th scope="col">Kode prodi resmi</th><th scope="col">Kode internal</th><th scope="col">Nama prodi</th><th scope="col">Akreditasi</th><th scope="col">Usulan UKT/SPP (Rp)</th></tr></thead>
    <tbody>{daftar.map((item,i)=><tr key={item.kode_prodi}>
-    <th scope="row" data-label="Kode prodi">{item.kode_prodi}</th><td data-label="Nama prodi">{item.nama}</td>
+    <th scope="row" data-label="Kode prodi resmi">{item.kode_prodi_resmi??'—'}</th><td data-label="Kode internal">{item.kode_prodi}</td><td data-label="Nama prodi">{item.nama}</td>
     <td data-label="Akreditasi"><select aria-label={`Akreditasi ${item.nama}`} value={item.kategori} disabled={sibuk}
      onChange={event=>setDaftar(rows=>rows.map((row,n)=>n===i?{...row,kategori:event.target.value as ProdiKip['kategori']}:row))}>
      <option value="" disabled={!!item.revisi}>Belum diatur</option><option value="A">A / Unggul / Internasional</option>
@@ -78,3 +78,4 @@ export function PengaturanProdiKip({db,tahun}:{db:Klien;tahun:number}){
    <button type="button" className="v2-primary" disabled={sibuk||!perubahan.length||tidakValid} onClick={()=>void simpan()}>{sibuk?'Menyimpan…':'Simpan data prodi KIP'}</button></div>
  </section>;
 }
+
