@@ -9,7 +9,8 @@ export function progresRpl(status:string|null,biayaLunas:boolean,nimAktif:boolea
   case 'verifikasi_berkas':return hasil(5,'Berkas sudah dikirim. Menunggu pemeriksaan kelengkapan dan keterbacaan oleh Admin.');
   case 'menunggu_pengelola':return hasil(6,'Berkas lengkap telah diserahkan ke Pengelola RPL.');
   case 'asesmen':return hasil(7,'Kaprodi sedang menyetarakan mata kuliah dan pengalaman yang dapat diakui.');
-  case 'hasil_kaprodi':return hasil(8,'Hasil Kaprodi sedang diperiksa Admin sebelum disampaikan kepada Anda.');
+  case 'hasil_kaprodi':return hasil(8,'Kaprodi selesai menilai. Hasil sedang ditinjau Pengelola RPL.');
+  case 'hasil_admisi':return hasil(8,'Hasil sudah diterima Admisi dan sedang disiapkan untuk disampaikan kepada Anda.');
   case 'menunggu_tanggapan':return hasil(8,'Baca hasil penyetaraan, lalu setujui atau ajukan peninjauan.');
   case 'peninjauan':return hasil(8,'Permintaan peninjauan sedang diproses. Lengkapi bukti tambahan bila diperlukan.');
   case 'disetujui':return hasil(9,'Persetujuan Anda tersimpan. Menunggu penerimaan dan surat dari Admin.');
@@ -19,4 +20,3 @@ export function progresRpl(status:string|null,biayaLunas:boolean,nimAktif:boolea
   default:return biayaLunas?hasil(3,'Menunggu Admin memeriksa pembayaran dan syarat awal pendaftaran PMB.'):hasil(2,'Lunasi biaya pendaftaran sebelum pemeriksaan syarat awal.');
  }
 }
-

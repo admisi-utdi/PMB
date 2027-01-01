@@ -30,8 +30,8 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
   <section className="v2-panel">
    <div className={styles.ringkas}>
     {[[data.length,'Seluruh pengajuan'],[data.filter(r=>['menunggu_berkas','revisi_berkas'].includes(r.status)).length,'Menunggu calon'],
-      [data.filter(r=>['verifikasi_berkas','hasil_kaprodi','peninjauan','disetujui'].includes(r.status)).length,'Perlu tindakan Admin'],
-      [data.filter(r=>['menunggu_pengelola','asesmen'].includes(r.status)).length,'Pengelola / Kaprodi']].map(([n,judul])=>
+      [data.filter(r=>['verifikasi_berkas','hasil_admisi','peninjauan','disetujui'].includes(r.status)).length,'Perlu tindakan Admin'],
+      [data.filter(r=>['menunggu_pengelola','asesmen','hasil_kaprodi'].includes(r.status)).length,'Pengelola / Kaprodi']].map(([n,judul])=>
       <div key={String(judul)}><strong>{n}</strong><span>{judul}</span></div>)}
    </div>
    <div className={styles.toolbar}>
@@ -66,4 +66,3 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
   </section>
  </main>;
 }
-

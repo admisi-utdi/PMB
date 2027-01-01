@@ -9,6 +9,7 @@ import {RplAdminReview} from './RplAdminReview';
 import {RplBiodataSummary} from './RplBiodataSummary';
 import {RplJadwalWawancara, RplPengelolaPanel} from './RplPengelolaPanel';
 import styles from './RplAsesmenKaprodi.module.css';
+import kontrol from './RplKontrol.module.css';
 
 type Peran = 'calon' | 'admisi' | 'pengelola' | 'kaprodi';
 type Pengajuan = {id: string; pendaftaran_id: string | null; nomor: string | null; nama: string | null;
@@ -30,7 +31,8 @@ export const label: Record<string, string> = {
   menunggu_berkas: 'Menunggu berkas RPL', verifikasi_berkas: 'Pemeriksaan berkas',
   revisi_berkas: 'Perbaikan berkas', asesmen: 'Asesmen Kaprodi',
   menunggu_pengelola: 'Menunggu Pengelola RPL',
-  hasil_kaprodi: 'Hasil siap disampaikan', menunggu_tanggapan: 'Menunggu tanggapan calon',
+  hasil_kaprodi: 'Hasil kembali ke Pengelola RPL',
+  hasil_admisi: 'Hasil siap disampaikan oleh Admisi', menunggu_tanggapan: 'Menunggu tanggapan calon',
   peninjauan: 'Peninjauan ulang', disetujui: 'Hasil disetujui',
   tagihan_registrasi: 'Tagihan registrasi', lunas: 'Registrasi lunas', nim_terbit: 'NIM terbit',
 };
@@ -203,10 +205,17 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
       <RplPengelolaPanel key={`pengelola-${pengajuan.id}`} id={pengajuan.id} onChange={muat}/>}
     {pengajuan&&(peran==='calon'||peran==='kaprodi'||peran==='admisi'&&pengajuan.status!=='menunggu_pengelola')&&
       <RplJadwalWawancara key={`jadwal-${pengajuan.id}`} id={pengajuan.id} status={pengajuan.status}/>}
-    {pengajuan?.asesmen_id_hasil && <section className="v2-panel"><h2>Hasil asesmen</h2>
+    {pengajuan?.asesmen_id_hasil && !(peran==='calon'&&['hasil_kaprodi','hasil_admisi'].includes(pengajuan.status)) &&
+      <section className="v2-panel"><h2>Hasil asesmen</h2>
+      {pengajuan.status==='hasil_kaprodi'&&<p role="status">Hasil tersimpan dan kembali ke Pengelola RPL.</p>}
+      <div className={kontrol.aksi}>
       <button type="button" disabled={sibuk} onClick={() => void bukaTranskrip(pengajuan.asesmen_id_hasil!)}>Buka transkrip PDF</button>
-      {peran === 'admisi' && pengajuan.status === 'hasil_kaprodi' && <button type="button" disabled={sibuk}
+      {(peran==='pengelola'||peran==='admisi')&&pengajuan.status==='hasil_kaprodi'&&
+        <button type="button" className="v2-primary" disabled={sibuk}
+          onClick={()=>void tindakan('rpl_serahkan_hasil_admisi',{p_asesmen:pengajuan.asesmen_id_hasil},'Hasil diserahkan ke Admisi.')}>Serahkan hasil ke Admisi</button>}
+      {peran === 'admisi' && pengajuan.status === 'hasil_admisi' && <button type="button" className="v2-primary" disabled={sibuk}
         onClick={() => void tindakan('rpl_sampaikan_hasil', {p_asesmen: pengajuan.asesmen_id_hasil}, 'Hasil disampaikan kepada calon.')}>Sampaikan hasil</button>}
+      </div>
       {peran === 'calon' && pengajuan.status === 'menunggu_tanggapan' && <div>
         <button type="button" disabled={sibuk} onClick={() => void tindakan('rpl_tanggapi_hasil',
           {p_pengajuan: pengajuan.id, p_asesmen: pengajuan.asesmen_id_hasil, p_keputusan: 'setuju', p_alasan: null},
@@ -288,7 +297,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
         </div>
         <label>Komentar hasil <textarea value={komentar} onChange={e => setKomentar(e.target.value)}/></label>
         <button type="button" className="v2-primary" disabled={sibuk || !komentar.trim() || Object.values(umpanBaris).some(item=>!item.sukses||item.pesan==='Belum disimpan')} onClick={() => void tindakan('rpl_terbitkan_hasil',
-          {p_asesmen: drafAktif.asesmenId, p_komentar: komentar.trim()}, 'Hasil asesmen diterbitkan.')}>Terbitkan hasil</button>
+          {p_asesmen: drafAktif.asesmenId, p_komentar: komentar.trim()}, 'Hasil asesmen tersimpan dan diserahkan ke Pengelola RPL.')}>Selesaikan dan serahkan ke Pengelola RPL</button>
       </>}
     </section>}
     {peran==='kaprodi'&&pengajuan&&<details className={`v2-panel ${styles.biodata}`}><summary>Lihat biodata calon</summary>
