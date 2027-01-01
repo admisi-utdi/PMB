@@ -29,6 +29,7 @@ export async function POST(request:Request){
  }else{
   const {data,error}=await db.auth.admin.createUser({email,email_confirm:true,
    password:crypto.randomUUID()+'aA1!',
+   app_metadata:{pmb_dibuat_admin:true},
    user_metadata:{full_name:nama,sumber_akun:'undangan-kaprodi'}});
   if(error||!data.user)return Response.json({pesan:'Akun belum dapat dibuat. Periksa alamat email atau coba kembali.'},{status:502});
   id=data.user.id;
