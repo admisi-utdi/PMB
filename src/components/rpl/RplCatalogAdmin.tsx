@@ -40,7 +40,7 @@ export function RplCatalogAdmin() {
     finally {setSibuk(false);}
   }
   return <section className="v2-panel"><h2>Katalog kurikulum RPL</h2>
-    <p>Masukkan kurikulum resmi dan sumber dokumennya. Publikasi mensyaratkan jumlah SKS mata kuliah sama dengan SKS dasar.</p>
+    <p>Isi SKS dasar sesuai beban kelulusan. Total SKS katalog boleh lebih besar jika prodi menyediakan beberapa mata kuliah pilihan.</p>
     {galat && <p role="alert" className="v2-error">{galat}</p>}{pesan && <p role="status" className="v2-info">{pesan}</p>}
     <label>Program studi <select value={prodi} onChange={e => setProdi(e.target.value)}>
       {pilihanProdi.map(item=><option key={item.kode} value={item.kode}>{item.nama} · {item.kode}</option>)}
@@ -79,4 +79,3 @@ export function RplCatalogAdmin() {
     </div>
   </section>;
 }
-

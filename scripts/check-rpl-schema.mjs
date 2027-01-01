@@ -363,6 +363,13 @@ try {
   await db.query("select public.rpl_buat_kurikulum('IF','Versi Baru',3,'SK Prodi') as id");
   const kurBaru = (await db.query("select id from pmb_private.rpl_kurikulum where nama_versi='Versi Baru'")).rows[0].id;
   await db.query("select public.rpl_simpan_mata_kuliah($1,'IF301','Basis Data Lanjut',3,3,'wajib')", [kurBaru]);
+  await db.exec(readFileSync('supabase/releases/rpl_katalog_sks_pilihan.sql', 'utf8'));
+  await db.query("select public.rpl_simpan_mata_kuliah($1,'IF302','Pilihan Informatika',2,3,'pilihan')", [kurBaru]);
+  await db.query("update pmb_private.rpl_kurikulum set sks_dasar=6 where id=$1", [kurBaru]);
+  await assert.rejects(db.query('select public.rpl_terbitkan_kurikulum($1)', [kurBaru]), /total SKS katalog/);
+  await db.query("update pmb_private.rpl_kurikulum set sks_dasar=2 where id=$1", [kurBaru]);
+  await assert.rejects(db.query('select public.rpl_terbitkan_kurikulum($1)', [kurBaru]), /seluruh SKS wajib/);
+  await db.query("update pmb_private.rpl_kurikulum set sks_dasar=4 where id=$1", [kurBaru]);
   await db.query('select public.rpl_terbitkan_kurikulum($1)', [kurBaru]);
   assert.equal((await db.query("select status from pmb_private.rpl_kurikulum where id=$1", [kurikulum])).rows[0].status,'arsip');
   await db.query("update pmb_private.rpl_pengajuan set status='disetujui' where id=$1", [pengajuanBaru]);
