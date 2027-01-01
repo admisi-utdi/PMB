@@ -36,16 +36,21 @@ function Icon({name}:{name:string}){return <svg className="app-icon" viewBox="0 
 export function PortalShell({area,children}:{area:PeranPortal;children:ReactNode}){
  const db=useMemo(()=>createPmbClient(),[]),path=usePathname(),isPetugas=area!=='calon';
  const [akun,setAkun]=useState<Akun|null>(null),[muat,setMuat]=useState(true),[galat,setGalat]=useState('');
+ const [punyaKip,setPunyaKip]=useState(false);
  const [ciut,setCiut]=useState(false),[drawer,setDrawer]=useState(false),[rail,setRail]=useState(false),[open,setOpen]=useState<string[]>([]);
  const sidebar=useRef<HTMLElement>(null),drawerButton=useRef<HTMLButtonElement>(null);
  const boleh=!!akun?.aktif&&(area==='admin'?akun.peran==='admin':area==='operator'?akun.peran==='admin'||akun.peran==='operator':area==='kaprodi'?akun.peran==='kaprodi':akun.peran==='calon');
  const badge=useBadgePetugas(db,boleh&&isPetugas,path);
  function tampilBadge(n:number,label:string){return n>0?<span className="app-menu-badge" aria-label={`${n} ${label} baru belum dibuka`}>{n>99?'99+':n}</span>:null}
- const menu=area==='admin'?petugas:area==='operator'?operator:area==='kaprodi'?kaprodi:calon;
+ const menu=area==='admin'?petugas:area==='operator'?operator:area==='kaprodi'?kaprodi:calon.filter(item=>item.url!=='/calon/dokumen-kip'||punyaKip);
  const home=tujuanPortal(area);
  const menuPath=area==='calon'?({'/calon/biaya':'/calon/tagihan','/calon/status':'/calon/pendaftaran','/calon/nim':'/calon/registrasi'} as Record<string,string>)[path]??path:path;
  const pill=useSlidingPill<HTMLElement>(menuPath,boleh);
  useEffect(()=>{let hidup=true,urutan=0;async function cek(){const giliran=++urutan;try{const {data,error}=await db.auth.getUser();if(error||!data.user){if(hidup&&giliran===urutan){setAkun(null);setGalat('Silakan masuk untuk membuka halaman ini.')}return}const p=await db.from('pengguna').select('id,nama,peran,aktif').eq('id',data.user.id).single();if(p.error)throw p.error;if(hidup&&giliran===urutan){setAkun({...p.data,email:data.user.email??''} as Akun);setGalat('')}}catch(e){if(hidup&&giliran===urutan){setAkun(null);setGalat(e instanceof Error?e.message:'Tidak dapat memeriksa akses akun.')}}finally{if(hidup&&giliran===urutan)setMuat(false)}}void cek();const fokus=()=>void cek();window.addEventListener('focus',fokus);return()=>{hidup=false;window.removeEventListener('focus',fokus)}},[db,path]);
+ useEffect(()=>{if(area!=='calon'||!akun?.id){setPunyaKip(false);return}let hidup=true;
+  void db.from('pendaftaran').select('rincian_biaya').eq('pengguna_id',akun.id).then(({data,error})=>{
+   if(hidup)setPunyaKip(!error&&(data??[]).some(item=>item.rincian_biaya?.kelompok==='kip'));
+  });return()=>{hidup=false};},[area,akun?.id,db]);
  useEffect(()=>{setCiut(localStorage.getItem('pmb-sidebar-ciut')==='1')},[]);
  useEffect(()=>{if(!isPetugas)return;const current=menu.find(item=>item.url===path||item.children?.some(child=>child.url===path)||(path===`/${area}/pendaftaran`&&item.url===`/${area}/proses`)||(path==='/operator/pendaftaran'&&item.url==='/operator'));if(current)setOpen(before=>before.includes(current.url)?before:[...before,current.url])},[path,isPetugas,menu]);
  useEffect(()=>{setDrawer(false);setRail(false)},[path]);
@@ -80,3 +85,4 @@ export function PortalShell({area,children}:{area:PeranPortal;children:ReactNode
  </ToastProvider>;
 }
 export function AkunPortal(){const akun=useAkunPortal();if(akun?.peran==='calon')return <AkunCalon akun={akun}/>;return <main className="v2-main"><h1>Akun saya</h1><section className="v2-panel"><dl className="portal-account"><dt>Nama</dt><dd>{akun?.nama||'Belum diisi'}</dd><dt>Email</dt><dd>{akun?.email}</dd><dt>Peran</dt><dd>{akun?.peran}</dd><dt>Akses</dt><dd>{akun?.aktif?'Aktif':'Nonaktif'}</dd></dl><p>Peran dan akses akun dikelola oleh admin PMB.</p></section>{akun&&<KeamananMfa/>}</main>}
+
