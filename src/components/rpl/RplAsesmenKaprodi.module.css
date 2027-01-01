@@ -78,12 +78,15 @@
   .gulung .tabel tbody td:is(:nth-child(4),:nth-child(8),[colspan]) { grid-column:1/-1; }
 }
 
-.meja { display:grid; grid-template-columns:minmax(260px,32%) minmax(0,1fr); align-items:start; gap:12px; }
-.meja>.panel { min-width:0; margin:0; }
-.dokumen { position:sticky;top:72px;display:grid;gap:8px;padding:12px;border:1px solid var(--line,#d4dfed);border-radius:12px;background:#fff;min-width:0; }
+.meja { display:grid;grid-template-columns:minmax(0,1fr);gap:12px; }
+.meja>.panel {min-width:0;margin:0}
+.dokumen {display:grid;gap:8px;padding:12px;border:1px solid var(--line,#d4dfed);border-radius:12px;background:#fff}
 .dokumen h3,.dokumen p {margin:0}
-.dokumen select {width:100%;min-width:0}
-.dokumen iframe,.dokumen img {width:100%;height:55vh;border:0;object-fit:contain}
-.meja .gulung {overflow-x:auto}
-@media(min-width:901px){.meja .tabel{min-width:640px}}
-@media(max-width:900px){.meja{grid-template-columns:minmax(0,1fr)}.dokumen{position:static}.dokumen iframe,.dokumen img{height:36vh}}
+.barDokumen {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.barDokumen select {flex:0 1 28rem;min-width:0;max-width:100%}
+.unduhDokumen {display:inline-flex;align-items:center;min-height:34px;padding:4px 12px;border:1px solid var(--line,#d4dfed);border-radius:8px}
+.pratinjau {margin:auto;width:min(64rem,94vw);max-height:94vh;padding:12px;border:1px solid var(--line,#d4dfed);border-radius:12px}
+.pratinjau::backdrop {background:rgba(20,35,55,.55)}
+.pratinjau header {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.pratinjau strong {overflow-wrap:anywhere}
+.pratinjau iframe,.pratinjau img {display:block;width:100%;height:73vh;object-fit:contain;border:0}

@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import styles from './RplAsesmenKaprodi.module.css';
 
@@ -10,6 +10,8 @@ export function RplDokumenKaprodi({id}:{id:string}){
  const [daftar,setDaftar]=useState<Dokumen[]>([]),[pilih,setPilih]=useState('');
  const [preview,setPreview]=useState<{src:string;mime:string}|null>(null);
  const [pesan,setPesan]=useState('Memuat dokumen…'),[ulang,setUlang]=useState(0);
+ const [tampil,setTampil]=useState(false);
+ const dialog=useRef<HTMLDialogElement>(null);
  const aktif=daftar.find(d=>d.id===pilih);
  useEffect(()=>{
   const ctrl=new AbortController();
@@ -41,15 +43,18 @@ export function RplDokumenKaprodi({id}:{id:string}){
   void buka(aktif).catch(()=>{if(!ctrl.signal.aborted)setPesan('Dokumen gagal dibuka.')});
   return ()=>{ctrl.abort();if(src)URL.revokeObjectURL(src)};
  },[aktif,db,ulang]);
- return <aside className={styles.dokumen}><h3>Dokumen sumber</h3>
-  {daftar.length>0&&<label>Pilih dokumen<select value={pilih} onChange={e=>setPilih(e.target.value)}>
+ return <section className={styles.dokumen}><h3>Dokumen sumber</h3>
+  <div className={styles.barDokumen}>{daftar.length>0&&<select aria-label="Pilih dokumen sumber" value={pilih} onChange={e=>{setPreview(null);setPilih(e.target.value)}}>
    {['Bukti sanggahan','Berkas RPL','Berkas pendaftaran'].map(grup=><optgroup key={grup} label={grup}>
     {daftar.filter(d=>d.grup===grup).map(d=><option key={d.id} value={d.id}>{d.label} · {d.nama}</option>)}</optgroup>)}
-  </select></label>}
+  </select>}
+  {preview&&aktif&&<>{['application/pdf','image/jpeg','image/png'].includes(preview.mime)&&<button type="button" onClick={()=>{setTampil(true);dialog.current?.showModal()}}>Lihat</button>}
+   <a className={styles.unduhDokumen} href={preview.src} download={aktif.nama}>Unduh</a></>}</div>
   {pesan&&<p role="status">{pesan}</p>}
   {pesan.includes('gagal')&&<button type="button" onClick={()=>setUlang(x=>x+1)}>Coba lagi</button>}
-  {preview&&aktif&&<>{preview.mime==='application/pdf'?<iframe title={aktif.nama} src={preview.src+'#view=FitH'}/>:
-    ['image/jpeg','image/png'].includes(preview.mime)?<img alt={aktif.nama} src={preview.src}/>:<p>Unduh untuk melihat format dokumen ini.</p>}
-    <div>{['application/pdf','image/jpeg','image/png'].includes(preview.mime)&&<><a href={preview.src} target="_blank" rel="noopener noreferrer">Perbesar</a> · </>}<a href={preview.src} download={aktif.nama}>Unduh dokumen</a></div></>}
- </aside>
+  <dialog ref={dialog} className={styles.pratinjau} aria-label="Pratinjau dokumen sumber" onClose={()=>setTampil(false)}>
+    <header><strong>{aktif?.nama}</strong><button autoFocus type="button" onClick={()=>dialog.current?.close()}>Tutup</button></header>
+    {tampil&&preview&&aktif&&(preview.mime==='application/pdf'?<iframe title={aktif.nama} src={preview.src+'#view=FitH'}/>:<img alt={aktif.nama} src={preview.src}/>)}
+  </dialog>
+ </section>
 }
