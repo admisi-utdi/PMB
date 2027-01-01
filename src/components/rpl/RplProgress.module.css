@@ -1,0 +1,5 @@
+.root :global(.calon-progress-heading){width:100%;max-width:1100px;flex-wrap:wrap}
+.gulung{overflow-x:auto;padding-bottom:5px}
+.root .track{grid-template-columns:repeat(10,minmax(0,1fr));width:100%;min-width:900px;max-width:1100px}
+.pesan{text-align:center;font-size:13px;line-height:1.5;margin:9px auto 0;max-width:1000px}
+
