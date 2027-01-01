@@ -3,7 +3,7 @@
 ## Alur pemeriksaan dan serah terima
 
 1. Calon mendaftar pada jalur RPL dan melunasi biaya pendaftaran.
-2. Admin memeriksa pembayaran dan keterbacaan berkas awal pendaftaran. Setelah Admin menandai pemeriksaan selesai, formulir tambahan RPL terbuka bagi calon.
+2. Admin dapat mengoreksi jalur pendaftaran di Ringkasan PMB. Setelah pembayaran lunas dan berkas awal terbaca, Admin memilih **Sahkan syarat awal RPL** pada detail pendaftaran PMB. Satu transaksi memindahkan status PMB ke `diperiksa`, membuat atau mengaktifkan pengajuan di Kelola RPL, dan membuka formulir tambahan calon.
 3. Calon mengisi biodata tambahan, memilih dasar transfer SKS, perolehan dari pengalaman kerja, atau keduanya, lalu mengunggah berkas RPL.
 4. Admin memeriksa setiap berkas dan meminta revisi bila perlu. Pengajuan baru dapat diserahkan setelah semua syarat wajib dinyatakan sesuai.
 5. Admin menyerahkan pengajuan ke antrean Pengelola RPL. Pengelola RPL memeriksa ringkasan dan meneruskan ke Kaprodi yang ditugaskan pada prodi tujuan. Kaprodi tidak melihat pengajuan sebelum serah terima ini.
@@ -21,7 +21,7 @@ Keputusan Pak Kuindra: status pada biodata Tim RPL adalah **status perkawinan**;
 
 ## Jalur yang disiapkan
 
-1. Calon membuat pendaftaran PMB jalur RPL melalui alur PMB yang ada, kemudian membuka pengajuan RPL dari nomor tersebut. Biodata tambahan tersimpan di pengajuan, sedangkan identitas, kontak, prodi, dan periode tetap mengambil data PMB.
+1. Calon membuat pendaftaran PMB jalur RPL melalui alur PMB yang ada. Pengajuan RPL dibuat oleh transisi pemeriksaan Admin di PMB; calon tidak dapat membukanya sebelum itu. Biodata tambahan tersimpan di pengajuan, sedangkan identitas, kontak, prodi, dan periode tetap mengambil data PMB.
 2. Admisi memvalidasi tagihan **pendaftaran** yang sudah berstatus lunas. Calon mengunggah A1, A2 bila transfer SKS, dan A3–A16 sesuai aturan Admin. Petugas memeriksa setiap versi berkas. Berkas `perbaiki` harus diganti sebelum asesmen.
 3. Admin memasukkan kurikulum resmi dan mata kuliah per prodi. Kurikulum baru dapat diterbitkan bila total SKS mata kuliahnya sama dengan SKS dasar. Admisi memilih kurikulum terbit bagi pengajuan.
 4. Pengelola RPL meneruskan pengajuan lengkap kepada Kaprodi yang ditugaskan pada prodi itu. Kaprodi membuat draf, menilai setiap mata kuliah, lalu menerbitkan versi hasil. PDF diturunkan dari data asesmen tersimpan. Admisi menyampaikan versi hasil kepada calon. MFA Kaprodi saat ini bersifat opsional sesuai keputusan uji Pak Kuindra.
@@ -37,6 +37,7 @@ Sakelar RPL dimulai `aktif=false` pada migrasi dan telah diaktifkan setelah kode
 - `supabase/releases/rpl_katalog_nol_sks.sql`: perbaikan agar katalog menerima mata kuliah 0 SKS, diterapkan sebagai migrasi `20270101015251_rpl_katalog_nol_sks`.
 - `src/app/calon/rpl`, `src/app/admin/rpl-kerja`, `src/app/pengelola-rpl`, `src/app/kaprodi`: halaman per peran.
 - `supabase/releases/rpl_alur_pengelola_20270101.sql`: tahap pemeriksaan awal, antrean Pengelola RPL, pembatasan akses Kaprodi sebelum serah terima, dan audit transisi.
+- `supabase/releases/rpl_gerbang_pemeriksaan_pmb_20270101.sql`: gerbang atomik dari pemeriksaan PMB ke pengajuan RPL, dengan pembatasan khusus paket RPL.
 - `src/app/api/rpl/berkas`, `src/app/api/rpl/transkrip`: unggah/unduh privat dan PDF.
 - `scripts/check-rpl-schema.mjs`, `scripts/check-rpl-workflow.mjs`, `scripts/check-rpl-transcript.mjs`: uji terisolasi.
 
