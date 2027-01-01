@@ -35,6 +35,9 @@
 .tabel.tabel :is(th,td):first-child { width: 3.25rem; min-width: 0; position: static; }
 .tabel.tabel .angka { width: 6rem; }
 .navigasi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.lipat { margin-top: 12px; padding: 12px; border: 1px solid var(--color-border,#d4dfed); border-radius: 8px; }
+.lipat > summary { cursor:pointer; font-weight: 700; }
+.lipat > .bagian, .lipat > .form { margin-top: 12px; }
 @media (pointer: coarse) {
   :is(.aksi,.form,.formSatuBaris) { --rpl-tinggi-tombol: 44px; }
 }

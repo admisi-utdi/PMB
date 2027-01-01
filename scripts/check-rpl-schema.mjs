@@ -145,6 +145,16 @@ try {
       await db.exec(`select set_config('test.uid','${admin}',false);
         update pmb_private.rpl_pengajuan set status='menunggu_berkas' where id='${id}';`);
       console.log('Kontak dan wawancara Pengelola diuji sesuai peran dan tahap.');
+      await db.exec(readFileSync('supabase/releases/rpl_skala_nilai_sireka.sql','utf8'));
+      const skala=(await db.query('select huruf,bobot::float8,min_nilai::float8 from public.rpl_daftar_skala_lengkap()')).rows;
+      assert.deepEqual(skala.map(n=>[n.huruf,n.bobot,n.min_nilai]),[
+        ['A',4,80],['A-',3.5,70],['B',3,60],['B-',2.5,50],['C',2,40],['C-',1.5,30],['D',1,20],['E',0,0],
+      ]);
+      await assert.rejects(db.query("select public.rpl_simpan_skala_lengkap('A',4,'Sangat baik',110)"),/nilai minimum/);
+      await db.exec(`select set_config('test.uid','${calon}',false);`);
+      assert.equal((await db.query('select * from public.rpl_daftar_skala_lengkap()')).rows.length,0);
+      await assert.rejects(db.query("select public.rpl_simpan_skala_lengkap('A',4,'Sangat baik',80)"),/Hanya admin/);
+      await db.exec(`select set_config('test.uid','${admin}',false);`);
       assert.equal((await db.query(`select status from pmb_private.rpl_pengajuan where id='${id}'`)).rows[0].status,'menunggu_berkas');
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,1);
       assert.notEqual((await db.query(`select public.rpl_detail_pengajuan('${id}') as detail`)).rows[0].detail,null);

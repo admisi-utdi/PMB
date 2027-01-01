@@ -7,7 +7,7 @@ import kontrol from './RplKontrol.module.css';
 
 type MataKuliah = {id: string; kode: string; nama: string; sks: number; semester: number; sifat: string};
 type Kurikulum = {id: string; nama: string; sksDasar: number; status: string; sumber: string; mataKuliah: MataKuliah[]};
-type Nilai = {huruf: string; bobot: number; aktif: boolean};
+type Nilai = {huruf: string; bobot: number; aktif: boolean; kategori:string|null; min_nilai:number|null};
 const formatBobot=new Intl.NumberFormat('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
 
 function TabelKurikulum({kurikulum:k}:{kurikulum:Kurikulum}) {
@@ -15,8 +15,9 @@ function TabelKurikulum({kurikulum:k}:{kurikulum:Kurikulum}) {
   const totalHalaman=Math.max(1,Math.ceil(k.mataKuliah.length/10));
   const aktif=Math.min(halaman,totalHalaman);
   const awal=(aktif-1)*10;
-  return <div className={kontrol.bagian}>
-    <h3>{k.nama} · {k.status} · {k.sksDasar} SKS</h3>
+  return <details className={kontrol.lipat}>
+    <summary>{k.nama} · {k.status} · {k.sksDasar} SKS</summary>
+    <div className={kontrol.bagian}>
     <p>Sumber: {k.sumber}</p>
     <div className="v2-scroll"><table className={`portal-responsive-table ${kontrol.tabel}`}>
       <thead><tr><th scope="col">No.</th><th scope="col">Kode MK</th><th scope="col">Mata kuliah</th>
@@ -34,7 +35,8 @@ function TabelKurikulum({kurikulum:k}:{kurikulum:Kurikulum}) {
         <button type="button" disabled={aktif===totalHalaman} onClick={()=>setHalaman(aktif+1)}>Berikutnya</button>
       </div>
     </div>}
-  </div>;
+    </div>
+  </details>;
 }
 
 export function RplCatalogAdmin() {
@@ -49,19 +51,21 @@ export function RplCatalogAdmin() {
   const [skala, setSkala] = useState<Nilai[]|null>(null);
   const [galatSkala,setGalatSkala]=useState(false);
   const [huruf, setHuruf] = useState(''); const [bobot, setBobot] = useState('');
+  const [kategori,setKategori]=useState('');
+  const [nilaiMinimum,setNilaiMinimum]=useState('');
   const [sibuk, setSibuk] = useOrbitBusy('Menyimpan kurikulum RPL…'); const [pesan, setPesan] = useState(''); const [galat, setGalat] = useState('');
   useEffect(()=>{void db.from('program_studi').select('kode,nama').order('nama').then(({data})=>{
     const rows=(data??[]) as {kode:string;nama:string}[];
     setPilihanProdi(rows);setProdi(current=>current||rows[0]?.kode||'');
   });},[db]);
   async function muatSkala() {
-    const {data,error}=await db.rpc('rpl_daftar_skala_nilai');
+    const {data,error}=await db.rpc('rpl_daftar_skala_lengkap');
     setGalatSkala(!!error);
     if(!error)setSkala(Array.isArray(data)?data:[]);
   }
   useEffect(()=>{
     let aktif=true;
-    void db.rpc('rpl_daftar_skala_nilai').then(({data,error})=>{
+    void db.rpc('rpl_daftar_skala_lengkap').then(({data,error})=>{
       if(!aktif)return;
       setGalatSkala(!!error);
       if(!error)setSkala(Array.isArray(data)?data:[]);
@@ -79,7 +83,7 @@ export function RplCatalogAdmin() {
     setSibuk(true); setGalat(''); setPesan('');
     try {const {error} = await db.rpc(namaRpc, args); if (error) throw error;
       setPesan(sukses);
-      if(namaRpc==='rpl_simpan_skala_nilai'){setHuruf('');setBobot('');await muatSkala();}
+      if(namaRpc==='rpl_simpan_skala_lengkap'){setHuruf('');setBobot('');setKategori('');setNilaiMinimum('');await muatSkala();}
       else await muat();}
     catch (error) {setGalat(error&&typeof error==='object'&&'message' in error?String(error.message):'Perubahan gagal.');}
     finally {setSibuk(false);}
@@ -93,14 +97,16 @@ export function RplCatalogAdmin() {
     <button type="button" disabled={sibuk || !prodi.trim()} onClick={() => void (async () => {
       setSibuk(true);setGalat('');try {await muat();} catch {setGalat('Katalog belum dapat dimuat.');} finally {setSibuk(false);}
     })()}>Muat katalog</button></div>
-    <div className={`v2-form pendaftaran-awal ${kontrol.form}`}><div className="pendaftaran-awal-judul"><h3>Buat rancangan kurikulum</h3></div>
+    <details className={kontrol.lipat}><summary>Buat rancangan kurikulum</summary>
+    <div className={`v2-form pendaftaran-awal ${kontrol.form}`}>
       <label>Nama versi <input value={nama} onChange={e => setNama(e.target.value)}/></label>
       <label>SKS dasar <input type="number" min="1" value={sks} onChange={e => setSks(e.target.value)}/></label>
       <label>Sumber resmi <input value={sumber} onChange={e => setSumber(e.target.value)}/></label>
       <button type="button" disabled={sibuk || !prodi || !nama || !sks || !sumber} onClick={() => void lakukan('rpl_buat_kurikulum',
         {p_prodi: prodi, p_nama: nama, p_sks_dasar: Number(sks), p_sumber: sumber}, 'Rancangan kurikulum dibuat.')}>Buat rancangan</button>
-    </div>
-    <div className={`v2-form pendaftaran-awal ${kontrol.form}`}><div className="pendaftaran-awal-judul"><h3>Mata kuliah rancangan</h3></div>
+    </div></details>
+    <details className={kontrol.lipat}><summary>Mata kuliah rancangan</summary>
+    <div className={`v2-form pendaftaran-awal ${kontrol.form}`}>
       <label>Rancangan <select value={kurikulum} onChange={e => setKurikulum(e.target.value)}>
         {katalog.filter(k => k.status === 'rancangan').map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}</select></label>
       <label>Kode MK <input value={kodeMk} onChange={e => setKodeMk(e.target.value.toUpperCase())}/></label>
@@ -114,26 +120,32 @@ export function RplCatalogAdmin() {
         <button type="button" className="v2-primary" disabled={sibuk || !kurikulum} onClick={() => void lakukan('rpl_terbitkan_kurikulum',
           {p_kurikulum: kurikulum}, 'Kurikulum diterbitkan.')}>Terbitkan kurikulum</button>
       </div>
-    </div>
+    </div></details>
     {katalog.map(k=><TabelKurikulum key={k.id} kurikulum={k}/>)}
-    <div className={kontrol.bagian}><h3>Skala nilai resmi</h3>
-      <p>Satu skala untuk seluruh prodi RPL. Isi satu baris per nilai huruf.</p>
+    <details className={kontrol.lipat} open><summary>Skala nilai resmi</summary>
+    <div className={kontrol.bagian}>
+      <p>Satu skala untuk seluruh prodi RPL. Nilai Angka adalah batas minimum pada skala 0–100. Bobot dipakai dalam hasil asesmen.</p>
       <div className="v2-scroll"><table className={`portal-responsive-table ${kontrol.tabel}`} aria-label="Skala nilai resmi RPL">
-        <thead><tr><th scope="col">No.</th><th scope="col">Nilai Huruf</th><th scope="col">Nilai Angka</th></tr></thead>
+        <thead><tr><th scope="col">No.</th><th scope="col">Nilai Huruf</th><th scope="col">Nilai Angka (min.)</th>
+          <th scope="col">Kategori</th><th scope="col">Bobot</th></tr></thead>
         <tbody>{skala?.length?skala.map((nilai,i)=><tr key={nilai.huruf}>
           <td data-label="No.">{i+1}</td><th scope="row" data-label="Nilai Huruf">{nilai.huruf}{!nilai.aktif?' (nonaktif)':''}</th>
-          <td data-label="Nilai Angka">{formatBobot.format(nilai.bobot)}</td>
-        </tr>):<tr><td colSpan={3}>{galatSkala?'Skala nilai belum dapat dimuat.':skala?'Belum ada nilai yang ditetapkan.':'Memuat skala nilai…'}</td></tr>}</tbody>
+          <td data-label="Nilai Angka (min.)">{nilai.min_nilai??'—'}</td>
+          <td data-label="Kategori">{nilai.kategori??'—'}</td>
+          <td data-label="Bobot">{formatBobot.format(nilai.bobot)}</td>
+        </tr>):<tr><td colSpan={5}>{galatSkala?'Skala nilai belum dapat dimuat.':skala?'Belum ada nilai yang ditetapkan.':'Memuat skala nilai…'}</td></tr>}</tbody>
       </table></div>
       {galatSkala&&<div className={kontrol.aksi}><button type="button" onClick={()=>void muatSkala()}>Muat ulang skala nilai</button></div>}
       <form className={kontrol.formSatuBaris} onSubmit={e=>{
         e.preventDefault();
-        void lakukan('rpl_simpan_skala_nilai',{p_huruf:huruf.trim(),p_bobot:Number(bobot),p_aktif:true},'Skala nilai tersimpan.');
+        void lakukan('rpl_simpan_skala_lengkap',{p_huruf:huruf.trim(),p_bobot:Number(bobot),p_kategori:kategori.trim(),p_min_nilai:Number(nilaiMinimum)},'Skala nilai tersimpan.');
       }}>
         <label>Nilai Huruf <input required value={huruf} onChange={e => setHuruf(e.target.value.toUpperCase())}/></label>
-        <label>Nilai Angka <input required type="number" min="0" max="4" step="0.01" value={bobot} onChange={e => setBobot(e.target.value)}/></label>
-        <button type="submit" disabled={sibuk || !huruf.trim() || bobot===''}>Simpan skala</button>
+        <label>Nilai Angka (min.) <input required type="number" min="0" max="100" step="0.01" value={nilaiMinimum} onChange={e=>setNilaiMinimum(e.target.value)}/></label>
+        <label>Kategori <input required maxLength={60} value={kategori} onChange={e=>setKategori(e.target.value)}/></label>
+        <label>Bobot <input required type="number" min="0" max="4" step="0.01" value={bobot} onChange={e => setBobot(e.target.value)}/></label>
+        <button type="submit" disabled={sibuk || !huruf.trim() || !kategori.trim() || nilaiMinimum==='' || bobot===''}>Simpan skala</button>
       </form>
-    </div>
+    </div></details>
   </section>;
 }
