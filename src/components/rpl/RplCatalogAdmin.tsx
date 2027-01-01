@@ -50,7 +50,7 @@ export function RplCatalogAdmin() {
         {katalog.filter(k => k.status === 'rancangan').map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}</select></label>
       <label>Kode MK <input value={kodeMk} onChange={e => setKodeMk(e.target.value.toUpperCase())}/></label>
       <label>Nama MK <input value={namaMk} onChange={e => setNamaMk(e.target.value)}/></label>
-      <label>SKS <input type="number" min="1" value={sksMk} onChange={e => setSksMk(e.target.value)}/></label>
+      <label>SKS <input type="number" min="0" value={sksMk} onChange={e => setSksMk(e.target.value)}/></label>
       <label>Semester <input type="number" min="1" value={semester} onChange={e => setSemester(e.target.value)}/></label>
       <button type="button" disabled={sibuk || !kurikulum || !kodeMk || !namaMk || !sksMk || !semester}
         onClick={() => void lakukan('rpl_simpan_mata_kuliah', {p_kurikulum: kurikulum,p_kode: kodeMk,
@@ -68,3 +68,4 @@ export function RplCatalogAdmin() {
     </div>
   </section>;
 }
+
