@@ -1,8 +1,4 @@
-import type {Metadata} from 'next';
-import {RplPreview} from '@/components/rpl/RplPreview';
+import {redirect} from 'next/navigation';
 
-export const metadata: Metadata = {title: 'Pratinjau RPL'};
+export default function Page(){redirect('/admin/rpl-kerja')}
 
-export default function Page() {
-  return <RplPreview peranAwal="admisi"/>;
-}
