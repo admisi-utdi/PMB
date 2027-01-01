@@ -4,7 +4,7 @@
 .table{width:100%;table-layout:fixed;border-collapse:collapse}
 .table th,.table td{border:1px solid var(--color-border,#d4dfed);padding:8px;vertical-align:middle}
 .table thead th{background:var(--color-primary,#193758);color:#fff;text-align:center}
-.table th:first-child{width:14%}.table th:nth-child(2){width:30%}
+.table th:first-child{width:17%}.table th:nth-child(2){width:14%}.table th:nth-child(3){width:27%}
 .table select,.table input{width:100%;min-width:0}
 .actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 @media(max-width:650px){
@@ -16,3 +16,4 @@
  .table [data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:600;margin-bottom:4px}
  .actions>*{flex:1}
 }
+
