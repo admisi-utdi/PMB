@@ -47,7 +47,14 @@
 }
 .angka { text-align:center; }
 .kode { display:block; color:var(--color-on-surface-muted,#526173); font-size:var(--teks-pendamping); font-weight:500; }
-.biodata>summary { cursor:pointer; font-weight:600; }
+.bagianLipat > summary { cursor:pointer; font-weight:700; }
+.isiLipat { margin-top:12px; }
+.isiLipat > :global(.v2-panel) { margin:0 0 10px; }
+.isiLipat > :global(.v2-panel:last-child) { margin-bottom:0; }
+.isiLipat > :global(.v2-panel) > h2:first-child { margin-top:0; }
+.panelDalam > :global(.v2-panel) { padding:0; border:0; box-shadow:none; background:transparent; }
+.panelDalam > :global(.v2-panel) > h2:first-child { display:none; }
+.aksiPeninjauan { margin-top:8px; }
 .antrean.antrean { width:100%; min-width:0; table-layout:fixed; font-size:13px; }
 .antrean.antrean :is(th,td):first-child { position:static; min-width:0; width:3rem; }
 .antrean.antrean thead th:nth-child(2) { width:7.5rem; }

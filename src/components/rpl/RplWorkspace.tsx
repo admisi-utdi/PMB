@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {Pencil, Save} from 'lucide-react';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
@@ -22,6 +22,24 @@ type Draf = {asesmenId: string; pengajuanId: string; versi: number; kodeProdi: s
   sksDasar: number; mataKuliah: Mk[]; skalaNilai:string[]};
 type Isian = {jenis: string; bukti: string; sksLama: string; nilai: string; catatan: string};
 const formatIpk=new Intl.NumberFormat('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function BagianLipat({judul,children,buka=false,judulPanel=false}:{
+  judul:string;children:ReactNode;buka?:boolean;judulPanel?:boolean;
+}){
+  return <details className={`v2-panel ${kontrol.lipat} ${styles.bagianLipat}`} open={buka}>
+    <summary>{judul}</summary><div className={judulPanel?`${styles.isiLipat} ${styles.panelDalam}`:styles.isiLipat}>{children}</div>
+  </details>;
+}
+
+function DetailKaprodi({aktif,judul,terbuka,ubah,children}:{
+  aktif:boolean;judul:string;terbuka:boolean;ubah:(nilai:boolean)=>void;children:ReactNode;
+}){
+  if(!aktif)return <>{children}</>;
+  return <details id="rpl-detail-kaprodi" className={`v2-panel ${kontrol.lipat} ${styles.bagianLipat}`} open={terbuka}
+    onToggle={event=>ubah(event.currentTarget.open)}>
+    <summary>{judul}</summary><div className={styles.isiLipat}>{children}</div>
+  </details>;
+}
 
 function isianDariMk(mk:Mk): Isian {
   return {jenis:mk.jenis??'',bukti:mk.bukti??'',sksLama:mk.sksLama?.toString()??'',
@@ -54,7 +72,8 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
   const [semesterMk,setSemesterMk]=useState('');
   const [statusMk,setStatusMk]=useState('');
   const [konfirmasiSisa,setKonfirmasiSisa]=useState(false);
-  const [konfirmasiTutup,setKonfirmasiTutup]=useState(false);
+  const [tujuanGanti,setTujuanGanti]=useState<string|null>(null);
+  const [detailTerbuka,setDetailTerbuka]=useState(false);
   const [halamanMk,setHalamanMk]=useState(1);
   const [cariPengajuan,setCariPengajuan]=useState('');
   const [halamanPengajuan,setHalamanPengajuan]=useState(1);
@@ -129,10 +148,10 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     else {++urutanDraf.current;setDraf(null);}}, [peran, pengajuan?.id, pengajuan?.status, muatDraf]);
 
   function pilihPengajuan(id:string,buangPerubahan=false){
-    if(id===dipilih)return;
+    if(id===dipilih){setDetailTerbuka(before=>!before);return;}
     if(!buangPerubahan&&perubahanBelumDisimpan){
-      if(!id)setKonfirmasiTutup(true);
-      else setGalat('Simpan perubahan atau klik Batal sebelum membuka pengajuan lain.');
+      setTujuanGanti(id);
+      setDetailTerbuka(true);
       return;
     }
     setDipilih(id);
@@ -148,7 +167,8 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     setStatusMk('');
     setHalamanMk(1);
     setKonfirmasiSisa(false);
-    setKonfirmasiTutup(false);
+    setTujuanGanti(null);
+    setDetailTerbuka(true);
   }
 
   async function simpanBaris(mk:Mk,isi:Isian){
@@ -191,7 +211,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     } catch (error) {setGalat(error&&typeof error==='object'&&'message' in error ? String(error.message) : 'Tindakan belum dapat disimpan.');}
     finally {setSibuk(false);}
   }
-  async function bukaTranskrip(id: string) {
+  async function bukaTranskrip(id: string,unduh=false) {
     setSibuk(true); setGalat('');
     try {
       const {data: {session}} = await db.auth.getSession();
@@ -200,7 +220,14 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
         {headers: {Authorization: `Bearer ${session.access_token}`}, cache: 'no-store'});
       if (!response.ok) throw new Error('Transkrip belum dapat dibuka.');
       const url = URL.createObjectURL(await response.blob());
-      window.open(url, '_blank', 'noopener,noreferrer');
+      if(unduh){
+        const tautan=document.createElement('a');
+        tautan.href=url;
+        tautan.download=`hasil-rpl-${pengajuan?.nomor??'calon'}-v${pengajuan?.versi_terakhir??1}.pdf`;
+        document.body.append(tautan);
+        tautan.click();
+        tautan.remove();
+      } else window.open(url, '_blank', 'noopener,noreferrer');
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (error) {setGalat(error instanceof Error ? error.message : 'Transkrip belum dapat dibuka.');}
     finally {setSibuk(false);}
@@ -225,8 +252,10 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
                   <button type="button" className={styles.namaPengajuan} disabled={sibuk} onClick={()=>pilihPengajuan(item.id)}>{item.nama??item.nomor??'Pengajuan'}</button>}</th>
                 <td data-label="Perguruan tinggi asal">{asalKampus[item.id]||'—'}</td>
                 <td data-label="Status">{label[item.status]??item.status}</td>
-                <td data-label="Tindakan">{item.id===dipilih?<span>Terbuka</span>:
-                  <button type="button" disabled={sibuk} onClick={()=>pilihPengajuan(item.id)}>Buka</button>}</td>
+                <td data-label="Tindakan"><button type="button" disabled={sibuk}
+                  aria-expanded={item.id===dipilih&&detailTerbuka}
+                  aria-controls={item.id===dipilih?'rpl-detail-kaprodi':undefined}
+                  onClick={()=>pilihPengajuan(item.id)}>{item.id===dipilih&&detailTerbuka?'Lipat':'Buka'}</button></td>
               </tr>)}</tbody>
           </table></div>
           <div className={styles.navigasi}>
@@ -241,21 +270,19 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
           {daftar.map(item => <option key={item.id} value={item.id}>{item.nomor ?? 'Draf'} · {item.nama ?? item.kode_prodi} · {label[item.status] ?? item.status}</option>)}
         </select></label>}
         {peran==='kaprodi'&&!pengajuan&&<p>Pilih nama calon atau klik Buka untuk melihat asesmen.</p>}
-        {pengajuan && <p><strong>{pengajuan.nomor ?? 'Draf RPL'}</strong> · {pengajuan.kode_prodi} · {label[pengajuan.status] ?? pengajuan.status}
+        {peran!=='kaprodi' && pengajuan && <p><strong>{pengajuan.nomor ?? 'Draf RPL'}</strong> · {pengajuan.kode_prodi} · {label[pengajuan.status] ?? pengajuan.status}
           {pengajuan.versi_terakhir ? ` · Versi hasil ${pengajuan.versi_terakhir}` : ''}</p>}
-        {peran==='kaprodi'&&pengajuan&&<div className={kontrol.aksi}>
-          {konfirmasiTutup?<><span>Buang perubahan yang belum disimpan dan kembali ke daftar?</span>
-            <button type="button" disabled={sibuk} onClick={()=>pilihPengajuan('',true)}>Buang perubahan</button>
-            <button type="button" onClick={()=>setKonfirmasiTutup(false)}>Lanjut edit</button></>:
-            <button type="button" disabled={sibuk} onClick={()=>pilihPengajuan('')}>Batal</button>}
-        </div>}
         {peran === 'calon' && pengajuan && ['tagihan_registrasi','lunas','nim_terbit'].includes(pengajuan.status) &&
           <p>Lanjutkan melalui <a href="/calon/tagihan">tagihan PMB</a> dan <a href="/calon/registrasi">registrasi serta NIM</a>.</p>}
       </>}
     </section>
-    {peran === 'calon' && pengajuan && <RplCandidateForm key={pengajuan.id} pengajuan={pengajuan.id}
-      status={pengajuan.status} onChange={muat}/>}
-    {peran !== 'calon' && peran!=='kaprodi' && pengajuan && <RplBiodataSummary key={`biodata-${pengajuan.id}`} id={pengajuan.id}/>}
+    <DetailKaprodi aktif={peran==='kaprodi'&&!!pengajuan} terbuka={detailTerbuka} ubah={setDetailTerbuka}
+      judul={`Detail asesmen · ${pengajuan?.nomor??'—'} · ${pengajuan?.nama??'Calon'}`}>
+    {tujuanGanti!==null&&<div className={kontrol.aksi}>
+      <span>Buang perubahan yang belum disimpan dan buka calon lain?</span>
+      <button type="button" disabled={sibuk} onClick={()=>pilihPengajuan(tujuanGanti,true)}>Buang perubahan</button>
+      <button type="button" onClick={()=>setTujuanGanti(null)}>Lanjut edit</button>
+    </div>}
     {(peran==='admisi'||peran==='pengelola')&&pengajuan?.status==='menunggu_pengelola'&&
       <RplPengelolaPanel key={`pengelola-${pengajuan.id}`} id={pengajuan.id} onChange={muat}/>}
     {pengajuan&&(peran==='calon'||peran==='kaprodi'||peran==='admisi'&&pengajuan.status!=='menunggu_pengelola')&&
@@ -266,27 +293,34 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
       {peran==='admisi'&&pengajuan.status==='hasil_admisi'&&<p role="status"><strong>Hasil siap disampaikan kepada calon.</strong> Periksa hasil sebelum mengirim.</p>}
       {peran==='admisi'&&pengajuan.status==='menunggu_tanggapan'&&<p role="status"><strong>Sudah disampaikan kepada calon.</strong> Menunggu persetujuan atau permintaan peninjauan.</p>}
       <div className={kontrol.aksi}>
-      <button type="button" disabled={sibuk} onClick={() => void bukaTranskrip(pengajuan.asesmen_id_hasil!)}>Buka transkrip PDF</button>
+      <button type="button" disabled={sibuk} onClick={() => void bukaTranskrip(pengajuan.asesmen_id_hasil!,peran==='calon')}>
+        {peran==='calon'?'Unduh transkrip PDF':'Buka transkrip PDF'}</button>
+      {peran === 'calon' && pengajuan.status === 'menunggu_tanggapan' &&
+        <button type="button" className="v2-primary" disabled={sibuk} onClick={() => void tindakan('rpl_tanggapi_hasil',
+          {p_pengajuan: pengajuan.id, p_asesmen: pengajuan.asesmen_id_hasil, p_keputusan: 'setuju', p_alasan: null},
+          'Persetujuan hasil tersimpan.')}>Setuju hasil versi {pengajuan.versi_terakhir}</button>}
       {(peran==='pengelola'||peran==='admisi')&&pengajuan.status==='hasil_kaprodi'&&
         <button type="button" className="v2-primary" disabled={sibuk}
           onClick={()=>void tindakan('rpl_serahkan_hasil_admisi',{p_asesmen:pengajuan.asesmen_id_hasil},'Hasil diserahkan ke Admisi.')}>Serahkan hasil ke Admisi</button>}
       {peran === 'admisi' && pengajuan.status === 'hasil_admisi' && <button type="button" className="v2-primary" disabled={sibuk}
         onClick={() => void tindakan('rpl_sampaikan_hasil', {p_asesmen: pengajuan.asesmen_id_hasil}, 'Hasil disampaikan kepada calon.')}>Sampaikan hasil ke calon</button>}
       </div>
-      {['admisi','pengelola','kaprodi'].includes(peran)&&<RplHasilBaca key={pengajuan.asesmen_id_hasil} id={pengajuan.asesmen_id_hasil}/>}
-      {peran === 'calon' && pengajuan.status === 'menunggu_tanggapan' && <div>
-        <button type="button" disabled={sibuk} onClick={() => void tindakan('rpl_tanggapi_hasil',
-          {p_pengajuan: pengajuan.id, p_asesmen: pengajuan.asesmen_id_hasil, p_keputusan: 'setuju', p_alasan: null},
-          'Persetujuan hasil tersimpan.')}>Setuju hasil versi {pengajuan.versi_terakhir}</button>
+      <BagianLipat judul="Rincian hasil penyetaraan" buka={peran==='calon'||peran==='pengelola'||pengajuan.status==='hasil_admisi'}>
+        <RplHasilBaca key={`${pengajuan.asesmen_id_hasil}-${pengajuan.status}`} id={pengajuan.asesmen_id_hasil}/>
+      </BagianLipat>
+      {peran === 'calon' && pengajuan.status === 'menunggu_tanggapan' && <BagianLipat judul="Ajukan peninjauan">
         <label>Alasan peninjauan <textarea value={alasan} onChange={e => setAlasan(e.target.value)}/></label>
-        <button type="button" disabled={sibuk || !alasan.trim()} onClick={() => void tindakan('rpl_tanggapi_hasil',
+        <div className={`${kontrol.aksi} ${styles.aksiPeninjauan}`}><button type="button" disabled={sibuk || !alasan.trim()} onClick={() => void tindakan('rpl_tanggapi_hasil',
           {p_pengajuan: pengajuan.id, p_asesmen: pengajuan.asesmen_id_hasil, p_keputusan: 'peninjauan', p_alasan: alasan.trim()},
-          'Permintaan peninjauan tersimpan.')}>Ajukan peninjauan</button>
-      </div>}
+          'Permintaan peninjauan tersimpan.')}>Kirim peninjauan</button></div>
+      </BagianLipat>}
     </section>}
-    {peran === 'admisi' && pengajuan && pengajuan.status!=='menunggu_pengelola' && <RplAdminReview key={`pemeriksaan-${pengajuan.id}`} id={pengajuan.id}
+    {peran === 'admisi' && pengajuan && pengajuan.status!=='menunggu_pengelola' &&
+      <BagianLipat key={`pemeriksaan-${pengajuan.id}`} judul="Pemeriksaan Admisi dan registrasi" judulPanel
+        buka={['verifikasi_berkas','revisi_berkas','peninjauan','disetujui','tagihan_registrasi','lunas'].includes(pengajuan.status)}>
+      <RplAdminReview id={pengajuan.id}
       pendaftaranId={pengajuan.pendaftaran_id} nomor={pengajuan.nomor} namaCalon={pengajuan.nama}
-      status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/>}
+      status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/></BagianLipat>}
     {peran === 'kaprodi' && pengajuan?.status === 'asesmen' && <section className={`v2-panel ${styles.panel}`}><h2>Penyetaraan mata kuliah</h2>
       {statusDraf==='memuat'?<p role="status">Memuat draf asesmen…</p>:statusDraf==='gagal'?<div className={kontrol.aksi}>
         <span role="alert">Draf asesmen gagal dimuat.</span><button type="button" onClick={()=>void muatDraf(pengajuan.id)}>Muat ulang</button>
@@ -389,8 +423,13 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
         {galat&&<p className="v2-error">{galat}</p>}
       </>}
     </section>}
-    {peran==='kaprodi'&&pengajuan&&<details className={`v2-panel ${styles.biodata}`}><summary>Lihat biodata calon</summary>
-      <RplBiodataSummary key={`biodata-kaprodi-${pengajuan.id}`} id={pengajuan.id}/>
-    </details>}
+    {peran!=='calon'&&pengajuan&&<BagianLipat key={`biodata-${pengajuan.id}`} judul="Biodata tambahan RPL" judulPanel>
+      <RplBiodataSummary id={pengajuan.id}/>
+    </BagianLipat>}
+    {peran==='calon'&&pengajuan&&(pengajuan.asesmen_id_hasil?
+      <BagianLipat key={pengajuan.id} judul="Data dan berkas calon" buka={pengajuan.status==='peninjauan'} judulPanel>
+        <RplCandidateForm pengajuan={pengajuan.id} status={pengajuan.status} onChange={muat}/>
+      </BagianLipat>:<RplCandidateForm key={pengajuan.id} pengajuan={pengajuan.id} status={pengajuan.status} onChange={muat}/>)}
+    </DetailKaprodi>
   </main>;
 }
