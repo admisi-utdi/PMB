@@ -1,4 +1,5 @@
 'use client';
+import {PemilihWaktu} from '@/components/PemilihWaktu';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {createPmbClient} from '@/lib/supabase';
@@ -16,7 +17,7 @@ const tabs:[Tab,string][]=[['beranda','Beranda'],['pengumuman','Pengumuman'],['p
 const lines=(v:string)=>v.split('\n').map(s=>s.trim()).filter(Boolean),joined=(v:string[])=>v.join('\n');
 const when=(v:string|null)=>v?new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'}).format(new Date(v)):'Belum terbit';
 const uid=()=>crypto.randomUUID();
-function Field({label,value,onChange,multi=false,type='text'}:{label:string;value:string|number;onChange:(v:string)=>void;multi?:boolean;type?:string}){return <label className="cms-field"><span>{label}</span>{multi?<textarea value={value} rows={4} onChange={e=>onChange(e.target.value)}/>:<input type={type} value={value} onChange={e=>onChange(e.target.value)}/>}</label>}
+function Field({label,value,onChange,multi=false,type='text'}:{label:string;value:string|number;onChange:(v:string)=>void;multi?:boolean;type?:string}){return <label className="cms-field"><span>{label}</span>{multi?<textarea value={value} rows={4} onChange={e=>onChange(e.target.value)}/>:type==='date'?<PemilihWaktu type="date" value={value} onChange={e=>onChange(e.target.value)}/>:<input type={type} value={value} onChange={e=>onChange(e.target.value)}/>}</label>}
 function Item({title,children,onRemove,onUp,onDown}:{title:string;children:ReactNode;onRemove?:()=>void;onUp?:()=>void;onDown?:()=>void}){return <div className="cms-item"><div className="cms-item-head"><h3>{title}</h3><div>{onUp&&<button type="button" onClick={onUp} aria-label={'Naikkan '+title}>↑</button>}{onDown&&<button type="button" onClick={onDown} aria-label={'Turunkan '+title}>↓</button>}{onRemove&&<button className="v2-danger" type="button" onClick={onRemove}>Hapus</button>}</div></div><div className="cms-fields">{children}</div></div>}
 export default function KelolaKontenWeb(){
  const db=useMemo(()=>createPmbClient(),[]);
@@ -92,3 +93,4 @@ export default function KelolaKontenWeb(){
  <ConfirmDialog open={confirm} title="Terbitkan konten web?" description="Rancangan ini akan menggantikan konten web yang sedang tayang untuk semua pengunjung." confirmLabel="Terbitkan" busy={busy} onCancel={()=>setConfirm(false)} onConfirm={()=>void publish()}/>
  </main>
 }
+

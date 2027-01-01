@@ -1,5 +1,6 @@
 'use client';
 
+import {PemilihWaktu} from '@/components/PemilihWaktu';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Check,CircleX,Files,MessageSquareText,Pencil,ReceiptText,Save,TriangleAlert,UserMinus} from 'lucide-react';
 import {createPmbClient} from '@/lib/supabase';
@@ -541,7 +542,7 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
     {(panel||galat)&&<tr><td colSpan={12} className="portal-table-wide">
       {galat&&<p role="alert" className="v2-error">{galat}</p>}
       {panel==='wawancara'&&<fieldset className="v2-form kip-wawancara" disabled={!edit||blokir}><legend>Wawancara · {nama}</legend>
-        <label>Jadwal wawancara (WIB)<input type="datetime-local" disabled={!!c.id} value={jadwal} onChange={e=>setJadwal(e.target.value)}/>
+        <label>Jadwal wawancara (WIB)<PemilihWaktu type="datetime-local" disabled={!!c.id} value={jadwal} onChange={e=>setJadwal(e.target.value)}/>
           {c.id&&!c.dicalonkan_pada&&<small>Atur di tab Penjadwalan.</small>}</label>
         <label>Hasil wawancara<select value={jadwalUlang?'belum':hasil} disabled={!!c.dicalonkan_pada||jadwalUlang} onChange={e=>setHasil(e.target.value)}>
           {Object.entries(hasilWawancara).map(([kode,label])=><option key={kode} value={kode}>{label}</option>)}</select></label>
@@ -560,4 +561,5 @@ function BarisKip({db,calon:c,tahun,namaProdi,selesai,periksa,bukaDetail,konfirm
     </td></tr>}
   </>;
 }
+
 

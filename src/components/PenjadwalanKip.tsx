@@ -1,5 +1,6 @@
 'use client';
 
+import {PemilihWaktu} from '@/components/PemilihWaktu';
 import {useEffect,useRef,useState} from 'react';
 import {formatTanggalWaktuId,tanggalHariIniWib} from '@/lib/format-tanggal-id';
 import type {createPmbClient} from '@/lib/supabase';
@@ -135,8 +136,8 @@ export function PenjadwalanKip({db,tahun,namaProdi,perHalaman,bukaDetail}:Props)
       </select></label>
     </div>
     <form className={styles.atur} onSubmit={e=>{e.preventDefault();periksa()}}>
-      <label>Tanggal {label}<input required type="date" min={tanggalHariIniWib()} value={tanggal} onChange={e=>{setTanggal(e.target.value);setGalat('')}}/></label>
-      <label>Jam (WIB)<input required type="time" value={jam} onChange={e=>{setJam(e.target.value);setGalat('')}}/></label>
+      <label>Tanggal {label}<PemilihWaktu required type="date" min={tanggalHariIniWib()} value={tanggal} onChange={e=>{setTanggal(e.target.value);setGalat('')}}/></label>
+      <label>Jam (WIB)<PemilihWaktu required type="time" value={jam} onChange={e=>{setJam(e.target.value);setGalat('')}}/></label>
       <button type="submit" className="v2-primary" disabled={!terpilih.length||sibuk||muat||!waktu}>
         {ulang===terpilih.length&&ulang?'Jadwalkan ulang':'Simpan jadwal'} ({terpilih.length})
       </button>
@@ -186,4 +187,5 @@ export function PenjadwalanKip({db,tahun,namaProdi,perHalaman,bukaDetail}:Props)
       busy={sibuk} onCancel={()=>setKonfirmasi(false)} onConfirm={()=>void simpan()}/>
   </section>;
 }
+
 

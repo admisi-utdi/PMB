@@ -1,5 +1,6 @@
 'use client';
 
+import {PemilihTahun} from '@/components/PemilihTahun';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {LabelIsian} from '@/components/LabelIsian';
@@ -77,6 +78,10 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
   async function jalankan(nama: string, args: Record<string, unknown>, sukses: string) {
     const biodata=nama==='rpl_simpan_biodata';
     if(nama==='rpl_simpan_biodata'){
+      if(form.tahun_lulus && (!/^\d{4}$/.test(form.tahun_lulus) || Number(form.tahun_lulus)<1900)){
+        const pesan='Isi tahun lulus dengan empat angka, mulai 1900.';
+        setGalat(pesan);setHasilBiodata({status:'error',pesan});return;
+      }
       setTeleponDiperiksa({telepon_rumah:true,telepon_kantor:true});
       if([form.telepon_rumah,form.telepon_kantor].some(n=>n.trim()&&!formatTelepon.test(n.trim()))){
         const pesan='Periksa nomor telepon rumah dan kantor. '+petunjukTelepon;
@@ -160,8 +165,8 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
       </select></LabelIsian>
       {([['kode_pos','Kode pos'],
         ['prodi_asal','Program studi asal'],['tahun_lulus','Tahun lulus'],['instansi_pekerjaan','Instansi pekerjaan']] as [keyof Biodata,string][]).map(([key, title]) =>
-        <LabelIsian key={key} petunjuk={key==='institusi_asal'?'Isi perguruan tinggi asal calon.':'Isi bila berlaku untuk riwayat RPL.'}>{title} <input value={String(form[key] ?? '')} onChange={e => ubah(key, e.target.value)}
-          type={key === 'tahun_lulus' ? 'number' : 'text'}/></LabelIsian>)}
+        <LabelIsian key={key} petunjuk={key==='tahun_lulus'?'Ketik empat angka atau pilih tahun dari daftar.':key==='institusi_asal'?'Isi perguruan tinggi asal calon.':'Isi bila berlaku untuk riwayat RPL.'}>{title} {key==='tahun_lulus'?<PemilihTahun min={1900} value={form.tahun_lulus} onChange={v=>ubah(key,v)}/>:<input value={String(form[key] ?? '')} onChange={e => ubah(key, e.target.value)}
+          type="text"/>}</LabelIsian>)}
       {(['telepon_rumah','telepon_kantor'] as const).map(key=>{
         const invalid=!!teleponDiperiksa[key]&&!!form[key].trim()&&!formatTelepon.test(form[key].trim());
         return <LabelIsian key={key} petunjuk={petunjukTelepon}>{key==='telepon_rumah'?'Telepon rumah':'Telepon kantor'}

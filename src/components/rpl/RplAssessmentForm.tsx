@@ -1,5 +1,6 @@
 'use client';
 
+import {PemilihWaktu} from '@/components/PemilihWaktu';
 import {useState, type FormEvent} from 'react';
 import {hitungPenilaian, penilaianKosong, rupiah, skalaNilai, type Berkas, type Hasil, type Penilaian, type ProdiRpl} from './model';
 import styles from './RplPreview.module.css';
@@ -116,7 +117,7 @@ export function RplAssessmentForm({prodi, berkas, terkunci, membuatPdf, tarif, v
     <form onSubmit={selesaikan}>
       <fieldset className={styles.block} disabled={terkunci}><legend>Wawancara dan penyelesaian</legend>
         <div className={styles.grid}>
-          <label>Jadwal wawancara daring<input name="jadwal" type="datetime-local"/></label>
+          <label>Jadwal wawancara daring<PemilihWaktu name="jadwal" type="datetime-local"/></label>
           <label>Tautan wawancara<input name="tautan" type="url" placeholder="https://…"/></label>
           <label className={styles.full}>Catatan wawancara<textarea name="catatan" rows={2}/></label>
           <label className={styles.full}>Komentar penilai<textarea required maxLength={1500} rows={3} value={komentar} onChange={e => setKomentar(e.target.value)}/></label>
@@ -130,3 +131,4 @@ export function RplAssessmentForm({prodi, berkas, terkunci, membuatPdf, tarif, v
     </form>
   </>;
 }
+

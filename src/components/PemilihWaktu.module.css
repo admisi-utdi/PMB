@@ -1,0 +1,26 @@
+.field { position:relative; display:block; min-width:0; width:100%; }
+.field input { width:100%; min-width:0; box-sizing:border-box; padding-inline-end:44px!important; }
+.field input::-webkit-calendar-picker-indicator { display:none; }
+.field .pilih { position:absolute; inset:0 0 0 auto; width:40px; display:grid; place-items:center; color:var(--color-primary); }
+.pilih select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.pilih:focus-within { outline:2px solid var(--color-ring); border-radius:6px; }
+.field button.pilih { border:0; background:transparent; padding:0; height:100%; min-height:0; }
+.dialog { position:fixed; margin:0; inset:var(--top,8px) auto auto var(--left,8px); box-sizing:border-box; width:max-content; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); overflow:auto; border:1px solid var(--color-border); border-radius:12px; padding:14px; color:var(--color-on-surface); background:var(--color-surface); box-shadow:0 8px 24px #152a4722; font:inherit; }
+.dialog::backdrop { background:transparent; }
+.contents { display:flex; align-items:flex-start; gap:16px; }
+.calendar { width:280px; max-width:100%; }
+.nav,.actions,.clock { display:flex; gap:6px; align-items:center; }
+.dialog select,.dialog button,.dialog input { font:inherit; color:inherit; background:var(--color-surface); border:1px solid var(--color-border); border-radius:6px; padding:5px; min-height:32px; }
+.nav select { min-width:0; flex:1; }
+.grid { display:grid; grid-template-columns:repeat(7,1fr); gap:1px; text-align:center; margin-top:8px; }
+.grid small { padding-block:4px; }
+.grid button { border-color:transparent; }
+.grid button[aria-pressed=true],.actions .submit { color:var(--color-on-primary); background:var(--color-primary); font-weight:bold; }
+.grid button[aria-current=date] { text-decoration:underline; }
+.dialog button:disabled { opacity:.4; }
+.clock label { display:grid; gap:3px; }
+.clock input { width:64px; }
+.actions { justify-content:flex-end; margin-top:12px; }
+.dialog :focus-visible { outline:2px solid var(--color-ring); outline-offset:-2px; }
+@media(max-width:600px){.dialog{inset:auto 0 0;width:100%;max-width:100%;border-radius:14px 14px 0 0;padding-bottom:max(14px,env(safe-area-inset-bottom))}.contents{display:grid}.calendar{width:100%}.dialog button,.dialog select,.dialog input,.field input{min-height:44px}.dialog::backdrop{background:#152a4744}}
+@media(prefers-reduced-motion:no-preference){.dialog[open]{animation:masuk .18s ease-out}@keyframes masuk{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}

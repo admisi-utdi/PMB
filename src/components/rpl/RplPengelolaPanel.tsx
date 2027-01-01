@@ -1,5 +1,6 @@
 'use client';
 
+import {PemilihWaktu} from '@/components/PemilihWaktu';
 import {useEffect, useMemo, useState} from 'react';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
@@ -151,7 +152,7 @@ export function RplPengelolaPanel({id,onChange}:{id:string;onChange:()=>Promise<
     <div><h3>Wawancara</h3>
       {data?.wawancara?<RingkasanJadwal jadwal={data.wawancara}/>:<p>Jadwalkan jika calon perlu diwawancarai.</p>}
       {form?<form className={styles.form} onSubmit={event=>{event.preventDefault();void simpanJadwal()}}>
-        <label>Tanggal dan jam (WIB)<input type="datetime-local" required value={waktu} onChange={e=>setWaktu(e.target.value)}/></label>
+        <label>Tanggal dan jam (WIB)<PemilihWaktu type="datetime-local" required value={waktu} onChange={e=>setWaktu(e.target.value)}/></label>
         <label>Lokasi atau tautan<input required maxLength={500} value={lokasi} onChange={e=>setLokasi(e.target.value)}/></label>
         <label className={styles.lebar}>Catatan untuk calon<textarea maxLength={1000} value={catatan} onChange={e=>setCatatan(e.target.value)}/></label>
         <div className={kontrol.aksi}><button type="submit" className="v2-primary" disabled={sibuk}>Simpan jadwal</button>
@@ -166,3 +167,4 @@ export function RplPengelolaPanel({id,onChange}:{id:string;onChange:()=>Promise<
     {pesan&&<p role="status" className="v2-info">{pesan}</p>}
   </section>;
 }
+

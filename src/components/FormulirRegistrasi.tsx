@@ -1,4 +1,5 @@
 'use client';
+import {PemilihTahun} from '@/components/PemilihTahun';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
 import {useToast} from './Toast';
@@ -44,7 +45,7 @@ const pendidikan:Kolom[]=[
  {key:'nama_institusi',label:'Nama SMA/SMK/MA atau perguruan tinggi',hint:'Isi nama resmi sekolah atau kampus.'},
  {key:'jurusan_atau_prodi',label:'Jurusan atau program studi',hint:'Isi sesuai ijazah. Tulis Tidak ada jika tanpa jurusan.'},
  {key:'nomor_ijazah',label:'Nomor ijazah terakhir',hint:'Jika ijazah belum terbit, bagian ini dapat dilengkapi kemudian.'},
- {key:'tahun_lulus',label:'Tahun lulus',type:'number',hint:'Isi empat angka. Kosongkan jika belum lulus.'},
+ {key:'tahun_lulus',label:'Tahun lulus',type:'number',hint:'Ketik empat angka atau pilih tahun. Kosongkan jika belum lulus.'},
 ];
 
 export function FormulirRegistrasi(){
@@ -206,9 +207,8 @@ export function FormulirRegistrasi(){
   const pesanIsian=galatIsian[key]||(galatNomor?petunjukTelepon:'');
   const wajib=['nama_ayah','nama_ibu','jenis_pendidikan','nama_institusi','jurusan_atau_prodi','nama_wali','telepon_wali'].includes(key);
   return <label key={key} className={pesanIsian?styles.galatField:undefined}>{k.label}{wajib&&<span className="signup-wajib" aria-hidden="true"> *</span>}
-   {k.key==='penghasilan'?<InputRupiah label={k.label} nilai={nilai===''?null:Number(nilai)} kosong ubah={n=>ubah(key,n===null?'':String(n))}/>:<input type={k.type??'text'} min={key==='tahun_lulus'?'1950':k.type==='number'?'0':undefined}
+   {key==='tahun_lulus'?<PemilihTahun min={1950} max={new Date().getFullYear()} value={nilai} onChange={v=>ubah(key,v)} error={!!pesanIsian} describedBy={pesanIsian?`galat-${key}`:undefined}/>:k.key==='penghasilan'?<InputRupiah label={k.label} nilai={nilai===''?null:Number(nilai)} kosong ubah={n=>ubah(key,n===null?'':String(n))}/>:<input type={k.type??'text'} min={k.type==='number'?'0':undefined}
     required={wajib} minLength={wajib?2:undefined}
-    max={key==='tahun_lulus'?String(new Date().getFullYear()):undefined}
     inputMode={nomor?'tel':k.type==='number'?'numeric':undefined}
     name={key} value={nilai} onChange={e=>ubah(key,e.target.value)}
     onBlur={nomor?()=>setTeleponDiperiksa(sebelum=>({...sebelum,[key]:true})):undefined}

@@ -1,4 +1,5 @@
 'use client';
+import {PemilihWaktu} from '@/components/PemilihWaktu';
 import {useRouter} from 'next/navigation';
 import {ClipboardCheck,Copy,Undo2,X} from 'lucide-react';
 import {sisaTagihan} from '@/lib/sisa-tagihan';
@@ -91,7 +92,7 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
    <div className="tagihan-verifikasi-grid">
     <label>Referensi dari Keuangan *<input value={form.referensi} maxLength={100} onChange={e=>setForm({...form,referensi:e.target.value})} placeholder="Nomor transaksi atau konfirmasi"/></label>
     <label>Nama petugas Keuangan yang mengonfirmasi *<input value={form.konfirmator} maxLength={120} onChange={e=>setForm({...form,konfirmator:e.target.value})}/></label>
-    <label>Tanggal pembayaran (WIB) *<input type="date" max={hariIni()} value={form.tanggal} onChange={e=>setForm({...form,tanggal:e.target.value})}/></label>
+    <label>Tanggal pembayaran (WIB) *<PemilihWaktu type="date" max={hariIni()} value={form.tanggal} onChange={e=>setForm({...form,tanggal:e.target.value})}/></label>
     <label className="tagihan-verifikasi-alasan">Alasan pembayaran dinyatakan sah *<textarea rows={2} value={form.catatan} maxLength={1000} minLength={10} onChange={e=>setForm({...form,catatan:e.target.value})} aria-describedby="petunjuk-alasan-verifikasi" placeholder="Contoh: Transfer dikonfirmasi Keuangan melalui mutasi rekening."/><small id="petunjuk-alasan-verifikasi">Minimal 10 karakter.</small></label>
    </div>
    <div className="v2-toolbar"><button className="v2-primary" disabled={sibuk||form.catatan.trim().length<10} onClick={()=>mintaKonfirmasi(t)}>{t.jenis==='kuliah_pertama'?'Tandai registrasi lunas':`Tandai ${(namaJenis[t.jenis]??t.jenis).toLocaleLowerCase('id-ID')} lunas`}</button><button disabled={sibuk} onClick={tutupVerifikasi}>Batal</button></div>
@@ -239,3 +240,4 @@ export function TagihanKeuangan({peran}:{peran:'admin'|'operator'}){
  <ConfirmDialog open={!!konfirmasi} title={konfirmasi?.jenis==='pendaftaran'?'Verifikasi biaya pendaftaran?':`Verifikasi pembayaran ${konfirmasi?.jenis==='kuliah_pertama'?'registrasi':(namaJenis[konfirmasi?.jenis??'']??'').toLocaleLowerCase('id-ID')}?`} description={konfirmasi?`Keuangan mengonfirmasi Rp${formatNominal(sisaTagihan(konfirmasi))} dengan referensi ${form.referensi.trim()}. Pencatatan ini membuka tahap berikutnya sesuai jenis tagihan.`:''} confirmLabel="Ya, tandai lunas" busy={sibuk} onCancel={()=>setKonfirmasi(null)} onConfirm={()=>void verifikasi()}/>
  </main>;
 }
+
