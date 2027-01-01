@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
-import {Check,Clock3,Eye,FilePenLine,FileWarning,CircleCheck,Download,Minus} from 'lucide-react';
+import {Check,Clock3,Eye,FilePenLine,FileWarning,CircleCheck,Minus} from 'lucide-react';
 import styles from './RplAdminReview.module.css';
 
 type Berkas = {id: string; jenis: string; kategori: string; versi: number; nama: string; status: string; catatan: string | null};
@@ -20,24 +20,20 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
   const [kurikulum, setKurikulum] = useState<Kurikulum[]>([]);
   const [kurikulumId, setKurikulumId] = useState('');
   const [catatan, setCatatan] = useState('');
-  const [awal, setAwal] = useState<{id:string;jenis:string;nama:string}[]>([]);
-  const [awalDiperiksa, setAwalDiperiksa] = useState(false);
   const [bukaRincian, setBukaRincian] = useState(false);
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
   const muat = useCallback(async () => {
-    const [d, k, syarat, dokumenAwal] = await Promise.all([
+    const [d, k, syarat] = await Promise.all([
       db.rpc('rpl_detail_pengajuan', {p_pengajuan: id}),
       db.rpc('rpl_daftar_kurikulum', {p_prodi: prodi}),
       db.rpc('rpl_daftar_syarat_berkas'),
-      db.rpc('rpl_berkas_awal_pmb',{p_pengajuan:id}),
     ]);
     if (d.error || !d.data) {setGalat('Detail pengajuan belum dapat dibuka.'); return;}
     const detail=d.data as Detail;
     setBerkas(detail.berkas ?? []);setKasusA1(detail.kasusA1);setDasarRekognisi(detail.dasarRekognisi);
     if(!syarat.error&&Array.isArray(syarat.data))setAturan(syarat.data as Aturan[]);
-    if(!dokumenAwal.error&&Array.isArray(dokumenAwal.data))setAwal(dokumenAwal.data);
     if (!k.error) {const rows = (Array.isArray(k.data) ? k.data : []) as Kurikulum[];
       setKurikulum(rows); setKurikulumId(old => rows.some(row => row.id === old) ? old : rows[0]?.id ?? '');}
   }, [db, id, prodi]);
@@ -57,28 +53,6 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
     if (!response.ok) {setGalat('Berkas belum dapat dibuka.'); return;}
     const url = URL.createObjectURL(await response.blob()); window.open(url, '_blank', 'noopener,noreferrer');
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  }
-  async function unduhAwal(item:{id:string;nama:string}) {
-    setSibuk(true);setGalat('');
-    try {
-      const {data, error}=await db.from('berkas_pendaftaran').select('lokasi_berkas,nama_asli').eq('id',item.id).single();
-      if(error||!data)throw Error('Berkas awal tidak tersedia.');
-      let blob:Blob;
-      if(data.lokasi_berkas.includes('/drive/')){
-        const {data:{session}}=await db.auth.getSession();
-        if(!session)throw Error('Silakan masuk kembali.');
-        const response=await fetch(`/api/berkas?id=${encodeURIComponent(item.id)}`,{headers:{Authorization:`Bearer ${session.access_token}`}});
-        if(!response.ok)throw Error('Berkas awal belum dapat diunduh.');
-        blob=await response.blob();
-      }else{
-        const response=await db.storage.from('berkas-pmb').download(data.lokasi_berkas);
-        if(response.error)throw response.error;blob=response.data;
-      }
-      const url=URL.createObjectURL(blob);const link=document.createElement('a');
-      link.href=url;link.download=data.nama_asli||item.nama;link.click();
-      window.setTimeout(()=>URL.revokeObjectURL(url),60_000);
-    }catch(error){setGalat(error instanceof Error?error.message:'Berkas awal belum dapat dibuka.');}
-    finally{setSibuk(false);}
   }
   async function terbitkanSurat(){
     if(!pendaftaranId)return;
@@ -112,17 +86,6 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
   }
   return <section className="v2-panel"><h2>Pemeriksaan Admisi dan registrasi</h2>
     {galat && <p role="alert" className="v2-error">{galat}</p>}{pesan && <p role="status" className="v2-info">{pesan}</p>}
-    {status === 'validasi_biaya_pendaftaran' && <div className={styles.pemeriksaan}><h3>Pembayaran dan syarat awal pendaftaran</h3>
-      <p>Pastikan biaya pendaftaran telah lunas pada Pembayaran PMB. Periksa keterbacaan berkas awal melalui detail pendaftaran.</p>
-      <div className={styles.awal}>{awal.map(item=><button type="button" key={item.id} disabled={sibuk}
-        onClick={()=>void unduhAwal(item)}><Download size={16} aria-hidden="true"/>
-        <span>Unduh {item.jenis.replaceAll('_',' ')} <small>{item.nama}</small></span></button>)}</div>
-      {!awal.length&&<p>Belum ada berkas awal pendaftaran.</p>}
-      {pendaftaranId&&<a href={`/admin/pendaftaran?cari=${encodeURIComponent(nomor??'')}&detail=${encodeURIComponent(pendaftaranId)}`}>Buka ringkasan pendaftaran PMB</a>}
-      <label><input type="checkbox" checked={awalDiperiksa} onChange={e=>setAwalDiperiksa(e.target.checked)}/> Saya sudah memeriksa pembayaran dan keterbacaan syarat awal.</label>
-      <button type="button" disabled={sibuk||!awalDiperiksa||!awal.length} onClick={() => void lakukan(
-        'rpl_validasi_awal', {p_pengajuan: id, p_catatan: 'Pembayaran dan berkas awal telah diperiksa Admin.'},
-        'Pemeriksaan awal selesai. Formulir RPL calon terbuka.')}>Selesaikan pemeriksaan awal</button></div>}
     {status === 'verifikasi_berkas' && <div>
       <label>Kurikulum terbit <select value={kurikulumId} onChange={e => setKurikulumId(e.target.value)}>
         {kurikulum.map(k => <option key={k.id} value={k.id}>{k.nama_versi} · {k.sks_dasar} SKS</option>)}
