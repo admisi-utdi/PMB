@@ -5,4 +5,12 @@
 .simpanBiodata{display:grid;gap:8px;justify-items:start}
 .simpanBiodata p{margin:0;font-size:12px}
 .simpanBiodata>div{width:100%}
+.root .kartu[data-saved=true]{border-color:#9fcbb2}
+.statusUnggah{display:grid;gap:4px;font-size:12px}
+.statusUnggah p{margin:0;display:flex;align-items:center;gap:6px;font-size:12px}
+.statusUnggah small{display:block}
+.root .tersimpan{color:#087443;font-weight:600}
+.root .belum{color:#93600a}.root .gagal{color:#a32e28}
+.aksiBerkas{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.root .aksiBerkas>button{flex:none;width:auto;min-height:34px;height:auto;padding:7px 12px;margin:0}
 
