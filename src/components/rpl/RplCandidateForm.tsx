@@ -2,6 +2,8 @@
 
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
+import {LabelIsian} from '@/components/LabelIsian';
+import {FileCheck2,UploadCloud} from 'lucide-react';
 
 type Berkas = {id: string; jenis: string; kategori: string; versi: number; nama: string; status: string; catatan: string | null};
 type Detail = {id: string; status: string; kasusA1: string | null; statusPerkawinan: string | null;
@@ -31,8 +33,7 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
   const db = useMemo(createPmbClient, []);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [form, setForm] = useState<Biodata>(kosong);
-  const [jenis, setJenis] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<Record<string,File|null>>({});
   const [aturan, setAturan] = useState<{kode: string; nama: string; wajib: boolean; aktif: boolean; format_berkas: string[]}[]>([]);
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('');
@@ -63,7 +64,8 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
     } catch (error) {setGalat(error instanceof Error ? error.message : 'Tindakan gagal.');}
     finally {setSibuk(false);}
   }
-  async function unggah() {
+  async function unggah(jenis:string) {
+    const file=files[jenis];
     if (!file || !jenis) return;
     setSibuk(true); setGalat(''); setPesan('');
     try {
@@ -76,7 +78,7 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
         headers: {Authorization: `Bearer ${session.access_token}`}});
       const result = await response.json();
       if (!response.ok) throw new Error(result.pesan ?? 'Unggah gagal.');
-      setFile(null); setPesan('Berkas tersimpan.'); await muat();
+      setFiles(before=>({...before,[jenis]:null})); setPesan('Berkas tersimpan.'); await muat();
     } catch (error) {setGalat(error instanceof Error ? error.message : 'Unggah gagal.');}
     finally {setSibuk(false);}
   }
@@ -92,7 +94,9 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
   const terbaru = (detail?.berkas ?? []).filter(b => !detail?.berkas.some(x => x.kategori === b.kategori && x.jenis === b.jenis && x.versi > b.versi));
   return <section className="v2-panel"><h2>Data dan berkas calon</h2>
     {galat && <p role="alert" className="v2-error">{galat}</p>}{pesan && <p role="status" className="v2-info">{pesan}</p>}
-    {status === 'draf' && <div>
+    {status === 'validasi_biaya_pendaftaran' && <p>Menunggu Admin memeriksa pembayaran dan berkas awal pendaftaran. Formulir RPL terbuka setelah pemeriksaan selesai.</p>}
+    {['menunggu_berkas','revisi_berkas'].includes(status) && <div className="v2-form pendaftaran-awal">
+      <div className="pendaftaran-awal-judul"><h3>Biodata tambahan RPL</h3><p>Data pendaftaran PMB yang sudah ada tidak perlu diisi ulang.</p></div>
       <label>Kasus A1 <select value={form.kasus_a1} onChange={e => ubah('kasus_a1', e.target.value)}>
         <option value="">Pilih</option><option value="lulusan">Lulusan</option><option value="pindahan">Pindahan</option>
         <option value="mengundurkan_diri">Mengundurkan diri</option></select></label>
@@ -103,8 +107,8 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
         ['pendidikan_terakhir','Pendidikan terakhir'],['institusi_asal','Perguruan tinggi asal'],
         ['prodi_asal','Program studi asal'],['tahun_lulus','Tahun lulus'],['instansi_pekerjaan','Instansi pekerjaan'],
         ['telepon_rumah','Telepon rumah'],['telepon_kantor','Telepon kantor']] as [keyof Biodata,string][]).map(([key, title]) =>
-        <label key={key}>{title} <input value={String(form[key] ?? '')} onChange={e => ubah(key, e.target.value)}
-          type={key === 'tahun_lulus' ? 'number' : 'text'}/></label>)}
+        <LabelIsian key={key} petunjuk={key==='institusi_asal'?'Isi perguruan tinggi asal calon.':'Isi bila berlaku untuk riwayat RPL.'}>{title} <input value={String(form[key] ?? '')} onChange={e => ubah(key, e.target.value)}
+          type={key === 'tahun_lulus' ? 'number' : 'text'}/></LabelIsian>)}
       <label>Dasar rekognisi <select value={form.dasar_rekognisi} onChange={e => ubah('dasar_rekognisi', e.target.value)}>
         <option value="">Pilih</option><option value="transfer">Transfer SKS</option>
         <option value="perolehan">Perolehan SKS</option><option value="keduanya">Keduanya</option></select></label>
@@ -114,21 +118,24 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
       </label>
       <button type="button" disabled={sibuk} onClick={() => void jalankan('rpl_simpan_biodata',
         {p_pengajuan: pengajuan, p_data: {...form, tahun_lulus: form.tahun_lulus || null}}, 'Biodata tersimpan.')}>Simpan biodata</button>
-      <button type="button" disabled={sibuk || !detail?.kasusA1} onClick={() => void jalankan('rpl_kirim_pengajuan',
-        {p_pengajuan: pengajuan}, 'Pengajuan dikirim untuk validasi biaya pendaftaran.')}>Kirim pengajuan</button>
     </div>}
-    {['menunggu_berkas','revisi_berkas','peninjauan'].includes(status) && <div>
-      <p>A1 wajib sesuai kasus. A2 wajib untuk transfer SKS. Dokumen A3–A16 sesuai bukti yang dimiliki. Ukuran maksimum 6 MB.</p>
-      <label>Jenis dokumen <select value={jenis} onChange={e => setJenis(e.target.value)}><option value="">Pilih</option>
-        {status !== 'peninjauan' && form.kasus_a1 && <option value={a1[form.kasus_a1]}>{namaA1[a1[form.kasus_a1]]}</option>}
-        {namaDokumen.map((nama, i) => ({kode: `a${i + 2}`, nama})).filter(item =>
-          !aturan.length || aturan.some(rule => rule.kode === item.kode && rule.aktif)).map(item =>
-          <option key={item.kode} value={item.kode}>{item.kode.toUpperCase()} · {item.nama}
-            {aturan.some(rule => rule.kode === item.kode && rule.wajib) ? ' (wajib)' : ''}</option>)}
-        {status === 'peninjauan' && <option value="bukti_tambahan">Bukti tambahan</option>}</select></label>
-      <label>Berkas <input type="file" accept={(aturan.find(item => item.kode === jenis)?.format_berkas ?? ['application/pdf']).join(',')}
-        onChange={e => setFile(e.target.files?.[0] ?? null)}/></label>
-      <button type="button" disabled={sibuk || !jenis || !file} onClick={() => void unggah()}>Unggah berkas</button>
+    {['menunggu_berkas','revisi_berkas','peninjauan'].includes(status) && <div className="pendaftaran-syarat">
+      <h3>Berkas sesuai pilihan RPL</h3><p>A1 sesuai kasus wajib. A2 wajib untuk transfer SKS. Bukti lain mengikuti ketentuan; ukuran maksimum 6 MB.</p>
+      <div className="pendaftaran-syarat-grid">{(status==='peninjauan'?
+        [{kode:'bukti_tambahan',nama:'Bukti tambahan peninjauan',wajib:false,format_berkas:['application/pdf']}]:
+        aturan.filter(item=>item.aktif&&(item.kode===a1[form.kasus_a1]||
+          item.kode==='a2'&&['transfer','keduanya'].includes(form.dasar_rekognisi)||/^a(?:[3-9]|1[0-6])$/.test(item.kode)))
+          .map(item=>({...item,wajib:item.wajib||item.kode===a1[form.kasus_a1]||item.kode==='a2'})))
+        .map(item=><div className="pendaftaran-syarat-kartu" key={item.kode} data-selected={!!files[item.kode]}>
+          <LabelIsian petunjuk={`${item.format_berkas.map(x=>x.split('/').at(-1)?.toUpperCase()).join(' / ')} · Maks. 6 MB.`}>
+            <span className="pendaftaran-syarat-nama">{item.nama} {item.wajib?<span className="signup-wajib">*</span>:<span className="pendaftaran-syarat-opsional">(jika ada)</span>}</span>
+            <input className="pendaftaran-file-input" type="file" accept={item.format_berkas.join(',')}
+              aria-label={`Unggah ${item.nama}`} onChange={e=>setFiles(before=>({...before,[item.kode]:e.target.files?.[0]??null}))}/>
+            <span className="pendaftaran-file-pilih">{files[item.kode]?<FileCheck2 size={24}/>:<UploadCloud size={24}/>}<span>{files[item.kode]?'Ganti berkas':'Pilih berkas'}</span>
+              <span className="pendaftaran-file-nama">{files[item.kode]?.name??terbaru.find(b=>b.jenis===item.kode)?.nama??'Belum ada berkas dipilih'}</span></span>
+          </LabelIsian>
+          <button type="button" disabled={sibuk||!files[item.kode]} onClick={()=>void unggah(item.kode)}>Simpan berkas</button>
+        </div>)}</div>
       {status !== 'peninjauan' && <button type="button" disabled={sibuk} onClick={() => void jalankan('rpl_lanjut_tahap',
         {p_pengajuan: pengajuan, p_tindakan: 'kirim_berkas', p_catatan: null}, 'Berkas dikirim untuk pemeriksaan.')}>Kirim berkas ke Admisi</button>}
     </div>}
@@ -137,3 +144,4 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
       {' · '}{b.status}{b.catatan ? ` · ${b.catatan}` : ''}</li>)}</ul></div>}
   </section>;
 }
+
