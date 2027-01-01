@@ -4,7 +4,7 @@
 .filter,.navigasi,.navigasi>div { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
 .filter { align-items:end; }
 .filter label:first-child { flex:1 1 240px; }
-.filter label:last-child { flex:0 1 190px; }
+.filter label:not(:first-child) { flex:0 1 190px; }
 .navigasi { justify-content:space-between; }
 .gulung { --teks-asesmen:11px; --teks-pendamping:10px; margin:0; max-width:100%; }
 .gulung .tabel { width:100%; min-width:0; table-layout:fixed; font-size:var(--teks-asesmen); line-height:1.35; }
