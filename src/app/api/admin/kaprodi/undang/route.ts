@@ -1,5 +1,7 @@
 import {adminDb,session} from '@/lib/server/pmb-auth';
 import {bacaJson} from '@/lib/server/request-security';
+import {smtpResetSiap} from '@/lib/server/email-reset-sandi';
+import {kirimUndanganKaprodi} from '@/lib/server/email-undangan-kaprodi';
 
 export const runtime='nodejs';
 const emailValid=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -16,14 +18,28 @@ export async function POST(request:Request){
  const email=typeof input?.email==='string'?input.email.trim().toLowerCase():'';
  if(nama.length<3||nama.length>150||email.length>254||!emailValid.test(email))
   return Response.json({pesan:'Isi nama dan email Kaprodi yang valid.'},{status:400});
+ if(!smtpResetSiap())return Response.json({pesan:'Pengiriman email PMB belum tersedia.'},{status:503});
  const db=adminDb();
- const {data,error}=await db.auth.admin.inviteUserByEmail(email,{
-  data:{full_name:nama,sumber_akun:'undangan-kaprodi'},
-  redirectTo:new URL('/atur-ulang-sandi',process.env.NEXT_PUBLIC_SITE_URL??new URL(request.url).origin).toString(),
- });
- if(error||!data.user)return Response.json({pesan:/already|registered/i.test(error?.message??'')?
-  'Email sudah terdaftar. Cari akun tersebut pada penugasan Kaprodi.':'Undangan belum dapat dikirim. Periksa pengiriman email Supabase.'},
-  {status:/already|registered/i.test(error?.message??'')?409:502});
+ const {data:profil}=await db.from('pengguna').select('id,peran').eq('email_pendaftaran',email).maybeSingle();
+ let id=profil?.id;
+ if(id){
+  const {data:akun}=await db.auth.admin.getUserById(id);
+  if(profil?.peran!=='calon'||akun.user?.user_metadata?.sumber_akun!=='undangan-kaprodi')
+   return Response.json({pesan:'Email sudah terdaftar. Cari akun tersebut pada penugasan Kaprodi.'},{status:409});
+ }else{
+  const {data,error}=await db.auth.admin.createUser({email,email_confirm:true,
+   password:crypto.randomUUID()+crypto.randomUUID()+'aA1!',
+   user_metadata:{full_name:nama,sumber_akun:'undangan-kaprodi'}});
+  if(error||!data.user)return Response.json({pesan:'Akun belum dapat dibuat. Periksa alamat email atau coba kembali.'},{status:502});
+  id=data.user.id;
+ }
+ const {data:link,error:linkError}=await db.auth.admin.generateLink({type:'recovery',email});
+ if(linkError||link.user?.id!==id||!link.properties?.hashed_token)
+  return Response.json({pesan:'Akun dibuat, tetapi tautan belum tersedia. Coba kirim undangan lagi.'},{status:502});
+ const tujuan=new URL('/atur-ulang-sandi',process.env.NEXT_PUBLIC_SITE_URL??new URL(request.url).origin);
+ tujuan.hash=new URLSearchParams({token_hash:link.properties.hashed_token,type:'recovery'}).toString();
+ try{await kirimUndanganKaprodi(email,nama,tujuan.toString());}
+ catch{return Response.json({pesan:'Akun dibuat, tetapi email belum terkirim. Coba kirim undangan lagi.'},{status:502});}
  return Response.json({pesan:'Undangan dikirim. Pilih akun pada penugasan Kaprodi setelah halaman dimuat ulang.'});
 }
 
