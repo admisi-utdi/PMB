@@ -1,0 +1,13 @@
+.toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:16px 0}
+.toolbar label{flex:1;min-width:180px}.toolbar button{flex:none}
+.ringkas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ringkas div{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--color-primary-soft,#edf3f9)}
+.ringkas strong{display:block;font-size:23px}.ringkas span{font-size:12px}
+.table{min-width:1100px}.table tbody tr{cursor:pointer}.table tbody tr:hover td,.table tbody tr:hover th{background:#eaf2fa}
+.table small{display:block;font-weight:400;margin-top:4px}.nama{border:0!important;background:none!important;padding:0!important;min-height:0!important;color:var(--color-primary,#193758);text-decoration:underline;text-align:left!important}
+.badge{display:inline-block;padding:4px 7px;border-radius:6px;background:#edf1f5;font-size:12px}
+.badge[data-tone=siap]{background:#daf5e5;color:#087443}.badge[data-tone=revisi]{background:#ffe1de;color:#a32e28}
+.halaman{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.halaman span{margin-right:auto}
+.legenda{font-size:12px;line-height:1.6}
+@media(max-width:700px){.ringkas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
