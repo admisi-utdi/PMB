@@ -77,3 +77,13 @@
   .gulung .tabel tbody :is(th,td)[data-label]::before { content:attr(data-label); display:block; font-weight:600; margin-bottom:3px; }
   .gulung .tabel tbody td:is(:nth-child(4),:nth-child(8),[colspan]) { grid-column:1/-1; }
 }
+
+.meja { display:grid; grid-template-columns:minmax(260px,32%) minmax(0,1fr); align-items:start; gap:12px; }
+.meja>.panel { min-width:0; margin:0; }
+.dokumen { position:sticky;top:72px;display:grid;gap:8px;padding:12px;border:1px solid var(--line,#d4dfed);border-radius:12px;background:#fff;min-width:0; }
+.dokumen h3,.dokumen p {margin:0}
+.dokumen select {width:100%;min-width:0}
+.dokumen iframe,.dokumen img {width:100%;height:55vh;border:0;object-fit:contain}
+.meja .gulung {overflow-x:auto}
+@media(min-width:901px){.meja .tabel{min-width:640px}}
+@media(max-width:900px){.meja{grid-template-columns:minmax(0,1fr)}.dokumen{position:static}.dokumen iframe,.dokumen img{height:36vh}}

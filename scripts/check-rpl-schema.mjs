@@ -249,8 +249,15 @@ try {
         await db.query("insert into storage.objects(bucket_id,name) values('berkas-pmb',$1)",[lokasi]);
         await db.query("select public.rpl_catat_berkas($1,$2,'susulan',$3,'bukti.pdf')",[id,jenis,lokasi]);
       }
+      await db.exec(readFileSync('supabase/releases/rpl_salin_baris_revisi.sql','utf8'));
       const bukti=await db.query("select jenis,max(versi) as versi from pmb_private.rpl_berkas where asesmen_id=$1 and kategori='susulan' group by jenis order by jenis",[hasilId]);
       assert.deepEqual(bukti.rows.map(b=>b.versi),[2,1]);
+      await db.query("update pmb_private.rpl_pengajuan set status='asesmen' where id=$1",[id]);
+      await db.query("select set_config('test.uid',asesor_id::text,false) from pmb_private.rpl_asesmen where id=$1",[hasilId]);
+      const revisi=(await db.query('select public.rpl_buat_draf_asesmen($1) as d',[id])).rows[0].d;
+      const jumlahBaris=async a=>(await db.query('select count(*)::int as n from pmb_private.rpl_asesmen_mk where asesmen_id=$1',[a])).rows[0].n;
+      assert.ok(await jumlahBaris(hasilId)>0);
+      assert.equal(await jumlahBaris(revisi.id),await jumlahBaris(hasilId));
       console.log('Hasil Kaprodi → Pengelola RPL → Admisi → calon lulus uji lokal.');
     }
     const rows = await db.query("select count(*)::int as n from pg_tables where schemaname='pmb_private' and tablename like 'rpl_%'");

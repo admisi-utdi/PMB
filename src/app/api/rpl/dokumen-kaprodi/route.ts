@@ -1,0 +1,44 @@
+import {NextResponse} from 'next/server';
+import {adminDb, session} from '@/lib/server/pmb-auth';
+import {ambilDrive} from '@/lib/server/drive';
+
+type Berkas = {id:string; jenis:string; kategori:string; nama:string; versi:number};
+const gagal=(status:number)=>NextResponse.json({pesan:'Dokumen belum dapat dibuka.'},{status});
+
+export async function GET(request:Request){
+  const s=await session(request);
+  if(!s)return gagal(401);
+  const params=new URL(request.url).searchParams;
+  const id=params.get('pengajuan');
+  const {data:profil}=await s.db.from('pengguna').select('peran').eq('id',s.user.id).single();
+  if(profil?.peran!=='kaprodi'||!id)return gagal(403);
+  const {data:calon}=await s.db.rpc('rpl_daftar_pengajuan').eq('id',id).eq('status','asesmen').maybeSingle<{pendaftaran_id:string}>();
+  if(!calon?.pendaftaran_id)return gagal(404);
+  const db=adminDb();
+  const awal=db.from('berkas_pendaftaran').select('id,jenis,nama_asli,lokasi_berkas').eq('pendaftaran_id',calon.pendaftaran_id);
+  const file=params.get('berkas');
+  if(file){
+    const {data:b}=await awal.eq('id',file).maybeSingle();
+    if(!b)return gagal(404);
+    try{
+      const drive=b.lokasi_berkas.split('/drive/')[1];
+      const blob=drive?await ambilDrive(drive).then(r=>new Blob([Buffer.from(r.bytes)],{type:r.mime})):
+        (await db.storage.from('berkas-pmb').download(b.lokasi_berkas)).data;
+      if(!blob)return gagal(404);
+      return new Response(blob,{headers:{'Content-Type':blob.type,'Content-Disposition':'attachment','Cache-Control':'private, no-store'}});
+    }catch{return gagal(502)}
+  }
+  const [pmb,detail,aturan]=await Promise.all([awal,s.db.rpc('rpl_detail_pengajuan',{p_pengajuan:id}),s.db.rpc('rpl_daftar_syarat_berkas')]);
+  if(pmb.error||detail.error||!detail.data)return gagal(502);
+  const nama=new Map<string,string>((aturan.data??[]).map((a:{kode:string;nama:string})=>[a.kode,a.nama]));
+  const terbaru=new Map<string,Berkas>();
+  for(const b of (detail.data.berkas??[]) as Berkas[]){
+    const k=b.kategori+'/'+b.jenis;
+    if((terbaru.get(k)?.versi??0)<b.versi)terbaru.set(k,b);
+  }
+  const dokumen=[
+    ...Array.from(terbaru.values(),b=>({id:b.id,nama:b.nama,label:nama.get(b.jenis)??b.jenis,grup:b.kategori==='susulan'?'Bukti sanggahan':'Berkas RPL',url:'/api/rpl/berkas?id='+b.id})),
+    ...pmb.data.map(b=>({id:b.id,nama:b.nama_asli,label:String(b.jenis).replaceAll('_',' '),grup:'Berkas pendaftaran',url:'/api/rpl/dokumen-kaprodi?pengajuan='+id+'&berkas='+b.id})),
+  ];
+  return NextResponse.json(dokumen,{headers:{'Cache-Control':'private, no-store'}});
+}

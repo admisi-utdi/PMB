@@ -4,6 +4,7 @@ import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 
 import {Pencil, Save} from 'lucide-react';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
+import {RplDokumenKaprodi} from './RplDokumenKaprodi';
 import {RplCandidateForm} from './RplCandidateForm';
 import {RplAdminReview} from './RplAdminReview';
 import {RplBiodataSummary} from './RplBiodataSummary';
@@ -288,7 +289,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     {pengajuan&&(peran==='calon'||peran==='kaprodi'||peran==='admisi'&&pengajuan.status!=='menunggu_pengelola')&&
       <RplJadwalWawancara key={`jadwal-${pengajuan.id}`} id={pengajuan.id} status={pengajuan.status}/>}
     {pengajuan?.asesmen_id_hasil && !(peran==='calon'&&['hasil_kaprodi','hasil_admisi'].includes(pengajuan.status)) &&
-      <section className="v2-panel"><h2>Hasil asesmen</h2>
+      <section className="v2-panel"><h2>{peran==='kaprodi'&&pengajuan.status==='asesmen'?'Hasil sebelumnya':'Hasil asesmen'}</h2>
       {pengajuan.status==='hasil_kaprodi'&&<p role="status">Hasil tersimpan dan kembali ke Pengelola RPL.</p>}
       {peran==='admisi'&&pengajuan.status==='hasil_admisi'&&<p role="status"><strong>Hasil siap disampaikan kepada calon.</strong> Periksa hasil sebelum mengirim.</p>}
       {peran==='admisi'&&pengajuan.status==='menunggu_tanggapan'&&<p role="status"><strong>Sudah disampaikan kepada calon.</strong> Menunggu persetujuan atau permintaan peninjauan.</p>}
@@ -321,10 +322,9 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
       <RplAdminReview id={pengajuan.id}
       pendaftaranId={pengajuan.pendaftaran_id} nomor={pengajuan.nomor} namaCalon={pengajuan.nama}
       status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/></BagianLipat>}
-    {peran==='kaprodi'&&pengajuan?.status==='asesmen'&&<BagianLipat key={pengajuan.id} judul="Berkas calon dan bukti sanggahan" buka={!!pengajuan.versi_terakhir} judulPanel>
-      <RplCandidateForm pengajuan={pengajuan.id} status={pengajuan.status} onChange={muat}/>
-    </BagianLipat>}
-    {peran === 'kaprodi' && pengajuan?.status === 'asesmen' && <section className={`v2-panel ${styles.panel}`}><h2>Penyetaraan mata kuliah</h2>
+    {peran === 'kaprodi' && pengajuan?.status === 'asesmen' && <div className={styles.meja}>
+      <RplDokumenKaprodi key={pengajuan.id} id={pengajuan.id}/>
+      <section className={`v2-panel ${styles.panel}`}><h2>Penyetaraan mata kuliah{drafAktif ? ` · Versi ${drafAktif.versi}` : ''}</h2>
       {statusDraf==='memuat'?<p role="status">Memuat draf asesmen…</p>:statusDraf==='gagal'?<div className={kontrol.aksi}>
         <span role="alert">Draf asesmen gagal dimuat.</span><button type="button" onClick={()=>void muatDraf(pengajuan.id)}>Muat ulang</button>
       </div>:!drafAktif ? <button type="button" className="v2-primary" disabled={sibuk} onClick={() => void tindakan('rpl_buat_draf_asesmen',
@@ -425,7 +425,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
         </div>
         {galat&&<p className="v2-error">{galat}</p>}
       </>}
-    </section>}
+    </section></div>}
     {peran!=='calon'&&pengajuan&&<BagianLipat key={`biodata-${pengajuan.id}`} judul="Biodata tambahan RPL" judulPanel>
       <RplBiodataSummary id={pengajuan.id}/>
     </BagianLipat>}
