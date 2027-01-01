@@ -1,0 +1,7 @@
+.root{position:relative;min-width:230px}
+.root summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;list-style:none;font-weight:600}
+.root summary::-webkit-details-marker{display:none}
+.root[open] summary svg{transform:rotate(180deg)}
+.root>div{display:grid;gap:5px;position:absolute;z-index:5;top:calc(100% + 4px);left:0;min-width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;box-shadow:0 8px 24px #19375824}
+.root>div button{display:flex;align-items:center;gap:8px;white-space:nowrap;text-align:left}
+
