@@ -310,7 +310,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
         <RplHasilBaca key={`${pengajuan.asesmen_id_hasil}-${pengajuan.status}`} id={pengajuan.asesmen_id_hasil}/>
       </BagianLipat>
       {peran === 'calon' && pengajuan.status === 'menunggu_tanggapan' && <BagianLipat judul="Ajukan peninjauan">
-        <label>Alasan peninjauan <textarea value={alasan} onChange={e => setAlasan(e.target.value)}/></label>
+        <label>Alasan peninjauan <span aria-hidden="true">*</span><textarea required aria-describedby="petunjuk-peninjauan" value={alasan} onChange={e => setAlasan(e.target.value)}/></label><small id="petunjuk-peninjauan">Jelaskan bagian hasil yang ingin ditinjau. Untuk mengaktifkan Kirim peninjauan, isi minimal 1 karakter selain spasi.</small>
         <div className={`${kontrol.aksi} ${styles.aksiPeninjauan}`}><button type="button" disabled={sibuk || !alasan.trim()} onClick={() => void tindakan('rpl_tanggapi_hasil',
           {p_pengajuan: pengajuan.id, p_asesmen: pengajuan.asesmen_id_hasil, p_keputusan: 'peninjauan', p_alasan: alasan.trim()},
           'Permintaan peninjauan tersimpan.')}>Kirim peninjauan</button></div>

@@ -65,7 +65,7 @@ export function KaprodiAccessAdmin() {
     <label>Program studi <select value={kodeProdi} onChange={e => setKodeProdi(e.target.value)}>
       {prodi.map(item => <option key={item.kode} value={item.kode}>{item.nama}</option>)}
     </select></label>
-    <label>Alasan perubahan <input value={alasan} onChange={e => setAlasan(e.target.value)}/></label>
+    <label>Alasan perubahan <span aria-hidden="true">*</span><input required aria-describedby="petunjuk-penugasan" value={alasan} onChange={e => setAlasan(e.target.value)}/></label><small id="petunjuk-penugasan">Isi minimal 5 karakter untuk mengubah penugasan. Spasi di awal dan akhir tidak dihitung.</small>
     <div className={`${kontrol.lebar} ${kontrol.aksi}`}>
     <button type="button" disabled={sibuk || !pilihan || !kodeProdi || alasan.trim().length < 5}
       onClick={() => void simpan(false)}>Tetapkan Kaprodi pada prodi</button>

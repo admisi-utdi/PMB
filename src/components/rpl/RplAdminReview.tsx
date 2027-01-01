@@ -87,7 +87,7 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
       </select></label>
       <button type="button" disabled={sibuk || !kurikulumId} onClick={() => void lakukan('rpl_tetapkan_kurikulum',
         {p_pengajuan: id, p_kurikulum: kurikulumId}, 'Kurikulum ditetapkan.')}>Tetapkan kurikulum</button></div>
-      <label>Catatan perbaikan <textarea value={catatan} onChange={e => setCatatan(e.target.value)}/></label>
+      <label>Catatan perbaikan <span aria-hidden="true">*</span><textarea aria-describedby="petunjuk-perbaikan" value={catatan} onChange={e => setCatatan(e.target.value)}/></label><small id="petunjuk-perbaikan">Untuk meminta perbaikan, tandai berkas yang perlu diperbaiki lalu isi catatan minimal 1 karakter selain spasi.</small>
       <div className={kontrol.aksi}>
       <button type="button" disabled={sibuk || !catatan.trim()} onClick={() => void lakukan('rpl_lanjut_tahap',
         {p_pengajuan: id, p_tindakan: 'minta_perbaikan', p_catatan: catatan.trim()}, 'Perbaikan diminta.')}>Minta perbaikan</button>
@@ -114,7 +114,7 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
         tindakan={({berkas:b})=>{
           if(!b||b.status!=='menunggu'||!(b.kategori==='susulan'?status==='peninjauan':['verifikasi_berkas','revisi_berkas'].includes(status)))return null;
           if(periksa!==b.id)return <button type="button" onClick={()=>setPeriksa(b.id)}>Periksa</button>;
-          return <><textarea aria-label={'Catatan untuk '+b.nama} placeholder="Catatan Admin" value={catatanBerkas[b.id]??''} onChange={e=>setCatatanBerkas(old=>({...old,[b.id]:e.target.value}))}/>
+          return <><div><label>Catatan Admin <span aria-hidden="true">*</span><textarea aria-describedby={'petunjuk-'+b.id} value={catatanBerkas[b.id]??''} onChange={e=>setCatatanBerkas(old=>({...old,[b.id]:e.target.value}))}/></label><small id={'petunjuk-'+b.id}>Untuk mengaktifkan Minta perbaikan, isi minimal 3 karakter. Spasi di awal dan akhir tidak dihitung. Untuk Sesuai, catatan boleh kosong.</small></div>
           <button type="button" disabled={sibuk} onClick={()=>void periksaBerkas(b,'sesuai')}>Sesuai</button>
           <button type="button" disabled={sibuk||(catatanBerkas[b.id]?.trim().length??0)<3} onClick={()=>void periksaBerkas(b,'perbaiki')}>Minta perbaikan</button>
           <button type="button" onClick={()=>setPeriksa('')}>Batal</button></>;
