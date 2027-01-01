@@ -1,0 +1,4 @@
+.setup :global(label){display:block;margin-bottom:12px}
+.setup :global(label input),.setup :global(label select){margin-top:5px}
+.setup :global(label + button){margin-top:8px}
+
