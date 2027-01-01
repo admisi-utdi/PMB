@@ -30,6 +30,12 @@
   min-width:0; max-width:100%; min-height:30px; padding:4px 6px; font-size:var(--teks-asesmen); white-space:normal;
 }
 .gulung .tabel small { display:block; margin-top:4px; font-size:var(--teks-pendamping); }
+.aksiBaris { display:flex; flex-wrap:wrap; gap:4px; }
+.gulung .tabel tr[data-tersimpan=true] :is(input,select):disabled {
+  opacity:1;
+  color:var(--color-on-surface,#152a47);
+  background:var(--color-surface-alt,#edf0f3);
+}
 .angka { text-align:center; }
 .kode { display:block; color:var(--color-on-surface-muted,#526173); font-size:var(--teks-pendamping); font-weight:500; }
 .biodata>summary { cursor:pointer; font-weight:600; }

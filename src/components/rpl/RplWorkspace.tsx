@@ -13,11 +13,16 @@ type Peran = 'calon' | 'admisi' | 'pengelola' | 'kaprodi';
 type Pengajuan = {id: string; pendaftaran_id: string | null; nomor: string | null; nama: string | null;
   kode_prodi: string; status: string; versi_terakhir: number | null; asesmen_id_hasil: string | null};
 type Mk = {id: string; kode: string; nama: string; sks: number; semester: number | null;
-  jenis: 'transfer' | 'perolehan' | null; bukti: string | null; sksLama: number | null;
+  tersimpan:boolean; jenis: 'transfer' | 'perolehan' | null; bukti: string | null; sksLama: number | null;
   nilai: string | null; catatan: string | null};
 type Draf = {asesmenId: string; pengajuanId: string; versi: number; kodeProdi: string;
   sksDasar: number; mataKuliah: Mk[]};
 type Isian = {jenis: string; bukti: string; sksLama: string; nilai: string; catatan: string};
+
+function isianDariMk(mk:Mk): Isian {
+  return {jenis:mk.jenis??'',bukti:mk.bukti??'',sksLama:mk.sksLama?.toString()??'',
+    nilai:mk.nilai??'',catatan:mk.catatan??''};
+}
 
 export const label: Record<string, string> = {
   draf: 'Draf pengajuan', validasi_biaya_pendaftaran: 'Validasi biaya pendaftaran',
@@ -35,6 +40,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
   const [dipilih, setDipilih] = useState('');
   const [draf, setDraf] = useState<Draf | null>(null);
   const [isian, setIsian] = useState<Record<string, Isian>>({});
+  const [editBaris,setEditBaris]=useState<Record<string,boolean>>({});
   const [umpanBaris, setUmpanBaris] = useState<Record<string,{sukses:boolean;pesan:string}>>({});
   const [cariMk,setCariMk]=useState('');
   const [semesterMk,setSemesterMk]=useState('');
@@ -75,10 +81,9 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     if (error || !data || typeof data !== 'object') {setDraf(null); return;}
     const value = data as Draf;
     setDraf(value);
-    setIsian(Object.fromEntries(value.mataKuliah.map(mk => [mk.id, {
-      jenis: mk.jenis ?? '', bukti: mk.bukti ?? '', sksLama: mk.sksLama?.toString() ?? '',
-      nilai: mk.nilai ?? '', catatan: mk.catatan ?? '',
-    }])));
+    setIsian(Object.fromEntries(value.mataKuliah.map(mk=>[mk.id,isianDariMk(mk)])));
+    setEditBaris({});
+    setUmpanBaris({});
   }, [db]);
   useEffect(() => {if (peran === 'kaprodi' && pengajuan?.status === 'asesmen') void muatDraf(pengajuan.id);
     else setDraf(null);}, [peran, pengajuan?.id, pengajuan?.status, muatDraf]);
@@ -104,12 +109,19 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     setSibuk(true);
     setUmpanBaris(before=>({...before,[mk.id]:{sukses:true,pesan:'Menyimpan…'}}));
     try {
+      const nilaiBaru:Mk={...mk,tersimpan:true,jenis:isi.jenis==='transfer'||isi.jenis==='perolehan'?isi.jenis:null,
+        bukti:isi.jenis?isi.bukti.trim():null,sksLama:isi.jenis&&isi.sksLama!==''?Number(isi.sksLama):null,
+        nilai:isi.jenis?isi.nilai.trim():null,catatan:isi.catatan.trim()||null};
       const {error}=await db.rpc('rpl_simpan_penilaian_mk',{
-        p_asesmen:drafAktif.asesmenId,p_mata_kuliah:mk.id,p_jenis:isi.jenis||null,
-        p_bukti:isi.jenis?isi.bukti.trim():null,
-        p_sks_lama:isi.jenis&&isi.sksLama!==''?Number(isi.sksLama):null,
-        p_nilai:isi.jenis?isi.nilai.trim():null,p_catatan:isi.catatan.trim(),
+        p_asesmen:drafAktif.asesmenId,p_mata_kuliah:mk.id,p_jenis:nilaiBaru.jenis,
+        p_bukti:nilaiBaru.bukti,p_sks_lama:nilaiBaru.sksLama,p_nilai:nilaiBaru.nilai,p_catatan:nilaiBaru.catatan,
       });
+      if(!error){
+        setDraf(before=>before?.asesmenId===drafAktif.asesmenId
+          ? {...before,mataKuliah:before.mataKuliah.map(item=>item.id===mk.id?nilaiBaru:item)}:before);
+        setIsian(before=>({...before,[mk.id]:isianDariMk(nilaiBaru)}));
+        setEditBaris(before=>({...before,[mk.id]:false}));
+      }
       setUmpanBaris(before=>({...before,[mk.id]:{sukses:!error,pesan:error?.message??'Tersimpan'}}));
     } catch {
       setUmpanBaris(before=>({...before,[mk.id]:{sukses:false,pesan:'Penilaian belum dapat disimpan.'}}));
@@ -227,14 +239,21 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
                 .map(judul=><th key={judul} scope="col">{judul}</th>)}</tr></thead>
             <tbody>{mkTampil.length===0&&<tr><td colSpan={9}>Mata kuliah tidak ditemukan.</td></tr>}
               {mkTampil.map((mk,i)=>{
-                const isi=isian[mk.id]??{jenis:'',bukti:'',sksLama:'',nilai:'',catatan:''};
+                const isi=isian[mk.id]??isianDariMk(mk);
                 const umpan=umpanBaris[mk.id];
+                const bisaEdit=!mk.tersimpan||editBaris[mk.id];
                 function ubah(patch:Partial<Isian>){
                   setIsian(before=>({...before,[mk.id]:{...isi,...patch}}));
                   setUmpanBaris(before=>({...before,[mk.id]:{sukses:true,pesan:'Belum disimpan'}}));
                 }
-                const terkunci=sibuk||!isi.jenis;
-                return <tr key={mk.id}>
+                function batal(){
+                  setIsian(before=>({...before,[mk.id]:isianDariMk(mk)}));
+                  setEditBaris(before=>({...before,[mk.id]:false}));
+                  setUmpanBaris(before=>{const next={...before};delete next[mk.id];return next});
+                  setGalat('');
+                }
+                const terkunci=sibuk||!bisaEdit||!isi.jenis;
+                return <tr key={mk.id} data-tersimpan={mk.tersimpan&&!bisaEdit}>
                   <td className={styles.angka} data-label="No.">{(halaman-1)*10+i+1}</td>
                   <th scope="row" data-label="Mata kuliah tujuan"><span className={styles.kode}>{mk.kode}{mk.semester!==null&&` · Sem. ${mk.semester}`}</span>{mk.nama}</th>
                   <td className={styles.angka} data-label="SKS tujuan">{mk.sks}</td>
@@ -244,12 +263,18 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
                     onChange={e=>ubah({sksLama:e.target.value})}/></td>
                   <td data-label="Nilai"><input aria-label={`Nilai ${mk.kode}`} value={isi.nilai} disabled={terkunci}
                     onChange={e=>ubah({nilai:e.target.value.toUpperCase()})}/></td>
-                  <td data-label="Keputusan"><select aria-label={`Keputusan ${mk.kode}`} value={isi.jenis} disabled={sibuk} onChange={e=>ubah({jenis:e.target.value})}>
+                  <td data-label="Keputusan"><select aria-label={`Keputusan ${mk.kode}`} value={isi.jenis} disabled={sibuk||!bisaEdit} onChange={e=>ubah({jenis:e.target.value})}>
                     <option value="">Tidak diakui</option><option value="transfer">Transfer SKS</option><option value="perolehan">Perolehan SKS</option>
                   </select></td>
-                  <td data-label="Catatan"><input aria-label={`Catatan ${mk.kode}`} value={isi.catatan} disabled={sibuk} onChange={e=>ubah({catatan:e.target.value})}/></td>
-                  <td data-label="Tindakan"><button type="button" disabled={sibuk} aria-label={`Simpan penilaian ${mk.kode}`} onClick={()=>void simpanBaris(mk,isi)}>Simpan</button>
-                    {umpan&&<small role={umpan.sukses?'status':'alert'} className={umpan.sukses?undefined:'v2-error'}>{umpan.pesan}</small>}</td>
+                  <td data-label="Catatan"><input aria-label={`Catatan ${mk.kode}`} value={isi.catatan} disabled={sibuk||!bisaEdit} onChange={e=>ubah({catatan:e.target.value})}/></td>
+                  <td data-label="Tindakan">
+                    <div className={styles.aksiBaris}>{bisaEdit?<><button type="button" disabled={sibuk} aria-label={`Simpan penilaian ${mk.kode}`}
+                      onClick={()=>void simpanBaris(mk,isi)}>Simpan</button>
+                      {(mk.tersimpan||umpan)&&<button type="button" disabled={sibuk} aria-label={`Batalkan edit ${mk.kode}`} onClick={batal}>Batal</button>}</>:
+                      <button type="button" disabled={sibuk} aria-label={`Edit penilaian ${mk.kode}`}
+                        onClick={()=>setEditBaris(before=>({...before,[mk.id]:true}))}>Edit</button>}</div>
+                    {umpan?<small role={umpan.sukses?'status':'alert'} className={umpan.sukses?undefined:'v2-error'}>{umpan.pesan}</small>:
+                      mk.tersimpan&&!bisaEdit&&<small>Tersimpan</small>}</td>
                 </tr>;
               })}
             </tbody>
