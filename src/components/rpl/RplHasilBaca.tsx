@@ -63,7 +63,7 @@ export function RplHasilBaca({id,identitas=false}:{id:string;identitas?:boolean}
           <th scope="row" data-label="Mata kuliah tujuan"><small className={styles.kode}>{mk.kode}</small>{mk.nama}</th>
           <td data-label="SKS">{mk.sks}</td>
           <td data-label="Mata kuliah asal / bukti">{mk.bukti||'—'}{mk.sksLama!=null&&<small className={styles.kode}>{mk.sksLama} SKS asal</small>}</td>
-          <td data-label="Keputusan">{mk.jenis?keputusan[mk.jenis]:'Tidak diakui'}</td>
+          <td data-label="Keputusan">{mk.jenis?keputusan[mk.jenis]:'Tidak tersetarakan'}</td>
           <td data-label="Nilai">{mk.nilai||'—'}</td><td data-label="Catatan">{mk.catatan||'—'}</td>
         </tr>)}</tbody>
     </table></div>

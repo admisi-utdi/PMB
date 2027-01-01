@@ -31,3 +31,5 @@
 .status { display:inline-block;border:1px solid var(--color-border);border-radius:6px;padding:4px 8px;font-size:12px; }
 .status[data-status=terpakai],.status[data-status=dicadangkan] { background:var(--color-primary-soft);color:var(--color-on-surface); }
 .status[data-status=benturan] { color:var(--color-danger);border-color:var(--color-danger); }
+
+.jumlahNim{display:inline-block;min-width:20px;margin-left:6px;padding:1px 6px;border-radius:12px;background:#e4edf6;color:#1d385b;font-size:12px;text-align:center}

@@ -3,6 +3,7 @@
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {label} from './RplWorkspace';
+import kip from '../KipSummaryCards.module.css';
 import styles from './RplAdminOverview.module.css';
 
 type Baris={id:string;nomor:string;nama:string;kode_prodi:string;nama_prodi:string;institusi_asal:string|null;
@@ -36,7 +37,7 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
  return <main className="v2-main"><h1>Kelola RPL</h1>
   <p>Pantau seluruh pengajuan yang sudah disahkan di PMB. Klik baris untuk membuka pemeriksaan calon.</p>
   <section className="v2-panel">
-   <div className={styles.ringkas}>
+   <div className={`${kip.grid} ${styles.ringkas}`}>
     {kelompok.map(({judul},i)=><button type="button" key={judul} aria-pressed={kartu===i}
       onClick={()=>{setKartu(i);setStatus('');setCari('');setProdi('');setHalaman(0)}}>
       <strong>{data.filter(r=>cocok(r,i)).length}</strong><span>{judul}</span></button>)}

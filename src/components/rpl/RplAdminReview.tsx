@@ -3,7 +3,7 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
-import {Check,Clock3,Eye,FilePenLine,FileWarning,CircleCheck,Minus} from 'lucide-react';
+import {RplTabelBerkas} from './RplTabelBerkas';
 import styles from './RplAdminReview.module.css';
 import kontrol from './RplKontrol.module.css';
 
@@ -22,7 +22,7 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
   const [kurikulum, setKurikulum] = useState<Kurikulum[]>([]);
   const [kurikulumId, setKurikulumId] = useState('');
   const [catatan, setCatatan] = useState('');
-  const [bukaRincian, setBukaRincian] = useState(false);
+  const [periksa,setPeriksa]=useState('');
   const [sibuk, setSibuk] = useOrbitBusy('Memproses pemeriksaan RPL…');
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
@@ -46,15 +46,6 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
       setPesan(sukses); await muat(); await onChange();}
     catch (error) {setGalat(error instanceof Error ? error.message : 'Tindakan gagal.');}
     finally {setSibuk(false);}
-  }
-  async function unduh(berkasId: string) {
-    const {data: {session}} = await db.auth.getSession();
-    if (!session) {setGalat('Silakan masuk kembali.'); return;}
-    const response = await fetch(`/api/rpl/berkas?id=${encodeURIComponent(berkasId)}`,
-      {headers: {Authorization: `Bearer ${session.access_token}`}, cache: 'no-store'});
-    if (!response.ok) {setGalat('Berkas belum dapat dibuka.'); return;}
-    const url = URL.createObjectURL(await response.blob()); window.open(url, '_blank', 'noopener,noreferrer');
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
   async function terbitkanSurat(){
     if(!pendaftaranId)return;
@@ -116,58 +107,17 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
     {['tagihan_registrasi','lunas'].includes(status) && <button type="button" disabled={sibuk} onClick={() => void lakukan(
       'rpl_sinkron_registrasi', {p_pengajuan: id}, 'Status pembayaran dan NIM disinkronkan.')}>Sinkron pembayaran dan NIM</button>}
     {status === 'lunas' && <p>Jika syarat registrasi PMB lengkap, terbitkan NIM melalui <a href={nimUrl}>halaman NIM</a>, lalu sinkronkan kembali status RPL.</p>}
-    {status!=='validasi_biaya_pendaftaran'&&!!tampil.length&&<div className={styles.pemeriksaan}><div className={styles.heading}><h3>Syarat awal RPL</h3>
-      <p>{sesuai}/{jumlahWajib} berkas wajib sesuai. Klik ikon berwarna untuk membuka dokumen, lalu periksa rinciannya.</p></div>
-      <div className={styles.legenda} aria-label="Legenda nomor berkas RPL">{tampil.map(({aturan:a,wajib},i)=><span key={a.kode}><b>{i+1}.</b> {a.nama}{wajib?' (wajib)':''}</span>)}</div>
-      <div className={styles.legendStatus} aria-label="Legenda status pemeriksaan">
-        <span><span className={styles.ikonBerkas} data-status="belum"><Minus size={16}/></span> Belum diunggah</span>
-        <span><span className={styles.ikonBerkas} data-status="menunggu"><Clock3 size={16}/></span> Menunggu pemeriksaan</span>
-        <span><span className={styles.ikonBerkas} data-status="sesuai"><Check size={16}/></span> Sesuai</span>
-        <span><span className={styles.ikonBerkas} data-status="perbaiki"><FileWarning size={16}/></span> Perlu perbaikan</span>
-      </div>
-      <div className={styles.tabelGulung}><table className={styles.tabel} style={{minWidth:460+tampil.length*34}} aria-label="Pemeriksaan berkas RPL">
-        <colgroup><col style={{width:90}}/><col style={{width:220}}/><col style={{width:150}}/>
-          {tampil.map(({aturan:a})=><col key={a.kode} style={{width:34}}/>)}</colgroup><thead><tr>
-        <th scope="col">No. PMB</th><th scope="col">Nama calon</th><th scope="col">Kelengkapan</th>
-        {tampil.map(({aturan:a},i)=><th scope="col" key={a.kode} title={a.nama}>{i+1}</th>)}
-      </tr></thead><tbody><tr><td>{nomor??'—'}</td><th scope="row">{namaCalon??'—'}</th>
-        <td>{sesuai}/{jumlahWajib} wajib sesuai</td>{tampil.map(({aturan:a,berkas:b})=><td key={a.kode}>
-          {b?<button type="button" className={styles.ikonBerkas} data-status={b.status}
-            title={`Buka ${a.nama} · ${b.status==='sesuai'?'Sesuai':b.status==='menunggu'?'Menunggu pemeriksaan':'Perlu perbaikan'}`} aria-label={`Buka ${a.nama} · ${b.status==='sesuai'?'Sesuai':b.status==='menunggu'?'Menunggu pemeriksaan':'Perlu perbaikan'}`}
-            onClick={()=>void unduh(b.id)}>{b.status==='sesuai'?<Check size={16} strokeWidth={3}/>:b.status==='menunggu'?<Clock3 size={16}/>:<FileWarning size={16}/>}</button>:
-            <span className={styles.ikonBerkas} data-status="belum" role="img" aria-label={`${a.nama} belum diunggah`} title={`${a.nama} belum diunggah`}><Minus size={16}/></span>}
-        </td>)}</tr></tbody></table></div>
-      <button type="button" className={styles.bukaRincian} aria-expanded={bukaRincian}
-        onClick={()=>setBukaRincian(value=>!value)}>{bukaRincian?'Tutup rincian pemeriksaan':'Buka rincian pemeriksaan'}</button>
-      {bukaRincian&&<div className={styles.grid}>{tampil.map(({aturan:a,berkas:b,wajib})=><article className={styles.item} key={a.kode}>
-        <h4>{a.nama} {wajib&&<span className={styles.wajib}>Wajib</span>}</h4>
-        <div className={styles.status} data-status={b?.status??'belum'}>
-          {b?.status==='sesuai'?<CircleCheck size={18}/>:b?.status==='menunggu'?<Clock3 size={18}/>:<FileWarning size={18}/>}
-          <span>{b?.status==='sesuai'?'Sesuai':b?.status==='perbaiki'?'Perlu perbaikan':b?.status==='menunggu'?'Menunggu pemeriksaan':'Belum diunggah'}</span>
-        </div>
-        {b&&<><p className={styles.filename}>{b.nama} · versi {b.versi}</p>{b.catatan&&<p className={styles.catatan}>Catatan: {b.catatan}</p>}
-          {['verifikasi_berkas','revisi_berkas'].includes(status)&&b.status==='menunggu'&&<textarea aria-label={`Catatan perbaikan ${a.nama}`}
-            placeholder="Catatan untuk calon jika perlu perbaikan" value={catatanBerkas[b.id]??''}
-            onChange={e=>setCatatanBerkas(before=>({...before,[b.id]:e.target.value}))}/>}
-          <div className={styles.aksi} role="group" aria-label={`Tindakan ${a.nama}`}>
-            <button type="button" title="Lihat berkas" aria-label={`Lihat ${a.nama}`} onClick={()=>void unduh(b.id)}><Eye size={18}/></button>
-            {['verifikasi_berkas','revisi_berkas'].includes(status)&&b.status==='menunggu'&&<>
-              <button type="button" title="Minta perbaikan" aria-label={`Minta perbaikan ${a.nama}`}
-                disabled={sibuk||(catatanBerkas[b.id]?.trim().length??0)<3} onClick={()=>void periksaBerkas(b,'perbaiki')}><FilePenLine size={18}/></button>
-              <button type="button" className="v2-primary" title="Tandai sesuai" aria-label={`Tandai sesuai ${a.nama}`}
-                disabled={sibuk} onClick={()=>void periksaBerkas(b,'sesuai')}><Check size={18}/></button>
-            </>}
-          </div></>}
-      </article>)}</div>}</div>}
-    {status==='peninjauan'&&terbaru.some(b=>b.kategori==='susulan')&&<div className={styles.pemeriksaan}><h3>Bukti peninjauan</h3>
-      <div className={styles.grid}>{terbaru.filter(b=>b.kategori==='susulan').map(b=><article className={styles.item} key={b.id}>
-        <h4>{b.jenis.toUpperCase()}</h4><p>{b.nama} · {b.status}</p>
-        <textarea aria-label={`Catatan perbaikan ${b.nama}`} placeholder="Catatan perbaikan" value={catatanBerkas[b.id]??''}
-          onChange={e=>setCatatanBerkas(before=>({...before,[b.id]:e.target.value}))}/>
-        <div className={styles.aksi}><button type="button" onClick={()=>void unduh(b.id)}><Eye size={18}/></button>
-          {b.status==='menunggu'&&<><button type="button" disabled={sibuk||(catatanBerkas[b.id]?.trim().length??0)<3}
-            onClick={()=>void periksaBerkas(b,'perbaiki')}><FilePenLine size={18}/></button>
-            <button type="button" className="v2-primary" disabled={sibuk} onClick={()=>void periksaBerkas(b,'sesuai')}><Check size={18}/></button></>}</div>
-      </article>)}</div></div>}
+    {status!=='validasi_biaya_pendaftaran'&&<div className={styles.pemeriksaan}><h3>Pemeriksaan berkas RPL</h3>
+      <p>{sesuai}/{jumlahWajib} berkas wajib sesuai.</p>
+      <RplTabelBerkas baris={[...tampil.map(r=>({kode:r.aturan.kode,nama:r.aturan.nama,wajib:r.wajib,berkas:r.berkas})),
+        ...terbaru.filter(b=>!tampil.some(r=>r.berkas?.id===b.id)).map(b=>({kode:b.jenis,nama:aturan.find(a=>a.kode===b.jenis)?.nama??b.jenis,berkas:b}))]}
+        tindakan={({berkas:b})=>{
+          if(!b||b.status!=='menunggu'||!(b.kategori==='susulan'?status==='peninjauan':['verifikasi_berkas','revisi_berkas'].includes(status)))return null;
+          if(periksa!==b.id)return <button type="button" onClick={()=>setPeriksa(b.id)}>Periksa</button>;
+          return <><textarea aria-label={'Catatan untuk '+b.nama} placeholder="Catatan Admin" value={catatanBerkas[b.id]??''} onChange={e=>setCatatanBerkas(old=>({...old,[b.id]:e.target.value}))}/>
+          <button type="button" disabled={sibuk} onClick={()=>void periksaBerkas(b,'sesuai')}>Sesuai</button>
+          <button type="button" disabled={sibuk||(catatanBerkas[b.id]?.trim().length??0)<3} onClick={()=>void periksaBerkas(b,'perbaiki')}>Minta perbaikan</button>
+          <button type="button" onClick={()=>setPeriksa('')}>Batal</button></>;
+        }}/></div>}
   </section>;
 }

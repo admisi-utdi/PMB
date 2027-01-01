@@ -389,7 +389,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
                     {nilaiResmi.map(nilai=><option key={nilai} value={nilai}>{nilai}</option>)}
                   </select></td>
                   <td data-label="Keputusan"><select aria-label={`Keputusan ${mk.kode}`} value={isi.jenis} disabled={sibuk||!bisaEdit} onChange={e=>ubah({jenis:e.target.value})}>
-                    <option value="">Tidak diakui</option><option value="transfer">Transfer SKS</option><option value="perolehan">Perolehan SKS</option>
+                    <option value="">Tidak tersetarakan</option><option value="transfer">Transfer SKS</option><option value="perolehan">Perolehan SKS</option>
                   </select></td>
                   <td data-label="Catatan"><input aria-label={`Catatan ${mk.kode}`} value={isi.catatan} disabled={sibuk||!bisaEdit} onChange={e=>ubah({catatan:e.target.value})}/></td>
                   <td data-label="Tindakan">
@@ -412,13 +412,13 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
         </div>
         <label>Komentar hasil <textarea value={komentar} onChange={e => setKomentar(e.target.value)}/></label>
         {belumDinilai>0&&<p>{belumDinilai} mata kuliah belum dinilai. Selesaikan penilaian sebelum menyerahkan hasil.</p>}
-        {konfirmasiSisa&&belumDinilai>0&&<p>Simpan {belumDinilai} mata kuliah yang belum dinilai sebagai Tidak diakui? Penilaian yang sudah tersimpan tetap berlaku.</p>}
+        {konfirmasiSisa&&belumDinilai>0&&<p>Simpan {belumDinilai} mata kuliah yang belum dinilai sebagai Tidak tersetarakan? Penilaian yang sudah tersimpan tetap berlaku.</p>}
         <div className={kontrol.aksi}>
           {belumDinilai>0&&(konfirmasiSisa?<><button type="button" disabled={sibuk||perubahanBelumDisimpan} onClick={async()=>{
             setKonfirmasiSisa(false);
-            await tindakan('rpl_tandai_sisa_tidak_diakui',{p_asesmen:drafAktif.asesmenId},'Sisa mata kuliah tersimpan sebagai Tidak diakui.');
-          }}>Ya, simpan sebagai Tidak diakui</button><button type="button" disabled={sibuk} onClick={()=>setKonfirmasiSisa(false)}>Batal</button></>:
-            <button type="button" disabled={sibuk||perubahanBelumDisimpan} onClick={()=>setKonfirmasiSisa(true)}>Tandai sisa MK tidak diakui</button>)}
+            await tindakan('rpl_tandai_sisa_tidak_diakui',{p_asesmen:drafAktif.asesmenId},'Sisa mata kuliah tersimpan sebagai Tidak tersetarakan.');
+          }}>Ya, simpan sebagai Tidak tersetarakan</button><button type="button" disabled={sibuk} onClick={()=>setKonfirmasiSisa(false)}>Batal</button></>:
+            <button type="button" disabled={sibuk||perubahanBelumDisimpan} onClick={()=>setKonfirmasiSisa(true)}>Tandai sisa MK tidak tersetarakan</button>)}
           <button type="button" className="v2-primary" disabled={sibuk || !komentar.trim() || perubahanBelumDisimpan || belumDinilai>0}
             onClick={() => void tindakan('rpl_terbitkan_hasil',
             {p_asesmen: drafAktif.asesmenId, p_komentar: komentar.trim()}, 'Hasil asesmen tersimpan dan diserahkan ke Pengelola RPL.')}>Selesaikan dan serahkan ke Pengelola RPL</button>

@@ -1,5 +1,5 @@
 .app-shell.portal-calon .app-workspace{min-height:100dvh;height:auto;overflow:visible}
-.app-shell.portal-calon .app-topbar{position:relative;top:auto;flex:none}
+.app-shell.portal-calon .app-topbar{position:sticky;top:0;flex:none}
 .app-shell.portal-calon .app-page{min-height:0;overflow:visible;scrollbar-gutter:auto}
 .app-shell.portal-calon .v2-footer{flex:none}
 .calon-progress-shell{flex:none;padding:13px 24px 15px;background:var(--color-surface);border-bottom:1px solid var(--color-border);color:var(--color-on-surface)}

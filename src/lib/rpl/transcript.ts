@@ -44,7 +44,7 @@ export function ringkasTranskripRpl(data: RplTranscriptData) {
       sksDiakui += mk.sks;
       bobotTertimbang += mk.sks * mk.bobot;
     } else if (mk.nilai !== null || mk.bobot !== null) {
-      throw new Error(`Mata kuliah ${mk.kode} tidak diakui tetapi memiliki nilai.`);
+      throw new Error(`Mata kuliah ${mk.kode} tidak tersetarakan tetapi memiliki nilai.`);
     }
   }
   if (data.mataKuliah.length === 0 || sksDiakui > data.sksDasar) throw new Error('Jumlah SKS transkrip tidak valid.');
@@ -139,7 +139,7 @@ export async function buatTranskripRplPdf(data: RplTranscriptData, urlHasil: str
     tulis(mk.kode,kolom[0],y+3,8);
     nama.forEach((baris,n)=>tulis(baris,kolom[1],y+3+n*11,8,tebal));
     tulis(String(mk.sks),kolom[2],y+3,8);
-    tulis(mk.jenis==='transfer'?'Transfer SKS':mk.jenis==='perolehan'?'Perolehan SKS':'Tidak diakui',kolom[3],y+3,8);
+    tulis(mk.jenis==='transfer'?'Transfer SKS':mk.jenis==='perolehan'?'Perolehan SKS':'Tidak tersetarakan',kolom[3],y+3,8);
     tulis(mk.nilai??'-',kolom[4],y+3,8);
     y+=tinggiBaris;
     const rincian=[

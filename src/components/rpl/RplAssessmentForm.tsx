@@ -91,7 +91,7 @@ export function RplAssessmentForm({prodi, berkas, terkunci, membuatPdf, tarif, v
       <fieldset className={styles.block} disabled={terkunci}><legend>{dipilih.kode} · {dipilih.nama}</legend>
         <div className={styles.grid}>
           <label>Keputusan<select value={isian.jenis} onChange={e => ubahIsian({jenis: e.target.value as Penilaian['jenis']})}>
-            <option value="">Tidak diakui · 0 SKS</option><option value="transfer">Transfer SKS · {dipilih.sks} SKS</option><option value="perolehan">Perolehan SKS · {dipilih.sks} SKS</option>
+            <option value="">Tidak tersetarakan · 0 SKS</option><option value="transfer">Transfer SKS · {dipilih.sks} SKS</option><option value="perolehan">Perolehan SKS · {dipilih.sks} SKS</option>
           </select></label>
           {isian.jenis && <>
             <label>Mata kuliah asal atau uraian bukti<input required maxLength={300} value={isian.mkAsal} onChange={e => ubahIsian({mkAsal: e.target.value})}/></label>

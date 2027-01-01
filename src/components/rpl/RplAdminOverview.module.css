@@ -1,9 +1,9 @@
 .toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:16px 0}
 .toolbar label{flex:1;min-width:180px}.toolbar button{flex:none}
-.ringkas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.ringkas button[aria-pressed=true]{border-color:var(--color-primary,#193758);box-shadow:inset 0 -2px var(--color-primary,#193758)}
-.ringkas button{height:auto;cursor:pointer;text-align:left;display:grid;justify-items:start;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--color-primary-soft,#edf3f9)}
-.ringkas strong{display:block;font-size:23px}.ringkas span{font-size:12px}
+.ringkas.ringkas{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ringkas.ringkas>button{display:block;height:auto;text-align:left;font-weight:400}
+.ringkas.ringkas>button[aria-pressed=true]{border-color:var(--color-primary,#193758)}
+.table.table thead th:nth-child(3),.table.table tbody th[scope=row]{text-align:left}
 .table{min-width:1100px;table-layout:fixed}.table tbody tr{cursor:pointer}.table tbody tr:hover td,.table tbody tr:hover th{background:#eaf2fa}
 .table.table :is(th,td){min-width:0;overflow-wrap:anywhere}
 .table.table :is(th,td):first-child{width:42px;min-width:0;max-width:42px;padding:7px 4px;text-align:center;position:static}
@@ -12,4 +12,4 @@
 .badge[data-tone=siap]{background:#daf5e5;color:#087443}.badge[data-tone=revisi]{background:#ffe1de;color:#a32e28}
 .halaman{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.halaman span{margin-right:auto}
 .legenda{font-size:12px;line-height:1.6}
-@media(max-width:700px){.ringkas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.ringkas.ringkas{grid-template-columns:repeat(2,minmax(0,1fr))}}
