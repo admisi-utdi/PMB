@@ -19,13 +19,16 @@ export function KaprodiAccessAdmin() {
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
+  const [namaBaru, setNamaBaru] = useState('');
+  const [emailBaru, setEmailBaru] = useState('');
+  const [ulangAkun, setUlangAkun] = useState(0);
 
   useEffect(() => {void db.from('program_studi').select('kode,nama').order('nama').then(({data}) => {
     const rows = (data ?? []) as Prodi[]; setProdi(rows); setKodeProdi(rows[0]?.kode ?? '');
   });}, [db]);
   useEffect(() => {let hidup = true; void db.rpc('daftar_pengguna_pmb', {p_cari: cari.trim(), p_halaman: 0})
     .then(({data, error}) => {if (!hidup) return; if (error) {setGalat('Daftar akun belum tersedia.'); return;}
-      setAkun((data?.pengguna ?? []) as Akun[]);}); return () => {hidup = false;};}, [db, cari]);
+      setAkun((data?.pengguna ?? []) as Akun[]);}); return () => {hidup = false;};}, [db, cari, ulangAkun]);
   useEffect(() => {if (!pilihan) {setAkses([]); return;} let hidup = true;
     void db.rpc('rpl_daftar_akses_kaprodi', {p_pengguna: pilihan}).then(({data}) => {
       if (hidup) setAkses((data ?? []) as Akses[]);
@@ -41,10 +44,33 @@ export function KaprodiAccessAdmin() {
     setSibuk(false);
   }
 
+  async function undang() {
+    if (sibuk || namaBaru.trim().length < 3 || !emailBaru.trim()) return;
+    setSibuk(true); setGalat(''); setPesan('');
+    try {
+      const {data: {session}} = await db.auth.getSession();
+      if (!session) throw Error('Silakan masuk kembali.');
+      const response = await fetch('/api/admin/kaprodi/undang', {
+        method: 'POST', headers: {'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`},
+        body: JSON.stringify({nama: namaBaru.trim(), email: emailBaru.trim()}),
+      });
+      const hasil = await response.json();
+      if (!response.ok) throw Error(hasil.pesan ?? 'Undangan belum terkirim.');
+      setPesan(hasil.pesan); setNamaBaru(''); setEmailBaru(''); setUlangAkun(n => n + 1);
+    } catch (error) {setGalat(error instanceof Error ? error.message : 'Undangan belum terkirim.');}
+    finally {setSibuk(false);}
+  }
+
   return <section className="v2-panel"><h2>Akun dan penugasan Kaprodi</h2>
-    <p>Gunakan akun yang sudah dibuat. Setiap penugasan hanya memberi akses ke prodi yang dipilih; Kaprodi wajib memakai autentikator.</p>
+    <p>Undang akun baru atau pilih akun yang sudah ada. Setiap penugasan hanya memberi akses ke prodi yang dipilih; Kaprodi wajib memakai autentikator.</p>
     {galat && <p role="alert" className="v2-error">{galat}</p>}
     {pesan && <p role="status" className="v2-info">{pesan}</p>}
+    <div><h3>Undang akun Kaprodi baru</h3>
+      <label>Nama Kaprodi <input value={namaBaru} maxLength={150} onChange={e => setNamaBaru(e.target.value)}/></label>
+      <label>Email Kaprodi <input type="email" value={emailBaru} maxLength={254} onChange={e => setEmailBaru(e.target.value)}/></label>
+      <button type="button" disabled={sibuk || namaBaru.trim().length < 3 || !emailBaru.trim()} onClick={() => void undang()}>Kirim undangan akun</button>
+      <p>Setelah undangan dikirim, tetapkan akun pada prodi di bawah. Penerima mengatur kata sandi melalui tautan email.</p>
+    </div>
     <label>Cari akun <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Nama atau email"/></label>
     <label>Akun <select value={pilihan} onChange={e => setPilihan(e.target.value)}>
       <option value="">Pilih akun</option>{akun.map(item => <option key={item.id} value={item.id}>
@@ -63,3 +89,4 @@ export function KaprodiAccessAdmin() {
     </li>)}</ul></div>}
   </section>;
 }
+
