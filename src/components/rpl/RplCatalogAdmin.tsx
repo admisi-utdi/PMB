@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 
 type MataKuliah = {id: string; kode: string; nama: string; sks: number; semester: number; sifat: string};
@@ -9,6 +9,7 @@ type Kurikulum = {id: string; nama: string; sksDasar: number; status: string; su
 export function RplCatalogAdmin() {
   const db = useMemo(createPmbClient, []);
   const [prodi, setProdi] = useState('');
+  const [pilihanProdi,setPilihanProdi]=useState<{kode:string;nama:string}[]>([]);
   const [katalog, setKatalog] = useState<Kurikulum[]>([]);
   const [nama, setNama] = useState(''); const [sks, setSks] = useState(''); const [sumber, setSumber] = useState('');
   const [kurikulum, setKurikulum] = useState('');
@@ -17,6 +18,10 @@ export function RplCatalogAdmin() {
   const [skala, setSkala] = useState<{huruf: string; bobot: number; aktif: boolean}[]>([]);
   const [huruf, setHuruf] = useState(''); const [bobot, setBobot] = useState('');
   const [sibuk, setSibuk] = useState(false); const [pesan, setPesan] = useState(''); const [galat, setGalat] = useState('');
+  useEffect(()=>{void db.from('program_studi').select('kode,nama').order('nama').then(({data})=>{
+    const rows=(data??[]) as {kode:string;nama:string}[];
+    setPilihanProdi(rows);setProdi(current=>current||rows[0]?.kode||'');
+  });},[db]);
   async function muat() {
     const {data, error} = await db.rpc('rpl_katalog_kurikulum', {p_prodi: prodi.trim().toUpperCase()});
     if (error) throw error;
@@ -36,16 +41,18 @@ export function RplCatalogAdmin() {
   return <section className="v2-panel"><h2>Katalog kurikulum RPL</h2>
     <p>Masukkan kurikulum resmi dan sumber dokumennya. Publikasi mensyaratkan jumlah SKS mata kuliah sama dengan SKS dasar.</p>
     {galat && <p role="alert" className="v2-error">{galat}</p>}{pesan && <p role="status" className="v2-info">{pesan}</p>}
-    <label>Kode prodi <input value={prodi} onChange={e => setProdi(e.target.value.toUpperCase())}/></label>
+    <label>Program studi <select value={prodi} onChange={e => setProdi(e.target.value)}>
+      {pilihanProdi.map(item=><option key={item.kode} value={item.kode}>{item.nama} · {item.kode}</option>)}
+    </select></label>
     <button type="button" disabled={sibuk || !prodi.trim()} onClick={() => void (async () => {try {await muat();} catch {setGalat('Katalog belum dapat dimuat.');}})()}>Muat katalog</button>
-    <div><h3>Buat rancangan kurikulum</h3>
+    <div className="v2-form pendaftaran-awal"><div className="pendaftaran-awal-judul"><h3>Buat rancangan kurikulum</h3></div>
       <label>Nama versi <input value={nama} onChange={e => setNama(e.target.value)}/></label>
       <label>SKS dasar <input type="number" min="1" value={sks} onChange={e => setSks(e.target.value)}/></label>
       <label>Sumber resmi <input value={sumber} onChange={e => setSumber(e.target.value)}/></label>
       <button type="button" disabled={sibuk || !prodi || !nama || !sks || !sumber} onClick={() => void lakukan('rpl_buat_kurikulum',
         {p_prodi: prodi, p_nama: nama, p_sks_dasar: Number(sks), p_sumber: sumber}, 'Rancangan kurikulum dibuat.')}>Buat rancangan</button>
     </div>
-    <div><h3>Mata kuliah rancangan</h3>
+    <div className="v2-form pendaftaran-awal"><div className="pendaftaran-awal-judul"><h3>Mata kuliah rancangan</h3></div>
       <label>Rancangan <select value={kurikulum} onChange={e => setKurikulum(e.target.value)}>
         {katalog.filter(k => k.status === 'rancangan').map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}</select></label>
       <label>Kode MK <input value={kodeMk} onChange={e => setKodeMk(e.target.value.toUpperCase())}/></label>
@@ -59,7 +66,10 @@ export function RplCatalogAdmin() {
         {p_kurikulum: kurikulum}, 'Kurikulum diterbitkan.')}>Terbitkan kurikulum</button>
     </div>
     {katalog.map(k => <div key={k.id}><h3>{k.nama} · {k.status} · {k.sksDasar} SKS</h3>
-      <p>Sumber: {k.sumber}</p><ul>{k.mataKuliah.map(m => <li key={m.id}>{m.kode} · {m.nama} · {m.sks} SKS · semester {m.semester}</li>)}</ul></div>)}
+      <p>Sumber: {k.sumber}</p><div className="v2-scroll"><table className="portal-responsive-table"><thead><tr>
+        <th scope="col">No.</th><th scope="col">Kode MK</th><th scope="col">Mata kuliah</th><th scope="col">SKS</th><th scope="col">Semester</th>
+      </tr></thead><tbody>{k.mataKuliah.map((m,i) => <tr key={m.id}><td data-label="No.">{i+1}</td><td data-label="Kode MK">{m.kode}</td>
+        <th scope="row" data-label="Mata kuliah">{m.nama}</th><td data-label="SKS">{m.sks}</td><td data-label="Semester">{m.semester}</td></tr>)}</tbody></table></div></div>)}
     <div><h3>Skala nilai resmi</h3><p>{skala.map(n => `${n.huruf}: ${n.bobot}${n.aktif ? '' : ' (nonaktif)'}`).join(' · ') || 'Belum diisi.'}</p>
       <label>Huruf <input value={huruf} onChange={e => setHuruf(e.target.value.toUpperCase())}/></label>
       <label>Bobot <input type="number" min="0" max="4" step="0.01" value={bobot} onChange={e => setBobot(e.target.value)}/></label>
