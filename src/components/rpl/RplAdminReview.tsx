@@ -2,14 +2,21 @@
 
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
+import {Check,Clock3,Eye,FilePenLine,FileWarning,CircleCheck} from 'lucide-react';
+import styles from './RplAdminReview.module.css';
 
 type Berkas = {id: string; jenis: string; kategori: string; versi: number; nama: string; status: string; catatan: string | null};
-type Detail = {berkas: Berkas[]};
+type Detail = {berkas: Berkas[]; kasusA1: string | null; dasarRekognisi: string | null};
+type Aturan = {kode: string; nama: string; wajib: boolean; aktif: boolean};
 type Kurikulum = {id: string; nama_versi: string; sks_dasar: number};
 
 export function RplAdminReview({id, status, prodi, nimUrl, onChange}: {id: string; status: string; prodi: string; nimUrl: string; onChange: () => Promise<void>}) {
   const db = useMemo(createPmbClient, []);
   const [berkas, setBerkas] = useState<Berkas[]>([]);
+  const [aturan, setAturan] = useState<Aturan[]>([]);
+  const [kasusA1, setKasusA1] = useState<string | null>(null);
+  const [dasarRekognisi, setDasarRekognisi] = useState<string | null>(null);
+  const [catatanBerkas, setCatatanBerkas] = useState<Record<string,string>>({});
   const [kurikulum, setKurikulum] = useState<Kurikulum[]>([]);
   const [kurikulumId, setKurikulumId] = useState('');
   const [catatan, setCatatan] = useState('');
@@ -17,12 +24,15 @@ export function RplAdminReview({id, status, prodi, nimUrl, onChange}: {id: strin
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
   const muat = useCallback(async () => {
-    const [d, k] = await Promise.all([
+    const [d, k, syarat] = await Promise.all([
       db.rpc('rpl_detail_pengajuan', {p_pengajuan: id}),
       db.rpc('rpl_daftar_kurikulum', {p_prodi: prodi}),
+      db.rpc('rpl_daftar_syarat_berkas'),
     ]);
     if (d.error || !d.data) {setGalat('Detail pengajuan belum dapat dibuka.'); return;}
-    setBerkas((d.data as Detail).berkas ?? []);
+    const detail=d.data as Detail;
+    setBerkas(detail.berkas ?? []);setKasusA1(detail.kasusA1);setDasarRekognisi(detail.dasarRekognisi);
+    if(!syarat.error&&Array.isArray(syarat.data))setAturan(syarat.data as Aturan[]);
     if (!k.error) {const rows = (Array.isArray(k.data) ? k.data : []) as Kurikulum[];
       setKurikulum(rows); setKurikulumId(old => rows.some(row => row.id === old) ? old : rows[0]?.id ?? '');}
   }, [db, id, prodi]);
@@ -44,6 +54,20 @@ export function RplAdminReview({id, status, prodi, nimUrl, onChange}: {id: strin
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
   const terbaru = berkas.filter(b => !berkas.some(x => x.kategori === b.kategori && x.jenis === b.jenis && x.versi > b.versi));
+  const kodeA1=kasusA1==='pindahan'?'a1_pindah':kasusA1==='mengundurkan_diri'?'a1_pengunduran_diri':'a1_ijazah';
+  const wajibA2=dasarRekognisi==='transfer'||dasarRekognisi==='keduanya';
+  const syaratAwal=aturan.filter(a=>a.aktif&&(a.kode===kodeA1||a.kode==='a2'||/^a(?:[3-9]|1[0-6])$/.test(a.kode)))
+    .sort((a,b)=>Number(a.kode.match(/^a(\d+)/)?.[1]??99)-Number(b.kode.match(/^a(\d+)/)?.[1]??99));
+  const tampil=syaratAwal.map(a=>({aturan:a,berkas:terbaru.find(b=>b.kategori==='awal'&&b.jenis===a.kode),
+    wajib:a.kode===kodeA1||a.kode==='a2'&&wajibA2||a.wajib}));
+  const sesuai=tampil.filter(item=>item.wajib&&item.berkas?.status==='sesuai').length;
+  const jumlahWajib=tampil.filter(item=>item.wajib).length;
+  async function periksaBerkas(b:Berkas,hasil:'sesuai'|'perbaiki'){
+    await lakukan('rpl_periksa_berkas',{p_berkas:b.id,p_status:hasil,
+      p_catatan:hasil==='perbaiki'?catatanBerkas[b.id]?.trim():null},
+      hasil==='sesuai'?'Berkas dinyatakan sesuai.':'Catatan perbaikan berkas disimpan.');
+    setCatatanBerkas(before=>({...before,[b.id]:''}));
+  }
   return <section className="v2-panel"><h2>Pemeriksaan Admisi dan registrasi</h2>
     {galat && <p role="alert" className="v2-error">{galat}</p>}{pesan && <p role="status" className="v2-info">{pesan}</p>}
     {status === 'validasi_biaya_pendaftaran' && <button type="button" disabled={sibuk} onClick={() => void lakukan(
@@ -70,14 +94,38 @@ export function RplAdminReview({id, status, prodi, nimUrl, onChange}: {id: strin
     {['tagihan_registrasi','lunas'].includes(status) && <button type="button" disabled={sibuk} onClick={() => void lakukan(
       'rpl_sinkron_registrasi', {p_pengajuan: id}, 'Status pembayaran dan NIM disinkronkan.')}>Sinkron pembayaran dan NIM</button>}
     {status === 'lunas' && <p>Jika syarat registrasi PMB lengkap, terbitkan NIM melalui <a href={nimUrl}>halaman NIM</a>, lalu sinkronkan kembali status RPL.</p>}
-    {!!terbaru.length && <div><h3>Berkas calon</h3><ul>{terbaru.map(b => <li key={b.id}>
-      <button type="button" onClick={() => void unduh(b.id)}>{b.jenis.toUpperCase()} · {b.nama}</button>
-      {' · '}{b.status}{b.catatan ? ` · ${b.catatan}` : ''}
-      {(status === 'verifikasi_berkas' || status === 'peninjauan' && b.kategori === 'susulan') && <span>{' · '}<button type="button" disabled={sibuk}
-        onClick={() => void lakukan('rpl_periksa_berkas', {p_berkas: b.id, p_status: 'sesuai', p_catatan: null},
-          'Berkas dinyatakan sesuai.')}>Sesuai</button>{' '}
-        <button type="button" disabled={sibuk || !catatan.trim()} onClick={() => void lakukan('rpl_periksa_berkas',
-          {p_berkas: b.id, p_status: 'perbaiki', p_catatan: catatan.trim()}, 'Perbaikan berkas dicatat.')}>Perbaiki</button></span>}
-    </li>)}</ul></div>}
+    {!!tampil.length&&<div className={styles.pemeriksaan}><div className={styles.heading}><h3>Syarat awal RPL</h3>
+      <p>{sesuai}/{jumlahWajib} berkas wajib sesuai. Buka dokumen lalu tentukan hasil pemeriksaannya.</p></div>
+      <div className={styles.grid}>{tampil.map(({aturan:a,berkas:b,wajib})=><article className={styles.item} key={a.kode}>
+        <h4>{a.nama} {wajib&&<span className={styles.wajib}>Wajib</span>}</h4>
+        <div className={styles.status} data-status={b?.status??'belum'}>
+          {b?.status==='sesuai'?<CircleCheck size={18}/>:b?.status==='menunggu'?<Clock3 size={18}/>:<FileWarning size={18}/>}
+          <span>{b?.status==='sesuai'?'Sesuai':b?.status==='perbaiki'?'Perlu perbaikan':b?.status==='menunggu'?'Menunggu pemeriksaan':'Belum diunggah'}</span>
+        </div>
+        {b&&<><p className={styles.filename}>{b.nama} · versi {b.versi}</p>{b.catatan&&<p className={styles.catatan}>Catatan: {b.catatan}</p>}
+          {status==='verifikasi_berkas'&&b.status==='menunggu'&&<textarea aria-label={`Catatan perbaikan ${a.nama}`}
+            placeholder="Catatan untuk calon jika perlu perbaikan" value={catatanBerkas[b.id]??''}
+            onChange={e=>setCatatanBerkas(before=>({...before,[b.id]:e.target.value}))}/>}
+          <div className={styles.aksi} role="group" aria-label={`Tindakan ${a.nama}`}>
+            <button type="button" title="Lihat berkas" aria-label={`Lihat ${a.nama}`} onClick={()=>void unduh(b.id)}><Eye size={18}/></button>
+            {status==='verifikasi_berkas'&&b.status==='menunggu'&&<>
+              <button type="button" title="Minta perbaikan" aria-label={`Minta perbaikan ${a.nama}`}
+                disabled={sibuk||(catatanBerkas[b.id]?.trim().length??0)<3} onClick={()=>void periksaBerkas(b,'perbaiki')}><FilePenLine size={18}/></button>
+              <button type="button" className="v2-primary" title="Tandai sesuai" aria-label={`Tandai sesuai ${a.nama}`}
+                disabled={sibuk} onClick={()=>void periksaBerkas(b,'sesuai')}><Check size={18}/></button>
+            </>}
+          </div></>}
+      </article>)}</div></div>}
+    {status==='peninjauan'&&terbaru.some(b=>b.kategori==='susulan')&&<div className={styles.pemeriksaan}><h3>Bukti peninjauan</h3>
+      <div className={styles.grid}>{terbaru.filter(b=>b.kategori==='susulan').map(b=><article className={styles.item} key={b.id}>
+        <h4>{b.jenis.toUpperCase()}</h4><p>{b.nama} · {b.status}</p>
+        <textarea aria-label={`Catatan perbaikan ${b.nama}`} placeholder="Catatan perbaikan" value={catatanBerkas[b.id]??''}
+          onChange={e=>setCatatanBerkas(before=>({...before,[b.id]:e.target.value}))}/>
+        <div className={styles.aksi}><button type="button" onClick={()=>void unduh(b.id)}><Eye size={18}/></button>
+          {b.status==='menunggu'&&<><button type="button" disabled={sibuk||(catatanBerkas[b.id]?.trim().length??0)<3}
+            onClick={()=>void periksaBerkas(b,'perbaiki')}><FilePenLine size={18}/></button>
+            <button type="button" className="v2-primary" disabled={sibuk} onClick={()=>void periksaBerkas(b,'sesuai')}><Check size={18}/></button></>}</div>
+      </article>)}</div></div>}
   </section>;
 }
+
