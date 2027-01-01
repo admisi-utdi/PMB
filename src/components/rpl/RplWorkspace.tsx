@@ -37,9 +37,6 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim'}: {peran: Peran; nimU
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
-  const [pendaftaranRpl, setPendaftaranRpl] = useState<{id: string; nomor: string; nama: string; kode_prodi: string}[]>([]);
-  const [pendaftaranAdmin, setPendaftaranAdmin] = useState<{id:string;nomor:string;nama:string;kode_prodi:string}[]>([]);
-  const [pendaftaranDipilih, setPendaftaranDipilih] = useState('');
   const pengajuan = daftar.find(item => item.id === dipilih);
 
   const muat = useCallback(async () => {
@@ -50,17 +47,6 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim'}: {peran: Peran; nimU
     setDipilih(current => rows.some(row => row.id === current) ? current : rows[0]?.id ?? '');
   }, [db]);
   useEffect(() => {void muat();}, [muat]);
-  useEffect(()=>{if(peran!=='admisi')return;void db.from('pendaftaran')
-    .select('id,nomor,nama,kode_prodi,rincian_biaya').contains('rincian_biaya',{jalur:'rpl'})
-    .order('dikirim_pada',{ascending:false}).limit(100).then(({data})=>{
-      setPendaftaranAdmin((data??[]).map(({id,nomor,nama,kode_prodi})=>({id,nomor,nama,kode_prodi})));
-    });},[db,peran]);
-  useEffect(() => {if (peran !== 'calon') return; void (async () => {
-    const {data: {user}} = await db.auth.getUser(); if (!user) return;
-    const {data} = await db.from('pendaftaran').select('id,nomor,nama,kode_prodi,rincian_biaya').eq('pengguna_id', user.id);
-    const rows = (data ?? []).filter(row => row.rincian_biaya?.jalur === 'rpl');
-    setPendaftaranRpl(rows); setPendaftaranDipilih(rows[0]?.id ?? '');
-  })();}, [db, peran]);
 
   const muatDraf = useCallback(async (id: string) => {
     const {data, error} = await db.rpc('rpl_draf_asesmen', {p_pengajuan: id});
@@ -106,20 +92,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim'}: {peran: Peran; nimU
     {galat && <p role="alert" className="v2-error">{galat}</p>}
     {pesan && <p role="status" className="v2-info">{pesan}</p>}
     <section className="v2-panel"><h2>Pengajuan</h2>
-      {peran==='admisi'&&pendaftaranAdmin.filter(p=>!daftar.some(j=>j.pendaftaran_id===p.id)).length>0&&
-        <div><h3>Pendaftaran RPL menunggu pemeriksaan awal</h3>
-          {pendaftaranAdmin.filter(p=>!daftar.some(j=>j.pendaftaran_id===p.id)).map(p=><p key={p.id}>
-            {p.nomor} · {p.nama} · {p.kode_prodi}{' '}
-            <button type="button" disabled={sibuk} onClick={()=>void tindakan('rpl_siapkan_pengajuan',
-              {p_pendaftaran:p.id},'Pemeriksaan awal RPL dibuka.')}>Buka pemeriksaan</button></p>)}</div>}
-      {peran === 'calon' && !!pendaftaranRpl.length && <div>
-        <label>Pendaftaran PMB jalur RPL <select value={pendaftaranDipilih} onChange={e => setPendaftaranDipilih(e.target.value)}>
-          {pendaftaranRpl.map(item => <option key={item.id} value={item.id}>{item.nomor} · {item.nama} · {item.kode_prodi}</option>)}
-        </select></label>
-        <button type="button" disabled={sibuk || !pendaftaranDipilih} onClick={() => void tindakan('rpl_mulai_pengajuan',
-          {p_pendaftaran: pendaftaranDipilih}, 'Pengajuan RPL dibuka.')}>Buka pengajuan</button>
-      </div>}
-      {!daftar.length ? <p>Belum ada pengajuan RPL yang dapat diakses.</p> : <>
+      {!daftar.length ? <p>{peran==='calon'?'Pengajuan RPL tersedia setelah Admin memeriksa pembayaran dan syarat awal di PMB.':'Belum ada pengajuan RPL yang dapat diakses.'}</p> : <>
         <label>Pilih pengajuan <select value={dipilih} onChange={e => {setDipilih(e.target.value); setPesan(''); setGalat('');}}>
           {daftar.map(item => <option key={item.id} value={item.id}>{item.nomor ?? 'Draf'} · {item.nama ?? item.kode_prodi} · {label[item.status] ?? item.status}</option>)}
         </select></label>
