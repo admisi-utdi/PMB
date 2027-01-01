@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect, useMemo, useState} from 'react';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
 
 type Akun = {id: string; nama: string; email: string; peran: string; aktif: boolean};
@@ -16,7 +17,7 @@ export function KaprodiAccessAdmin() {
   const [kodeProdi, setKodeProdi] = useState('');
   const [akses, setAkses] = useState<Akses[]>([]);
   const [alasan, setAlasan] = useState('');
-  const [sibuk, setSibuk] = useState(false);
+  const [sibuk, setSibuk] = useOrbitBusy('Menyimpan penugasan RPL…');
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
 
