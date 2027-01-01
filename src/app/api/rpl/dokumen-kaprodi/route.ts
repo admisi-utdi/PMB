@@ -40,6 +40,10 @@ export async function GET(request:Request){
     ...Array.from(terbaru.values(),b=>({...b,label:nama.get(b.jenis)??b.jenis,grup:b.kategori==='susulan'?'Bukti sanggahan':'Berkas RPL',url:'/api/rpl/berkas?id='+b.id})),
     ...pmb.data.map(b=>({id:b.id,nama:b.nama_asli,jenis:b.jenis,kategori:'pendaftaran',status:'terunggah',catatan:null,versi:1,label:String(b.jenis).replaceAll('_',' '),grup:'Berkas pendaftaran',url:'/api/rpl/dokumen-kaprodi?pengajuan='+id+'&berkas='+b.id})),
   ];
-  return NextResponse.json(dokumen,{headers:{'Cache-Control':'private, no-store'}});
+  if(aturan.error)return gagal(502);
+  const a1=detail.data.kasusA1==='pindahan'?'a1_pindah':detail.data.kasusA1==='mengundurkan_diri'?'a1_pengunduran_diri':'a1_ijazah';
+  const kosong=((aturan.data??[]) as {kode:string;nama:string;aktif:boolean}[]).filter(a=>a.aktif&&(a.kode===a1||/^a(?:[2-9]|1[0-6])$/.test(a.kode))&&!terbaru.has('awal/'+a.kode))
+    .map(a=>({id:a.kode,jenis:a.kode,label:a.nama,grup:'Berkas RPL',kosong:true}));
+  return NextResponse.json([...dokumen,...kosong],{headers:{'Cache-Control':'private, no-store'}});
 }
 

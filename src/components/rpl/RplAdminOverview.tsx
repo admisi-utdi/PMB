@@ -34,6 +34,19 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
   `${r.nomor} ${r.nama} ${r.institusi_asal??''}`.toLocaleLowerCase('id').includes(cari.trim().toLocaleLowerCase('id')));
  const totalHalaman=Math.max(1,Math.ceil(hasil.length/perHalaman)),aktif=Math.min(halaman,totalHalaman-1);
  const rows=hasil.slice(aktif*perHalaman,(aktif+1)*perHalaman);
+ const [pindah,setPindah]=useState(false),[pesanDrive,setPesanDrive]=useState('');
+ async function pindahDrive(){
+  setPindah(true);setPesanDrive('Memeriksa berkas lama…');
+  try{
+   const {data:{session}}=await db.auth.getSession();
+   for(;;){
+    const r=await fetch('/api/admin/rpl-drive',{method:'POST',headers:{Authorization:'Bearer '+session?.access_token}});
+    if(!r.ok)throw Error();
+    if((await r.json()).selesai)break;
+   }
+   setPesanDrive('Semua berkas RPL tersimpan di Drive.');
+  }catch{setPesanDrive('Pemindahan belum selesai. Silakan coba lagi.')}finally{setPindah(false)}
+ }
  return <main className="v2-main"><h1>Kelola RPL</h1>
   <p>Pantau seluruh pengajuan yang sudah disahkan di PMB. Klik baris untuk membuka pemeriksaan calon.</p>
   <section className="v2-panel">
@@ -77,5 +90,6 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
    <p className={styles.legenda}>Biodata: riwayat pendidikan, status perkawinan, kebangsaan, pendidikan terakhir, dan kampus asal.
     Jumlah berkas memakai versi terbaru. Syarat wajib mengikuti riwayat pendidikan dan aturan RPL; kelengkapan dapat berubah setelah calon mengisi biodata.</p>
   </section>
+ <details><summary>Penyimpanan berkas RPL</summary><button type="button" disabled={pindah} onClick={()=>void pindahDrive()}>Pindahkan berkas lama ke Drive</button><p role="status">{pesanDrive}</p></details>
  </main>;
 }
