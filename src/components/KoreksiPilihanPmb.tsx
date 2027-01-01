@@ -230,7 +230,7 @@ export function KoreksiPilihanPmb({calon,prodi,berkasTersedia,admin,kipDitetapka
       Saya sudah memeriksa berkas tersebut. Hasil pemeriksaan saya catat dalam alasan koreksi.
      </label>
     </div>}
-   {setelahDiterima&&pilihanBerubah&&jalur==='rpl'&&<label>SKS Anvullen hasil asesmen<input type="number" min="0" max="60" value={sksKoreksi} onChange={e=>setSksKoreksi(e.target.value)}/><small>Isi hasil asesmen Admin, termasuk 0 jika tidak ada.</small></label>}
+   {setelahDiterima&&pilihanBerubah&&jalur==='rpl'&&<label>SKS Anvullen hasil asesmen<input type="number" min="0" value={sksKoreksi} onChange={e=>setSksKoreksi(e.target.value)}/><small>Isi hasil asesmen Admin, termasuk 0 jika tidak ada.</small></label>}
    {setelahDiterima&&pilihanBerubah&&<label className={`v2-check ${styles.lebar} ${styles.centang}`}><input type="checkbox" checked={validasiBerkas} onChange={e=>setValidasiBerkas(e.target.checked)}/><span>Saya sudah memeriksa kelayakan, berkas, dan hasil seleksi tujuan.</span></label>}
    </>}
    <label className={styles.lebar}>Alasan koreksi <span className="signup-wajib">*</span><textarea value={alasan} minLength={10} maxLength={1000}

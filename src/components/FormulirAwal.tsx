@@ -1,5 +1,6 @@
 'use client';
 import {PemilihWaktu} from '@/components/PemilihWaktu';
+import {uang} from './RincianBiaya';
 import {TanggalLahirCalon} from './TanggalLahirCalon';
 import {LabelIsian} from './LabelIsian';
 import {petunjukDokumenPendaftaran} from '@/lib/petunjuk-pendaftaran';
@@ -16,7 +17,7 @@ import {ConfirmDialog} from './ConfirmDialog';
 import {unggahDriveBertahap} from '@/lib/berkas-calon';
 import {headerCalonPendaftaran,type AkunPendaftaranAdmin} from '@/lib/pendaftaran-admin';
 
-type Props={simulasi:ReactNode;konfigurasiId:string;kodeProdi:string;kodeProdi2?:string;kelompok?:string;jenjang:string;jalur:'non_rpl'|'rpl';harga:unknown;dasarSeleksi?:string;caraKuliah?:string;paketId?:string;alumni?:boolean;caraBayarS2?:'bulanan'|'semesteran'|'lunas';klaimS2?:'umum'|'alumni'|'alumni_terbaik';pendaftaranAdmin?:AkunPendaftaranAdmin;selesai:(pesan?:string,id?:string)=>Promise<void>};
+type Props={simulasi:ReactNode;konfigurasiId:string;kodeProdi:string;kodeProdi2?:string;kelompok?:string;jenjang:string;jalur:'non_rpl'|'rpl';harga:{biaya_daftar:number|null}|null;dasarSeleksi?:string;caraKuliah?:string;paketId?:string;alumni?:boolean;caraBayarS2?:'bulanan'|'semesteran'|'lunas';klaimS2?:'umum'|'alumni'|'alumni_terbaik';pendaftaranAdmin?:AkunPendaftaranAdmin;selesai:(pesan?:string,id?:string)=>Promise<void>};
 type Sekolah={npsn:string;nama:string;bentuk:string;kabupaten:string;provinsi:string};
 type PerguruanTinggi={kode:string;nama:string;kabupaten:string;provinsi:string};
 type Syarat={id:string;jenis:string;nama:string;keterangan:string;format_berkas:string[];wajib:boolean;urutan:number};
@@ -153,7 +154,10 @@ export function FormulirAwal({simulasi,konfigurasiId,kodeProdi,kodeProdi2,kelomp
   <div className="pendaftaran-awal-lebar pendaftaran-syarat"><h3>Berkas sesuai pilihanmu</h3>{syaratMuat?<p>Memuat persyaratan…</p>:syarat.length===0?<p>Belum ada berkas yang diminta untuk pilihan ini.</p>:<div className="pendaftaran-syarat-grid">{syarat.map(item=><LabelIsian petunjuk={<>{petunjukDokumenPendaftaran(item.jenis,item.nama)} {item.keterangan} {item.format_berkas.map(format=>({'application/pdf':'PDF','image/jpeg':'JPG','image/png':'PNG'}[format]??format)).join(' / ')} · Maks. 6 MB.</>} className="pendaftaran-syarat-kartu" data-selected={!!berkas[item.jenis]} key={item.id}><span className="pendaftaran-syarat-nama">{item.nama} {item.wajib?<span className="signup-wajib">*</span>:<span className="pendaftaran-syarat-opsional">(jika sudah ada)</span>}</span><input className="pendaftaran-file-input" type="file" aria-required={item.wajib} aria-label={`Unggah ${item.nama}`} accept={item.format_berkas.join(',')} onChange={e=>setBerkas(before=>({...before,[item.jenis]:e.target.files?.[0]??null}))}/><span className="pendaftaran-file-pilih">{berkas[item.jenis]?<FileCheck2 className="pendaftaran-file-terpilih" size={24} strokeWidth={1.6} aria-hidden="true"/>:<UploadCloud className="pendaftaran-file-awan" size={24} strokeWidth={1.6} aria-hidden="true"/>}<span>{berkas[item.jenis]?'Ganti berkas':'Pilih berkas'}</span><span className="pendaftaran-file-nama">{berkas[item.jenis]?.name??'Belum ada berkas dipilih'}</span></span>{pesanBerkasTerpilih(item,berkas[item.jenis])&&<small className="pendaftaran-inline-error" role="alert">{pesanBerkasTerpilih(item,berkas[item.jenis])}</small>}</LabelIsian>)}</div>}</div>
   {alumni&&<LabelIsian petunjuk="Opsional: Nomor Induk Mahasiswa alumni terkait pengajuan potongan." className="pendaftaran-awal-lebar">NIM atau identitas alumni terkait <input minLength={3} value={identitasAlumni} onChange={e=>setIdentitasAlumni(e.target.value)}/></LabelIsian>}
   <details className="pendaftaran-awal-lebar pendaftaran-awal-opsional"><summary>Informasi tambahan (opsional)</summary><div className="pendaftaran-awal-opsional-grid"><LabelIsian petunjuk="Opsional: sumber pertama kamu mengenal UTDI.">Tahu UTDI dari mana?<select value={sumber} onChange={e=>setSumber(e.target.value)}><option value="">Tidak diisi</option><option value="instagram">Instagram</option><option value="teman">Teman/keluarga</option><option value="guru_bk">Guru BK</option><option value="web">Web</option><option value="acara">Acara</option><option value="lainnya">Lainnya</option></select></LabelIsian><LabelIsian petunjuk="Opsional: pertanyaan untuk Admisi, maksimal 1.000 karakter.">Catatan atau pertanyaan<textarea maxLength={1000} value={catatan} onChange={e=>setCatatan(e.target.value)}/></LabelIsian></div></details>
-  <section className="pendaftaran-awal-lebar" aria-label="Simulasi biaya"><h3>Simulasi biaya</h3>{simulasi}</section>
+  <section className="pendaftaran-awal-lebar" aria-label="Simulasi biaya"><h3>Simulasi biaya</h3>{pendaftaranAdmin?simulasi:<>
+    <p>Biaya pendaftaran <strong>{uang(harga?.biaya_daftar??null)}</strong></p>
+    <details className="pendaftaran-awal-opsional"><summary>Lihat perkiraan biaya registrasi setelah diterima</summary>{simulasi}</details>
+  </>}</section>
   <label className="v2-check pendaftaran-awal-lebar"><input required type="checkbox" checked={setuju} onChange={e=>setSetuju(e.target.checked)}/><span>{pendaftaranAdmin?'Calon menyetujui untuk dihubungi UTDI melalui WhatsApp dan email terkait pendaftaran.':'Saya bersedia dihubungi UTDI melalui WhatsApp dan email terkait pendaftaran.'} Baca <Link href="/privasi">informasi penggunaan data</Link>.</span></label>
   {terkirim&&<p className="v2-success pendaftaran-awal-lebar" role="status">Pendaftaran berhasil disimpan.</p>}
   {galat&&<p className="v2-error pendaftaran-awal-lebar" role="alert">{galat}</p>}
