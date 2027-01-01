@@ -19,15 +19,6 @@ const kosong: Biodata = {kasus_a1: '', status_perkawinan: '', kebangsaan: 'WNI',
   pendidikan_terakhir: '', institusi_asal: '', prodi_asal: '', tahun_lulus: '', instansi_pekerjaan: '',
   telepon_rumah: '', telepon_kantor: '', dasar_rekognisi: '', riwayat_pekerjaan: []};
 const a1: Record<string, string> = {lulusan: 'a1_ijazah', pindahan: 'a1_pindah', mengundurkan_diri: 'a1_pengunduran_diri'};
-const namaA1: Record<string, string> = {a1_ijazah: 'A1 Ijazah', a1_pindah: 'A1 Surat pindah',
-  a1_pengunduran_diri: 'A1 Surat pengunduran diri'};
-const namaDokumen = [
-  'Transkrip mata kuliah asal', 'Riwayat pekerjaan dan rincian tugas', 'Sertifikat kompetensi',
-  'Lisensi atau sertifikat pengoperasian', 'Foto dan deskripsi pekerjaan', 'Buku harian',
-  'Lembar tugas perusahaan', 'Dokumen analisis atau perancangan pekerjaan', 'Logbook',
-  'Catatan pelatihan kerja', 'Keanggotaan asosiasi profesi', 'Referensi pemberi kerja atau supervisor',
-  'Penghargaan industri', 'Penilaian kinerja', 'Dokumen relevan lain',
-];
 
 export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: string; status: string; onChange: () => Promise<void>}) {
   const db = useMemo(createPmbClient, []);
@@ -97,25 +88,25 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
     {status === 'validasi_biaya_pendaftaran' && <p>Menunggu Admin memeriksa pembayaran dan berkas awal pendaftaran. Formulir RPL terbuka setelah pemeriksaan selesai.</p>}
     {['menunggu_berkas','revisi_berkas'].includes(status) && <div className="v2-form pendaftaran-awal">
       <div className="pendaftaran-awal-judul"><h3>Biodata tambahan RPL</h3><p>Data pendaftaran PMB yang sudah ada tidak perlu diisi ulang.</p></div>
-      <label>Kasus A1 <select value={form.kasus_a1} onChange={e => ubah('kasus_a1', e.target.value)}>
+      <LabelIsian petunjuk="Pilih dasar dokumen utama sesuai riwayat pendidikan Anda.">Kasus A1 <select value={form.kasus_a1} onChange={e => ubah('kasus_a1', e.target.value)}>
         <option value="">Pilih</option><option value="lulusan">Lulusan</option><option value="pindahan">Pindahan</option>
-        <option value="mengundurkan_diri">Mengundurkan diri</option></select></label>
-      <label>Status perkawinan <select value={form.status_perkawinan} onChange={e => ubah('status_perkawinan', e.target.value)}>
+        <option value="mengundurkan_diri">Mengundurkan diri</option></select></LabelIsian>
+      <LabelIsian petunjuk="Status perkawinan calon saat mendaftar.">Status perkawinan <select value={form.status_perkawinan} onChange={e => ubah('status_perkawinan', e.target.value)}>
         <option value="">Pilih</option><option value="belum_kawin">Belum kawin</option><option value="kawin">Kawin</option>
-        <option value="cerai_hidup">Cerai hidup</option><option value="cerai_mati">Cerai mati</option></select></label>
+        <option value="cerai_hidup">Cerai hidup</option><option value="cerai_mati">Cerai mati</option></select></LabelIsian>
       {([['kebangsaan','Kebangsaan'],['alamat_ktp','Alamat KTP'],['kode_pos','Kode pos'],
         ['pendidikan_terakhir','Pendidikan terakhir'],['institusi_asal','Perguruan tinggi asal'],
         ['prodi_asal','Program studi asal'],['tahun_lulus','Tahun lulus'],['instansi_pekerjaan','Instansi pekerjaan'],
         ['telepon_rumah','Telepon rumah'],['telepon_kantor','Telepon kantor']] as [keyof Biodata,string][]).map(([key, title]) =>
         <LabelIsian key={key} petunjuk={key==='institusi_asal'?'Isi perguruan tinggi asal calon.':'Isi bila berlaku untuk riwayat RPL.'}>{title} <input value={String(form[key] ?? '')} onChange={e => ubah(key, e.target.value)}
           type={key === 'tahun_lulus' ? 'number' : 'text'}/></LabelIsian>)}
-      <label>Dasar rekognisi <select value={form.dasar_rekognisi} onChange={e => ubah('dasar_rekognisi', e.target.value)}>
+      <LabelIsian petunjuk="Transfer untuk SKS asal, perolehan untuk pengalaman kerja, atau keduanya.">Dasar rekognisi <select value={form.dasar_rekognisi} onChange={e => ubah('dasar_rekognisi', e.target.value)}>
         <option value="">Pilih</option><option value="transfer">Transfer SKS</option>
-        <option value="perolehan">Perolehan SKS</option><option value="keduanya">Keduanya</option></select></label>
-      <label>Riwayat pekerjaan (satu pengalaman per baris)
+        <option value="perolehan">Perolehan SKS</option><option value="keduanya">Keduanya</option></select></LabelIsian>
+      <LabelIsian petunjuk="Tuliskan satu pengalaman kerja pada setiap baris.">Riwayat pekerjaan
         <textarea value={form.riwayat_pekerjaan.map(String).join('\n')}
           onChange={e => setForm(before => ({...before, riwayat_pekerjaan: e.target.value.split('\n').map(x => x.trim()).filter(Boolean)}))}/>
-      </label>
+      </LabelIsian>
       <button type="button" disabled={sibuk} onClick={() => void jalankan('rpl_simpan_biodata',
         {p_pengajuan: pengajuan, p_data: {...form, tahun_lulus: form.tahun_lulus || null}}, 'Biodata tersimpan.')}>Simpan biodata</button>
     </div>}
