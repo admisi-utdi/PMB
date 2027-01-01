@@ -58,6 +58,6 @@ export function GerbangMfa({children,role}:{children:ReactNode;role:string}){
   </aside>
   {children}
  </>;
- return <>{reminder&&<p className="v2-info">Amankan akun petugas dengan verifikasi dua langkah. <a href={role==='admin'?'/admin/akun':role==='kaprodi'?'/kaprodi/akun':'/operator/akun'}>Siapkan autentikator di Akun saya</a>.</p>}{children}</>;
+ return <>{reminder&&<p className="v2-info">Amankan akun petugas dengan verifikasi dua langkah. <a href={role==='admin'?'/admin/akun':role==='kaprodi'?'/kaprodi/akun':role==='pengelola_rpl'?'/pengelola-rpl/akun':'/operator/akun'}>Siapkan autentikator di Akun saya</a>.</p>}{children}</>;
 }
 
