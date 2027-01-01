@@ -105,8 +105,8 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     </section>
     {peran === 'calon' && pengajuan && <RplCandidateForm key={pengajuan.id} pengajuan={pengajuan.id}
       status={pengajuan.status} onChange={muat}/>}
-    {peran !== 'calon' && pengajuan && <RplBiodataSummary key={pengajuan.id} id={pengajuan.id}/>}
-    {peran === 'admisi' && pengajuan && <RplAdminReview key={pengajuan.id} id={pengajuan.id}
+    {peran !== 'calon' && pengajuan && <RplBiodataSummary key={`biodata-${pengajuan.id}`} id={pengajuan.id}/>}
+    {peran === 'admisi' && pengajuan && <RplAdminReview key={`pemeriksaan-${pengajuan.id}`} id={pengajuan.id}
       pendaftaranId={pengajuan.pendaftaran_id} nomor={pengajuan.nomor} namaCalon={pengajuan.nama}
       status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/>} 
     {peran === 'pengelola' && pengajuan?.status === 'menunggu_pengelola' && <section className="v2-panel"><h2>Serah terima ke Kaprodi</h2>
