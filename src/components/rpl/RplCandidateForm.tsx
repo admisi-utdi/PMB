@@ -190,9 +190,10 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
       </div>
     </>}
     {['menunggu_berkas','peninjauan'].includes(status) && <div className="pendaftaran-syarat">
-      <h3>Berkas sesuai pilihan RPL</h3><p>Dokumen utama mengikuti riwayat pendidikan. Lampirkan transkrip untuk penyetaraan mata kuliah. Bukti lain mengikuti ketentuan; ukuran maksimum 6 MB.</p>
+      <h3>{status==='peninjauan'?'Bukti sanggahan':'Berkas sesuai pilihan RPL'}</h3>
+      {status==='peninjauan'?<p>Sebaiknya gabungkan bukti dalam satu PDF. Jika perlu, unggah dua PDF terpisah, masing-masing maksimal 6 MB.</p>:<p>Dokumen utama mengikuti riwayat pendidikan. Lampirkan transkrip untuk penyetaraan mata kuliah. Bukti lain mengikuti ketentuan; ukuran maksimum 6 MB.</p>}
       <div className="pendaftaran-syarat-grid">{(status==='peninjauan'?
-        [{kode:'bukti_tambahan',nama:'Bukti tambahan peninjauan',wajib:false,format_berkas:['application/pdf']}]:
+        ['bukti_tambahan','bukti_tambahan_2'].map((kode,i)=>({kode,nama:'Bukti sanggahan '+(i+1),wajib:false,format_berkas:['application/pdf']})):
         aturan.filter(item=>item.aktif&&(item.kode===a1[form.kasus_a1]||
           item.kode==='a2'||/^a(?:[3-9]|1[0-6])$/.test(item.kode)))
           .map(item=>({...item,wajib:item.wajib||item.kode===a1[form.kasus_a1]||item.kode==='a2'&&['transfer','keduanya'].includes(form.dasar_rekognisi)})))

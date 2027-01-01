@@ -18,7 +18,8 @@ export async function POST(request: Request) {
     const jenis = form.get('jenis');
     const kategori = form.get('kategori');
     if (!(file instanceof File) || typeof pengajuan !== 'string' || !uuid.test(pengajuan) ||
-      typeof jenis !== 'string' || !/^(a1_(ijazah|pindah|pengunduran_diri)|a([2-9]|1[0-6])|bukti_tambahan)$/.test(jenis) ||
+      typeof jenis !== 'string' || !/^(a1_(ijazah|pindah|pengunduran_diri)|a([2-9]|1[0-6])|bukti_tambahan(?:_2)?)$/.test(jenis) ||
+      (jenis.startsWith('bukti_tambahan') !== (kategori === 'susulan')) ||
       (kategori !== 'awal' && kategori !== 'susulan') || !ekstensi[file.type] || file.size < 1 || file.size > 6_291_456) {
       return NextResponse.json({pesan: 'Jenis, format, atau ukuran berkas tidak sesuai.'}, {status: 400});
     }

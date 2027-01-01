@@ -184,6 +184,7 @@ try {
       assert.equal((await db.query('select telepon_rumah from pmb_private.rpl_pengajuan where id=$1',[id])).rows[0].telepon_rumah,'+62274555123');
       await db.query('select public.rpl_simpan_biodata($1,$2)',[id,{telepon_rumah:'',telepon_kantor:''}]);
       await db.exec(readFileSync('supabase/releases/rpl_koreksi_berkas_20270101.sql','utf8'));
+      await db.exec(readFileSync('supabase/releases/rpl_dua_bukti_sanggahan.sql','utf8'));
       await db.exec(`update pmb_private.rpl_pengajuan set status='verifikasi_berkas',kasus_a1='lulusan' where id='${id}';
         select set_config('test.uid','${admin}',false);`);
       const perluKoreksi=(await db.query(`insert into pmb_private.rpl_berkas(pengajuan_id,kategori,jenis,versi,nama_asli,lokasi,pengunggah_id)
@@ -242,12 +243,20 @@ try {
       assert.equal((await db.query('select status from pmb_private.rpl_pengajuan where id=$1',[id])).rows[0].status,'menunggu_tanggapan');
       await db.exec(`select set_config('test.uid','${calon}',false);`);
       assert.equal((await db.query('select public.rpl_data_transkrip($1) as data',[hasilId])).rows[0].data.statusHasil,'disampaikan');
+      await db.query("select public.rpl_tanggapi_hasil($1,$2,'peninjauan','Mohon periksa bukti tambahan')",[id,hasilId]);
+      for (const jenis of ['bukti_tambahan','bukti_tambahan_2','bukti_tambahan']) {
+        const lokasi=calon+'/rpl/'+id+'/'+crypto.randomUUID()+'.pdf';
+        await db.query("insert into storage.objects(bucket_id,name) values('berkas-pmb',$1)",[lokasi]);
+        await db.query("select public.rpl_catat_berkas($1,$2,'susulan',$3,'bukti.pdf')",[id,jenis,lokasi]);
+      }
+      const bukti=await db.query("select jenis,max(versi) as versi from pmb_private.rpl_berkas where asesmen_id=$1 and kategori='susulan' group by jenis order by jenis",[hasilId]);
+      assert.deepEqual(bukti.rows.map(b=>b.versi),[2,1]);
       console.log('Hasil Kaprodi → Pengelola RPL → Admisi → calon lulus uji lokal.');
     }
     const rows = await db.query("select count(*)::int as n from pg_tables where schemaname='pmb_private' and tablename like 'rpl_%'");
     assert.equal(rows.rows[0].n, process.argv.includes('--alur') ? 17 : 16);
     assert.equal((await db.query('select aktif from pmb_private.rpl_pengaturan')).rows[0].aktif, process.argv.includes('--alur'));
-    assert.equal((await db.query("select count(*)::int as n from pmb_private.rpl_jenis_dokumen_asesmen")).rows[0].n, 19);
+    assert.equal((await db.query("select count(*)::int as n from pmb_private.rpl_jenis_dokumen_asesmen")).rows[0].n, process.argv.includes('--alur') ? 20 : 19);
     console.log('Paket SQL RPL satu transaksi lulus uji lokal.');
   } else {
   await db.exec(readFileSync('supabase/drafts/rpl_pmb_anvullen_400.sql', 'utf8'));

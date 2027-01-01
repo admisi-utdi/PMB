@@ -8,6 +8,12 @@ import styles from './RplAdminOverview.module.css';
 type Baris={id:string;nomor:string;nama:string;kode_prodi:string;nama_prodi:string;institusi_asal:string|null;
  status:string;biodata_terisi:number;unggah:number;sesuai:number;perbaiki:number;menunggu:number;
  wajib_total:number;wajib_unggah:number;wajib_sesuai:number;versi_terakhir:number|null};
+const kelompok = [
+ {judul:'Seluruh pengajuan', tahap:[]},
+ {judul:'Menunggu calon', tahap:['menunggu_berkas','revisi_berkas','menunggu_tanggapan']},
+ {judul:'Perlu tindakan Admin', tahap:['verifikasi_berkas','hasil_admisi','peninjauan','disetujui']},
+ {judul:'Pengelola / Kaprodi', tahap:['menunggu_pengelola','asesmen','hasil_kaprodi']},
+];
 const perHalaman=10;
 export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
  const db=useMemo(createPmbClient,[]);
@@ -21,7 +27,9 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
  },[db]);
  useEffect(()=>{void baca()},[baca]);
  const daftarProdi=Array.from(new Map(data.map(r=>[r.kode_prodi,r.nama_prodi])).entries());
- const hasil=data.filter(r=>(!status||r.status===status)&&(!prodi||r.kode_prodi===prodi)&&
+ const [kartu,setKartu]=useState(0);
+ const cocok=(r:Baris,i:number)=>!i||kelompok[i].tahap.includes(r.status);
+ const hasil=data.filter(r=>cocok(r,kartu)).filter(r=>(!status||r.status===status)&&(!prodi||r.kode_prodi===prodi)&&
   `${r.nomor} ${r.nama} ${r.institusi_asal??''}`.toLocaleLowerCase('id').includes(cari.trim().toLocaleLowerCase('id')));
  const totalHalaman=Math.max(1,Math.ceil(hasil.length/perHalaman)),aktif=Math.min(halaman,totalHalaman-1);
  const rows=hasil.slice(aktif*perHalaman,(aktif+1)*perHalaman);
@@ -29,14 +37,13 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
   <p>Pantau seluruh pengajuan yang sudah disahkan di PMB. Klik baris untuk membuka pemeriksaan calon.</p>
   <section className="v2-panel">
    <div className={styles.ringkas}>
-    {[[data.length,'Seluruh pengajuan'],[data.filter(r=>['menunggu_berkas','revisi_berkas'].includes(r.status)).length,'Menunggu calon'],
-      [data.filter(r=>['verifikasi_berkas','hasil_admisi','peninjauan','disetujui'].includes(r.status)).length,'Perlu tindakan Admin'],
-      [data.filter(r=>['menunggu_pengelola','asesmen','hasil_kaprodi'].includes(r.status)).length,'Pengelola / Kaprodi']].map(([n,judul])=>
-      <div key={String(judul)}><strong>{n}</strong><span>{judul}</span></div>)}
+    {kelompok.map(({judul},i)=><button type="button" key={judul} aria-pressed={kartu===i}
+      onClick={()=>{setKartu(i);setStatus('');setCari('');setProdi('');setHalaman(0)}}>
+      <strong>{data.filter(r=>cocok(r,i)).length}</strong><span>{judul}</span></button>)}
    </div>
    <div className={styles.toolbar}>
     <label>Cari calon<input type="search" placeholder="Nama, nomor PMB, atau kampus asal" value={cari} onChange={e=>{setCari(e.target.value);setHalaman(0)}}/></label>
-    <label>Tahap proses<select value={status} onChange={e=>{setStatus(e.target.value);setHalaman(0)}}><option value="">Semua tahap</option>
+    <label>Tahap proses<select value={status} onChange={e=>{setKartu(0);setStatus(e.target.value);setHalaman(0)}}><option value="">Semua tahap</option>
       {Array.from(new Set(data.map(r=>r.status))).map(s=><option key={s} value={s}>{label[s]??s}</option>)}</select></label>
     <label>Program studi<select value={prodi} onChange={e=>{setProdi(e.target.value);setHalaman(0)}}><option value="">Semua prodi</option>
       {daftarProdi.map(([kode,nama])=><option key={kode} value={kode}>{nama}</option>)}</select></label>
