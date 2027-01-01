@@ -4,6 +4,7 @@ import {LabelIsian} from './LabelIsian';
 import Link from 'next/link';
 import {ChevronDown,Download,Pencil,Trash2} from 'lucide-react';
 import {MenuAksi} from './MenuAksi';
+import rplBerkasStyles from './rpl/RplBerkasAwalDownload.module.css';
 import {useToast} from './Toast';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useStatusSeleksiKip} from './JadwalKipCalon';
@@ -103,7 +104,7 @@ function labelUnduhan(jenis:string){
 function UnduhanPendaftaran({berkas,calon,rpl,sibuk,unduh}:{
  berkas:BerkasAwal[];calon:boolean;rpl:boolean;sibuk:boolean;unduh:(item:BerkasAwal)=>void;
 }){
- if(!calon&&rpl)return <details className="pendaftaran-berkas-unduh"><summary>
+ if(!calon&&rpl)return <details className={rplBerkasStyles.root}><summary>
   Unduh berkas pendaftaran <ChevronDown size={16} aria-hidden="true"/>
  </summary><div>{berkas.length?berkas.map(item=><button type="button" key={item.id} disabled={sibuk}
   onClick={()=>unduh(item)}><Download size={16} aria-hidden="true"/> {labelUnduhan(item.jenis)}</button>):
