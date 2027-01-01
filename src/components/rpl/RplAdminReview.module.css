@@ -1,0 +1,10 @@
+.pemeriksaan{display:grid;gap:14px;margin-top:18px}
+.heading h3,.heading p{margin:0}.heading p{color:var(--color-text-muted,#526173)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.item{display:grid;align-content:start;gap:10px;min-width:0;padding:14px;border:1px solid var(--color-border,#d4dfed);border-radius:12px;background:var(--color-surface,#fff)}
+.item h4{margin:0;font-size:15px}.wajib{display:inline-block;margin-left:5px;font-size:11px;color:#a32e28}
+.status{display:flex;align-items:center;gap:7px;font-weight:600;color:#526173}.status[data-status=sesuai]{color:#087443}.status[data-status=menunggu]{color:#93600a}.status[data-status=perbaiki]{color:#a32e28}
+.filename,.catatan{margin:0;overflow-wrap:anywhere;font-size:13px}.catatan{color:#a32e28}
+.item textarea{width:100%;min-height:62px}
+.aksi{display:flex;gap:7px;margin-top:auto}.aksi button{display:inline-grid;place-items:center;min-width:38px;min-height:36px}
+
