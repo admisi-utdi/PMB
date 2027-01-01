@@ -1,5 +1,5 @@
 const fs=require('node:fs');
-const css=fs.readFileSync('styles/themes.css','utf8')+'\n'+fs.readFileSync('src/app/fresh-digital.css','utf8');
+const css=['styles/themes.css','src/app/fresh-digital.css','styles/themes-2027.css'].map(file=>fs.readFileSync(file,'utf8')).join('\n');
 const blocks=[...css.matchAll(/\[data-theme="([^"]+)"\]\s*\{([^{}]+)\}/g)].filter(m=>m[2].includes('--color-primary:'));
 const readTokens=block=>Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(m=>[m[1],m[2].trim()]));
 const defaults=readTokens(css.match(/:root\s*\{([^{}]+)\}/)[1]);

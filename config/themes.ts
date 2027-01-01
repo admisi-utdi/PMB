@@ -1,4 +1,5 @@
-export type ThemeId = 'nordic-blue' | 'fresh-digital' | 'utdi' | 'hut-ri' | 'ramadan' | 'dies-natalis' | 'akhir-tahun' | 'festive-lilac' | 'heritage-clay';
+export type ThemeId = 'nordic-blue' | 'fresh-digital' | 'utdi' | 'hut-ri' | 'ramadan' | 'dies-natalis' | 'akhir-tahun' | 'festive-lilac' | 'heritage-clay'
+  | 'crimson-candy' | 'aqua-splash-coral' | 'burgundy-lime';
 
 interface ThemeDefinition {
   id: ThemeId;
@@ -50,5 +51,20 @@ export const THEMES: ThemeDefinition[] = [
     id: 'festive-lilac',
     label: 'Festive Lilac',
     description: 'Lilac, ungu tua, dan biru peacock untuk suasana akhir tahun.',
+  },
+  {
+    id: 'crimson-candy',
+    label: 'Crimson Candy',
+    description: 'Merah crimson dengan latar merah muda lembut dan tombol pink.',
+  },
+  {
+    id: 'aqua-splash-coral',
+    label: 'Aqua Splash Coral',
+    description: 'Aqua terang dengan teks biru laut dan tombol koral.',
+  },
+  {
+    id: 'burgundy-lime',
+    label: 'Burgundy Lime',
+    description: 'Burgundy dengan latar putih gading dan aksen hijau limau.',
   },
 ];

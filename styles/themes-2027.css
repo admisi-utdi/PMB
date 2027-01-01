@@ -1,0 +1,137 @@
+/* Scoped additions kept outside the legacy palette generator. */
+[data-theme="crimson-candy"] {
+  --color-primary: #A3122A;
+  --color-primary-strong: #A3122A;
+  --color-primary-soft: #FCE4EC;
+  --color-on-primary: #FFF5F7;
+  --color-accent: #FFC2D6;
+  --color-accent-strong: #A3122A;
+  --color-accent-light: #FFC2D6;
+  --color-on-accent: #A3122A;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #FFF5F7;
+  --color-on-surface: #301A23;
+  --color-on-surface-muted: #73404E;
+  --color-surface-inverse: var(--color-primary);
+  --color-on-surface-inverse: var(--color-on-primary);
+  --color-border: #EBC5D0;
+  --color-ring: var(--color-primary);
+  --button-primary-bg: var(--color-accent);
+  --button-primary-fg: var(--color-on-accent);
+}
+
+[data-theme="aqua-splash-coral"] {
+  --color-primary: #0B486B;
+  --color-primary-strong: #0B486B;
+  --color-primary-soft: #D7F1EF;
+  --color-on-primary: #FFFFFF;
+  --color-accent: #FF6F5E;
+  --color-accent-strong: #0B486B;
+  --color-accent-light: #86D4D0;
+  --color-on-accent: #102F35;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #F0FAF9;
+  --color-on-surface: #102F35;
+  --color-on-surface-muted: #355A59;
+  --color-surface-inverse: var(--color-primary);
+  --color-on-surface-inverse: var(--color-on-primary);
+  --color-border: #B4DCD9;
+  --color-ring: var(--color-primary);
+  --button-primary-bg: var(--color-accent);
+  --button-primary-fg: var(--color-on-accent);
+}
+
+[data-theme="burgundy-lime"] {
+  --color-primary: #650F2B;
+  --color-primary-strong: #650F2B;
+  --color-primary-soft: #F0F0E4;
+  --color-on-primary: #F7F7ED;
+  --color-accent: #D1EF4D;
+  --color-accent-strong: #650F2B;
+  --color-accent-light: #D1EF4D;
+  --color-on-accent: #650F2B;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #F7F7ED;
+  --color-on-surface: #302321;
+  --color-on-surface-muted: #68545A;
+  --color-surface-inverse: var(--color-primary);
+  --color-on-surface-inverse: var(--color-on-primary);
+  --color-border: #DAD8C9;
+  --color-ring: var(--color-primary);
+  --button-primary-bg: var(--color-accent);
+  --button-primary-fg: var(--color-on-accent);
+}
+
+[data-theme="burgundy-lime"] :is(.app-nav .app-active, .lp-tabs-trigger[data-state=active]) {
+  --color-primary-soft: #EDF5C0;
+}
+
+/* Aqua is local to hero panels. The footer and table headers stay sea blue. */
+[data-theme="aqua-splash-coral"] :is(.landing-hero, .login-story, .calon-home-hero),
+.tema-preview[data-theme="aqua-splash-coral"] .tema-preview-body {
+  --color-surface-inverse: #86D4D0;
+  --color-on-surface-inverse: var(--color-primary);
+  --color-accent-light: var(--color-primary);
+}
+
+[data-theme="aqua-splash-coral"] .landing-hero .landing-hero-price strong {
+  color: var(--color-on-surface);
+}
+[data-theme="aqua-splash-coral"] .landing-hero .landing-hero-secondary:hover {
+  color: var(--color-on-primary);
+}
+[data-theme="aqua-splash-coral"] .landing-hero .landing-hero-eyebrow {
+  background: var(--color-primary-soft);
+}
+
+/* Only alter colors. Preserve layout, existing interaction states and status meanings. */
+:is([data-theme="crimson-candy"], [data-theme="aqua-splash-coral"], [data-theme="burgundy-lime"]) {
+  & .landing-motion-root .landing-header {
+    background-color: color-mix(in srgb, var(--color-surface-alt) 96%, transparent);
+  }
+  & .landing-nav a:not(.landing-cta),
+  & .login-page .login-layout h2,
+  & .app-shell .app-page h1 {
+    color: var(--color-primary);
+  }
+  & .login-page .login-story {
+    background: var(--color-surface-inverse);
+  }
+  & .login-page .login-story p {
+    opacity: 1;
+  }
+  & .login-layout :is(input:not([type=checkbox]):not([type=radio]), select):not([aria-invalid=true]):enabled,
+  & .app-shell .app-page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea):not([aria-invalid=true]):enabled:not([readonly]) {
+    border-color: var(--color-ring);
+    background-color: var(--color-surface);
+  }
+  & .app-shell .app-page :is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  & .landing-hero .landing-hero-actions .landing-hero-primary:not(.is-unavailable):hover {
+    color: var(--button-primary-fg);
+    background: color-mix(in srgb, var(--button-primary-bg) 88%, white);
+  }
+  & .landing-motion-root .landing-nav .landing-cta:not(:focus-visible),
+  & .landing-hero-actions .landing-hero-primary:not(.is-unavailable):not(:focus-visible),
+  & .lp-button-primary:enabled:not(:focus-visible),
+  & .lp-sticky-register:not(:focus-visible),
+  & .login-page .pmb-primary:enabled:not(:focus-visible),
+  &.tema-preview .tema-preview-button {
+    outline: 1px solid var(--color-primary);
+    outline-offset: -1px;
+  }
+  & .app-shell.portal-calon .app-page .calon-home-hero :is(a.calon-hero-action, button.v2-primary):not(:disabled),
+  & .app-shell.portal-calon .app-page form button.v2-primary:enabled:not(.v2-danger, .pmb-confirm-danger) {
+    background: var(--button-primary-bg);
+    border-color: var(--color-primary);
+    color: var(--button-primary-fg);
+  }
+  & .app-shell.portal-calon .app-page .calon-home-hero :is(a, button):focus-visible {
+    outline-color: var(--color-on-surface-inverse);
+  }
+  &.tema-preview .tema-preview-body > :is(small, h2, p, .tema-preview-actions) {
+    color: var(--color-on-surface-inverse);
+  }
+}

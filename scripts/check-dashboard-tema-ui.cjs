@@ -6,7 +6,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const origin=new URL(process.env.PMB_QA_URL||'http://127.0.0.1:3387').origin;
 assert(['localhost','127.0.0.1'].includes(new URL(origin).hostname));
 const output=process.env.PMB_QA_DIR;
-const tema=['nordic-blue','utdi','fresh-digital','hut-ri','ramadan','dies-natalis','akhir-tahun','festive-lilac','heritage-clay'];
+const tema=['nordic-blue','utdi','fresh-digital','hut-ri','ramadan','dies-natalis','akhir-tahun','festive-lilac','heritage-clay',
+ 'crimson-candy','aqua-splash-coral','burgundy-lime'];
 const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*','content-type':'application/json'};
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
