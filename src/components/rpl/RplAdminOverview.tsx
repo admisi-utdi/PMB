@@ -8,7 +8,7 @@ import styles from './RplAdminOverview.module.css';
 type Baris={id:string;nomor:string;nama:string;kode_prodi:string;nama_prodi:string;institusi_asal:string|null;
  status:string;biodata_terisi:number;unggah:number;sesuai:number;perbaiki:number;menunggu:number;
  wajib_total:number;wajib_unggah:number;wajib_sesuai:number;versi_terakhir:number|null};
-const perHalaman=20;
+const perHalaman=10;
 export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
  const db=useMemo(createPmbClient,[]);
  const [data,setData]=useState<Baris[]>([]),[muat,setMuat]=useState(true),[galat,setGalat]=useState('');
@@ -44,7 +44,8 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
    </div>
    {galat&&<p role="alert" className="v2-error">{galat}</p>}
    {muat?<p role="status">Memuat rekap pengajuan…</p>:<>
-    <div className="v2-scroll"><table className={styles.table} aria-label="Seluruh pengajuan RPL"><thead><tr>
+    <div className="v2-scroll"><table className={styles.table} aria-label="Seluruh pengajuan RPL"><colgroup>
+      {[4,8,17,12,8,11,17,15,8].map((w,i)=><col key={i} style={{width:`${w}%`}}/>)}</colgroup><thead><tr>
       {['No.','No. PMB','Nama calon','Program studi','Biodata','Berkas diunggah','Pemeriksaan berkas','Tahap proses','Hasil'].map(h=><th scope="col" key={h}>{h}</th>)}
     </tr></thead><tbody>{rows.map((r,i)=><tr key={r.id} onClick={()=>buka(r.id)}>
       <td>{aktif*perHalaman+i+1}</td><td>{r.nomor}</td><th scope="row"><button type="button" className={styles.nama}
