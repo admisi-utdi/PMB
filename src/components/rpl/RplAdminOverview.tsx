@@ -1,0 +1,68 @@
+'use client';
+
+import {useCallback,useEffect,useMemo,useState} from 'react';
+import {createPmbClient} from '@/lib/supabase';
+import {label} from './RplWorkspace';
+import styles from './RplAdminOverview.module.css';
+
+type Baris={id:string;nomor:string;nama:string;kode_prodi:string;nama_prodi:string;institusi_asal:string|null;
+ status:string;biodata_terisi:number;unggah:number;sesuai:number;perbaiki:number;menunggu:number;
+ wajib_total:number;wajib_unggah:number;wajib_sesuai:number;versi_terakhir:number|null};
+const perHalaman=20;
+export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
+ const db=useMemo(createPmbClient,[]);
+ const [data,setData]=useState<Baris[]>([]),[muat,setMuat]=useState(true),[galat,setGalat]=useState('');
+ const [cari,setCari]=useState(''),[status,setStatus]=useState(''),[prodi,setProdi]=useState(''),[halaman,setHalaman]=useState(0);
+ const baca=useCallback(async()=>{setMuat(true);setGalat('');
+  const hasil=await db.rpc('rpl_rekap_admin');
+  if(hasil.error)setGalat('Rekap pengajuan RPL belum dapat dimuat.');
+  else setData(Array.isArray(hasil.data)?hasil.data as Baris[]:[]);
+  setMuat(false);
+ },[db]);
+ useEffect(()=>{void baca()},[baca]);
+ const daftarProdi=Array.from(new Map(data.map(r=>[r.kode_prodi,r.nama_prodi])).entries());
+ const hasil=data.filter(r=>(!status||r.status===status)&&(!prodi||r.kode_prodi===prodi)&&
+  `${r.nomor} ${r.nama} ${r.institusi_asal??''}`.toLocaleLowerCase('id').includes(cari.trim().toLocaleLowerCase('id')));
+ const totalHalaman=Math.max(1,Math.ceil(hasil.length/perHalaman)),aktif=Math.min(halaman,totalHalaman-1);
+ const rows=hasil.slice(aktif*perHalaman,(aktif+1)*perHalaman);
+ return <main className="v2-main"><h1>Kelola RPL</h1>
+  <p>Pantau seluruh pengajuan yang sudah disahkan di PMB. Klik baris untuk membuka pemeriksaan calon.</p>
+  <section className="v2-panel">
+   <div className={styles.ringkas}>
+    {[[data.length,'Seluruh pengajuan'],[data.filter(r=>['menunggu_berkas','revisi_berkas'].includes(r.status)).length,'Menunggu calon'],
+      [data.filter(r=>['verifikasi_berkas','hasil_kaprodi','peninjauan','disetujui'].includes(r.status)).length,'Perlu tindakan Admin'],
+      [data.filter(r=>['menunggu_pengelola','asesmen'].includes(r.status)).length,'Pengelola / Kaprodi']].map(([n,judul])=>
+      <div key={String(judul)}><strong>{n}</strong><span>{judul}</span></div>)}
+   </div>
+   <div className={styles.toolbar}>
+    <label>Cari calon<input type="search" placeholder="Nama, nomor PMB, atau kampus asal" value={cari} onChange={e=>{setCari(e.target.value);setHalaman(0)}}/></label>
+    <label>Tahap proses<select value={status} onChange={e=>{setStatus(e.target.value);setHalaman(0)}}><option value="">Semua tahap</option>
+      {Array.from(new Set(data.map(r=>r.status))).map(s=><option key={s} value={s}>{label[s]??s}</option>)}</select></label>
+    <label>Program studi<select value={prodi} onChange={e=>{setProdi(e.target.value);setHalaman(0)}}><option value="">Semua prodi</option>
+      {daftarProdi.map(([kode,nama])=><option key={kode} value={kode}>{nama}</option>)}</select></label>
+    <button type="button" disabled={muat} onClick={()=>void baca()}>Muat ulang</button>
+   </div>
+   {galat&&<p role="alert" className="v2-error">{galat}</p>}
+   {muat?<p role="status">Memuat rekap pengajuan…</p>:<>
+    <div className="v2-scroll"><table className={styles.table} aria-label="Seluruh pengajuan RPL"><thead><tr>
+      {['No.','No. PMB','Nama calon','Program studi','Biodata','Berkas diunggah','Pemeriksaan berkas','Tahap proses','Hasil'].map(h=><th scope="col" key={h}>{h}</th>)}
+    </tr></thead><tbody>{rows.map((r,i)=><tr key={r.id} onClick={()=>buka(r.id)}>
+      <td>{aktif*perHalaman+i+1}</td><td>{r.nomor}</td><th scope="row"><button type="button" className={styles.nama}
+        onClick={e=>{e.stopPropagation();buka(r.id)}}>{r.nama}</button><small>{r.institusi_asal??'Kampus asal belum diisi'}</small></th>
+      <td>{r.nama_prodi}</td><td><span className={styles.badge} data-tone={r.biodata_terisi===5?'siap':''}>{r.biodata_terisi}/5 terisi</span></td>
+      <td>{r.unggah} berkas<small>{r.wajib_unggah}/{r.wajib_total} wajib diunggah</small></td>
+      <td><span className={styles.badge} data-tone={r.perbaiki?'revisi':r.wajib_total>0&&r.wajib_sesuai===r.wajib_total?'siap':''}>
+        {r.sesuai} sesuai · {r.menunggu} menunggu · {r.perbaiki} revisi</span><small>{r.wajib_sesuai}/{r.wajib_total} wajib sesuai</small></td>
+      <td>{label[r.status]??r.status}</td><td>{r.versi_terakhir?`Versi ${r.versi_terakhir}`:'Belum terbit'}</td>
+    </tr>)}</tbody></table></div>
+    {!rows.length&&<p>Belum ada pengajuan sesuai pencarian.</p>}
+    <div className={styles.halaman}><span>{hasil.length} pengajuan · Halaman {aktif+1} dari {totalHalaman}</span>
+      <button type="button" disabled={aktif===0} onClick={()=>setHalaman(aktif-1)}>Sebelumnya</button>
+      <button type="button" disabled={aktif===totalHalaman-1} onClick={()=>setHalaman(aktif+1)}>Berikutnya</button></div>
+   </>}
+   <p className={styles.legenda}>Biodata: riwayat pendidikan, status perkawinan, kebangsaan, pendidikan terakhir, dan kampus asal.
+    Jumlah berkas memakai versi terbaru. Syarat wajib mengikuti riwayat pendidikan dan aturan RPL; kelengkapan dapat berubah setelah calon mengisi biodata.</p>
+  </section>
+ </main>;
+}
+
