@@ -3,6 +3,7 @@
 import {useEffect, useMemo, useState} from 'react';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
+import kontrol from './RplKontrol.module.css';
 
 type Aturan = {kode: string; nama: string; wajib: boolean; aktif: boolean};
 export function RplDocRulesAdmin() {
@@ -29,7 +30,7 @@ export function RplDocRulesAdmin() {
         <td data-label="No.">{i+1}</td><td data-label="Kode">{item.kode.toUpperCase()}</td>
         <th scope="row" data-label="Berkas">{item.nama}</th><td data-label="Status">{item.aktif ? 'Aktif' : 'Nonaktif'}</td>
         <td data-label="Kewajiban">{item.wajib ? 'Wajib' : 'Opsional'}</td>
-        <td data-label="Tindakan"><div className="v2-toolbar">
+        <td data-label="Tindakan"><div className={kontrol.aksi}>
           <button type="button" disabled={sibuk} onClick={() => void simpan(item, !item.wajib, true)}>
             {item.wajib ? 'Jadikan opsional' : 'Jadikan wajib'}</button>
           <button type="button" disabled={sibuk} onClick={() => void simpan(item, false, !item.aktif)}>
@@ -38,4 +39,3 @@ export function RplDocRulesAdmin() {
     </table></div>
   </section>;
 }
-

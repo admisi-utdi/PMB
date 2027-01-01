@@ -5,6 +5,7 @@ import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
 import {Check,Clock3,Eye,FilePenLine,FileWarning,CircleCheck,Minus} from 'lucide-react';
 import styles from './RplAdminReview.module.css';
+import kontrol from './RplKontrol.module.css';
 
 type Berkas = {id: string; jenis: string; kategori: string; versi: number; nama: string; status: string; catatan: string | null};
 type Detail = {berkas: Berkas[]; kasusA1: string | null; dasarRekognisi: string | null};
@@ -87,25 +88,27 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
   }
   return <section className="v2-panel"><h2>Pemeriksaan Admisi dan registrasi</h2>
     {galat && <p role="alert" className="v2-error">{galat}</p>}{pesan && <p role="status" className="v2-info">{pesan}</p>}
-    {status === 'verifikasi_berkas' && <div>
+    {status === 'verifikasi_berkas' && <div className={kontrol.bagian}>
       <p>Setelah semua berkas sesuai, tetapkan kurikulum tujuan lalu serahkan ke tahap Pengelola RPL. Sementara, Admin dapat meneruskan tahap tersebut dari halaman ini.</p>
       {!kurikulum.length&&<p role="status" className="v2-lock-note">Belum ada kurikulum terbit untuk prodi ini. Siapkan dan publikasikan melalui tab Katalog kurikulum terlebih dahulu.</p>}
-      <label>Kurikulum terbit <select value={kurikulumId} onChange={e => setKurikulumId(e.target.value)}>
+      <div className={kontrol.formSatuBaris}><label>Kurikulum terbit <select value={kurikulumId} onChange={e => setKurikulumId(e.target.value)}>
         {kurikulum.map(k => <option key={k.id} value={k.id}>{k.nama_versi} · {k.sks_dasar} SKS</option>)}
       </select></label>
       <button type="button" disabled={sibuk || !kurikulumId} onClick={() => void lakukan('rpl_tetapkan_kurikulum',
-        {p_pengajuan: id, p_kurikulum: kurikulumId}, 'Kurikulum ditetapkan.')}>Tetapkan kurikulum</button>
+        {p_pengajuan: id, p_kurikulum: kurikulumId}, 'Kurikulum ditetapkan.')}>Tetapkan kurikulum</button></div>
       <label>Catatan perbaikan <textarea value={catatan} onChange={e => setCatatan(e.target.value)}/></label>
+      <div className={kontrol.aksi}>
       <button type="button" disabled={sibuk || !catatan.trim()} onClick={() => void lakukan('rpl_lanjut_tahap',
         {p_pengajuan: id, p_tindakan: 'minta_perbaikan', p_catatan: catatan.trim()}, 'Perbaikan diminta.')}>Minta perbaikan</button>
-      <button type="button" disabled={sibuk} onClick={() => void lakukan('rpl_lanjut_tahap',
+      <button type="button" className="v2-primary" disabled={sibuk} onClick={() => void lakukan('rpl_lanjut_tahap',
         {p_pengajuan: id, p_tindakan: 'teruskan_asesmen', p_catatan: null}, 'Pengajuan diserahkan ke Pengelola RPL.')}>Serahkan ke Pengelola RPL</button>
+      </div>
     </div>}
     {status==='asesmen'&&<p role="status" className="v2-info"><strong>Sudah diteruskan ke Kaprodi.</strong> Berkas tetap dapat dilihat di bawah. Pengajuan menunggu hasil asesmen.</p>}
-    {status === 'peninjauan' && <div><label>Catatan perbaikan bukti susulan
+    {status === 'peninjauan' && <div className={kontrol.bagian}><label>Catatan perbaikan bukti susulan
       <textarea value={catatan} onChange={e => setCatatan(e.target.value)}/></label>
-      <button type="button" disabled={sibuk} onClick={() => void lakukan('rpl_lanjut_tahap',
-        {p_pengajuan: id, p_tindakan: 'teruskan_peninjauan', p_catatan: null}, 'Peninjauan diteruskan ke Kaprodi.')}>Teruskan peninjauan</button></div>}
+      <div className={kontrol.aksi}><button type="button" disabled={sibuk} onClick={() => void lakukan('rpl_lanjut_tahap',
+        {p_pengajuan: id, p_tindakan: 'teruskan_peninjauan', p_catatan: null}, 'Peninjauan diteruskan ke Kaprodi.')}>Teruskan peninjauan</button></div></div>}
     {status === 'disetujui' && <button type="button" disabled={sibuk} onClick={() => void lakukan('rpl_terbitkan_tagihan',
       {p_pengajuan: id}, 'Calon ditetapkan diterima; tagihan registrasi dihitung dari hasil RPL.')}>Tetapkan diterima dan hitung registrasi</button>}
     {['tagihan_registrasi','lunas','nim_terbit'].includes(status)&&pendaftaranId&&

@@ -3,7 +3,6 @@
 .kontak>div,.jadwal { display:grid; gap:6px; padding:12px; border:1px solid var(--color-border,#d4dfed); border-radius:8px; overflow-wrap:anywhere; }
 .jadwal { margin-bottom:12px; white-space:pre-wrap; }
 .lebar { grid-column:1/-1; }
-.aksi { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 .tabel { width:100%; min-width:0; }
 .tabel :is(td,th) { text-align:left; overflow-wrap:anywhere; }
 .tabel small { display:block; margin-top:4px; font-weight:normal; }

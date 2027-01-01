@@ -1,0 +1,40 @@
+.aksi {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:is(.aksi,.form,.formSatuBaris) { --rpl-tinggi-tombol: 34px; }
+:is(.aksi,.form,.formSatuBaris) > button,
+:global(html[data-theme] .app-shell .app-page) :is(.aksi.aksi,.form.form,.formSatuBaris.formSatuBaris) > button {
+  flex: none;
+  width: auto;
+  height: auto;
+  min-height: var(--rpl-tinggi-tombol);
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 12px;
+  line-height: 20px;
+  white-space: normal;
+}
+.form.form > button { align-self: end; justify-self: start; }
+.form.form label, .formSatuBaris.formSatuBaris label { margin: 0; }
+.lebar { grid-column: 1 / -1; }
+.formSatuBaris {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.formSatuBaris > label { flex: 0 1 15rem; min-width: min(100%, 8rem); }
+.formSatuBaris > label:only-of-type { flex: 1 1 16rem; max-width: 29rem; }
+.bagian { display: grid; gap: 10px; margin-top: 20px; }
+.bagian :is(h3,p) { margin: 0; }
+.bagian :global(.v2-scroll) { margin: 0; }
+.tabel.tabel { width: 100%; table-layout: fixed; }
+.tabel.tabel :is(th,td):first-child { width: 3.25rem; min-width: 0; position: static; }
+.tabel.tabel .angka { width: 6rem; }
+.navigasi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+@media (pointer: coarse) {
+  :is(.aksi,.form,.formSatuBaris) { --rpl-tinggi-tombol: 44px; }
+}

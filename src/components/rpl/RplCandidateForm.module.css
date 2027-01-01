@@ -3,7 +3,7 @@
 .root .kartu>label>span:first-child{min-height:48px}
 .root .kartu :global(.pendaftaran-file-pilih){min-height:130px;margin-top:auto}
 .root .kartu .statusUnggah{min-height:64px;align-content:start}
-.root .kartu .aksiBerkas{margin-top:auto;align-items:start;min-height:76px;display:grid;grid-template-columns:1fr;justify-items:start;align-content:start}
+.root .kartu .aksiBerkas{margin-top:auto;align-items:center;align-content:start}
 .root .kartu>.simpan{align-self:flex-start;flex:none;width:auto;min-height:34px;height:auto;padding:7px 12px;margin:0}
 .root .kirim{margin-top:20px;min-height:34px;padding:7px 12px}
 .simpanBiodata{display:grid;gap:8px;justify-items:start}

@@ -3,6 +3,7 @@
 import {useEffect, useMemo, useState} from 'react';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
+import kontrol from './RplKontrol.module.css';
 
 type Akun = {id: string; nama: string; email: string; peran: string; aktif: boolean};
 type Prodi = {kode: string; nama: string};
@@ -55,7 +56,7 @@ export function KaprodiAccessAdmin() {
     <p>Pilih akun petugas, lalu tetapkan sebagai Kaprodi pada prodi tujuan atau sebagai Pengelola RPL.</p>
     {galat && <p role="alert" className="v2-error">{galat}</p>}
     {pesan && <p role="status" className="v2-info">{pesan}</p>}
-    <div className="v2-form pendaftaran-awal">
+    <div className={`v2-form pendaftaran-awal ${kontrol.form}`}>
     <label>Cari akun <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Nama atau email"/></label>
     <label>Akun <select value={pilihan} onChange={e => setPilihan(e.target.value)}>
       <option value="">Pilih akun</option>{akun.map(item => <option key={item.id} value={item.id}>
@@ -65,12 +66,14 @@ export function KaprodiAccessAdmin() {
       {prodi.map(item => <option key={item.kode} value={item.kode}>{item.nama}</option>)}
     </select></label>
     <label>Alasan perubahan <input value={alasan} onChange={e => setAlasan(e.target.value)}/></label>
+    <div className={`${kontrol.lebar} ${kontrol.aksi}`}>
     <button type="button" disabled={sibuk || !pilihan || !kodeProdi || alasan.trim().length < 5}
       onClick={() => void simpan(false)}>Tetapkan Kaprodi pada prodi</button>
     <button type="button" disabled={sibuk||!pilihan||alasan.trim().length<5}
       onClick={()=>void tetapkanPengelola()}>Tetapkan sebagai Pengelola RPL</button>
     </div>
-    {!!akses.length && <div><h3>Penugasan akun ini</h3><div className="v2-scroll"><table className="portal-responsive-table">
+    </div>
+    {!!akses.length && <div className={kontrol.bagian}><h3>Penugasan akun ini</h3><div className="v2-scroll"><table className={`portal-responsive-table ${kontrol.tabel}`}>
       <thead><tr><th scope="col">No.</th><th scope="col">Program studi</th><th scope="col">Status</th><th scope="col">Tindakan</th></tr></thead>
       <tbody>{akses.map((item,i) => <tr key={item.kode_prodi}>
         <td data-label="No.">{i+1}</td><th scope="row" data-label="Program studi">{item.nama_prodi}</th>
@@ -80,4 +83,3 @@ export function KaprodiAccessAdmin() {
     </table></div></div>}
   </section>;
 }
-
