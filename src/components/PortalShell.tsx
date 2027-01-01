@@ -23,7 +23,7 @@ export function useAkunPortal(){return useContext(AkunContext)}
 const petugas:Item[]=[
  {url:'/admin/dashboard',label:'Dashboard',icon:'dashboard'},
  {url:'/admin',label:'Pengaturan PMB',icon:'settings',children:[{url:'/admin',label:'Data PMB'},{url:'/admin/whatsapp',label:'WhatsApp otomatis'},{url:'/admin/tema',label:'Tema tampilan PMB'},{url:'/admin/kode-negara',label:'Kode negara'},{url:'/admin/pengguna',label:'Pengguna & Hak Akses'}]},
- {url:'/admin/proses',label:'Proses PMB',icon:'groups',children:[{url:'/admin/proses',label:'Ringkasan proses'},{url:'/admin/tagihan',label:'Pembayaran'},{url:'/admin/kip',label:'Kelola KIP'},{url:'/admin/nim',label:'NIM'},{url:'/admin/audit-nim',label:'Audit NIM'},{url:'/admin/berkas-tahap-3',label:'Berkas Tahap 3'},{url:'/admin/rpl',label:'RPL (Pratinjau)'},{url:'/admin/rpl-kerja',label:'Alur kerja RPL'},{url:'/admin/calon-baru',label:'Calon baru (FU)'}]},
+ {url:'/admin/proses',label:'Proses PMB',icon:'groups',children:[{url:'/admin/proses',label:'Ringkasan proses'},{url:'/admin/tagihan',label:'Pembayaran'},{url:'/admin/kip',label:'Kelola KIP'},{url:'/admin/nim',label:'NIM'},{url:'/admin/audit-nim',label:'Audit NIM'},{url:'/admin/berkas-tahap-3',label:'Berkas Tahap 3'},{url:'/admin/rpl-kerja',label:'Kelola RPL'},{url:'/admin/calon-baru',label:'Calon baru (FU)'}]},
  {url:'/admin/konten',label:'Kelola Konten Web',icon:'web'},
  {url:'/admin/akun',label:'Akun',icon:'person'}
 ];
