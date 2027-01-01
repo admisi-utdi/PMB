@@ -84,6 +84,18 @@ try {
       await db.exec(`select set_config('test.uid','${kaprodi}',false);`);
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,1);
       console.log('Serah terima Admin → Pengelola → Kaprodi lulus uji skema lokal.');
+      await db.exec(readFileSync('supabase/releases/rpl_pengelola_sementara_admin_20270101.sql','utf8'));
+      await db.exec(`update pmb_private.rpl_pengajuan set status='menunggu_pengelola' where id='${id}';
+        select set_config('test.uid','${calon}',false);`);
+      await assert.rejects(db.query(`select public.rpl_teruskan_kaprodi('${id}')`),/Hanya Admin atau Pengelola/);
+      await db.exec(`select set_config('test.uid','${admin}',false);
+        update pmb_private.rpl_akses_prodi set aktif=false where kode_prodi='IF';`);
+      await assert.rejects(db.query(`select public.rpl_teruskan_kaprodi('${id}')`),/Belum ada Kaprodi aktif/);
+      await db.exec(`update pmb_private.rpl_akses_prodi set aktif=true where kode_prodi='IF';`);
+      await db.query(`select public.rpl_teruskan_kaprodi('${id}')`);
+      assert.equal((await db.query(`select status from pmb_private.rpl_pengajuan where id='${id}'`)).rows[0].status,'asesmen');
+      await assert.rejects(db.query(`select public.rpl_teruskan_kaprodi('${id}')`),/belum diserahkan Admin/);
+      console.log('Admin menjalankan tahap Pengelola: akses calon ditolak, penugasan Kaprodi dan tahap tetap diperiksa.');
       await db.exec(`update pmb_private.rpl_pengajuan set status='validasi_biaya_pendaftaran' where id='${id}';
         insert into public.data_awal_pendaftaran(pendaftaran_id,jalur_masuk) values('${pendaftaran}','rpl');
         select set_config('test.uid','${admin}',false);`);

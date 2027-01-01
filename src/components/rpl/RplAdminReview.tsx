@@ -88,6 +88,8 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
   return <section className="v2-panel"><h2>Pemeriksaan Admisi dan registrasi</h2>
     {galat && <p role="alert" className="v2-error">{galat}</p>}{pesan && <p role="status" className="v2-info">{pesan}</p>}
     {status === 'verifikasi_berkas' && <div>
+      <p>Setelah semua berkas sesuai, tetapkan kurikulum tujuan lalu serahkan ke tahap Pengelola RPL. Sementara, Admin dapat meneruskan tahap tersebut dari halaman ini.</p>
+      {!kurikulum.length&&<p role="status" className="v2-lock-note">Belum ada kurikulum terbit untuk prodi ini. Siapkan dan publikasikan melalui tab Katalog kurikulum terlebih dahulu.</p>}
       <label>Kurikulum terbit <select value={kurikulumId} onChange={e => setKurikulumId(e.target.value)}>
         {kurikulum.map(k => <option key={k.id} value={k.id}>{k.nama_versi} · {k.sks_dasar} SKS</option>)}
       </select></label>
@@ -99,6 +101,13 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
       <button type="button" disabled={sibuk} onClick={() => void lakukan('rpl_lanjut_tahap',
         {p_pengajuan: id, p_tindakan: 'teruskan_asesmen', p_catatan: null}, 'Pengajuan diserahkan ke Pengelola RPL.')}>Serahkan ke Pengelola RPL</button>
     </div>}
+    {status==='menunggu_pengelola'&&<div>
+      <h3>Tahap Pengelola RPL</h3>
+      <p>Berkas telah disahkan Admin. Sementara tugas Pengelola RPL dikerjakan dari Kelola RPL oleh Admin. Teruskan pengajuan agar muncul pada akun Kaprodi prodi tujuan.</p>
+      <button type="button" className="v2-primary" disabled={sibuk} onClick={()=>void lakukan('rpl_teruskan_kaprodi',
+        {p_pengajuan:id},'Pengajuan diteruskan dan tersedia untuk asesmen Kaprodi.')}>Teruskan ke Kaprodi</button>
+    </div>}
+    {status==='asesmen'&&<p role="status">Pengajuan sudah berada di Kaprodi untuk penyetaraan mata kuliah dan penyusunan hasil asesmen.</p>}
     {status === 'peninjauan' && <div><label>Catatan perbaikan bukti susulan
       <textarea value={catatan} onChange={e => setCatatan(e.target.value)}/></label>
       <button type="button" disabled={sibuk} onClick={() => void lakukan('rpl_lanjut_tahap',
