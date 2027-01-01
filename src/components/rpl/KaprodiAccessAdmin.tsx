@@ -43,7 +43,7 @@ export function KaprodiAccessAdmin() {
 
 
   return <section className="v2-panel"><h2>Akun dan penugasan Kaprodi</h2>
-    <p>Buat akun Kaprodi melalui menu Pengguna &amp; Hak Akses, lalu pilih akun di sini. Setiap penugasan hanya memberi akses ke prodi yang dipilih; Kaprodi wajib memakai autentikator.</p>
+    <p>Setelah Kaprodi membuat akun melalui formulir PMB, pilih akun di sini. Setiap penugasan hanya memberi akses ke prodi yang dipilih; Kaprodi wajib memakai autentikator.</p>
     {galat && <p role="alert" className="v2-error">{galat}</p>}
     {pesan && <p role="status" className="v2-info">{pesan}</p>}
     <label>Cari akun <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Nama atau email"/></label>
