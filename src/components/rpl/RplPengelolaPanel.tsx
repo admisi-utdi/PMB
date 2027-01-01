@@ -158,12 +158,10 @@ export function RplPengelolaPanel({id,onChange}:{id:string;onChange:()=>Promise<
       </form>:<div className={styles.aksi}>
         <button type="button" disabled={sibuk||!data} onClick={editJadwal}>{data?.wawancara?'Ubah jadwal':'Jadwalkan wawancara'}</button>
         {data?.wawancara&&<button type="button" disabled={sibuk} onClick={()=>void simpanJadwal(true)}>Batalkan wawancara</button>}
+        <button type="button" className="v2-primary" disabled={sibuk} onClick={()=>void teruskan()}>Teruskan ke Kaprodi</button>
       </div>}
     </div>
     {galat&&<p role="alert" className="v2-error">{galat}</p>}
     {pesan&&<p role="status" className="v2-info">{pesan}</p>}
-    <div className={styles.aksi}>
-      <button type="button" className="v2-primary" disabled={sibuk||form} onClick={()=>void teruskan()}>Teruskan ke Kaprodi</button>
-    </div>
   </section>;
 }

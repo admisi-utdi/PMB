@@ -101,7 +101,7 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
       <button type="button" disabled={sibuk} onClick={() => void lakukan('rpl_lanjut_tahap',
         {p_pengajuan: id, p_tindakan: 'teruskan_asesmen', p_catatan: null}, 'Pengajuan diserahkan ke Pengelola RPL.')}>Serahkan ke Pengelola RPL</button>
     </div>}
-    {status==='asesmen'&&<p role="status">Pengajuan sudah berada di Kaprodi untuk penyetaraan mata kuliah dan penyusunan hasil asesmen.</p>}
+    {status==='asesmen'&&<p role="status" className="v2-info"><strong>Sudah diteruskan ke Kaprodi.</strong> Berkas tetap dapat dilihat di bawah. Pengajuan menunggu hasil asesmen.</p>}
     {status === 'peninjauan' && <div><label>Catatan perbaikan bukti susulan
       <textarea value={catatan} onChange={e => setCatatan(e.target.value)}/></label>
       <button type="button" disabled={sibuk} onClick={() => void lakukan('rpl_lanjut_tahap',

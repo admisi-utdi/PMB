@@ -1,0 +1,25 @@
+.panel { display:grid; gap:12px; }
+.panel>h2,.panel>p { margin:0; }
+.panel>button { justify-self:start; }
+.filter,.navigasi,.navigasi>div { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+.filter { align-items:end; }
+.filter label:first-child { flex:1 1 240px; }
+.filter label:last-child { flex:0 1 190px; }
+.navigasi { justify-content:space-between; }
+.gulung { margin:0; max-width:100%; }
+.gulung .tabel { width:100%; min-width:1040px; table-layout:fixed; }
+.nomor { width:42px; }
+.tujuan { width:19%; }
+.sks { width:66px; }
+.bukti { width:23%; }
+.nilai { width:58px; }
+.keputusan { width:140px; }
+.simpan { width:100px; }
+.gulung .tabel :is(th,td) { padding:8px; vertical-align:top; overflow-wrap:anywhere; }
+.gulung .tabel :is(th,td):first-child { position:static; min-width:0; }
+.gulung .tabel thead th { text-align:center; }
+.gulung .tabel :is(input:not([type=checkbox]),select) { width:100%; min-width:0; }
+.gulung .tabel small { display:block; margin-top:4px; }
+.angka { text-align:center; }
+.kode { display:block; color:var(--color-on-surface-muted,#526173); font-size:11px; font-weight:500; }
+.biodata>summary { cursor:pointer; font-weight:600; }

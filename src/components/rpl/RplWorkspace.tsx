@@ -7,6 +7,7 @@ import {RplCandidateForm} from './RplCandidateForm';
 import {RplAdminReview} from './RplAdminReview';
 import {RplBiodataSummary} from './RplBiodataSummary';
 import {RplJadwalWawancara, RplPengelolaPanel} from './RplPengelolaPanel';
+import styles from './RplAsesmenKaprodi.module.css';
 
 type Peran = 'calon' | 'admisi' | 'pengelola' | 'kaprodi';
 type Pengajuan = {id: string; pendaftaran_id: string | null; nomor: string | null; nama: string | null;
@@ -34,12 +35,24 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
   const [dipilih, setDipilih] = useState('');
   const [draf, setDraf] = useState<Draf | null>(null);
   const [isian, setIsian] = useState<Record<string, Isian>>({});
+  const [umpanBaris, setUmpanBaris] = useState<Record<string,{sukses:boolean;pesan:string}>>({});
+  const [cariMk,setCariMk]=useState('');
+  const [semesterMk,setSemesterMk]=useState('');
+  const [halamanMk,setHalamanMk]=useState(1);
   const [komentar, setKomentar] = useState('');
   const [alasan, setAlasan] = useState('');
   const [sibuk, setSibuk] = useOrbitBusy('Memproses pengajuan RPL…');
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
   const pengajuan = daftar.find(item => item.id === dipilih);
+  const drafAktif=draf?.pengajuanId===pengajuan?.id ? draf : null;
+  const daftarMk=drafAktif?.mataKuliah??[];
+  const semesterTersedia=[...new Set(daftarMk.flatMap(mk=>mk.semester===null?[]:[mk.semester]))].sort((a,b)=>a-b);
+  const filterMk=daftarMk.filter(mk=>(!semesterMk||String(mk.semester)===semesterMk)&&
+    (mk.kode+' '+mk.nama).toLowerCase().includes(cariMk.trim().toLowerCase()));
+  const jumlahHalaman=Math.max(1,Math.ceil(filterMk.length/10));
+  const halaman=Math.min(halamanMk,jumlahHalaman);
+  const mkTampil=filterMk.slice((halaman-1)*10,halaman*10);
 
   const muat = useCallback(async () => {
     const {data, error} = await db.rpc('rpl_daftar_pengajuan');
@@ -62,6 +75,23 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
   }, [db]);
   useEffect(() => {if (peran === 'kaprodi' && pengajuan?.status === 'asesmen') void muatDraf(pengajuan.id);
     else setDraf(null);}, [peran, pengajuan?.id, pengajuan?.status, muatDraf]);
+
+  async function simpanBaris(mk:Mk,isi:Isian){
+    if(!drafAktif)return;
+    setSibuk(true);
+    setUmpanBaris(before=>({...before,[mk.id]:{sukses:true,pesan:'Menyimpan…'}}));
+    try {
+      const {error}=await db.rpc('rpl_simpan_penilaian_mk',{
+        p_asesmen:drafAktif.asesmenId,p_mata_kuliah:mk.id,p_jenis:isi.jenis||null,
+        p_bukti:isi.jenis?isi.bukti.trim():null,
+        p_sks_lama:isi.jenis&&isi.sksLama!==''?Number(isi.sksLama):null,
+        p_nilai:isi.jenis?isi.nilai.trim():null,p_catatan:isi.catatan.trim(),
+      });
+      setUmpanBaris(before=>({...before,[mk.id]:{sukses:!error,pesan:error?.message??'Tersimpan'}}));
+    } catch {
+      setUmpanBaris(before=>({...before,[mk.id]:{sukses:false,pesan:'Penilaian belum dapat disimpan.'}}));
+    } finally {setSibuk(false);}
+  }
 
   async function tindakan(nama: string, args: Record<string, unknown>, sukses: string) {
     setSibuk(true); setPesan(''); setGalat('');
@@ -89,13 +119,13 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     finally {setSibuk(false);}
   }
 
-  return <main className="v2-main"><h1>Rekognisi Pembelajaran Lampau</h1>
-    <p>Proses RPL mengikuti pendaftaran PMB dan hasil akademik yang ditetapkan Kaprodi.</p>
+  return <main className="v2-main"><h1>{peran==='kaprodi'?'Asesmen RPL':'Rekognisi Pembelajaran Lampau'}</h1>
+    {peran!=='kaprodi'&&<p>Proses RPL mengikuti pendaftaran PMB dan hasil akademik yang ditetapkan Kaprodi.</p>}
     {galat && <p role="alert" className="v2-error">{galat}</p>}
     {pesan && <p role="status" className="v2-info">{pesan}</p>}
     <section className="v2-panel"><h2>Pengajuan</h2>
       {!daftar.length ? <p>{peran==='calon'?'Pengajuan RPL tersedia setelah Admin memeriksa pembayaran dan syarat awal di PMB.':'Belum ada pengajuan RPL yang dapat diakses.'}</p> : <>
-        {peran!=='calon'&&!pengajuanId&&<label>Pilih pengajuan <select value={dipilih} onChange={e => {setDipilih(e.target.value); setPesan(''); setGalat('');}}>
+        {peran!=='calon'&&!pengajuanId&&<label>Pilih pengajuan <select disabled={sibuk} value={dipilih} onChange={e => {setDipilih(e.target.value); setPesan(''); setGalat(''); setKomentar('');setUmpanBaris({});setCariMk('');setSemesterMk('');setHalamanMk(1);}}>
           {daftar.map(item => <option key={item.id} value={item.id}>{item.nomor ?? 'Draf'} · {item.nama ?? item.kode_prodi} · {label[item.status] ?? item.status}</option>)}
         </select></label>}
         {pengajuan && <p><strong>{pengajuan.nomor ?? 'Draf RPL'}</strong> · {pengajuan.kode_prodi} · {label[pengajuan.status] ?? pengajuan.status}
@@ -106,7 +136,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     </section>
     {peran === 'calon' && pengajuan && <RplCandidateForm key={pengajuan.id} pengajuan={pengajuan.id}
       status={pengajuan.status} onChange={muat}/>}
-    {peran !== 'calon' && pengajuan && <RplBiodataSummary key={`biodata-${pengajuan.id}`} id={pengajuan.id}/>}
+    {peran !== 'calon' && peran!=='kaprodi' && pengajuan && <RplBiodataSummary key={`biodata-${pengajuan.id}`} id={pengajuan.id}/>}
     {peran === 'admisi' && pengajuan && pengajuan.status!=='menunggu_pengelola' && <RplAdminReview key={`pemeriksaan-${pengajuan.id}`} id={pengajuan.id}
       pendaftaranId={pengajuan.pendaftaran_id} nomor={pengajuan.nomor} namaCalon={pengajuan.nama}
       status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/>} 
@@ -128,30 +158,69 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
           'Permintaan peninjauan tersimpan.')}>Ajukan peninjauan</button>
       </div>}
     </section>}
-    {peran === 'kaprodi' && pengajuan?.status === 'asesmen' && <section className="v2-panel"><h2>Asesmen Kaprodi</h2>
-      {!draf ? <button type="button" disabled={sibuk} onClick={() => void tindakan('rpl_buat_draf_asesmen',
+    {peran === 'kaprodi' && pengajuan?.status === 'asesmen' && <section className={`v2-panel ${styles.panel}`}><h2>Penyetaraan mata kuliah</h2>
+      {!drafAktif ? <button type="button" className="v2-primary" disabled={sibuk} onClick={() => void tindakan('rpl_buat_draf_asesmen',
         {p_pengajuan: pengajuan.id}, 'Draf asesmen dibuat.')}>Buat draf asesmen</button> : <>
-        <p>Versi {draf.versi} · SKS dasar {draf.sksDasar}</p>
-        {draf.mataKuliah.map(mk => {const isi = isian[mk.id] ?? {jenis: '', bukti: '', sksLama: '', nilai: '', catatan: ''};
-          const ubah = (patch: Partial<Isian>) => setIsian(before => ({...before, [mk.id]: {...isi, ...patch}}));
-          return <fieldset key={mk.id} disabled={sibuk}><legend>{mk.kode} · {mk.nama} · {mk.sks} SKS</legend>
-            <label>Keputusan <select value={isi.jenis} onChange={e => ubah({jenis: e.target.value})}>
-              <option value="">Tidak diakui</option><option value="transfer">Transfer SKS</option><option value="perolehan">Perolehan SKS</option>
-            </select></label>
-            {isi.jenis && <><label>Mata kuliah asal atau bukti <input value={isi.bukti} onChange={e => ubah({bukti: e.target.value})}/></label>
-              <label>SKS lama <input type="number" min="0" value={isi.sksLama} onChange={e => ubah({sksLama: e.target.value})}/></label>
-              <label>Nilai <input value={isi.nilai} onChange={e => ubah({nilai: e.target.value.toUpperCase()})}/></label></>}
-            <label>Catatan <input value={isi.catatan} onChange={e => ubah({catatan: e.target.value})}/></label>
-            <button type="button" onClick={() => void tindakan('rpl_simpan_penilaian_mk', {
-              p_asesmen: draf.asesmenId, p_mata_kuliah: mk.id, p_jenis: isi.jenis || null,
-              p_bukti: isi.jenis ? isi.bukti : null, p_sks_lama: isi.jenis && isi.sksLama ? Number(isi.sksLama) : null,
-              p_nilai: isi.jenis ? isi.nilai : null, p_catatan: isi.catatan,
-            }, `Penilaian ${mk.kode} tersimpan.`)}>Simpan penilaian</button>
-          </fieldset>;})}
+        <p>Versi {drafAktif.versi} · {drafAktif.sksDasar} SKS dasar · {daftarMk.length} mata kuliah</p>
+        <div className={styles.filter}>
+          <label>Cari mata kuliah <input type="search" placeholder="Kode atau nama MK" value={cariMk}
+            onChange={e=>{setCariMk(e.target.value);setHalamanMk(1)}}/></label>
+          <label>Semester <select value={semesterMk} onChange={e=>{setSemesterMk(e.target.value);setHalamanMk(1)}}>
+            <option value="">Semua semester</option>
+            {semesterTersedia.map(semester=><option key={semester} value={semester}>Semester {semester}</option>)}
+          </select></label>
+        </div>
+        <div className={`v2-scroll ${styles.gulung}`} role="region" tabIndex={0} aria-label="Tabel penyetaraan mata kuliah">
+          <table className={styles.tabel}>
+            <colgroup><col className={styles.nomor}/><col className={styles.tujuan}/><col className={styles.sks}/>
+              <col className={styles.bukti}/><col className={styles.sks}/><col className={styles.nilai}/>
+              <col className={styles.keputusan}/><col className={styles.catatan}/><col className={styles.simpan}/></colgroup>
+            <thead><tr><th rowSpan={2} scope="col">No.</th><th colSpan={2} scope="colgroup">Kurikulum tujuan</th>
+              <th colSpan={3} scope="colgroup">Pembelajaran asal</th><th colSpan={3} scope="colgroup">Penilaian Kaprodi</th></tr>
+              <tr>{['Mata kuliah','SKS','Mata kuliah asal / bukti','SKS asal','Nilai','Keputusan','Catatan','Tindakan']
+                .map(judul=><th key={judul} scope="col">{judul}</th>)}</tr></thead>
+            <tbody>{mkTampil.length===0&&<tr><td colSpan={9}>Mata kuliah tidak ditemukan.</td></tr>}
+              {mkTampil.map((mk,i)=>{
+                const isi=isian[mk.id]??{jenis:'',bukti:'',sksLama:'',nilai:'',catatan:''};
+                const umpan=umpanBaris[mk.id];
+                function ubah(patch:Partial<Isian>){
+                  setIsian(before=>({...before,[mk.id]:{...isi,...patch}}));
+                  setUmpanBaris(before=>({...before,[mk.id]:{sukses:true,pesan:'Belum disimpan'}}));
+                }
+                const terkunci=sibuk||!isi.jenis;
+                return <tr key={mk.id}>
+                  <td className={styles.angka}>{(halaman-1)*10+i+1}</td>
+                  <th scope="row"><span className={styles.kode}>{mk.kode}{mk.semester!==null&&` · Sem. ${mk.semester}`}</span>{mk.nama}</th>
+                  <td className={styles.angka}>{mk.sks}</td>
+                  <td><input aria-label={`Mata kuliah asal atau bukti ${mk.kode}`} placeholder="Nama MK atau bukti" value={isi.bukti} disabled={terkunci}
+                    onChange={e=>ubah({bukti:e.target.value})}/></td>
+                  <td><input aria-label={`SKS asal ${mk.kode}`} type="number" min="0" value={isi.sksLama} disabled={terkunci}
+                    onChange={e=>ubah({sksLama:e.target.value})}/></td>
+                  <td><input aria-label={`Nilai ${mk.kode}`} value={isi.nilai} disabled={terkunci}
+                    onChange={e=>ubah({nilai:e.target.value.toUpperCase()})}/></td>
+                  <td><select aria-label={`Keputusan ${mk.kode}`} value={isi.jenis} disabled={sibuk} onChange={e=>ubah({jenis:e.target.value})}>
+                    <option value="">Tidak diakui</option><option value="transfer">Transfer SKS</option><option value="perolehan">Perolehan SKS</option>
+                  </select></td>
+                  <td><input aria-label={`Catatan ${mk.kode}`} value={isi.catatan} disabled={sibuk} onChange={e=>ubah({catatan:e.target.value})}/></td>
+                  <td><button type="button" disabled={sibuk} aria-label={`Simpan penilaian ${mk.kode}`} onClick={()=>void simpanBaris(mk,isi)}>Simpan</button>
+                    {umpan&&<small role={umpan.sukses?'status':'alert'} className={umpan.sukses?undefined:'v2-error'}>{umpan.pesan}</small>}</td>
+                </tr>;
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className={styles.navigasi}>
+          <span>{filterMk.length} mata kuliah · Halaman {halaman} dari {jumlahHalaman}</span>
+          <div><button type="button" disabled={halaman<=1} onClick={()=>setHalamanMk(halaman-1)}>Sebelumnya</button>
+            <button type="button" disabled={halaman>=jumlahHalaman} onClick={()=>setHalamanMk(halaman+1)}>Berikutnya</button></div>
+        </div>
         <label>Komentar hasil <textarea value={komentar} onChange={e => setKomentar(e.target.value)}/></label>
-        <button type="button" disabled={sibuk || !komentar.trim()} onClick={() => void tindakan('rpl_terbitkan_hasil',
-          {p_asesmen: draf.asesmenId, p_komentar: komentar.trim()}, 'Hasil asesmen diterbitkan.')}>Terbitkan hasil</button>
+        <button type="button" className="v2-primary" disabled={sibuk || !komentar.trim() || Object.values(umpanBaris).some(item=>!item.sukses||item.pesan==='Belum disimpan')} onClick={() => void tindakan('rpl_terbitkan_hasil',
+          {p_asesmen: drafAktif.asesmenId, p_komentar: komentar.trim()}, 'Hasil asesmen diterbitkan.')}>Terbitkan hasil</button>
       </>}
     </section>}
+    {peran==='kaprodi'&&pengajuan&&<details className={`v2-panel ${styles.biodata}`}><summary>Lihat biodata calon</summary>
+      <RplBiodataSummary key={`biodata-kaprodi-${pengajuan.id}`} id={pengajuan.id}/>
+    </details>}
   </main>;
 }
