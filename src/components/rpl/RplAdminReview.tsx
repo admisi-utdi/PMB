@@ -42,7 +42,12 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
   useEffect(() => {void muat();}, [muat, status]);
   async function lakukan(nama: string, args: Record<string, unknown>, sukses: string) {
     setSibuk(true); setGalat(''); setPesan('');
-    try {const {error} = await db.rpc(nama, args); if (error) throw error;
+    try {const {error} = await db.rpc(nama, args); if (error) {
+      const pesan = error.code === 'P0001' ? error.message
+        : nama === 'rpl_terbitkan_tagihan' ? 'Penerbitan tagihan gagal. Muat ulang pemeriksaan untuk melihat status terakhir. Jika masih gagal, sampaikan kode '+(error.code || 'RPC')+' ke pengelola sistem.'
+        : 'Tindakan gagal. Muat ulang pemeriksaan dan periksa status pengajuan.';
+      throw new Error(pesan);
+    }
       setPesan(sukses); await muat(); await onChange();}
     catch (error) {setGalat(error instanceof Error ? error.message : 'Tindakan gagal.');}
     finally {setSibuk(false);}
