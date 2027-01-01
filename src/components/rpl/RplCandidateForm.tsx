@@ -33,17 +33,19 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
   const [kampus,setKampus]=useState<{kode:string;nama:string;provinsi:string;kabupaten:string}[]>([]);
   const [kampusDipilih,setKampusDipilih]=useState(true);
   const [files, setFiles] = useState<Record<string,File|null>>({});
+  const [hasilUnggah,setHasilUnggah]=useState<Record<string,{status:'saving'|'success'|'error';pesan:string}>>({});
   const [aturan, setAturan] = useState<{kode: string; nama: string; wajib: boolean; aktif: boolean; format_berkas: string[]}[]>([]);
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
   const [teleponDiperiksa,setTeleponDiperiksa]=useState<Record<string,boolean>>({});
   const [hasilBiodata,setHasilBiodata]=useState<{status:'idle'|'saving'|'success'|'error';pesan:string}>({status:'idle',pesan:''});
-  const muat = useCallback(async () => {
+  const muat = useCallback(async (biodata=true) => {
     const {data, error} = await db.rpc('rpl_detail_pengajuan', {p_pengajuan: pengajuan});
     if (error || !data) {setGalat('Detail pengajuan belum dapat dibuka.'); return;}
     const d = data as Detail;
     setDetail(d);
+    if(!biodata)return;
     const alamat=(d.alamatKtp??'').split('\n');
     setWilayah({provinsi:alamat[1]??'',kabupaten:alamat[2]??'',kecamatan:alamat[3]??'',desa_kelurahan:alamat[4]??''});
     setForm({kasus_a1: d.kasusA1 ?? '', status_perkawinan: d.statusPerkawinan ?? '',
@@ -93,6 +95,7 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
     const file=files[jenis];
     if (!file || !jenis) return;
     setSibuk(true); setGalat(''); setPesan('');
+    setHasilUnggah(before=>({...before,[jenis]:{status:'saving',pesan:'Menyimpan berkas…'}}));
     try {
       const {data: {session}} = await db.auth.getSession();
       if (!session) throw new Error('Silakan masuk kembali.');
@@ -103,8 +106,13 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
         headers: {Authorization: `Bearer ${session.access_token}`}});
       const result = await response.json();
       if (!response.ok) throw new Error(result.pesan ?? 'Unggah gagal.');
-      setFiles(before=>({...before,[jenis]:null})); setPesan('Berkas tersimpan.'); await muat();
-    } catch (error) {setGalat(error instanceof Error ? error.message : 'Unggah gagal.');}
+      setFiles(before=>({...before,[jenis]:null})); setPesan('Berkas tersimpan.');
+      setHasilUnggah(before=>({...before,[jenis]:{status:'success',pesan:`Berkas tersimpan: ${file.name}`}}));
+      await muat(false);
+    } catch (error) {
+      const pesan=error instanceof Error ? error.message : 'Unggah gagal.';
+      setGalat(pesan);setHasilUnggah(before=>({...before,[jenis]:{status:'error',pesan}}));
+    }
     finally {setSibuk(false);}
   }
   async function unduh(id: string) {
@@ -174,16 +182,35 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
         aturan.filter(item=>item.aktif&&(item.kode===a1[form.kasus_a1]||
           item.kode==='a2'||/^a(?:[3-9]|1[0-6])$/.test(item.kode)))
           .map(item=>({...item,wajib:item.wajib||item.kode===a1[form.kasus_a1]||item.kode==='a2'&&['transfer','keduanya'].includes(form.dasar_rekognisi)})))
-        .map(item=><div className={`pendaftaran-syarat-kartu ${styles.kartu}`} key={item.kode} data-selected={!!files[item.kode]}>
+        .map(item=>{
+          const tersimpan=terbaru.find(b=>b.jenis===item.kode&&b.kategori===(status==='peninjauan'?'susulan':'awal'));
+          const dipilih=files[item.kode];
+          const hasil=hasilUnggah[item.kode];
+          return <div className={`pendaftaran-syarat-kartu ${styles.kartu}`} key={item.kode} data-selected={!!dipilih} data-saved={!!tersimpan}>
           <LabelIsian petunjuk={`${item.format_berkas.map(x=>x.split('/').at(-1)?.toUpperCase()).join(' / ')} · Maks. 6 MB.`}>
             <span className="pendaftaran-syarat-nama">{item.nama} {item.wajib?<span className="signup-wajib">*</span>:<span className="pendaftaran-syarat-opsional">(jika ada)</span>}</span>
-            <input className="pendaftaran-file-input" type="file" accept={item.format_berkas.join(',')}
-              aria-label={`Unggah ${item.nama}`} onChange={e=>setFiles(before=>({...before,[item.kode]:e.target.files?.[0]??null}))}/>
-            <span className="pendaftaran-file-pilih">{files[item.kode]?<FileCheck2 size={24}/>:<UploadCloud size={24}/>}<span>{files[item.kode]?'Ganti berkas':'Pilih berkas'}</span>
-              <span className="pendaftaran-file-nama">{files[item.kode]?.name??terbaru.find(b=>b.jenis===item.kode)?.nama??'Belum ada berkas dipilih'}</span></span>
+            <input className="pendaftaran-file-input" type="file" disabled={sibuk} accept={item.format_berkas.join(',')}
+              aria-label={`Unggah ${item.nama}`} onChange={e=>{
+                setFiles(before=>({...before,[item.kode]:e.target.files?.[0]??null}));
+                setHasilUnggah(before=>{const next={...before};delete next[item.kode];return next});
+              }}/>
+            <span className="pendaftaran-file-pilih">{tersimpan&&!dipilih?<FileCheck2 size={24}/>:<UploadCloud size={24}/>}<span>{dipilih||tersimpan?'Ganti berkas':'Pilih berkas'}</span>
+              <span className="pendaftaran-file-nama">{dipilih?.name??tersimpan?.nama??'Belum ada berkas dipilih'}</span></span>
           </LabelIsian>
-          <button className={styles.simpan} type="button" disabled={sibuk||!files[item.kode]} onClick={()=>void unggah(item.kode)}>Simpan berkas</button>
-        </div>)}</div>
+          <div className={styles.statusUnggah} aria-live="polite" aria-atomic="true">
+            {hasil?.status==='saving'?<p>Menyimpan berkas…</p>:hasil?.status==='error'?<p className={styles.gagal}>{hasil.pesan}</p>:
+              dipilih?<p className={styles.belum}>File dipilih · Belum disimpan{tersimpan?' sebagai pengganti berkas sebelumnya':''}.</p>:
+              tersimpan?<><p className={styles.tersimpan}><FileCheck2 size={16} aria-hidden="true"/> Berkas tersimpan</p>
+                <small>Versi {tersimpan.versi} · {tersimpan.status==='sesuai'?'Sesuai':tersimpan.status==='perbaiki'?'Perlu perbaikan':'Menunggu pemeriksaan Admin'}</small>
+                {tersimpan.catatan&&<small className={styles.gagal}>Catatan Admin: {tersimpan.catatan}</small>}</>:
+              hasil?.status==='success'?<p className={styles.tersimpan}>{hasil.pesan}</p>:<p>Belum ada berkas tersimpan.</p>}
+          </div>
+          <div className={styles.aksiBerkas}>
+            <button className={styles.simpan} type="button" disabled={sibuk||!dipilih} onClick={()=>void unggah(item.kode)}>
+              {hasil?.status==='saving'?'Menyimpan…':tersimpan&&!dipilih?'Sudah tersimpan':'Simpan berkas'}</button>
+            {tersimpan&&<button type="button" onClick={()=>void unduh(tersimpan.id)}>Lihat berkas tersimpan</button>}
+          </div>
+        </div>})}</div>
       {status !== 'peninjauan' && <button className={styles.kirim} type="button" disabled={sibuk} onClick={() => void jalankan('rpl_lanjut_tahap',
         {p_pengajuan: pengajuan, p_tindakan: 'kirim_berkas', p_catatan: null}, 'Berkas dikirim untuk pemeriksaan.')}>Kirim berkas ke Admisi</button>}
     </div>}
