@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
-import {Check,Clock3,Eye,FilePenLine,FileWarning,CircleCheck} from 'lucide-react';
+import {Check,Clock3,Eye,FilePenLine,FileWarning,CircleCheck,Download,Minus} from 'lucide-react';
 import styles from './RplAdminReview.module.css';
 
 type Berkas = {id: string; jenis: string; kategori: string; versi: number; nama: string; status: string; catatan: string | null};
@@ -10,7 +10,7 @@ type Detail = {berkas: Berkas[]; kasusA1: string | null; dasarRekognisi: string 
 type Aturan = {kode: string; nama: string; wajib: boolean; aktif: boolean};
 type Kurikulum = {id: string; nama_versi: string; sks_dasar: number};
 
-export function RplAdminReview({id, pendaftaranId, status, prodi, nimUrl, onChange}: {id: string; pendaftaranId: string | null; status: string; prodi: string; nimUrl: string; onChange: () => Promise<void>}) {
+export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, prodi, nimUrl, onChange}: {id: string; pendaftaranId: string | null; nomor: string | null; namaCalon: string | null; status: string; prodi: string; nimUrl: string; onChange: () => Promise<void>}) {
   const db = useMemo(createPmbClient, []);
   const [berkas, setBerkas] = useState<Berkas[]>([]);
   const [aturan, setAturan] = useState<Aturan[]>([]);
@@ -22,6 +22,7 @@ export function RplAdminReview({id, pendaftaranId, status, prodi, nimUrl, onChan
   const [catatan, setCatatan] = useState('');
   const [awal, setAwal] = useState<{id:string;jenis:string;nama:string}[]>([]);
   const [awalDiperiksa, setAwalDiperiksa] = useState(false);
+  const [bukaRincian, setBukaRincian] = useState(false);
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
@@ -57,6 +58,28 @@ export function RplAdminReview({id, pendaftaranId, status, prodi, nimUrl, onChan
     const url = URL.createObjectURL(await response.blob()); window.open(url, '_blank', 'noopener,noreferrer');
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
+  async function unduhAwal(item:{id:string;nama:string}) {
+    setSibuk(true);setGalat('');
+    try {
+      const {data, error}=await db.from('berkas_pendaftaran').select('lokasi_berkas,nama_asli').eq('id',item.id).single();
+      if(error||!data)throw Error('Berkas awal tidak tersedia.');
+      let blob:Blob;
+      if(data.lokasi_berkas.includes('/drive/')){
+        const {data:{session}}=await db.auth.getSession();
+        if(!session)throw Error('Silakan masuk kembali.');
+        const response=await fetch(`/api/berkas?id=${encodeURIComponent(item.id)}`,{headers:{Authorization:`Bearer ${session.access_token}`}});
+        if(!response.ok)throw Error('Berkas awal belum dapat diunduh.');
+        blob=await response.blob();
+      }else{
+        const response=await db.storage.from('berkas-pmb').download(data.lokasi_berkas);
+        if(response.error)throw response.error;blob=response.data;
+      }
+      const url=URL.createObjectURL(blob);const link=document.createElement('a');
+      link.href=url;link.download=data.nama_asli||item.nama;link.click();
+      window.setTimeout(()=>URL.revokeObjectURL(url),60_000);
+    }catch(error){setGalat(error instanceof Error?error.message:'Berkas awal belum dapat dibuka.');}
+    finally{setSibuk(false);}
+  }
   async function terbitkanSurat(){
     if(!pendaftaranId)return;
     setSibuk(true);setGalat('');setPesan('');
@@ -91,9 +114,11 @@ export function RplAdminReview({id, pendaftaranId, status, prodi, nimUrl, onChan
     {galat && <p role="alert" className="v2-error">{galat}</p>}{pesan && <p role="status" className="v2-info">{pesan}</p>}
     {status === 'validasi_biaya_pendaftaran' && <div className={styles.pemeriksaan}><h3>Pembayaran dan syarat awal pendaftaran</h3>
       <p>Pastikan biaya pendaftaran telah lunas pada Pembayaran PMB. Periksa keterbacaan berkas awal melalui detail pendaftaran.</p>
-      <ul>{awal.map(item=><li key={item.id}>{item.jenis.replaceAll('_',' ')} · {item.nama}</li>)}</ul>
+      <div className={styles.awal}>{awal.map(item=><button type="button" key={item.id} disabled={sibuk}
+        onClick={()=>void unduhAwal(item)}><Download size={16} aria-hidden="true"/>
+        <span>Unduh {item.jenis.replaceAll('_',' ')} <small>{item.nama}</small></span></button>)}</div>
       {!awal.length&&<p>Belum ada berkas awal pendaftaran.</p>}
-      {pendaftaranId&&<a href={`/admin/proses?pendaftaran_id=${encodeURIComponent(pendaftaranId)}`}>Buka detail dan berkas awal PMB</a>}
+      {pendaftaranId&&<a href={`/admin/pendaftaran?cari=${encodeURIComponent(nomor??'')}&detail=${encodeURIComponent(pendaftaranId)}`}>Buka ringkasan pendaftaran PMB</a>}
       <label><input type="checkbox" checked={awalDiperiksa} onChange={e=>setAwalDiperiksa(e.target.checked)}/> Saya sudah memeriksa pembayaran dan keterbacaan syarat awal.</label>
       <button type="button" disabled={sibuk||!awalDiperiksa||!awal.length} onClick={() => void lakukan(
         'rpl_validasi_awal', {p_pengajuan: id, p_catatan: 'Pembayaran dan berkas awal telah diperiksa Admin.'},
@@ -121,9 +146,22 @@ export function RplAdminReview({id, pendaftaranId, status, prodi, nimUrl, onChan
     {['tagihan_registrasi','lunas'].includes(status) && <button type="button" disabled={sibuk} onClick={() => void lakukan(
       'rpl_sinkron_registrasi', {p_pengajuan: id}, 'Status pembayaran dan NIM disinkronkan.')}>Sinkron pembayaran dan NIM</button>}
     {status === 'lunas' && <p>Jika syarat registrasi PMB lengkap, terbitkan NIM melalui <a href={nimUrl}>halaman NIM</a>, lalu sinkronkan kembali status RPL.</p>}
-    {!!tampil.length&&<div className={styles.pemeriksaan}><div className={styles.heading}><h3>Syarat awal RPL</h3>
-      <p>{sesuai}/{jumlahWajib} berkas wajib sesuai. Buka dokumen lalu tentukan hasil pemeriksaannya.</p></div>
-      <div className={styles.grid}>{tampil.map(({aturan:a,berkas:b,wajib})=><article className={styles.item} key={a.kode}>
+    {status!=='validasi_biaya_pendaftaran'&&!!tampil.length&&<div className={styles.pemeriksaan}><div className={styles.heading}><h3>Syarat awal RPL</h3>
+      <p>{sesuai}/{jumlahWajib} berkas wajib sesuai. Klik ikon berwarna untuk membuka dokumen, lalu periksa rinciannya.</p></div>
+      <div className={styles.legenda} aria-label="Legenda nomor berkas RPL">{tampil.map(({aturan:a,wajib},i)=><span key={a.kode}><b>{i+1}.</b> {a.nama}{wajib?' (wajib)':''}</span>)}</div>
+      <div className={styles.tabelGulung}><table className={styles.tabel} aria-label="Pemeriksaan berkas RPL"><thead><tr>
+        <th scope="col">No. PMB</th><th scope="col">Nama calon</th><th scope="col">Kelengkapan</th>
+        {tampil.map(({aturan:a},i)=><th scope="col" key={a.kode} title={a.nama}>{i+1}</th>)}
+      </tr></thead><tbody><tr><td>{nomor??'—'}</td><th scope="row">{namaCalon??'—'}</th>
+        <td>{sesuai}/{jumlahWajib} wajib sesuai</td>{tampil.map(({aturan:a,berkas:b})=><td key={a.kode}>
+          {b?<button type="button" className={styles.ikonBerkas} data-status={b.status}
+            title={`Buka ${a.nama} · ${b.status}`} aria-label={`Buka ${a.nama} · ${b.status}`}
+            onClick={()=>void unduh(b.id)}>{b.status==='sesuai'?<Check size={16}/>:b.status==='menunggu'?<Clock3 size={16}/>:<FileWarning size={16}/>}</button>:
+            <span className={styles.ikonBerkas} data-status="belum" title={`${a.nama} belum diunggah`}><Minus size={16}/></span>}
+        </td>)}</tr></tbody></table></div>
+      <button type="button" className={styles.bukaRincian} aria-expanded={bukaRincian}
+        onClick={()=>setBukaRincian(value=>!value)}>{bukaRincian?'Tutup rincian pemeriksaan':'Buka rincian pemeriksaan'}</button>
+      {bukaRincian&&<div className={styles.grid}>{tampil.map(({aturan:a,berkas:b,wajib})=><article className={styles.item} key={a.kode}>
         <h4>{a.nama} {wajib&&<span className={styles.wajib}>Wajib</span>}</h4>
         <div className={styles.status} data-status={b?.status??'belum'}>
           {b?.status==='sesuai'?<CircleCheck size={18}/>:b?.status==='menunggu'?<Clock3 size={18}/>:<FileWarning size={18}/>}
@@ -142,7 +180,7 @@ export function RplAdminReview({id, pendaftaranId, status, prodi, nimUrl, onChan
                 disabled={sibuk} onClick={()=>void periksaBerkas(b,'sesuai')}><Check size={18}/></button>
             </>}
           </div></>}
-      </article>)}</div></div>}
+      </article>)}</div>}</div>}
     {status==='peninjauan'&&terbaru.some(b=>b.kategori==='susulan')&&<div className={styles.pemeriksaan}><h3>Bukti peninjauan</h3>
       <div className={styles.grid}>{terbaru.filter(b=>b.kategori==='susulan').map(b=><article className={styles.item} key={b.id}>
         <h4>{b.jenis.toUpperCase()}</h4><p>{b.nama} · {b.status}</p>
