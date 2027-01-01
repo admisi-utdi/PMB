@@ -1,0 +1,8 @@
+.root{margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.grid>div{padding:12px;border:1px solid var(--line,#d9e3eb);border-radius:10px;background:var(--color-primary-soft,#edf3f9);min-width:0}
+.grid strong{display:block;font-size:23px;line-height:1.4}.grid span{display:block;font-size:12px;line-height:1.5}
+.root p{font-size:12px;margin:8px 0 0}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:550px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
