@@ -14,6 +14,7 @@ const tabs: [Tab,string][]=[['pengajuan','Seluruh pengajuan'],['pemeriksaan','Pe
 export default function Page() {
   const [tab,setTab]=useState<Tab>('pengajuan');
   const [pengajuanId,setPengajuanId]=useState('');
+  const [versi,setVersi]=useState(0);
   return <>
     <div className="v2-main"><div role="tablist" aria-label="Kelola RPL" className="v2-tabs kip-tabs" onKeyDown={event=>{
       if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
@@ -32,8 +33,9 @@ export default function Page() {
     {tabs.map(([key])=><div key={key} role="tabpanel" id={`panel-rpl-${key}`}
       aria-labelledby={`tab-rpl-${key}`} hidden={tab!==key}>
       {tab===key&&(key==='pengajuan'?<RplAdminOverview buka={id=>{setPengajuanId(id);setTab('pemeriksaan')}}/>:
-        key==='pemeriksaan'?<><div className="v2-main"><button type="button" onClick={()=>setTab('pengajuan')}>← Kembali ke seluruh pengajuan</button></div>
-          <RplWorkspace peran="admisi" pengajuanId={pengajuanId}/></>:
+        key==='pemeriksaan'?<><div className="v2-main"><div className="v2-toolbar"><button type="button" onClick={()=>setTab('pengajuan')}>← Kembali ke seluruh pengajuan</button>
+          <button type="button" onClick={()=>setVersi(v=>v+1)}>Muat ulang pemeriksaan</button></div></div>
+          <RplWorkspace key={`${pengajuanId}-${versi}`} peran="admisi" pengajuanId={pengajuanId}/></>:
         <div className={`v2-main ${styles.setup}`}>
           {key==='akun'?<KaprodiAccessAdmin/>:key==='katalog'?<RplCatalogAdmin/>:<RplDocRulesAdmin/>}
         </div>)}
