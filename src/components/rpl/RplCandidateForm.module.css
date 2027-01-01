@@ -2,4 +2,7 @@
 .root .kartu>label{width:100%;margin:0}
 .root .kartu>.simpan{align-self:flex-start;flex:none;width:auto;min-height:34px;height:auto;padding:7px 12px;margin:0}
 .root .kirim{margin-top:20px;min-height:34px;padding:7px 12px}
+.simpanBiodata{display:grid;gap:8px;justify-items:start}
+.simpanBiodata p{margin:0;font-size:12px}
+.simpanBiodata>div{width:100%}
 
