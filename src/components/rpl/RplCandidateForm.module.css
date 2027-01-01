@@ -5,6 +5,12 @@
 .simpanBiodata{display:grid;gap:8px;justify-items:start}
 .simpanBiodata p{margin:0;font-size:12px}
 .simpanBiodata>div{width:100%}
+.simpanBiodata{margin:12px 0 20px}
+.biodataToolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.biodataToolbar h3,.biodataToolbar p{margin:0}
+.root .biodata:disabled{background:#f0f2f5;border-color:#d5dce4}
+.root .biodata:disabled :is(input,select,textarea,button){background:#e8ecf0!important;color:#435369!important;opacity:1}
+.root .biodata:disabled :global(.wilayah-cari){color:#435369}
 .root .kartu[data-saved=true]{border-color:#9fcbb2}
 .statusUnggah{display:grid;gap:4px;font-size:12px}
 .statusUnggah p{margin:0;display:flex;align-items:center;gap:6px;font-size:12px}
