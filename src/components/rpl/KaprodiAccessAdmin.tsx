@@ -50,10 +50,11 @@ export function KaprodiAccessAdmin() {
   }
 
 
-  return <section className="v2-panel"><h2>Akun dan penugasan Kaprodi</h2>
-    <p>Setelah Kaprodi membuat akun melalui formulir PMB, pilih akun di sini. Setiap penugasan hanya memberi akses ke prodi yang dipilih; Kaprodi wajib memakai autentikator.</p>
+  return <section className="v2-panel"><h2>Akun dan penugasan RPL</h2>
+    <p>Pilih akun petugas, lalu tetapkan sebagai Kaprodi pada prodi tujuan atau sebagai Pengelola RPL.</p>
     {galat && <p role="alert" className="v2-error">{galat}</p>}
     {pesan && <p role="status" className="v2-info">{pesan}</p>}
+    <div className="v2-form pendaftaran-awal">
     <label>Cari akun <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Nama atau email"/></label>
     <label>Akun <select value={pilihan} onChange={e => setPilihan(e.target.value)}>
       <option value="">Pilih akun</option>{akun.map(item => <option key={item.id} value={item.id}>
@@ -67,11 +68,15 @@ export function KaprodiAccessAdmin() {
       onClick={() => void simpan(false)}>Tetapkan Kaprodi pada prodi</button>
     <button type="button" disabled={sibuk||!pilihan||alasan.trim().length<5}
       onClick={()=>void tetapkanPengelola()}>Tetapkan sebagai Pengelola RPL</button>
-    {!!akses.length && <div><h3>Penugasan akun ini</h3><ul>{akses.map(item => <li key={item.kode_prodi}>
-      {item.nama_prodi} · {item.aktif ? 'Aktif' : 'Nonaktif'}{' '}
-      {item.aktif && <button type="button" disabled={sibuk || alasan.trim().length < 5}
-        onClick={() => void simpan(true, item.kode_prodi)}>Cabut akses</button>}
-    </li>)}</ul></div>}
+    </div>
+    {!!akses.length && <div><h3>Penugasan akun ini</h3><div className="v2-scroll"><table className="portal-responsive-table">
+      <thead><tr><th scope="col">No.</th><th scope="col">Program studi</th><th scope="col">Status</th><th scope="col">Tindakan</th></tr></thead>
+      <tbody>{akses.map((item,i) => <tr key={item.kode_prodi}>
+        <td data-label="No.">{i+1}</td><th scope="row" data-label="Program studi">{item.nama_prodi}</th>
+        <td data-label="Status">{item.aktif ? 'Aktif' : 'Nonaktif'}</td><td data-label="Tindakan">
+        {item.aktif && <button type="button" disabled={sibuk || alasan.trim().length < 5}
+          onClick={() => void simpan(true, item.kode_prodi)}>Cabut akses</button>}</td></tr>)}</tbody>
+    </table></div></div>}
   </section>;
 }
 
