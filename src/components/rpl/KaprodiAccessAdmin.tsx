@@ -41,6 +41,14 @@ export function KaprodiAccessAdmin() {
     setSibuk(false);
   }
 
+  async function tetapkanPengelola(){
+    if(!pilihan||alasan.trim().length<5||sibuk)return;
+    setSibuk(true);setGalat('');setPesan('');
+    const {error}=await db.rpc('rpl_tetapkan_pengelola',{p_pengguna:pilihan,p_alasan:alasan.trim()});
+    if(error)setGalat(error.message);else{setPesan('Pengelola RPL ditetapkan.');setAlasan('');}
+    setSibuk(false);
+  }
+
 
   return <section className="v2-panel"><h2>Akun dan penugasan Kaprodi</h2>
     <p>Setelah Kaprodi membuat akun melalui formulir PMB, pilih akun di sini. Setiap penugasan hanya memberi akses ke prodi yang dipilih; Kaprodi wajib memakai autentikator.</p>
@@ -57,6 +65,8 @@ export function KaprodiAccessAdmin() {
     <label>Alasan perubahan <input value={alasan} onChange={e => setAlasan(e.target.value)}/></label>
     <button type="button" disabled={sibuk || !pilihan || !kodeProdi || alasan.trim().length < 5}
       onClick={() => void simpan(false)}>Tetapkan Kaprodi pada prodi</button>
+    <button type="button" disabled={sibuk||!pilihan||alasan.trim().length<5}
+      onClick={()=>void tetapkanPengelola()}>Tetapkan sebagai Pengelola RPL</button>
     {!!akses.length && <div><h3>Penugasan akun ini</h3><ul>{akses.map(item => <li key={item.kode_prodi}>
       {item.nama_prodi} · {item.aktif ? 'Aktif' : 'Nonaktif'}{' '}
       {item.aktif && <button type="button" disabled={sibuk || alasan.trim().length < 5}
