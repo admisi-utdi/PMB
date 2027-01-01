@@ -1,0 +1,30 @@
+'use client';
+
+import {useEffect, useMemo, useState} from 'react';
+import {createPmbClient} from '@/lib/supabase';
+
+type Detail = {kasusA1?: string; statusPerkawinan?: string; kebangsaan?: string; alamatKtp?: string;
+  kodePos?: string; pendidikanTerakhir?: string; institusiAsal?: string; prodiAsal?: string;
+  tahunLulus?: number; instansiPekerjaan?: string; teleponRumah?: string; teleponKantor?: string;
+  dasarRekognisi?: string; riwayatPekerjaan?: unknown[]};
+const labelStatus: Record<string, string> = {belum_kawin: 'Belum kawin', kawin: 'Kawin',
+  cerai_hidup: 'Cerai hidup', cerai_mati: 'Cerai mati'};
+
+export function RplBiodataSummary({id}: {id: string}) {
+  const db = useMemo(createPmbClient, []);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  useEffect(() => {void db.rpc('rpl_detail_pengajuan', {p_pengajuan: id}).then(({data}) =>
+    setDetail(data as Detail | null));}, [db, id]);
+  if (!detail) return null;
+  const baris: [string, string | number | undefined][] = [
+    ['Kasus A1', detail.kasusA1], ['Status perkawinan', labelStatus[detail.statusPerkawinan ?? ''] ?? detail.statusPerkawinan],
+    ['Kebangsaan', detail.kebangsaan], ['Alamat KTP', detail.alamatKtp], ['Kode pos', detail.kodePos],
+    ['Pendidikan terakhir', detail.pendidikanTerakhir], ['Perguruan tinggi asal', detail.institusiAsal],
+    ['Program studi asal', detail.prodiAsal], ['Tahun lulus', detail.tahunLulus],
+    ['Instansi pekerjaan', detail.instansiPekerjaan], ['Telepon rumah', detail.teleponRumah],
+    ['Telepon kantor', detail.teleponKantor], ['Dasar rekognisi', detail.dasarRekognisi],
+    ['Riwayat pekerjaan', (detail.riwayatPekerjaan ?? []).map(String).join('; ')],
+  ];
+  return <section className="v2-panel"><h2>Biodata tambahan RPL</h2><dl>{baris.map(([label, value]) =>
+    <div key={label}><dt>{label}</dt><dd>{String(value ?? '—')}</dd></div>)}</dl></section>;
+}

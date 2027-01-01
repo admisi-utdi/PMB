@@ -5,6 +5,7 @@ import {buatPesanPmb,catatanEmail,situsPmb} from './email-layout';
 export type PesanNotifikasi={id:string;nama:string;nomor:string;email:string}&(
  |{jenis:'pendaftaran';prodi?:string|null;biayaDaftar:number|null}
  |{jenis:'koreksi_kip'|'koreksi_tahap3';berkas:string;catatan:string;jenisBerkas:string}
+ |{jenis:'perbaikan_berkas'|'hasil_asesmen'|'tagihan_registrasi'}
 );
 
 export function buatPesanNotifikasi(input:PesanNotifikasi){
@@ -25,6 +26,20 @@ export function buatPesanNotifikasi(input:PesanNotifikasi){
    {tautan:site+(biaya?'/calon/tagihan':'/calon'),tombol:biaya?'Periksa pembayaran':'Buka Beranda PMB'},
   ]});
  }
+ if (input.jenis === 'perbaikan_berkas' || input.jenis === 'hasil_asesmen' || input.jenis === 'tagihan_registrasi') {
+  const pesan = input.jenis === 'perbaikan_berkas'
+   ? 'Admisi meminta perbaikan berkas RPL Anda. Buka pengajuan untuk melihat dokumen dan catatannya.'
+   : input.jenis === 'hasil_asesmen'
+   ? 'Hasil asesmen RPL telah disampaikan. Buka pengajuan untuk membaca transkrip dan memberi tanggapan pada versi hasil terbaru.'
+   : 'Tagihan registrasi telah diterbitkan berdasarkan hasil RPL yang Anda setujui. Periksa rincian dan petunjuk pembayaran di akun PMB.';
+  const tujuan = input.jenis === 'tagihan_registrasi' ? '/calon/tagihan' : '/calon/rpl';
+  return buatPesanPmb({site,subject:`Pembaruan RPL ${nomor} — PMB UTDI`,kategori:'RPL',judul:'Status RPL diperbarui',isi:[
+   `Halo, ${nama}. ${pesan}`, {rincian:[['Nomor pendaftaran',nomor]]},
+   {tautan:site+tujuan,tombol:input.jenis === 'tagihan_registrasi' ? 'Periksa tagihan' : 'Buka pengajuan RPL'},
+   {catatan:'Gunakan akun PMB Anda untuk melihat rincian. Abaikan pesan ini bila Anda sudah menyelesaikan langkah tersebut.'},
+  ]});
+ }
+ if (input.jenis !== 'koreksi_kip' && input.jenis !== 'koreksi_tahap3') throw Error('Jenis email tidak dikenal.');
  const kip=input.jenis==='koreksi_kip';
  const tujuan=kip?'Pendaftaran':'Registrasi & NIM';
  const jalur=kip?'/calon/pendaftaran':'/calon/registrasi';
