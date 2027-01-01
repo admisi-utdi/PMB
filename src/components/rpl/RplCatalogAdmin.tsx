@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect, useMemo, useState} from 'react';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
 
 type MataKuliah = {id: string; kode: string; nama: string; sks: number; semester: number; sifat: string};
@@ -17,7 +18,7 @@ export function RplCatalogAdmin() {
   const [sksMk, setSksMk] = useState(''); const [semester, setSemester] = useState('');
   const [skala, setSkala] = useState<{huruf: string; bobot: number; aktif: boolean}[]>([]);
   const [huruf, setHuruf] = useState(''); const [bobot, setBobot] = useState('');
-  const [sibuk, setSibuk] = useState(false); const [pesan, setPesan] = useState(''); const [galat, setGalat] = useState('');
+  const [sibuk, setSibuk] = useOrbitBusy('Menyimpan kurikulum RPL…'); const [pesan, setPesan] = useState(''); const [galat, setGalat] = useState('');
   useEffect(()=>{void db.from('program_studi').select('kode,nama').order('nama').then(({data})=>{
     const rows=(data??[]) as {kode:string;nama:string}[];
     setPilihanProdi(rows);setProdi(current=>current||rows[0]?.kode||'');
