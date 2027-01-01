@@ -6,11 +6,11 @@ import {labelJalurPmb,labelPembiayaanPmb,type JenjangPmb,type OpsiPendaftaran} f
 
 type Props={
  opsi:OpsiPendaftaran[];jenjang:JenjangPmb;pilihan:OpsiPendaftaran|null;
- jenisTerkunci?:boolean;
- ubahJenjang:(value:JenjangPmb)=>void;ubahProdi:(kode:string)=>void;ubahPilihan:(opsi:OpsiPendaftaran)=>void;
+ ubahProdi:(kode:string)=>void;ubahPilihan:(opsi:OpsiPendaftaran)=>void;
+ ubahJenjang?:(value:JenjangPmb)=>void;
 };
 
-export function PilihanPendaftaran({opsi,jenjang,pilihan,ubahJenjang,ubahProdi,ubahPilihan,jenisTerkunci=false}:Props){
+export function PilihanPendaftaran({opsi,jenjang,pilihan,ubahJenjang,ubahProdi,ubahPilihan}:Props){
  const kode=pilihan?.prodi.kode??'';
  const daftarProdi=[...new Map(opsi.filter(o=>o.jenjang===jenjang).map(o=>[o.prodi.kode,o.prodi])).values()];
  const padaProdi=opsi.filter(o=>o.prodi.kode===kode);
@@ -22,7 +22,7 @@ export function PilihanPendaftaran({opsi,jenjang,pilihan,ubahJenjang,ubahProdi,u
  const sumberBiaya=[...new Map(padaKelas.filter(o=>o.pembiayaan===pilihan?.pembiayaan).map(o=>[o.kelompok,o])).values()];
 
  return <>
-  {!jenisTerkunci&&<LabelIsian petunjuk="S1 untuk lulusan SMA/sederajat; S2 untuk lulusan S1/setara.">Jenjang<select value={jenjang} onChange={e=>ubahJenjang(e.target.value as JenjangPmb)}>
+  {ubahJenjang&&<LabelIsian petunjuk="S1 untuk lulusan SMA/sederajat; S2 untuk lulusan S1/setara.">Jenjang<select value={jenjang} onChange={e=>ubahJenjang(e.target.value as JenjangPmb)}>
    <option value="S1" disabled={!opsi.some(o=>o.jenjang==='S1')}>S1 (Sarjana)</option>
    <option value="S2" disabled={!opsi.some(o=>o.jenjang==='S2')}>S2 (Magister)</option>
   </select></LabelIsian>}
@@ -31,7 +31,7 @@ export function PilihanPendaftaran({opsi,jenjang,pilihan,ubahJenjang,ubahProdi,u
    {daftarProdi.map(p=><option key={p.kode} value={p.kode}>{p.nama}</option>)}
   </select></LabelIsian>
   {pilihan&&<>
-   {!jenisTerkunci&&<LabelIsian petunjuk="RPL mengakui pembelajaran/pengalaman melalui asesmen; Non-RPL tanpa pengakuan tersebut.">Jalur masuk<select value={pilihan.jalur} onChange={e=>{
+   {ubahJenjang&&<LabelIsian petunjuk="RPL mengakui pembelajaran/pengalaman melalui asesmen; Non-RPL tanpa pengakuan tersebut.">Jalur masuk<select value={pilihan.jalur} onChange={e=>{
     const tersedia=padaProdi.filter(o=>o.jalur===e.target.value);
     const tujuan=tersedia.find(o=>o.kelas===pilihan.kelas&&o.pembiayaan===pilihan.pembiayaan)??tersedia[0];
     if(tujuan)ubahPilihan(tujuan);

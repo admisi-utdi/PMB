@@ -1,6 +1,6 @@
 export type ThemeId = 'nordic-blue' | 'fresh-digital' | 'utdi' | 'hut-ri' | 'ramadan' | 'dies-natalis' | 'akhir-tahun' | 'festive-lilac' | 'heritage-clay';
 
-export interface ThemeDefinition {
+interface ThemeDefinition {
   id: ThemeId;
   label: string;
   description: string;

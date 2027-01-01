@@ -1,15 +1,11 @@
 import {strToU8,zipSync} from 'fflate';
+import {barisXlsx as baris} from './baris-xlsx';
 
 export type LampiranVervalKip={
   id:string|null;nomor:string|null;nama:string;nisn:string|null;prodi:string|null;jenjang:string|null;
   akreditasi:'A'|'B'|'C'|null;status:'Ya'|'Tidak';keterangan:string;
 };
 
-const xml=(value:unknown)=>String(value??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'')
-  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
-const huruf=(index:number)=>String.fromCharCode(65+index);
-const sel=(isi:unknown,baris:number,kolom:number,gaya=0)=>`<c r="${huruf(kolom)}${baris}" t="inlineStr" s="${gaya}"><is><t xml:space="preserve">${xml(isi)}</t></is></c>`;
-const baris=(index:number,nilai:unknown[],gaya=0)=>`<row r="${index}">${nilai.map((isi,i)=>sel(isi,index,i,gaya)).join('')}</row>`;
 
 export function xlsxLampiranKip(data:LampiranVervalKip[],tahun:number,jenis:'reguler'|'aspirasi'){
   const judul='LAMPIRAN BERITA ACARA VERIFIKASI DAN VALIDASI CALON PENERIMA KIP KULIAH';

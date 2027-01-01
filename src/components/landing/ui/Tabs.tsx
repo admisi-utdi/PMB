@@ -3,7 +3,7 @@
 import {useId,useState,type ReactNode} from 'react';
 import {pindahTabDenganKeyboard} from '@/lib/tab-keyboard';
 
-export type TabItem={id:string;label:string;content:ReactNode};
+type TabItem={id:string;label:string;content:ReactNode};
 
 export function Tabs({items,label}:{items:TabItem[];label:string}){
  const prefix=useId();

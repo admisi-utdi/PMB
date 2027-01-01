@@ -1,4 +1,5 @@
 import {strToU8,zipSync} from 'fflate';
+import {barisXlsx as baris} from './baris-xlsx';
 
 export type PesertaSkKip={
   id:string;nomor:string;nama:string;nim:string;kode_prodi:string;prodi:string;
@@ -8,11 +9,6 @@ export type PesertaSkKip={
 export const labelAkreditasi=(nilai:PesertaSkKip['akreditasi'])=>
   nilai==='A'?'Unggul / Internasional':nilai==='B'?'Baik Sekali':nilai==='C'?'Baik':'—';
 
-const xml=(value:unknown)=>String(value??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'')
-  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
-const huruf=(index:number)=>String.fromCharCode(65+index);
-const baris=(nomor:number,nilai:unknown[],gaya=0)=>`<row r="${nomor}">${nilai.map((isi,i)=>
-  `<c r="${huruf(i)}${nomor}" t="inlineStr" s="${gaya}"><is><t xml:space="preserve">${xml(isi)}</t></is></c>`).join('')}</row>`;
 
 export function xlsxLampiranSkKip(data:PesertaSkKip[],tahun:number){
   const kolom=['No','Nama','NIM','Jenjang','Program Studi','Akreditasi Prodi'];

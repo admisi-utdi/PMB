@@ -1,4 +1,5 @@
 import {strToU8,zipSync} from 'fflate';
+import {barisXlsx as baris} from './baris-xlsx';
 
 export type PesertaBulkRekeningKip={
   id:string;nomor:string;nama:string;nim:string;kode_prodi:string;prodi:string;
@@ -16,11 +17,6 @@ export const kolomBulkRekeningKip=[
   'NO. WHATSAPP/HANDPON','NAMA PTKI','NSPTS','ALAMAT PTS','KODE POS','EMAIL ADDRESS',
 ] as const;
 
-const xml=(value:unknown)=>String(value??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'')
-  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
-const huruf=(index:number)=>String.fromCharCode(65+index);
-const baris=(nomor:number,nilai:readonly unknown[],gaya=0)=>`<row r="${nomor}">${nilai.map((isi,i)=>
-  `<c r="${huruf(i)}${nomor}" t="inlineStr" s="${gaya}"><is><t xml:space="preserve">${xml(isi)}</t></is></c>`).join('')}</row>`;
 const isi=(value:string|null|undefined)=>value?.trim()??'';
 const tanggal=(value:string|null)=>value&&/^\d{4}-\d{2}-\d{2}/.test(value)
   ?`${value.slice(8,10)}/${value.slice(5,7)}/${value.slice(0,4)}`:isi(value);

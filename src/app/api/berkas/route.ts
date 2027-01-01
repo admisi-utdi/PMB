@@ -1,6 +1,5 @@
-import {kuotaUnggah,galatPublik,gagalAman} from '@/lib/server/request-security';
-import {periksaBerkas,pesanBerkasTidakValid} from '@/lib/server/validasi-berkas';
-import {bacaForm} from '@/lib/server/request-security';
+import {kuotaUnggah,gagalAman,bacaForm} from '@/lib/server/request-security';
+import {cocokIsi,ekstensiBerkas,periksaBerkas,pesanBerkasTidakValid} from '@/lib/server/validasi-berkas';
 import {NextResponse} from 'next/server';
 import {adminDb,session} from '@/lib/server/pmb-auth';
 import {ambilDrive,hapusDrive,unggahDrive} from '@/lib/server/drive';
@@ -9,8 +8,6 @@ import {headerCalonPendaftaran} from '@/lib/pendaftaran-admin';
 import {tujuanUnggahRegistrasi} from '@/lib/server/folder-calon';
 
 export const runtime='nodejs';
-const types:Record<string,string>={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
-function cocokIsi(bytes:Uint8Array,mime:string){return mime==='application/pdf'?Buffer.from(bytes.subarray(0,5)).toString()==='%PDF-':mime==='image/jpeg'?bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff:mime==='image/png'?Buffer.from(bytes.subarray(0,8)).equals(Buffer.from([137,80,78,71,13,10,26,10])):false}
 
 export async function POST(request:Request){
  const s=await session(request);if(!s)return NextResponse.json({pesan:'Silakan masuk kembali.'},{status:401});
@@ -19,7 +16,7 @@ export async function POST(request:Request){
  let fileId:string|undefined;
  try{
   const form=await bacaForm(request);const file=form.get('berkas');const jenis=form.get('jenis');
-  if(!(file instanceof File)||typeof jenis!=='string'||!/^[a-z][a-z0-9_]{1,49}$/.test(jenis)||!types[file.type]||file.size<1||file.size>6291456)
+  if(!(file instanceof File)||typeof jenis!=='string'||!/^[a-z][a-z0-9_]{1,49}$/.test(jenis)||!ekstensiBerkas[file.type]||file.size<1||file.size>6291456)
    return NextResponse.json({pesan:'Jenis, format, atau ukuran berkas tidak sesuai.'},{status:400});
   const khususKip=jenis.startsWith('kip_pasca_');
   const suratKip=['surat_kip_tidak_mundur','surat_kip_mahasiswa','surat_kip_orang_tua'].includes(jenis);
@@ -38,14 +35,14 @@ export async function POST(request:Request){
   }catch(error){
    return NextResponse.json({pesan:pesanBerkasTidakValid(error,file.type)},{status:400});
   }
-  const tujuan=id?await tujuanUnggahRegistrasi(id,s.user.id,jenis,types[file.type]):null;
+  const tujuan=id?await tujuanUnggahRegistrasi(id,s.user.id,jenis,ekstensiBerkas[file.type]):null;
   if(process.env.NEXT_PUBLIC_DRIVE_UPLOAD_ENABLED!=='true'){
-   const lokasi=`${s.user.id}/${jenis}/${crypto.randomUUID()}.${types[file.type]}`;
+   const lokasi=`${s.user.id}/${jenis}/${crypto.randomUUID()}.${ekstensiBerkas[file.type]}`;
    const {error}=await adminDb().storage.from('berkas-pmb').upload(lokasi,bytes,{contentType:file.type,upsert:false});
    if(error)throw Error('Penyimpanan berkas gagal.');
    return NextResponse.json({lokasi,nama:file.name},{headers:{'Cache-Control':'no-store'}});
   }
-  fileId=await unggahDrive(bytes,tujuan?.nama??`${s.user.id}_${jenis}_${crypto.randomUUID()}.${types[file.type]}`,file.type,tujuan?.parent);
+  fileId=await unggahDrive(bytes,tujuan?.nama??`${s.user.id}_${jenis}_${crypto.randomUUID()}.${ekstensiBerkas[file.type]}`,file.type,tujuan?.parent);
   const lokasi=`${s.user.id}/drive/${fileId}`;
   const {error}=await adminDb().from('unggahan_drive_pmb').insert({pengguna_id:s.user.id,lokasi_berkas:lokasi,id_drive:fileId,jenis,mime:file.type,nama_asli:file.name.slice(0,180)});
   if(error)throw Error('Catatan unggahan tidak dapat disimpan.');

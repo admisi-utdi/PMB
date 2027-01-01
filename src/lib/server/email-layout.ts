@@ -37,7 +37,7 @@ export function catatanEmail(teks:string){
  return catatan;
 }
 
-export function bingkaiEmailPmb(isi:string,site:string){
+function bingkaiEmailPmb(isi:string,site:string){
  const logo=aman(alamatWeb(site).origin)+'/api/logo-utdi-1b';
  return `<!doctype html>
 <html lang="id">

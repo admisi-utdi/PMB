@@ -5,7 +5,7 @@ import type {createPmbClient} from '@/lib/supabase';
 import {pesanPembiayaanKip} from '@/lib/pembayaran-pmb';
 import {labelTarifPenggantiKip} from '@/lib/progres-kip';
 import {ConfirmDialog} from './ConfirmDialog';
-import {formatNominal} from './InputRupiah';
+import {formatNominal} from '@/lib/format-rupiah';
 import {useAkunPortal} from './PortalShell';
 import type {StatusPmbKip} from './PenerimaanKip';
 

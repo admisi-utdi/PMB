@@ -2,6 +2,8 @@
 
 Catatan ini dibuat agar pekerjaan dapat dilanjutkan pada sesi baru. Sumber keputusan utama adalah percakapan terbaru dengan Pak Kuindra. Dokumen `CATATAN-SERAH-TERIMA-PMB-UTDI.md` di folder ini adalah arsip kondisi 27 Desember 2026 dan tidak mencerminkan seluruh fitur KIP terbaru.
 
+> Arsip tahap pratinjau. Untuk implementasi yang menggantikan simulasi ini, lihat [Alur RPL](RPL-ALUR-PRODUKSI.md).
+
 ## Posisi terakhir
 
 - Aplikasi produksi: https://pmb-xi.vercel.app/; repositori `admisi-utdi/PMB`, cabang `main`.

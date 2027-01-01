@@ -5,7 +5,8 @@ import type {ProdiMatriks} from '@/lib/matriks-pilihan';
 import type {GelombangPaket} from './PaketMatriks';
 import type {Paket} from './PengaturanPaket';
 import {ConfirmDialog} from './ConfirmDialog';
-import {InputRupiah,formatNominal} from './InputRupiah';
+import {InputRupiah} from './InputRupiah';
+import {rupiahRingkas as rp} from '@/lib/format-rupiah';
 import {useOrbitBusy} from './OrbitDot';
 import styles from './PaketBelumTarif.module.css';
 
@@ -19,7 +20,6 @@ type Props={
  simpan:(kode:string|null,tarif:Tarif,sebelum:Paket[])=>Promise<void>;
 };
 type Tambahan='ipi'|'kemahasiswaan'|'tanpa';
-const rp=(n:number)=>'Rp'+formatNominal(n);
 
 function cakupan({paket,konfigurasi,gelombang,prodi}:Props,kode:string){
  const tujuan=prodi.filter(p=>p.jenjang==='S1'&&(!kode||p.kode===kode));

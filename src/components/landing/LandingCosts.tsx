@@ -1,5 +1,6 @@
 'use client';
 
+import {biayaPublik as rupiah} from '@/lib/format-rupiah';
 import {lazy,Suspense,useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {createPublicDataClient} from '@/lib/public-data';
@@ -16,11 +17,9 @@ import {PilihanPendaftaran} from '../PilihanPendaftaran';
 import {PilihanDasarSeleksi} from '../PilihanDasarSeleksi';
 import {opsiPendaftaran,paketUntukPilihan,seleksiTerbuka,labelTesBelumDibuka,labelSkemaBayar,labelRincianBiaya,type JenjangPmb,type OpsiPendaftaran,type SkemaBayarPmb} from '@/lib/pilihan-pendaftaran';
 
-const rupiah=(value:number|null|undefined)=>value==null?'Belum ditetapkan':`Rp ${new Intl.NumberFormat('id-ID').format(value)}`;
 const labelPotongan=(value:string)=>value.replace(/(\d+(?:\.\d+)?)%/g,(_,number:string)=>`${new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(Number(number))}%`);
 
 const methods:Record<string,string>={tatap_muka:'Tatap muka',smart_learning:'Smart Learning',hybrid:'Hybrid'};
-const categories:Record<string,string>={mandiri:'Mandiri',reguler:'Non-RPL · Reguler (kuliah pagi)',rpl:'RPL',karyawan:'Kelas Karyawan (kuliah malam)',kerjasama:'Kerja sama',kip:'KIP Kuliah'};
 const LandingPackageQuote=lazy(()=>import('./LandingPackageQuote'));
 const LandingCostHelp=lazy(()=>import('./LandingCostHelp'));
 type Props={konfigurasi:{id:string;nama:string;beasiswa?:string;semester_masuk?:'ganjil'|'genap'}|null;prodi:{kode:string;nama:string;jenjang:string}[];tarif:Tarif[];waves?:Gelombang[];overrides?:TarifGelombang[];maxDiscount?:number;loading:boolean};

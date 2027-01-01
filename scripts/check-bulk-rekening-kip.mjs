@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
+import * as baris from '../src/lib/baris-xlsx.ts';
 import {PGlite} from '@electric-sql/pglite';
 import ts from 'typescript';
 import vm from 'node:vm';
@@ -64,7 +65,8 @@ try{
   const source=readFileSync('src/lib/xlsx-bulk-rekening-kip.ts','utf8');
   const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   const module={exports:{}};
-  vm.runInNewContext(code,{module,exports:module.exports,require:createRequire(import.meta.url)});
+  const require=createRequire(import.meta.url);
+  vm.runInNewContext(code,{module,exports:module.exports,require:id=>id==='./baris-xlsx'?baris:require(id)});
   const {kolomBulkRekeningKip,dataBulkRekeningKip,xlsxBulkRekeningKip}=module.exports;
   assert.equal(kolomBulkRekeningKip.length,18);
   const row=dataBulkRekeningKip(hasil.peserta[0],1);

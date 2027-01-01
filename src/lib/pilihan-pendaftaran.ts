@@ -1,7 +1,7 @@
 export type JenjangPmb='S1'|'S2';
-export type JalurPmb='non_rpl'|'rpl';
-export type KelasPmb='reguler'|'karyawan';
-export type PembiayaanPmb='mandiri'|'kip'|'kerjasama';
+type JalurPmb='non_rpl'|'rpl';
+type KelasPmb='reguler'|'karyawan';
+type PembiayaanPmb='mandiri'|'kip'|'kerjasama';
 
 type Prodi={kode:string;nama:string;jenjang:string};
 type Tarif={kode_prodi:string;dibuka:boolean};

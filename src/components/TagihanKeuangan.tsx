@@ -8,7 +8,7 @@ import {formatTanggalId,formatTanggalWaktuId,tanggalHariIniWib} from '@/lib/form
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
-import {formatNominal} from './InputRupiah';
+import {formatNominal} from '@/lib/format-rupiah';
 import {ConfirmDialog} from './ConfirmDialog';
 import {MenuAksi} from './MenuAksi';
 import {useToast} from './Toast';

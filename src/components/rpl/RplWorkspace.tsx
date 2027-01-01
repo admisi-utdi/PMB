@@ -324,7 +324,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
       <BagianLipat key={`pemeriksaan-${pengajuan.id}`} judul="Pemeriksaan Admisi dan registrasi" judulPanel
         buka={['verifikasi_berkas','revisi_berkas','peninjauan','disetujui','tagihan_registrasi','lunas'].includes(pengajuan.status)}>
       <RplAdminReview id={pengajuan.id}
-      pendaftaranId={pengajuan.pendaftaran_id} nomor={pengajuan.nomor} namaCalon={pengajuan.nama}
+      pendaftaranId={pengajuan.pendaftaran_id}
       status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/></BagianLipat>}
     {pengajuan&&<BagianLipat judul={peran==='kaprodi'?'Dokumen sumber calon':'Berkas pendaftaran awal'} buka={peran==='kaprodi'}>
       <RplDokumenKaprodi key={pengajuan.id} id={pengajuan.id}/>

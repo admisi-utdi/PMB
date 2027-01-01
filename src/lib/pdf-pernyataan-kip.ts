@@ -16,7 +16,6 @@ export type DokumenKipCalon=CalonTidakMundurKip&{
 const W=595.28,H=841.89,M=52,RIGHT=W-M;
 const ink=rgb(.12,.15,.20);
 const clean=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2010-\u2015]/g,'-').replace(/[^\x20-\x7e\xa0-\xff]/g,'?');
-const tanggal=(iso:string|null)=>iso&&/^\d{4}-\d{2}-\d{2}/.test(iso)?`${iso.slice(8,10)}-${iso.slice(5,7)}-${iso.slice(0,4)}`:'';
 function namaPenandatangan(c:DokumenKipCalon){return c.nama_penandatangan||c.nama_ibu||c.nama_ayah||c.nama_wali||''}
 function hubungan(c:DokumenKipCalon){return c.hubungan_penandatangan|| (c.nama_ibu?'Ibu':c.nama_ayah?'Ayah':c.nama_wali?'Wali':'')}
 function alamat(c:DokumenKipCalon){return c.alamat_penandatangan||[c.alamat_ibu,c.desa_ibu,c.kabupaten_ibu,c.provinsi_ibu].filter(Boolean).join(', ')||c.alamat_ayah||''}

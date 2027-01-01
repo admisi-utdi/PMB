@@ -13,7 +13,7 @@ import styles from './BerkasTahap3.module.css';
 
 type Klien=ReturnType<typeof createPmbClient>;
 
-export function StatusBerkasTahap3({berkas}:{berkas:Berkas}){
+function StatusBerkasTahap3({berkas}:{berkas:Berkas}){
  return <>
   <span className={styles.status} data-status={berkas.status}>{statusBerkasTahap3[berkas.status]}</span>
   {berkas.status==='sesuai'&&berkas.revisi===null&&<p className={styles.catatan}>Sudah diverifikasi di KIP.</p>}

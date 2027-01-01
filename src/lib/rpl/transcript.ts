@@ -1,7 +1,7 @@
 import {PDFDocument, StandardFonts, rgb, type PDFFont} from 'pdf-lib';
 import QRCode from 'qrcode';
 
-export type RplTranscriptCourse = {
+type RplTranscriptCourse = {
   kode: string;
   nama: string;
   sks: number;

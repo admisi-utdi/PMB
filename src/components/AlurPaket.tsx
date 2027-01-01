@@ -7,7 +7,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import {tujuanPortal} from '@/lib/tujuan-portal';
 import {createPmbClient} from '@/lib/supabase';
-import {formatNominal} from './InputRupiah';
+import {biayaPaket as rp} from '@/lib/format-rupiah';
 import {KELAS_PMB,deskripsiKelasPmb,labelKelasPmb} from '@/lib/kelas-pmb';
 import type {Paket} from './PengaturanPaket';
 import {FormulirAwal} from './FormulirAwal';
@@ -19,14 +19,13 @@ import {scholarshipOutcomes} from '@/lib/landing-scholarships';
 import {RincianPaket,type Quote} from './PackageDetails';
 export {RincianPaket,type Quote} from './PackageDetails';
 const AksiTidakLolosKip=dynamic(()=>import('./TidakLolosKip').then(m=>m.AksiTidakLolosKip));
-const rp=(n:number|null|undefined)=>n==null?'Menunggu asesmen':'Rp'+formatNominal(n);
 const hasilLabel:Record<string,string>={langsung:'Langsung berlaku',menunggu:'Menunggu hasil',lolos:'Jika lolos',tidak_lolos:'Jika tidak lolos'};
 const labelPaket=(p:Paket)=>p.jalur==='rpl'
  ? `${p.kategori_rpl==='internal'?'Dari UTDI':'Luar UTDI'} · Kelas ${labelKelasPmb(p.kelas)} · SPP ${rp(p.biaya_berkala)}/${p.satuan_berkala}`
  : p.nama;
 
 export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,kelompok,pilihan,pendaftaranAdmin}:{pendaftaranAdmin?:AkunPendaftaranAdmin;konfigurasi:{id:string;status:string;tahun_akademik_mulai:number};prodi:{kode:string;nama:string;jenjang:string}[];halaman:'publik'|'calon';peran:string;akun:string;selesai:(pesan?:string,id?:string)=>Promise<void>;kelompok?:string;pilihan?:{kode:string;kelas:'reguler'|'karyawan'|null;paketId:string[];metodeTutup:string[];prodiKip:string[]}}){
- const db=useMemo(()=>createPmbClient(),[]);const [paket,setPaket]=useState<Paket[]>([]),[gelombang,setGelombang]=useState<string|null>(null),[kode,setKode]=useState(pilihan?.kode??''),[kodeProdi2,setKodeProdi2]=useState(''),[asalRpl,setAsalRpl]=useState(''),[kelasRpl,setKelasRpl]=useState(pilihan?pilihan.kelas??'reguler':''),[dasarSeleksi,setDasarSeleksi]=useState(''),[opsiSeleksi,setOpsiSeleksi]=useState<string[]>([]),[paketId,setPaketId]=useState(''),[harga,setHarga]=useState<Quote|null>(null),[skenario,setSkenario]=useState<Quote[]>([]),[galat,setGalat]=useState(''),[pesan,setPesan]=useState('');
+ const db=useMemo(()=>createPmbClient(),[]);const [paket,setPaket]=useState<Paket[]>([]),[gelombang,setGelombang]=useState<string|null>(null),[kode,setKode]=useState(pilihan?.kode??''),[kodeProdi2,setKodeProdi2]=useState(''),[asalRpl,setAsalRpl]=useState(''),[kelasRpl,setKelasRpl]=useState(pilihan?pilihan.kelas??'reguler':''),[dasarSeleksi,setDasarSeleksi]=useState(''),[opsiSeleksi,setOpsiSeleksi]=useState<string[]>([]),[paketId,setPaketId]=useState(''),[harga,setHarga]=useState<Quote|null>(null),[skenario,setSkenario]=useState<Quote[]>([]),[galat,setGalat]=useState('');
  useEffect(()=>{let aktif=true;void Promise.all([db.from('paket_biaya_pmb').select('*').eq('konfigurasi_id',konfigurasi.id).eq('aktif',true).order('nama'),db.rpc('gelombang_aktif_pmb',{p_konfigurasi:konfigurasi.id})]).then(([p,g])=>{if(!aktif)return;if(p.error||g.error){setGalat(p.error?.message??g.error?.message??'Gagal memuat paket');return}setPaket(p.data??[]);setGelombang(g.data??null)});return()=>{aktif=false}},[db,konfigurasi.id]);
  useEffect(()=>{if(kelompok!=='kip'||!kode||!gelombang)return;const cocok=paket.filter(p=>p.kode_prodi===kode&&p.kelompok==='kip'&&(!pilihan||pilihan.paketId.includes(p.id))&&(p.gelombang_id===null||p.gelombang_id===gelombang)&&p.hasil==='menunggu');setPaketId(cocok.length===1?cocok[0].id:'');},[kelompok,kode,gelombang,paket,pilihan]);
  const kip=kelompok==='kip'||paket.some(p=>p.id===paketId&&p.kelompok==='kip');
@@ -76,7 +75,7 @@ export function PaketPendaftaran({konfigurasi,prodi,halaman,peran,akun,selesai,k
     </>}
   </p>)}</div>}
  </>;
- return <section className="v2-panel paket-publik" id="paket-pmb"><div className="paket-admin-heading"><div><span className="paket-eyebrow">JALUR, KELAS & PEMBIAYAAN</span><h2>{kelompok?({'mandiri':'Mandiri','rpl':'RPL','karyawan':'Kelas Karyawan','kip':'KIP Kuliah','kerjasama':'Kerja sama'} as Record<string,string>)[kelompok]:'RPL, Karyawan, kerja sama, dan KIP'}</h2><p>{kelompok==='kip'?'Pilih program studi untuk melihat biaya dan persyaratan KIP Kuliah.':kelompok==='rpl'?'Pilih asal pendidikan untuk melihat biaya dan syarat RPL.':'Periksa biaya dan persyaratan pilihanmu.'}</p>{kelompok==='kip'&&<div className="paket-kip-info"><strong>Siapa yang dapat mendaftar?</strong><span><strong>Wajib mengunggah bukti Desil DTSEN; Desil 5–6 diperiksa Admisi.</strong> KIP Kuliah ditujukan bagi lulusan SMA/SMK/MA sederajat tahun {konfigurasi.tahun_akademik_mulai}, {konfigurasi.tahun_akademik_mulai-1}, atau {konfigurasi.tahun_akademik_mulai-2}.</span><span>Jika dinyatakan lolos, pembiayaan mencakup IPI, SPP, dan SKS hingga maksimal 4 tahun sesuai ketentuan KIP Kuliah.</span></div>}</div></div>{galat&&<div className="v2-error" role="alert">{galat}</div>}{pesan&&<div className="v2-success">{pesan}</div>}{!gelombang&&<p>Belum ada gelombang aktif untuk paket ini.</p>}
+ return <section className="v2-panel paket-publik" id="paket-pmb"><div className="paket-admin-heading"><div><span className="paket-eyebrow">JALUR, KELAS & PEMBIAYAAN</span><h2>{kelompok?({'mandiri':'Mandiri','rpl':'RPL','karyawan':'Kelas Karyawan','kip':'KIP Kuliah','kerjasama':'Kerja sama'} as Record<string,string>)[kelompok]:'RPL, Karyawan, kerja sama, dan KIP'}</h2><p>{kelompok==='kip'?'Pilih program studi untuk melihat biaya dan persyaratan KIP Kuliah.':kelompok==='rpl'?'Pilih asal pendidikan untuk melihat biaya dan syarat RPL.':'Periksa biaya dan persyaratan pilihanmu.'}</p>{kelompok==='kip'&&<div className="paket-kip-info"><strong>Siapa yang dapat mendaftar?</strong><span><strong>Wajib mengunggah bukti Desil DTSEN; Desil 5–6 diperiksa Admisi.</strong> KIP Kuliah ditujukan bagi lulusan SMA/SMK/MA sederajat tahun {konfigurasi.tahun_akademik_mulai}, {konfigurasi.tahun_akademik_mulai-1}, atau {konfigurasi.tahun_akademik_mulai-2}.</span><span>Jika dinyatakan lolos, pembiayaan mencakup IPI, SPP, dan SKS hingga maksimal 4 tahun sesuai ketentuan KIP Kuliah.</span></div>}</div></div>{galat&&<div className="v2-error" role="alert">{galat}</div>}{!gelombang&&<p>Belum ada gelombang aktif untuk paket ini.</p>}
  <div className="v2-form">
   {!pilihan&&<LabelIsian petunjuk="Jurusan utama yang ingin kamu ambil di UTDI.">{kelompok==='kip'?'Program studi pilihan 1':'Program studi'}
    <select value={kode} onChange={e=>{setKode(e.target.value);setPaketId('');setAsalRpl('');setKelasRpl(prodi.find(p=>p.kode===e.target.value)?.jenjang==='S2'?'reguler':'');if(e.target.value===kodeProdi2)setKodeProdi2('')}}>

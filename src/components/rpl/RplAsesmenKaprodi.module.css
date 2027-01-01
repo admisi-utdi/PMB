@@ -80,11 +80,6 @@
 
 .meja { display:grid;grid-template-columns:minmax(0,1fr);gap:12px; }
 .meja>.panel {min-width:0;margin:0}
-.dokumen {display:grid;gap:8px;padding:12px;border:1px solid var(--line,#d4dfed);border-radius:12px;background:#fff}
-.dokumen h3,.dokumen p {margin:0}
-.barDokumen {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.barDokumen select {flex:0 1 28rem;min-width:0;max-width:100%}
-.unduhDokumen {display:inline-flex;align-items:center;min-height:34px;padding:4px 12px;border:1px solid var(--line,#d4dfed);border-radius:8px}
 .pratinjau {margin:auto;width:min(64rem,94vw);max-height:94vh;padding:12px;border:1px solid var(--line,#d4dfed);border-radius:12px}
 .pratinjau::backdrop {background:rgba(20,35,55,.55)}
 .pratinjau header {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}

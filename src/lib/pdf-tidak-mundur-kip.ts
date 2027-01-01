@@ -9,7 +9,7 @@ export type CalonTidakMundurKip={
 };
 
 const W=595.28,H=841.89,M=48,R=W-M;
-const hitam=rgb(.10,.14,.20),biru=rgb(.10,.23,.39),emas=rgb(.85,.59,.22);
+const hitam=rgb(.10,.14,.20),emas=rgb(.85,.59,.22);
 const bersih=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
   .replace(/[\u2010-\u2015]/g,'-').replace(/[^\x20-\x7e\xa0-\xff]/g,'?');
 const tanggal=(iso:string|null)=>iso&&/^\d{4}-\d{2}-\d{2}/.test(iso)

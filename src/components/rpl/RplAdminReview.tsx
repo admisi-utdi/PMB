@@ -12,7 +12,7 @@ type Detail = {berkas: Berkas[]; kasusA1: string | null; dasarRekognisi: string 
 type Aturan = {kode: string; nama: string; wajib: boolean; aktif: boolean};
 type Kurikulum = {id: string; nama_versi: string; sks_dasar: number};
 
-export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, prodi, nimUrl, onChange}: {id: string; pendaftaranId: string | null; nomor: string | null; namaCalon: string | null; status: string; prodi: string; nimUrl: string; onChange: () => Promise<void>}) {
+export function RplAdminReview({id, pendaftaranId, status, prodi, nimUrl, onChange}: {id: string; pendaftaranId: string | null; status: string; prodi: string; nimUrl: string; onChange: () => Promise<void>}) {
   const db = useMemo(createPmbClient, []);
   const [berkas, setBerkas] = useState<Berkas[]>([]);
   const [aturan, setAturan] = useState<Aturan[]>([]);

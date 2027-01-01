@@ -4,7 +4,8 @@ import {useToast} from './Toast';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
-import {InputRupiah,formatNominal} from './InputRupiah';
+import {InputRupiah} from './InputRupiah';
+import {formatNominal} from '@/lib/format-rupiah';
 
 type Prodi={kode:string;nama:string;jenjang:string};
 type Aturan={id:string;konfigurasi_id:string;kode_prodi:string;nama:string;dasar:'seleksi'|'alumni';kode_seleksi:string|null;jenis:'persen'|'nominal';nilai:number;syarat:string;mulai:string|null;selesai:string|null;aktif:boolean};

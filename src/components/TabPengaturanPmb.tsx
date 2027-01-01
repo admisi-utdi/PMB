@@ -3,7 +3,7 @@
 import {pindahTabDenganKeyboard} from '@/lib/tab-keyboard';
 import {useSlidingPill} from './useSlidingPill';
 
-export const bagianPengaturan = [
+const bagianPengaturan = [
  {id:'matriks',label:'Matriks pilihan',bantuan:'Atur prodi untuk satu periode, lalu buka kombinasi jalur, kelas, pembiayaan, dan cara bayar per gelombang.'},
  {id:'biaya',label:'Tarif Prodi',bantuan:'Isi tarif dasar S1 reguler dan S2, termasuk biaya daftar dan komponen kuliah sesuai jenjang.'},
  {id:'prodi_kip',label:'Data Prodi KIP',bantuan:'Lihat kode dan nama prodi; atur akreditasi serta usulan UKT/SPP KIP per tahun akademik.'},

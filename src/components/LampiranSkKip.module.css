@@ -26,7 +26,6 @@
 .navigasi span{margin-right:auto}
 .pemeriksaanSurat{border:1px solid var(--color-border,#d4dfed);border-radius:10px;padding:16px;min-width:0}
 .pemeriksaanSurat h3{margin:0 0 12px}
-.statusTunggu{display:block;margin-top:4px;font-weight:700;color:var(--color-warning,#9a5c00)}
 .aksiSurat{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .aksiSurat button{width:auto}
 .gridSurat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}

@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
-import './new-pmb.css';
 import './login.css';
-import './pmb-theme.css';
 import './pmb-v2.css';
 import './pendaftaran-awal.css';
 import './landing-shell.css';

@@ -9,8 +9,6 @@
 .bulk legend{font-weight:700;padding-right:.5rem}
 .bulk fieldset>button{white-space:normal}
 @media(max-width:650px){.kipShortcut,.scope,.fields{grid-template-columns:minmax(0,1fr)}.kipShortcut button{justify-self:start}}
-.heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
-.heading span{font-size:.85em}
 .pagination{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}
 .locked{margin:.75rem 0;padding:.75rem;border:1px solid var(--color-border);border-radius:.6rem;background:var(--portal-table-stripe)}
 .identity{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
@@ -19,14 +17,7 @@
 .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
 .filters label{display:grid;gap:.35rem;min-width:0}
 .filters select{max-width:100%;min-width:0}
-.list{display:grid;gap:.6rem}
-.row{border:1px solid var(--color-border);border-radius:.6rem;padding:.75rem}
-.row:nth-child(even){background:var(--portal-table-stripe)}
-.row small{display:block;margin-top:.3rem}
-.row dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:.65rem 0}
-.row dt{font-size:.85em}
-.row dd{margin:0}
-@media(max-width:650px){.filters{grid-template-columns:1fr}.row dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.filters{grid-template-columns:1fr}}
 
 /* Keep package identities and their action on the same compact row. */
 .section .tableScroll{max-width:100%;overflow-x:auto;border:1px solid var(--color-border);border-radius:.6rem}

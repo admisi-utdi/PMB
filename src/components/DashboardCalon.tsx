@@ -1,4 +1,5 @@
 'use client';
+import {formatRupiah as uang} from '@/lib/format-rupiah';
 import {PasFotoCalon} from './PasFotoCalon';
 import Link from 'next/link';
 import {useAkunPortal} from './PortalShell';
@@ -13,7 +14,6 @@ import {PersetujuanSubsidiKipCalon} from './PersetujuanSubsidiKipCalon';
 
 import {useInfoCalon} from './PemberitahuanCalon';
 
-const uang=(nilai:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(nilai);
 
 export function DashboardCalon(){
  const akun=useAkunPortal();

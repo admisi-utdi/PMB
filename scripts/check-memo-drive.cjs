@@ -10,7 +10,7 @@ function load(file,mocks,extra={}){
 }
 (async()=>{
  let requests=[],mode='new';
- const drive=load('src/lib/server/drive.ts',{'server-only':{}},{process:{env:{GOOGLE_DRIVE_CLIENT_ID:'test',GOOGLE_DRIVE_CLIENT_SECRET:'test',GOOGLE_DRIVE_REFRESH_TOKEN:'test'}},fetch:async(url,init={})=>{
+ const drive=load('src/lib/server/drive.ts',{'server-only':{},'../nama-berkas-pendaftaran':load('src/lib/nama-berkas-pendaftaran.ts',{})},{process:{env:{GOOGLE_DRIVE_CLIENT_ID:'test',GOOGLE_DRIVE_CLIENT_SECRET:'test',GOOGLE_DRIVE_REFRESH_TOKEN:'test'}},fetch:async(url,init={})=>{
   requests.push({url,init});
   if(url.includes('oauth2'))return Response.json({access_token:'fixture'});
   if(url.includes('generateIds'))return Response.json({ids:['reserved_drive_id_12345']});
@@ -33,7 +33,16 @@ function load(file,mocks,extra={}){
   'next/server':{NextResponse:{json:(x,o)=>Response.json(x,o)}},
   '@/lib/server/pmb-auth':{
    session:async()=>role==='none'?null:{db:{rpc:async(name)=>name==='admin_pmb'?{data:role==='admin'}:{data:Buffer.from('%PDF-1.4\n%%EOF').toString('base64')}}},
-   adminDb:()=>({rpc:async(_,p)=>{if(p.p_drive)meta.id??=p.p_drive;if(p.p_selesai){meta.tersimpan='now';saves++}return {data:{...meta}}}})
+   adminDb:()=>({rpc:async(name,p)=>{
+    if(name==='memo_khusus_drive'){
+     if(p.p_drive)meta.id??=p.p_drive;
+     return {data:{...meta}};
+    }
+    assert.equal(name,'selesaikan_sinkron_memo_khusus');
+    assert.equal(p.p_drive,meta.id);
+    assert.equal(p.p_memo,Buffer.from('%PDF-1.4\n%%EOF').toString('base64'));
+    meta.tersimpan='now';saves++;return {data:true};
+   }})
   },
   '@/lib/server/folder-calon':{pastikanFolderCalon:async()=>({id:'folder_calon_123456',nomor:'2700001'})},
   '@/lib/server/drive':{buatIdDrive:async()=>'reserved_drive_id_12345',simpanPdfDriveDenganId:async(...args)=>{uploads.push(args);if(driveFails)throw Error('Simulated Drive failure')}}

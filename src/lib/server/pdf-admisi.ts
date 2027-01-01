@@ -37,7 +37,7 @@ function bungkus(teks:string,font:PDFFont,ukuran:number,batas:number){
  return hasil;
 }
 
-export function sumberBiaya(d:IdentitasSurat){
+function sumberBiaya(d:IdentitasSurat){
  if(d.kip)return 'KIP Kuliah (100%)';
  if(d.tarifKip==='subsidi')return 'Mandiri dengan subsidi UTDI';
  if(d.individual)return 'Tarif khusus';

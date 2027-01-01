@@ -1,9 +1,10 @@
+import {formatRupiah} from '@/lib/format-rupiah';
 import {labelSkemaBayar,labelRincianBiaya} from '@/lib/pilihan-pendaftaran';
 import {namaKombinasiS2} from '@/lib/kombinasi-s2';
 import type {Ketetapan} from './TarifIndividual';
 
 export type Harga={verifikasi_tarif_kip?:string;kombinasi_s2?:string;individual?:Ketetapan;biaya_daftar:number|null;tagihan_pertama:number;semester_1:number;proyeksi_studi:number|null;jadwal_ipi?:{urut:number;semester:number;persen:number;nominal:number;pertama:boolean}[];skema_khusus?:string;bulanan?:number;pembayaran_bulanan?:boolean;lama_bulan?:number;keterangan_skema?:string;ipi_awal?:number;potongan_ipi?:number;ipi_bersih?:number;nama_potongan_umum?:string;gelombang_nama?:string;gelombang_potongan_persen?:number;nama_potongan_khusus?:string;status_potongan?:string;estimasi_potongan?:{nama:string;potongan_ipi:number;tagihan_pertama:number;semester_1:number}|null;skema_s2?:boolean;cara_bayar_s2?:string;kategori_s2?:string;nama_potongan_s2?:string;total_sebelum_potongan_s2?:number;potongan_s2?:number;potongan_alumni_s2?:number;potongan_terbaik_s2?:number;potongan_lunas_s2?:number;potongan_lunas_gabung_alumni_s2?:boolean;total_setelah_potongan_s2?:number;bulanan_s2?:number;bulan_awal_s2?:number;jadwal_s2?:{bulan_ke:number;nama:string;nominal:number;pertama:boolean}[];rincian:{kode:string;nama:string;nominal:number;pertama:boolean}[]};
-export const uang=(n:number|null)=>n==null?'Belum ditetapkan':new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
+export const uang=(n:number|null)=>n==null?'Belum ditetapkan':formatRupiah(n);
 
 function RincianS2({harga}:{harga:Harga}){
  const bulanan=harga.cara_bayar_s2==='bulanan';

@@ -4,7 +4,8 @@ import {useToast} from './Toast';
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {useOrbitBusy} from '@/components/OrbitDot';
-import {InputRupiah,formatNominal} from './InputRupiah';
+import {InputRupiah} from './InputRupiah';
+import {rupiahRingkas as rp} from '@/lib/format-rupiah';
 import {labelMatriks} from '@/lib/matriks-pilihan';
 import PaketMatriks,{kunciPaket,type PilihanBiayaMatriks,type GelombangPaket} from './PaketMatriks';
 import TarifKipS1 from './TarifKipS1';
@@ -14,7 +15,6 @@ import {MenuAksi} from './MenuAksi';
 
 export type Paket={id:string;konfigurasi_id:string;gelombang_id:string|null;kode_prodi:string;nama:string;kelompok:'rpl'|'karyawan'|'kerjasama'|'kip'|'mandiri';program:string;hasil:'langsung'|'menunggu'|'lolos'|'tidak_lolos';jalur:'rpl'|'non_rpl';kategori_rpl:'internal'|'eksternal'|null;kelas:'reguler'|'karyawan';cara_kuliah:'tatap_muka'|'smart_learning'|'hybrid';sumber_pembiayaan:string;pembayar:'calon'|'mitra'|'program';biaya_daftar:number;ipi:number;kemahasiswaan:number;anvullen_per_sks:number;biaya_berkala:number;satuan_berkala:'bulan'|'semester'|'tahun'|'sekali';bulan_awal:number;ipi_saat_daftar:boolean;tunggu_hasil:boolean;syarat:string;aktif:boolean};
 type Gelombang={id:string;nama:string;mulai:string;selesai:string;aktif:boolean;potongan_ipi_persen:number};
-const rp=(n:number)=>'Rp'+formatNominal(n);
 const lokal=(iso:string)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso)).replace(' ','T');
 const utc=(value:string)=>new Date(value+':00+07:00').toISOString();
 const hasilLabel={langsung:'Langsung berlaku',menunggu:'Pengajuan KIP',lolos:'KIP lolos',tidak_lolos:'KIP tidak lolos · tarif subsidi'};

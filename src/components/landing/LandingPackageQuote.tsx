@@ -1,5 +1,6 @@
 'use client';
 
+import {biayaPublik as rupiah} from '@/lib/format-rupiah';
 import {useState} from 'react';
 import Link from 'next/link';
 import type {Quote} from '../PackageDetails';
@@ -8,7 +9,6 @@ import {labelKelasPmb} from '@/lib/kelas-pmb';
 import {useCms} from './CmsProvider';
 import {bacaKip} from '@/lib/kip-content';
 
-const rupiah=(value:number|null|undefined)=>value==null?'Belum ditetapkan':`Rp ${new Intl.NumberFormat('id-ID').format(value)}`;
 
 type Props={quote:Quote;outcomes:Quote[];prodiName?:string;jenjang?:string;beasiswa?:string};
 

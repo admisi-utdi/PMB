@@ -1,10 +1,10 @@
 'use client';
+import {formatRupiah as rp} from '@/lib/format-rupiah';
 import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {formatTanggalWaktuId} from '@/lib/format-tanggal-id';
 import styles from './KoreksiPilihanPmb.module.css';
 type Jurnal={id:string;alasan:string;dibuat_pada:string;dialihkan:number;kekurangan:number;kelebihan:number;pembayaran_asli:{id:string;nomor_referensi_keuangan?:string;nominal_dikonfirmasi?:number;tindakan:string}[];tagihan_lama:{id:string;jenis:string;nominal:number;nomor_keuangan?:string;status:string}[]};
-const rp=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
 export function RiwayatRekonsiliasi({id}:{id:string}){
  const db=useMemo(()=>createPmbClient(),[]),[data,setData]=useState<Jurnal[]>([]),[galat,setGalat]=useState(false);
  useEffect(()=>{let hidup=true;void db.from('rekonsiliasi_penerimaan_pmb').select('id,alasan,dibuat_pada,dialihkan,kekurangan,kelebihan,pembayaran_asli,tagihan_lama').eq('pendaftaran_id',id).order('dibuat_pada',{ascending:false}).limit(20).then(({data,error})=>{if(hidup){setData((data??[]) as Jurnal[]);setGalat(!!error)}});return()=>{hidup=false}},[db,id]);

@@ -5,7 +5,7 @@ import {createPortal} from 'react-dom';
 import {EllipsisVertical,type LucideIcon} from 'lucide-react';
 import styles from './MenuAksi.module.css';
 
-export type AksiMenu={
+type AksiMenu={
  label:string;
  icon:LucideIcon;
  onSelect:()=>void;

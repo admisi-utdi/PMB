@@ -2,7 +2,7 @@
 .kepala {display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .kepala h2,.kepala h3,.bagian h3 {margin:0 0 5px}
 .kepala p,.bagian p {margin:0;color:var(--color-on-surface-muted,#53627a)}
-.pilih,.aksi {display:flex;gap:8px;flex-wrap:wrap}
+.pilih {display:flex;gap:8px;flex-wrap:wrap}
 .pilih {align-self:center}
 .bagian {display:grid;gap:12px;min-width:0}
 .tabel {width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px}
@@ -14,12 +14,6 @@
 .tabel label {display:block}
 .tabel input {width:100%;min-width:0;margin:0;text-align:center;font-variant-numeric:tabular-nums}
 .labelHp {display:none}
-.akreditasiProdi {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
-.akreditasiProdi label {display:grid;gap:5px;min-width:0}
-.akreditasiProdi select,.akreditasiProdi input {width:100%;min-width:0}
-.prodiInput {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:1px solid var(--color-border,#d4dfed);padding:10px;border-radius:8px}
-.prodiInput strong {grid-column:1/-1}
-.aksi {justify-content:flex-end}
 @media(max-width:700px){
   .tabel,.tabel tbody,.tabel tr,.tabel td {display:block;width:100%}
   .tabel thead {display:none}
@@ -30,9 +24,4 @@
   .tabel td label {display:grid;grid-template-columns:minmax(0,1fr) 95px;align-items:center;gap:8px}
   .tabel input {max-width:95px}
   .labelHp {display:block}
-  .akreditasiProdi {grid-template-columns:minmax(0,1fr)}
-  .prodiInput {grid-template-columns:minmax(0,1fr)}
-}
-@media(max-width:480px){
-  .aksi>* {flex:1}
 }

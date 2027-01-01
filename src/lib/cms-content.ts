@@ -6,9 +6,9 @@ import {ADMISSION_CONTACT} from '../../config/contact';
 import {DEFAULT_KIP,selaraskanDesilKip,type KipContent} from './kip-content';
 
 export type Announcement={id:string;title:string;body:string;href:string;startsOn:string;endsOn:string;active:boolean;popup?:boolean;imageUrl?:string;imageAlt?:string;linkLabel?:string};
-export type CmsProgram=Program&{imageUrl?:string};
-export type CmsPathway={id:string;title:string;points:string[]};
-export type CmsContact={email:string;phone:string;whatsappHref:string;hours:string;address:string;mapUrl:string};
+type CmsProgram=Program&{imageUrl?:string};
+type CmsPathway={id:string;title:string;points:string[]};
+type CmsContact={email:string;phone:string;whatsappHref:string;hours:string;address:string;mapUrl:string};
 export type CmsSocial={facebook:string;instagram:string;tiktok:string;youtube:string};
 export type CmsContent={
  hero:{title:string;description:string;imageUrl:string;alumniCount:number};

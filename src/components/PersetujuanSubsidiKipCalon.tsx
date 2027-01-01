@@ -1,5 +1,6 @@
 'use client';
 
+import {formatRupiah as rupiah} from '@/lib/format-rupiah';
 import {useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
@@ -8,7 +9,6 @@ import {useOrbitBusy} from './OrbitDot';
 import {useToast} from './Toast';
 
 type Tawaran={id:string;status:string;rincian_biaya:{verifikasi_tarif_kip?:string;persetujuan_subsidi_kip?:string;biaya_berkala?:number;tagihan_pertama?:number;bulan_awal?:number}|null};
-const rupiah=(nilai:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(nilai);
 
 export function PersetujuanSubsidiKipCalon({pendaftaran:p}:{pendaftaran:Tawaran}){
  const db=createPmbClient();

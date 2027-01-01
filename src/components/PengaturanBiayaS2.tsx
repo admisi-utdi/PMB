@@ -1,4 +1,5 @@
 'use client';
+import {formatRupiah as uang} from '@/lib/format-rupiah';
 import {useToast} from './Toast';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {useCallback,useEffect,useMemo,useState} from 'react';
@@ -15,7 +16,6 @@ type Aturan={
  potongan_lunas_gabung_terbaik:boolean;gabung_tiga:boolean|null;
 };
 type Prodi={kode:string;nama:string;jenjang:string};
-const uang=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
 
 function izinTiga(r:Aturan){
  return r.gabung_tiga??(r.potongan_terbaik_gabung_alumni&&r.potongan_lunas_gabung_alumni&&r.potongan_lunas_gabung_terbaik);

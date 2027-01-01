@@ -2,7 +2,7 @@
 
 import {useState,type ReactNode} from 'react';
 
-export type AccordionItem={id:string;title:string;content:ReactNode};
+type AccordionItem={id:string;title:string;content:ReactNode};
 
 export function Accordion({items}:{items:AccordionItem[]}){
  const [open,setOpen]=useState<string|null>(null);

@@ -92,7 +92,10 @@ async function periksa(browser,width){
   await cekTampilan('calon');
   const tombol=main.getByRole('button',{name:'Simpan dan aktifkan NIM'});
   await tombol.click();
-  await main.getByRole('alert').filter({hasText:surat.nama}).waitFor();
+  await main.getByRole('alert').filter({hasText:'Periksa isian yang ditandai merah'}).waitFor();
+  assert.equal(await input.getAttribute('aria-invalid'),'true');
+  assert.equal(await input.getAttribute('aria-describedby'),'galat-berkas-'+surat.jenis);
+  await grup.getByText('Unggah '+surat.nama+'.',{exact:true}).waitFor();
   assert.equal(simpan.length+unggahan.length+aktivasi.length,0,'Surat wajib sebelum simpan');
   await input.setInputFiles({name:'surat.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF')});
   await tombol.click();

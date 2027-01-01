@@ -31,7 +31,7 @@ assert.match(progres(tesUlang).pesan,/jadwal TPA/);
 assert.match(progres({...tesUlang,hasil_wawancara:'belum',jadwal_wawancara:'2099-01-01T10:00:00+07:00'}).pesan,/TPA dan wawancara/);
 assert.match(progres({...tesUlang,nilai_tpa:80}).pesan,/keputusan pencalonan/);
 assert.match(progres({...seleksi,hasil_wawancara:'belum'}).pesan,/jadwal wawancara/);
-assert.match(progres({...seleksi,hasil_wawancara:'pending'}).pesan,/hasil wawancara/);
+assert.match(progres({...seleksi,hasil_wawancara:'pending'}).pesan,/jadwal wawancara ulang/);
 assert.match(progres({...seleksi,portal_cocok:false}).pesan,/pencocokan/);
 assert.match(progres(seleksi).pesan,/keputusan pencalonan/);
 assert.equal(progres(calon,[wajib]).step,3);

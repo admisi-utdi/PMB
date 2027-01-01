@@ -2,7 +2,8 @@
 
 import {useEffect,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
-import {InputRupiah,formatNominal} from './InputRupiah';
+import {InputRupiah} from './InputRupiah';
+import {rupiahRingkas as rupiah} from '@/lib/format-rupiah';
 import styles from './TarifIndividual.module.css';
 
 type Cara='bulanan'|'semesteran'|'sekaligus';
@@ -10,7 +11,6 @@ type Basis='sekali'|'semester';
 type Komponen={nama:string;basis:Basis;nominal:number};
 export type Ketetapan={cara:Cara;periode_awal:number;komponen:Komponen[];ditetapkan_pada:string;lulus_pada?:string};
 const caraLabel={bulanan:'Bulanan',semesteran:'Semesteran',sekaligus:'Sekaligus'};
-const rupiah=(n:number)=>'Rp'+formatNominal(n);
 function biayaAwal(item:Komponen,cara:Cara,jumlah:number){
  return cara==='bulanan'&&item.basis==='semester'?Math.floor(item.nominal*jumlah/6):item.nominal;
 }

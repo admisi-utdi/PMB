@@ -29,22 +29,13 @@ export async function unggahBerkasCalon(db:Klien,file:File,jenis:string,pendafta
  const ext=ekstensi[file.type];
  if(!ext||file.size<1||file.size>6291456)throw Error('Format berkas tidak sesuai atau ukuran melebihi 6 MB.');
  const nama=file.name.slice(0,180);
- if(driveAktif){
-  if(file.size>3*1024*1024){
-   const aman=file.name===nama?file:new File([file],nama,{type:file.type});
-   const data=await unggahDriveBertahap(aman,jenis,session.access_token,undefined,pendaftaranId);
-   return {jenis,...data};
-  }
-  const form=new FormData();
-  form.append('berkas',file,nama);
-  form.append('jenis',jenis);
-  if(pendaftaranId)form.append('pendaftaran_id',pendaftaranId);
-  const res=await fetch('/api/berkas',{method:'POST',headers:{Authorization:'Bearer '+session.access_token},body:form});
-  const data=await res.json();
-  if(!res.ok||typeof data.lokasi!=='string')throw Error(data.pesan??'Berkas belum dapat diunggah.');
-  return {jenis,lokasi:data.lokasi,nama};
+ if(driveAktif&&file.size>3*1024*1024){
+  const aman=file.name===nama?file:new File([file],nama,{type:file.type});
+  const data=await unggahDriveBertahap(aman,jenis,session.access_token,undefined,pendaftaranId);
+  return {jenis,...data};
  }
- const form=new FormData();form.append('berkas',file,nama);form.append('jenis',jenis);
+ const form=new FormData();
+ form.append('berkas',file,nama);form.append('jenis',jenis);
  if(pendaftaranId)form.append('pendaftaran_id',pendaftaranId);
  const res=await fetch('/api/berkas',{method:'POST',headers:{Authorization:'Bearer '+session.access_token},body:form});
  const hasil=await res.json();if(!res.ok||typeof hasil.lokasi!=='string')throw Error(hasil.pesan??'Berkas belum dapat diunggah.');

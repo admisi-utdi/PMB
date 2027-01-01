@@ -14,7 +14,7 @@ import {labelKelasPmb} from '@/lib/kelas-pmb';
 import {PilihanPendaftaran} from './PilihanPendaftaran';
 import {PilihanDasarSeleksi} from './PilihanDasarSeleksi';
 import {biayaDaftarTerverifikasi,registrasiKipLunas,registrasiTerverifikasi} from '@/lib/pembayaran-pmb';
-import {opsiPendaftaran,paketUntukPilihan,seleksiTerbuka,labelSkemaBayar,type SkemaBayarPmb,type JenjangPmb,type OpsiPendaftaran} from '@/lib/pilihan-pendaftaran';
+import {opsiPendaftaran,paketUntukPilihan,seleksiTerbuka,labelSkemaBayar,type SkemaBayarPmb,type OpsiPendaftaran} from '@/lib/pilihan-pendaftaran';
 import type {Paket} from './PengaturanPaket';
 import {useEffect,useMemo,useState} from 'react';
 import {tujuanPortal} from '@/lib/tujuan-portal';
@@ -161,7 +161,6 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
  const [matriksEdit,setMatriksEdit]=useState(false);
  const [tab,setTab]=useState('matriks'),[kode,setKode]=useState(''),[jalur,setJalur]=useState(''),[cara,setCara]=useState(''),[harga,setHarga]=useState<Harga|null>(null),[hargaDasar,setHargaDasar]=useState<Harga|null>(null),[opsiPotongan,setOpsiPotongan]=useState<{id:string|null;nama:string;nominal:number;syarat?:string;dasar?:string}[]>([]),[namaVersi,setNamaVersi]=useState('PMB 2027/2028'),[persenGelombang,setPersenGelombang]=useState(0),[ipiGelombang,setIpiGelombang]=useState<Record<string,number>>({});
  useEffect(()=>{if(halaman==='admin'&&new URLSearchParams(window.location.search).get('tab')==='prodi_kip')setTab('prodi_kip')},[halaman]);
- const [jenjangCalon,setJenjangCalon]=useState<JenjangPmb>('S1');
  const [jenisMasuk,setJenisMasuk]=useState<'s1_non_rpl'|'s1_rpl'|'s2'>('s1_non_rpl');
  const [periodeDipilih,setPeriodeDipilih]=useState(false);
  const [pilihanCalon,setPilihanCalon]=useState<OpsiPendaftaran|null>(null);
@@ -464,17 +463,16 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
   <h2>Pilihan pendaftaran</h2>
   <div className="v2-form"><label>Jenis pendaftaran<select value={jenisMasuk} onChange={e=>{
    const next=e.target.value as typeof jenisMasuk;
-   setJenisMasuk(next);setJenjangCalon(next==='s2'?'S2':'S1');setPeriodeDipilih(false);pilihPendaftaranCalon(null);
+   setJenisMasuk(next);setPeriodeDipilih(false);pilihPendaftaranCalon(null);
    setPilihanVersi(next==='s1_non_rpl'?versi.find(v=>v.semester_masuk==='ganjil')?.id??'':versi.length===1?versi[0].id:'');
   }}><option value="s1_non_rpl">S1 Non-RPL</option><option value="s1_rpl">S1 RPL</option><option value="s2">S2</option></select></label>
   {perluPilihPeriode&&<label>Semester masuk <span className="signup-wajib">*</span><select required value={periodeDipilih?pilihanVersi:''} onChange={e=>{setPilihanVersi(e.target.value);setPeriodeDipilih(!!e.target.value);pilihPendaftaranCalon(null)}}>
    <option value="">Pilih semester masuk</option>{versi.map(v=><option key={v.id} value={v.id}>{v.nama.replace(/(?:\s*·\s*revisi)+\s*$/i,'').trim()} · {v.semester_masuk==='genap'?'Genap':'Ganjil'}</option>)}
   </select></label>}</div>
   {(!perluPilihPeriode||periodeDipilih)&&<><p>Periode masuk: <strong>{konfig?.nama.replace(/(?:\s*·\s*revisi)+\s*$/i,'').trim()} · {konfig?.semester_masuk==='genap'?'Genap':'Ganjil'}</strong></p>
-  <div className="v2-form"><PilihanPendaftaran opsi={opsiJenis} jenisTerkunci
+  <div className="v2-form"><PilihanPendaftaran opsi={opsiJenis}
     jenjang={jenisMasuk==='s2'?'S2':'S1'}
     pilihan={pilihanCalon}
-    ubahJenjang={jenjang=>{setJenjangCalon(jenjang);pilihPendaftaranCalon(null)}}
     ubahProdi={kode=>pilihPendaftaranCalon(opsiJenis.find(o=>o.prodi.kode===kode)??null)}
     ubahPilihan={pilihPendaftaranCalon}/></div></>}
  </section>}

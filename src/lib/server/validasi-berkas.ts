@@ -2,6 +2,14 @@ import 'server-only';
 import sharp from 'sharp';
 import {PDFDocument,PDFName,PDFDict,PDFArray,PDFRef} from 'pdf-lib';
 const dilarang=new Set(['JS','JavaScript','OpenAction','AA','EmbeddedFiles','EF','Launch','XFA','RichMedia','RichMediaContent','SubmitForm','ImportData','GoToR','GoToE']);
+export const ekstensiBerkas:Record<string,string>={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
+export function cocokIsi(bytes:Uint8Array,mime:string){
+ if(mime==='application/pdf')return Buffer.from(bytes.subarray(0,5)).toString()==='%PDF-';
+ if(mime==='image/jpeg')return bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
+ if(mime==='image/png')return Buffer.from(bytes.subarray(0,8)).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+ return false;
+}
+
 export function pesanBerkasTidakValid(error:unknown,mime:string){
  const detail=error instanceof Error?`${error.name} ${error.message}`:'';
  if(/encrypted|enkripsi/i.test(detail))return 'PDF masih terenkripsi. Simpan ulang sebagai PDF tanpa kata sandi, lalu unggah kembali.';
@@ -13,7 +21,7 @@ export function pesanBerkasTidakValid(error:unknown,mime:string){
 export async function periksaBerkas(bytes:Uint8Array,mime:string){
  if(!bytes.length||bytes.length>6291456)throw Error('Ukuran dokumen tidak valid.');
  if(mime==='application/pdf'){
-  if(Buffer.from(bytes.subarray(0,5)).toString()!=='%PDF-')throw Error('PDF tidak valid.');
+  if(!cocokIsi(bytes,mime))throw Error('PDF tidak valid.');
   const pdf=await PDFDocument.load(bytes,{ignoreEncryption:false,throwOnInvalidObject:true});
   if(pdf.getPageCount()<1||pdf.getPageCount()>200)throw Error('PDF harus memuat 1 sampai 200 halaman.');
   const seen=new Set<unknown>();

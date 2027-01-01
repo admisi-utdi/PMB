@@ -21,7 +21,6 @@ type Props={simulasi:ReactNode;konfigurasiId:string;kodeProdi:string;kodeProdi2?
 type Sekolah={npsn:string;nama:string;bentuk:string;kabupaten:string;provinsi:string};
 type PerguruanTinggi={kode:string;nama:string;kabupaten:string;provinsi:string};
 type Syarat={id:string;jenis:string;nama:string;keterangan:string;format_berkas:string[];wajib:boolean;urutan:number};
-const ekstensi:Record<string,string>={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
 function pesanPanjangNomor(nama:string,nilai:string,panjang:number,wajib=true){
  if(!nilai)return '';
  if(nilai.length===panjang)return '';

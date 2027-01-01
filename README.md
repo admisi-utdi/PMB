@@ -2,14 +2,19 @@
 
 Cabang ini memulai perombakan PMB dari Sheet/Apps Script ke Supabase. Tampilan baru menempatkan pilihan prodi, skema masuk, dan biaya **sebelum** pembuatan akun. Pengiriman pendaftaran menghitung ulang biaya di database dan menerbitkan tagihan pendaftaran H+7. Saat staf menerima pendaftar, fungsi database menerbitkan tagihan angsuran pertama H+30.
 
-## Status saat ini
+## Kode aplikasi
+
+Halaman dan API aktif berada di `src/app`. Portal memakai `src/components/PmbV2.tsx`. Alur RPL menggunakan `src/components/rpl/RplWorkspace.tsx` dan dijelaskan di [Alur RPL](docs/RPL-ALUR-PRODUKSI.md). Versi purwarupa PMB berbasis Apps Script dan simulasi RPL dapat dilihat di riwayat Git sebelum pembersihan.
+
+Jalankan `npm run typecheck` untuk memeriksa tipe, deklarasi yang tidak terpakai, dan kode yang tidak dapat dijalankan. Setelah `npm run build`, jalankan `npm run test:landing` untuk memeriksa halaman publik.
+
+## Catatan migrasi awal 24 Desember 2026
 
 - Kode antarmuka dan migrasi SQL sudah dibuat. `npm run typecheck` dan `npm run build` lulus.
 - Tiga migrasi telah dijalankan pada proyek Supabase `rxmbmnpcqvulyivkqtgi` pada 24 Desember 2026: skema PMB, operasi admin, serta katalog enam prodi dan tujuh jalur. Tidak ada penawaran atau tarif aktif.
 - `supabase/seed.sql` hanya memuat enam prodi dan tujuh jalur nonpribadi dari Sheet `TES_PMB`. Tarif 2026 tidak dipublikasikan karena gelombangnya sudah berakhir dan aturan cicilan lama berbeda dari keputusan terbaru.
 - Form pendaftaran, status, dan tagihan bergantung pada penawaran yang **sudah diterbitkan** dengan komponen biaya lengkap. Belum ada penawaran aktif sehingga pengiriman tidak dibuka. Halaman `/masuk` tetap tersedia untuk akun staf/admin agar konfigurasi awal dapat dikerjakan tanpa tarif aktif.
 - Area staf awal tersedia di `/admisi` untuk melihat antrean dan mengubah status. Editor `/admin` dapat membuat draft, menambah skema serta komponen biaya, menyalin versi terbit, dan menerbitkan versi baru. Integrasi API pembayaran kampus/BNI, perubahan katalog prodi/jalur lewat UI, serta perbaikan biodata setelah dikirim masih harus dibangun sebelum dipakai publik.
-- Halaman lama `PmbApp.tsx` dan klien Apps Script tetap ada sebagai referensi migrasi, tetapi halaman utama tidak lagi memanggilnya.
 
 ## Menjalankan lokal
 
