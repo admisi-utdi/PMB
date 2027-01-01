@@ -112,15 +112,23 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
     {status!=='validasi_biaya_pendaftaran'&&!!tampil.length&&<div className={styles.pemeriksaan}><div className={styles.heading}><h3>Syarat awal RPL</h3>
       <p>{sesuai}/{jumlahWajib} berkas wajib sesuai. Klik ikon berwarna untuk membuka dokumen, lalu periksa rinciannya.</p></div>
       <div className={styles.legenda} aria-label="Legenda nomor berkas RPL">{tampil.map(({aturan:a,wajib},i)=><span key={a.kode}><b>{i+1}.</b> {a.nama}{wajib?' (wajib)':''}</span>)}</div>
-      <div className={styles.tabelGulung}><table className={styles.tabel} aria-label="Pemeriksaan berkas RPL"><thead><tr>
+      <div className={styles.legendStatus} aria-label="Legenda status pemeriksaan">
+        <span><span className={styles.ikonBerkas} data-status="belum"><Minus size={16}/></span> Belum diunggah</span>
+        <span><span className={styles.ikonBerkas} data-status="menunggu"><Clock3 size={16}/></span> Menunggu pemeriksaan</span>
+        <span><span className={styles.ikonBerkas} data-status="sesuai"><Check size={16}/></span> Sesuai</span>
+        <span><span className={styles.ikonBerkas} data-status="perbaiki"><FileWarning size={16}/></span> Perlu perbaikan</span>
+      </div>
+      <div className={styles.tabelGulung}><table className={styles.tabel} style={{minWidth:460+tampil.length*34}} aria-label="Pemeriksaan berkas RPL">
+        <colgroup><col style={{width:90}}/><col style={{width:220}}/><col style={{width:150}}/>
+          {tampil.map(({aturan:a})=><col key={a.kode} style={{width:34}}/>)}</colgroup><thead><tr>
         <th scope="col">No. PMB</th><th scope="col">Nama calon</th><th scope="col">Kelengkapan</th>
         {tampil.map(({aturan:a},i)=><th scope="col" key={a.kode} title={a.nama}>{i+1}</th>)}
       </tr></thead><tbody><tr><td>{nomor??'—'}</td><th scope="row">{namaCalon??'—'}</th>
         <td>{sesuai}/{jumlahWajib} wajib sesuai</td>{tampil.map(({aturan:a,berkas:b})=><td key={a.kode}>
           {b?<button type="button" className={styles.ikonBerkas} data-status={b.status}
-            title={`Buka ${a.nama} · ${b.status}`} aria-label={`Buka ${a.nama} · ${b.status}`}
-            onClick={()=>void unduh(b.id)}>{b.status==='sesuai'?<Check size={16}/>:b.status==='menunggu'?<Clock3 size={16}/>:<FileWarning size={16}/>}</button>:
-            <span className={styles.ikonBerkas} data-status="belum" title={`${a.nama} belum diunggah`}><Minus size={16}/></span>}
+            title={`Buka ${a.nama} · ${b.status==='sesuai'?'Sesuai':b.status==='menunggu'?'Menunggu pemeriksaan':'Perlu perbaikan'}`} aria-label={`Buka ${a.nama} · ${b.status==='sesuai'?'Sesuai':b.status==='menunggu'?'Menunggu pemeriksaan':'Perlu perbaikan'}`}
+            onClick={()=>void unduh(b.id)}>{b.status==='sesuai'?<Check size={16} strokeWidth={3}/>:b.status==='menunggu'?<Clock3 size={16}/>:<FileWarning size={16}/>}</button>:
+            <span className={styles.ikonBerkas} data-status="belum" role="img" aria-label={`${a.nama} belum diunggah`} title={`${a.nama} belum diunggah`}><Minus size={16}/></span>}
         </td>)}</tr></tbody></table></div>
       <button type="button" className={styles.bukaRincian} aria-expanded={bukaRincian}
         onClick={()=>setBukaRincian(value=>!value)}>{bukaRincian?'Tutup rincian pemeriksaan':'Buka rincian pemeriksaan'}</button>
