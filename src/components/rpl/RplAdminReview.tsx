@@ -140,12 +140,12 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
           <span>{b?.status==='sesuai'?'Sesuai':b?.status==='perbaiki'?'Perlu perbaikan':b?.status==='menunggu'?'Menunggu pemeriksaan':'Belum diunggah'}</span>
         </div>
         {b&&<><p className={styles.filename}>{b.nama} · versi {b.versi}</p>{b.catatan&&<p className={styles.catatan}>Catatan: {b.catatan}</p>}
-          {status==='verifikasi_berkas'&&b.status==='menunggu'&&<textarea aria-label={`Catatan perbaikan ${a.nama}`}
+          {['verifikasi_berkas','revisi_berkas'].includes(status)&&b.status==='menunggu'&&<textarea aria-label={`Catatan perbaikan ${a.nama}`}
             placeholder="Catatan untuk calon jika perlu perbaikan" value={catatanBerkas[b.id]??''}
             onChange={e=>setCatatanBerkas(before=>({...before,[b.id]:e.target.value}))}/>}
           <div className={styles.aksi} role="group" aria-label={`Tindakan ${a.nama}`}>
             <button type="button" title="Lihat berkas" aria-label={`Lihat ${a.nama}`} onClick={()=>void unduh(b.id)}><Eye size={18}/></button>
-            {status==='verifikasi_berkas'&&b.status==='menunggu'&&<>
+            {['verifikasi_berkas','revisi_berkas'].includes(status)&&b.status==='menunggu'&&<>
               <button type="button" title="Minta perbaikan" aria-label={`Minta perbaikan ${a.nama}`}
                 disabled={sibuk||(catatanBerkas[b.id]?.trim().length??0)<3} onClick={()=>void periksaBerkas(b,'perbaiki')}><FilePenLine size={18}/></button>
               <button type="button" className="v2-primary" title="Tandai sesuai" aria-label={`Tandai sesuai ${a.nama}`}
@@ -165,4 +165,3 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
       </article>)}</div></div>}
   </section>;
 }
-

@@ -32,4 +32,23 @@
 .tabelStatus small{display:block;margin-top:5px}
 .badgeStatus{display:inline-block;padding:5px 8px;border-radius:6px;background:#fff1d1;color:#93600a}
 .badgeStatus[data-status=sesuai]{background:#daf5e5;color:#087443}.badgeStatus[data-status=perbaiki]{background:#ffe1de;color:#a32e28}
-
+.rekapHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.rekapHeading h3,.rekapHeading p{margin:0}.rekapHeading p{font-size:12px;margin-top:5px}
+.ringkasBerkas{padding:6px 10px;border-radius:7px;background:#e8f3ec;color:#087443;font-weight:600;font-size:12px}
+.pesanKoreksi{display:flex;align-items:flex-start;gap:10px;padding:14px;margin:12px 0;border:1px solid #efc0b9;border-radius:10px;background:#fff1ee;color:#9b3025}
+.pesanKoreksi svg{flex:none}.pesanKoreksi strong{display:block}.root .pesanKoreksi p{margin:5px 0 0;color:inherit}
+.root .tabelStatus{min-width:760px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.root .tabelStatus :is(th,td){vertical-align:top;line-height:1.6;padding:12px 10px}
+.root .tabelStatus td:first-child{padding-top:14px}
+.root .tabelStatus tbody tr[data-status=perbaiki]>:not(:first-child){background:#fff7f4}
+.root .tabelStatus .badgeStatus{display:inline-flex;align-items:center;gap:6px;line-height:1.5;font-size:12px}
+.badgeStatus svg{flex:none}
+.fileRingkas{font-weight:400;color:#53677a;overflow-wrap:anywhere}
+.catatanAdmin{white-space:pre-line}
+.aksiStatus{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.root .tabelStatus .aksiStatus button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:7px 10px;white-space:normal}
+.aksiStatus svg{flex:none}
+.editorKoreksi{display:grid;gap:10px;padding:16px;border:1px solid #e8baaf;border-radius:9px;background:#fff}
+.root .editorKoreksi p{margin:0}.editorKoreksi label{max-width:520px}
+.kirimUlang{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0 0}
+.root .kirimUlang p{margin:0;font-size:12px;max-width:460px}

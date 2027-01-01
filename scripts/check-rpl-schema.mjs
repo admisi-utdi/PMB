@@ -135,6 +135,23 @@ try {
       await db.query('select public.rpl_simpan_biodata($1,$2)',[id,{telepon_rumah:'+62274555123',telepon_kantor:'+442079460123'}]);
       assert.equal((await db.query('select telepon_rumah from pmb_private.rpl_pengajuan where id=$1',[id])).rows[0].telepon_rumah,'+62274555123');
       await db.query('select public.rpl_simpan_biodata($1,$2)',[id,{telepon_rumah:'',telepon_kantor:''}]);
+      await db.exec(readFileSync('supabase/releases/rpl_koreksi_berkas_20270101.sql','utf8'));
+      await db.exec(`update pmb_private.rpl_pengajuan set status='verifikasi_berkas',kasus_a1='lulusan' where id='${id}';
+        select set_config('test.uid','${admin}',false);`);
+      const perluKoreksi=(await db.query(`insert into pmb_private.rpl_berkas(pengajuan_id,kategori,jenis,versi,nama_asli,lokasi,pengunggah_id)
+        values('${id}','awal','a10',1,'logbook.pdf','uji/logbook','${calon}') returning id`)).rows[0].id;
+      await db.query("select public.rpl_periksa_berkas($1,'perbaiki','Halaman belum terbaca')",[perluKoreksi]);
+      assert.equal((await db.query('select status from pmb_private.rpl_pengajuan where id=$1',[id])).rows[0].status,'revisi_berkas');
+      await db.exec(`select set_config('test.uid','${calon}',false)`);
+      await assert.rejects(db.query("select public.rpl_lanjut_tahap($1,'kirim_berkas',null)",[id]),/belum diganti/);
+      const lokasiKoreksi=`${calon}/rpl/${id}/50000000-0000-4000-8000-000000000001.pdf`;
+      await db.query("insert into storage.objects(bucket_id,name) values('berkas-pmb',$1)",[lokasiKoreksi]);
+      await assert.rejects(db.query("select public.rpl_catat_berkas($1,'a1_ijazah','awal',$2,'baru.pdf')",[id,lokasiKoreksi]),/sudah sesuai/);
+      await db.query("select public.rpl_catat_berkas($1,'a10','awal',$2,'logbook-perbaikan.pdf')",[id,lokasiKoreksi]);
+      assert.equal((await db.query("select max(versi) as versi from pmb_private.rpl_berkas where pengajuan_id=$1 and jenis='a10'",[id])).rows[0].versi,2);
+      await db.query("select public.rpl_lanjut_tahap($1,'kirim_berkas',null)",[id]);
+      assert.equal((await db.query('select status from pmb_private.rpl_pengajuan where id=$1',[id])).rows[0].status,'verifikasi_berkas');
+      console.log('Koreksi: Admin kembalikan → calon ganti versi → kirim ulang lulus.');
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,1);
       console.log('Gerbang PMB → RPL lulus uji skema lokal.');
     }
@@ -359,4 +376,3 @@ try {
 } finally {
   await db.close();
 }
-

@@ -1,11 +1,11 @@
 'use client';
 
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {Fragment,useCallback, useEffect, useMemo, useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import {LabelIsian} from '@/components/LabelIsian';
 import {PilihanWilayah,type NilaiWilayah} from '@/components/PilihanWilayah';
 import styles from './RplCandidateForm.module.css';
-import {FileCheck2,UploadCloud} from 'lucide-react';
+import {Check,Clock3,FileCheck2,FileWarning,UploadCloud,Eye,Pencil} from 'lucide-react';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
 
@@ -37,6 +37,7 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
   const [kampusDipilih,setKampusDipilih]=useState(true);
   const [files, setFiles] = useState<Record<string,File|null>>({});
   const [hasilUnggah,setHasilUnggah]=useState<Record<string,{status:'saving'|'success'|'error';pesan:string}>>({});
+  const [koreksiJenis,setKoreksiJenis]=useState('');
   const [aturan, setAturan] = useState<{kode: string; nama: string; wajib: boolean; aktif: boolean; format_berkas: string[]}[]>([]);
   const [sibuk, setSibuk] = useOrbitBusy('Menyimpan data RPL…');
   const [pesan, setPesan] = useState('');
@@ -114,6 +115,7 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
       setFiles(before=>({...before,[jenis]:null})); setPesan('Berkas tersimpan.');
       setHasilUnggah(before=>({...before,[jenis]:{status:'success',pesan:`Berkas tersimpan: ${file.name}`}}));
       await muat(false);
+      setKoreksiJenis('');
     } catch (error) {
       const pesan=error instanceof Error ? error.message : 'Unggah gagal.';
       setGalat(pesan);setHasilUnggah(before=>({...before,[jenis]:{status:'error',pesan}}));
@@ -187,7 +189,7 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
         </div>
       </div>
     </>}
-    {['menunggu_berkas','revisi_berkas','peninjauan'].includes(status) && <div className="pendaftaran-syarat">
+    {['menunggu_berkas','peninjauan'].includes(status) && <div className="pendaftaran-syarat">
       <h3>Berkas sesuai pilihan RPL</h3><p>Dokumen utama mengikuti riwayat pendidikan. Lampirkan transkrip untuk penyetaraan mata kuliah. Bukti lain mengikuti ketentuan; ukuran maksimum 6 MB.</p>
       <div className="pendaftaran-syarat-grid">{(status==='peninjauan'?
         [{kode:'bukti_tambahan',nama:'Bukti tambahan peninjauan',wajib:false,format_berkas:['application/pdf']}]:
@@ -226,16 +228,39 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
       {status !== 'peninjauan' && <button className={styles.kirim} type="button" disabled={sibuk} onClick={() => void jalankan('rpl_lanjut_tahap',
         {p_pengajuan: pengajuan, p_tindakan: 'kirim_berkas', p_catatan: null}, 'Berkas dikirim untuk pemeriksaan.')}>Kirim berkas ke Admisi</button>}
     </div>}
-    {!!terbaru.length && <section className={styles.rekap}><h3>Status berkas tersimpan</h3>
+    {!!terbaru.length && <section className={styles.rekap}>
+      <div className={styles.rekapHeading}><div><h3>Pemeriksaan berkas RPL</h3><p>Lihat hasil pemeriksaan dan catatan untuk setiap dokumen.</p></div>
+        <span className={styles.ringkasBerkas}>{terbaru.filter(b=>b.status==='sesuai').length}/{terbaru.length} sesuai</span></div>
+      {terbaru.some(b=>b.status==='perbaiki')&&<div className={styles.pesanKoreksi} role="status"><FileWarning size={22} aria-hidden="true"/>
+        <div><strong>{terbaru.filter(b=>b.status==='perbaiki').length} berkas perlu diperbaiki</strong><p>{status==='revisi_berkas'?'Baca catatan Admin, unggah penggantinya, lalu kirim ulang untuk pemeriksaan.':'Catatan koreksi tersedia. Penggantian dibuka setelah pengajuan dikembalikan Admin.'}</p></div></div>}
       <div className="v2-scroll"><table className={styles.tabelStatus} aria-label="Status berkas tersimpan RPL">
-        <colgroup>{[5,24,32,20,19].map((w,i)=><col key={i} style={{width:`${w}%`}}/>)}</colgroup>
-        <thead><tr>{['No.','Dokumen','Nama file','Status pemeriksaan','Catatan Admin'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
-        <tbody>{[...terbaru].sort((a,b)=>Number(a.jenis.match(/^a(\d+)/)?.[1]??99)-Number(b.jenis.match(/^a(\d+)/)?.[1]??99)).map((b,i)=><tr key={b.id}>
-          <td>{i+1}</td><th scope="row">{aturan.find(a=>a.kode===b.jenis)?.nama??b.jenis.toUpperCase()}</th>
-          <td><button type="button" onClick={()=>void unduh(b.id)}>{b.nama}</button><small>Versi {b.versi}</small></td>
-          <td><span className={styles.badgeStatus} data-status={b.status}>{b.status==='sesuai'?'Sesuai':b.status==='perbaiki'?'Perlu perbaikan':'Menunggu pemeriksaan'}</span></td>
-          <td>{b.catatan??'—'}</td></tr>)}</tbody>
-      </table></div></section>}
+        <colgroup>{[5,25,20,28,22].map((w,i)=><col key={i} style={{width:`${w}%`}}/>)}</colgroup>
+        <thead><tr>{['No.','Dokumen','Status','Catatan Admin','Tindakan'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
+        <tbody>{[...terbaru].sort((a,b)=>Number(a.jenis.match(/^a(\d+)/)?.[1]??99)-Number(b.jenis.match(/^a(\d+)/)?.[1]??99)).map((b,i)=><Fragment key={b.id}><tr data-status={b.status}>
+          <td>{i+1}</td><th scope="row">{aturan.find(a=>a.kode===b.jenis)?.nama??b.jenis.toUpperCase()}<small className={styles.fileRingkas}>{b.nama}</small><small>Versi {b.versi}</small></th>
+          <td><span className={styles.badgeStatus} data-status={b.status}>{b.status==='sesuai'?<Check size={16}/>:b.status==='perbaiki'?<FileWarning size={16}/>:<Clock3 size={16}/>}
+            {b.status==='sesuai'?'Sesuai':b.status==='perbaiki'?'Perlu perbaikan':'Menunggu pemeriksaan'}</span></td>
+          <td className={styles.catatanAdmin}>{b.catatan??(b.status==='sesuai'?'Dokumen dinyatakan sesuai.':'Belum ada catatan.')}</td>
+          <td><div className={styles.aksiStatus}><button type="button" disabled={sibuk} onClick={()=>void unduh(b.id)}><Eye size={16}/> Lihat</button>
+            {status==='revisi_berkas'&&b.kategori==='awal'&&b.status!=='sesuai'&&<button type="button" disabled={sibuk} className="v2-primary" aria-expanded={koreksiJenis===b.jenis}
+              onClick={()=>{setFiles({});setKoreksiJenis(koreksiJenis===b.jenis?'':b.jenis)}}><Pencil size={16}/> {b.status==='perbaiki'?'Perbaiki berkas':'Ganti berkas'}</button>}</div></td></tr>
+          {status==='revisi_berkas'&&koreksiJenis===b.jenis&&<tr><td colSpan={5}><div className={styles.editorKoreksi}>
+            <strong>Unggah perbaikan: {aturan.find(a=>a.kode===b.jenis)?.nama??b.jenis.toUpperCase()}</strong>
+            {b.catatan&&<p>Catatan Admin: {b.catatan}</p>}
+            <label>File pengganti <input type="file" disabled={sibuk} accept={(aturan.find(a=>a.kode===b.jenis)?.format_berkas??['application/pdf']).join(',')}
+              onChange={e=>{setFiles(before=>({...before,[b.jenis]:e.target.files?.[0]??null}));setHasilUnggah(before=>{const next={...before};delete next[b.jenis];return next})}}/></label>
+            <small>Maksimum 6 MB. Berkas lama tetap tercatat sebagai versi sebelumnya.</small>
+            <div className={styles.aksiStatus}><button type="button" className="v2-primary" disabled={sibuk||!files[b.jenis]} onClick={()=>void unggah(b.jenis)}>Simpan perbaikan</button>
+              <button type="button" disabled={sibuk} onClick={()=>{setFiles({});setKoreksiJenis('')}}>Batal</button></div>
+            <p role="status" className={hasilUnggah[b.jenis]?.status==='error'?styles.gagal:undefined}>{hasilUnggah[b.jenis]?.pesan}</p>
+          </div></td></tr>}
+        </Fragment>)}</tbody>
+      </table></div>
+      {status==='revisi_berkas'&&<div className={styles.kirimUlang}>
+        <p>{terbaru.some(b=>b.status==='perbaiki')?'Ganti semua berkas yang diberi catatan sebelum mengirim ulang.':'Perbaikan tersimpan. Kirim ulang agar Admin memeriksa versi terbaru.'}</p>
+        <button type="button" className="v2-primary" disabled={sibuk||terbaru.some(b=>b.status==='perbaiki')||Object.values(files).some(Boolean)}
+          onClick={()=>void jalankan('rpl_lanjut_tahap',{p_pengajuan:pengajuan,p_tindakan:'kirim_berkas',p_catatan:null},'Perbaikan dikirim kembali ke Admisi.')}>Kirim ulang ke Admisi</button>
+      </div>}
+    </section>}
   </section>;
 }
-
