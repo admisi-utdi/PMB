@@ -2,6 +2,7 @@
 
 import {tahapKip} from '@/lib/progres-kip';
 import {useInfoCalon} from './PemberitahuanCalon';
+import {RplProgress} from './rpl/RplProgress';
 
 const tahapReguler=['Daftar','Bayar pendaftaran','Pemeriksaan','Diterima','Bayar registrasi','Aktivasi NIM'];
 type Progress={step:number;complete:boolean;status:string;pesan?:string};
@@ -11,6 +12,9 @@ export function CalonProgress(){
  const error=info.galat,progress:Progress|null=info.progress;
  if(error)return <div className="calon-progress-shell" role="status">Perkembangan pendaftaran belum dapat dimuat. Buka Beranda untuk melihat status terbaru.</div>;
  if(!progress)return <div className="calon-progress-shell" role="status">Memuat perkembangan pendaftaran…</div>;
+ if((info.p?.rincian_biaya as {jalur?:string}|null)?.jalur==='rpl'&&info.p&&info.ringkasan)
+  return <RplProgress pendaftaranId={info.p.id} biayaLunas={info.ringkasan.biayaDaftarLunas}
+   nimAktif={info.ringkasan.nimAktif} berhenti={!!info.p.mundur_pada||info.p.status==='ditolak'}/>;
  const kip=!!progress.pesan;
  const stages=kip?tahapKip:tahapReguler;
  const judul=kip?'Perkembangan KIP Kuliah':'Perkembangan pendaftaran';
@@ -27,3 +31,4 @@ export function CalonProgress(){
   {kip&&<div className="progres-kip-pesan" role="status">{progress.pesan}</div>}
  </section>;
 }
+
