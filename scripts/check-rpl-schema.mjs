@@ -88,7 +88,10 @@ try {
         insert into public.data_awal_pendaftaran(pendaftaran_id,jalur_masuk) values('${pendaftaran}','rpl');
         select set_config('test.uid','${admin}',false);`);
       await db.exec(readFileSync('supabase/releases/rpl_gerbang_pemeriksaan_pmb_20270101.sql','utf8'));
+      await db.exec(readFileSync('supabase/releases/rpl_kunci_baca_sebelum_pemeriksaan_20270101.sql','utf8'));
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,0);
+      assert.equal((await db.query(`select public.rpl_detail_pengajuan('${id}') as detail`)).rows[0].detail,null);
+      assert.equal((await db.query(`select count(*)::int as n from public.rpl_ringkasan_pengajuan('${id}')`)).rows[0].n,0);
       const belumBayar='20000000-0000-4000-8000-000000000002';
       await db.exec(`insert into public.pendaftaran(id,pengguna_id,kode_prodi,paket_biaya_id,nomor)
         values('${belumBayar}','${calon}','IF','${paket}','UJI-BELUM-BAYAR');
@@ -104,6 +107,7 @@ try {
       await db.query(`select public.proses_pendaftaran('${pendaftaran}','diperiksa','Berkas terbaca')`);
       assert.equal((await db.query(`select status from pmb_private.rpl_pengajuan where id='${id}'`)).rows[0].status,'menunggu_berkas');
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,1);
+      assert.notEqual((await db.query(`select public.rpl_detail_pengajuan('${id}') as detail`)).rows[0].detail,null);
       await db.query(`update public.pendaftaran set paket_biaya_id='${paketNon}' where id='${pendaftaran}'`);
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,0);
       await db.query(`update public.pendaftaran set paket_biaya_id='${paket}' where id='${pendaftaran}'`);
