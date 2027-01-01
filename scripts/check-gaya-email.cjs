@@ -51,6 +51,9 @@ const contoh=[
  ['RPL · Jadwal wawancara (nonaktif)',rpl.buatContohEmailRpl({...daftar,jenis:'wawancara',jadwal:new Date('2027-06-02T03:00:00.000Z')})],
  ['RPL · Perbaikan berkas (nonaktif)',rpl.buatContohEmailRpl({...daftar,jenis:'perbaikan',berkas:'Transkrip nilai',catatan:'Mohon lengkapi halaman kedua agar semua nilai terbaca.'})],
  ['RPL · Hasil penyetaraan (nonaktif)',rpl.buatContohEmailRpl({...daftar,jenis:'hasil',diteruskanAdmisi:true})],
+ ['RPL · Perbaikan berkas',notif.buatPesanNotifikasi({...pemohon,jenis:'perbaikan_berkas'})],
+ ['RPL · Hasil asesmen',notif.buatPesanNotifikasi({...pemohon,jenis:'hasil_asesmen'})],
+ ['RPL · Tagihan registrasi',notif.buatPesanNotifikasi({...pemohon,jenis:'tagihan_registrasi'})],
 ];
 
 function periksaTemplat(){

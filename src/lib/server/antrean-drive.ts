@@ -2,6 +2,7 @@ import 'server-only';
 import {adminDb} from './pmb-auth';
 import {jalankanAntreanKip} from './antrean-kip';
 import {jalankanAntreanEmail} from './antrean-email';
+import {jalankanAntreanEmailRpl} from './antrean-email-rpl';
 import {rapikanBerkasCalon} from './folder-calon';
 import {perbaruiDokumenKoreksi} from './dokumen-koreksi';
 
@@ -30,6 +31,6 @@ export async function prosesAntreanDrive(pendaftaranId?:string){
 export async function jalankanAntreanDrive(pendaftaranId?:string){
  await Promise.all([
   prosesAntreanDrive(pendaftaranId).catch(()=>console.warn('PMB_DRIVE','Pekerja tertunda.')),
-  jalankanAntreanKip(pendaftaranId),jalankanAntreanEmail(pendaftaranId)
+  jalankanAntreanKip(pendaftaranId),jalankanAntreanEmail(pendaftaranId),jalankanAntreanEmailRpl()
  ]);
 }
