@@ -6,7 +6,7 @@ import {RplCandidateForm} from './RplCandidateForm';
 import {RplAdminReview} from './RplAdminReview';
 import {RplBiodataSummary} from './RplBiodataSummary';
 
-type Peran = 'calon' | 'admisi' | 'kaprodi';
+type Peran = 'calon' | 'admisi' | 'pengelola' | 'kaprodi';
 type Pengajuan = {id: string; pendaftaran_id: string | null; nomor: string | null; nama: string | null;
   kode_prodi: string; status: string; versi_terakhir: number | null; asesmen_id_hasil: string | null};
 type Mk = {id: string; kode: string; nama: string; sks: number; semester: number | null;
@@ -20,6 +20,7 @@ const label: Record<string, string> = {
   draf: 'Draf pengajuan', validasi_biaya_pendaftaran: 'Validasi biaya pendaftaran',
   menunggu_berkas: 'Menunggu berkas RPL', verifikasi_berkas: 'Pemeriksaan berkas',
   revisi_berkas: 'Perbaikan berkas', asesmen: 'Asesmen Kaprodi',
+  menunggu_pengelola: 'Menunggu Pengelola RPL',
   hasil_kaprodi: 'Hasil siap disampaikan', menunggu_tanggapan: 'Menunggu tanggapan calon',
   peninjauan: 'Peninjauan ulang', disetujui: 'Hasil disetujui',
   tagihan_registrasi: 'Tagihan registrasi', lunas: 'Registrasi lunas', nim_terbit: 'NIM terbit',
@@ -37,6 +38,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim'}: {peran: Peran; nimU
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
   const [pendaftaranRpl, setPendaftaranRpl] = useState<{id: string; nomor: string; nama: string; kode_prodi: string}[]>([]);
+  const [pendaftaranAdmin, setPendaftaranAdmin] = useState<{id:string;nomor:string;nama:string;kode_prodi:string}[]>([]);
   const [pendaftaranDipilih, setPendaftaranDipilih] = useState('');
   const pengajuan = daftar.find(item => item.id === dipilih);
 
@@ -48,6 +50,11 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim'}: {peran: Peran; nimU
     setDipilih(current => rows.some(row => row.id === current) ? current : rows[0]?.id ?? '');
   }, [db]);
   useEffect(() => {void muat();}, [muat]);
+  useEffect(()=>{if(peran!=='admisi')return;void db.from('pendaftaran')
+    .select('id,nomor,nama,kode_prodi,rincian_biaya').contains('rincian_biaya',{jalur:'rpl'})
+    .order('dikirim_pada',{ascending:false}).limit(100).then(({data})=>{
+      setPendaftaranAdmin((data??[]).map(({id,nomor,nama,kode_prodi})=>({id,nomor,nama,kode_prodi})));
+    });},[db,peran]);
   useEffect(() => {if (peran !== 'calon') return; void (async () => {
     const {data: {user}} = await db.auth.getUser(); if (!user) return;
     const {data} = await db.from('pendaftaran').select('id,nomor,nama,kode_prodi,rincian_biaya').eq('pengguna_id', user.id);
@@ -99,6 +106,12 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim'}: {peran: Peran; nimU
     {galat && <p role="alert" className="v2-error">{galat}</p>}
     {pesan && <p role="status" className="v2-info">{pesan}</p>}
     <section className="v2-panel"><h2>Pengajuan</h2>
+      {peran==='admisi'&&pendaftaranAdmin.filter(p=>!daftar.some(j=>j.pendaftaran_id===p.id)).length>0&&
+        <div><h3>Pendaftaran RPL menunggu pemeriksaan awal</h3>
+          {pendaftaranAdmin.filter(p=>!daftar.some(j=>j.pendaftaran_id===p.id)).map(p=><p key={p.id}>
+            {p.nomor} · {p.nama} · {p.kode_prodi}{' '}
+            <button type="button" disabled={sibuk} onClick={()=>void tindakan('rpl_siapkan_pengajuan',
+              {p_pendaftaran:p.id},'Pemeriksaan awal RPL dibuka.')}>Buka pemeriksaan</button></p>)}</div>}
       {peran === 'calon' && !!pendaftaranRpl.length && <div>
         <label>Pendaftaran PMB jalur RPL <select value={pendaftaranDipilih} onChange={e => setPendaftaranDipilih(e.target.value)}>
           {pendaftaranRpl.map(item => <option key={item.id} value={item.id}>{item.nomor} · {item.nama} · {item.kode_prodi}</option>)}
@@ -120,7 +133,11 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim'}: {peran: Peran; nimU
       status={pengajuan.status} onChange={muat}/>}
     {peran !== 'calon' && pengajuan && <RplBiodataSummary key={pengajuan.id} id={pengajuan.id}/>}
     {peran === 'admisi' && pengajuan && <RplAdminReview key={pengajuan.id} id={pengajuan.id}
-      status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/>}
+      pendaftaranId={pengajuan.pendaftaran_id} status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/>}
+    {peran === 'pengelola' && pengajuan?.status === 'menunggu_pengelola' && <section className="v2-panel"><h2>Serah terima ke Kaprodi</h2>
+      <p>Periksa ringkasan dan berkas RPL sebelum meneruskan ke Kaprodi prodi tujuan.</p>
+      <button type="button" disabled={sibuk} onClick={()=>void tindakan('rpl_teruskan_kaprodi',
+        {p_pengajuan:pengajuan.id},'Pengajuan diteruskan ke Kaprodi.')}>Teruskan ke Kaprodi</button></section>}
     {pengajuan?.asesmen_id_hasil && <section className="v2-panel"><h2>Hasil asesmen</h2>
       <button type="button" disabled={sibuk} onClick={() => void bukaTranskrip(pengajuan.asesmen_id_hasil!)}>Buka transkrip PDF</button>
       {peran === 'admisi' && pengajuan.status === 'hasil_kaprodi' && <button type="button" disabled={sibuk}
@@ -162,3 +179,4 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim'}: {peran: Peran; nimU
     </section>}
   </main>;
 }
+
