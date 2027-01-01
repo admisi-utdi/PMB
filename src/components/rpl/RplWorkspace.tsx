@@ -1,6 +1,7 @@
 'use client';
 
 import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
 import {RplCandidateForm} from './RplCandidateForm';
 import {RplAdminReview} from './RplAdminReview';
@@ -34,7 +35,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
   const [isian, setIsian] = useState<Record<string, Isian>>({});
   const [komentar, setKomentar] = useState('');
   const [alasan, setAlasan] = useState('');
-  const [sibuk, setSibuk] = useState(false);
+  const [sibuk, setSibuk] = useOrbitBusy('Memproses pengajuan RPL…');
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
   const pengajuan = daftar.find(item => item.id === dipilih);
