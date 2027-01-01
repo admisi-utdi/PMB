@@ -11,7 +11,7 @@ import {useToast} from './Toast';
 import {UndanganKaprodiAdmin} from './UndanganKaprodiAdmin';
 type Pengguna={id:string;nama:string;email:string;peran:PeranPortal;aktif:boolean;terkonfirmasi:boolean};
 type Riwayat={id:string;peran_lama:string;peran_baru:string;aktif_lama:boolean;aktif_baru:boolean;alasan:string;waktu:string};
-const peranLabel:Record<PeranPortal,string>={admin:'Admin',operator:'Operator',calon:'Calon mahasiswa',kaprodi:'Kaprodi RPL'};
+const peranLabel:Record<PeranPortal,string>={admin:'Admin',operator:'Operator',calon:'Calon mahasiswa',kaprodi:'Kaprodi RPL',pengelola_rpl:'Pengelola RPL'};
 export function PenggunaAdmin(){
  const toast=useToast();
  const db=useMemo(()=>createPmbClient(),[]),akun=useAkunPortal();
