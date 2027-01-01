@@ -21,6 +21,14 @@ export async function pastikanFolderCalon(pendaftaranId:string){
 const labelTahapTiga:Record<string,string>={
  pas_foto:'Pas foto',kartu_keluarga:'Kartu Keluarga',surat_bebas_narkoba:'Surat Keterangan Bebas Narkoba'
 };
+export function labelBerkasPendaftaran(jenis:string, syarat:{jenis:string;nama:string}[]) {
+ return syarat.find(item=>item.jenis===jenis)?.nama || labelTahapTiga[jenis] || jenis.replaceAll('_',' ');
+}
+
+export function namaBerkasPendaftaran(nomor:string, label:string, ekstensi:string) {
+ return nomor+' - '+namaDriveAman(label)+(ekstensi ? '.'+ekstensi : '');
+}
+
 export async function tujuanUnggahRegistrasi(pendaftaranId:unknown,pemilik:string,jenis:string,ext:string){
  if(typeof pendaftaranId!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pendaftaranId))throw Error('Dokumen registrasi tidak valid.');
  if(jenis.startsWith('surat_kip_')){
@@ -45,13 +53,13 @@ export async function rapikanBerkasCalon(pendaftaranId:string){
   db.from('data_awal_pendaftaran').select('persyaratan_saat_daftar').eq('pendaftaran_id',pendaftaranId).single()
  ]);
  if(error)throw Error('Daftar berkas calon belum dapat dibaca.');
- const labels=new Map<string,string>(((awal?.persyaratan_saat_daftar??[]) as {jenis:string;nama:string}[]).map((x:{jenis:string;nama:string})=>[x.jenis,x.nama]));
+ const syarat=(awal?.persyaratan_saat_daftar??[]) as {jenis:string;nama:string}[];
  for(const item of berkas??[]){
   if(!item.lokasi_berkas.includes('/drive/')||item.jenis.startsWith('kip_pasca_'))continue;
   const {data:unggahan}=await db.from('unggahan_drive_pmb').select('id_drive,mime').eq('lokasi_berkas',item.lokasi_berkas).eq('pendaftaran_id',pendaftaranId).maybeSingle();
   if(!unggahan)throw Error(`Catatan Drive untuk ${item.jenis} belum ditemukan.`);
   const ext=unggahan.mime==='application/pdf'?'pdf':unggahan.mime==='image/png'?'png':'jpg';
-  const nama=`${folder.nomor} - ${namaDriveAman(labels.get(item.jenis)??labelTahapTiga[item.jenis]??item.jenis.replaceAll('_',' '))}.${ext}`;
+  const nama=namaBerkasPendaftaran(folder.nomor,labelBerkasPendaftaran(item.jenis,syarat),ext);
   await pindahDanNamaiDrive(unggahan.id_drive,nama,folder.id);
  }
  return folder;
