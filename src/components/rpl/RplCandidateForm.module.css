@@ -1,5 +1,9 @@
-.root .kartu{display:flex!important;flex-direction:column;gap:10px;align-items:stretch}
-.root .kartu>label{width:100%;margin:0}
+.root .kartu{display:grid!important;grid-template-rows:1fr auto auto!important;gap:10px;align-items:stretch}
+.root .kartu>label{width:100%;margin:0;display:flex;flex-direction:column;justify-content:flex-start}
+.root .kartu>label>span:first-child{min-height:48px}
+.root .kartu :global(.pendaftaran-file-pilih){min-height:130px;margin-top:auto}
+.root .kartu .statusUnggah{min-height:64px;align-content:start}
+.root .kartu .aksiBerkas{margin-top:auto;align-items:start;min-height:76px;display:grid;grid-template-columns:1fr;justify-items:start;align-content:start}
 .root .kartu>.simpan{align-self:flex-start;flex:none;width:auto;min-height:34px;height:auto;padding:7px 12px;margin:0}
 .root .kirim{margin-top:20px;min-height:34px;padding:7px 12px}
 .simpanBiodata{display:grid;gap:8px;justify-items:start}
@@ -19,4 +23,13 @@
 .root .belum{color:#93600a}.root .gagal{color:#a32e28}
 .aksiBerkas{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .root .aksiBerkas>button{flex:none;width:auto;min-height:34px;height:auto;padding:7px 12px;margin:0}
+.root .kirim{margin:20px 0!important}
+.rekap{margin-top:20px}
+.tabelStatus{table-layout:fixed;min-width:700px}
+.root .tabelStatus :is(th,td){min-width:0;text-align:left;overflow-wrap:anywhere;position:static}
+.root .tabelStatus :is(th,td):first-child{min-width:0;width:40px;text-align:center;padding:7px 4px}
+.root .tabelStatus td button{min-width:0;max-width:100%;height:auto;text-align:left;white-space:normal}
+.tabelStatus small{display:block;margin-top:5px}
+.badgeStatus{display:inline-block;padding:5px 8px;border-radius:6px;background:#fff1d1;color:#93600a}
+.badgeStatus[data-status=sesuai]{background:#daf5e5;color:#087443}.badgeStatus[data-status=perbaiki]{background:#ffe1de;color:#a32e28}
 
