@@ -31,6 +31,15 @@
 }
 .gulung .tabel small { display:block; margin-top:4px; font-size:var(--teks-pendamping); }
 .aksiBaris { display:flex; flex-wrap:wrap; gap:4px; }
+.gulung .tabel .aksiBaris > button.ikonAksi {
+  display:inline-grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  min-height:32px;
+  padding:0;
+  flex:none;
+}
 .gulung .tabel tr[data-tersimpan=true] :is(input,select):disabled {
   opacity:1;
   color:var(--color-on-surface,#152a47);

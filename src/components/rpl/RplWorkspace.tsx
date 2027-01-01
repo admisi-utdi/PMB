@@ -1,6 +1,7 @@
 'use client';
 
 import {useCallback, useEffect, useMemo, useState} from 'react';
+import {Pencil, Save} from 'lucide-react';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
 import {RplCandidateForm} from './RplCandidateForm';
@@ -268,11 +269,11 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
                   </select></td>
                   <td data-label="Catatan"><input aria-label={`Catatan ${mk.kode}`} value={isi.catatan} disabled={sibuk||!bisaEdit} onChange={e=>ubah({catatan:e.target.value})}/></td>
                   <td data-label="Tindakan">
-                    <div className={styles.aksiBaris}>{bisaEdit?<><button type="button" disabled={sibuk} aria-label={`Simpan penilaian ${mk.kode}`}
-                      onClick={()=>void simpanBaris(mk,isi)}>Simpan</button>
+                    <div className={styles.aksiBaris}>{bisaEdit?<><button type="button" className={styles.ikonAksi} title="Simpan" disabled={sibuk} aria-label={`Simpan penilaian ${mk.kode}`}
+                      onClick={()=>void simpanBaris(mk,isi)}><Save size={16} aria-hidden="true"/></button>
                       {(mk.tersimpan||umpan)&&<button type="button" disabled={sibuk} aria-label={`Batalkan edit ${mk.kode}`} onClick={batal}>Batal</button>}</>:
-                      <button type="button" disabled={sibuk} aria-label={`Edit penilaian ${mk.kode}`}
-                        onClick={()=>setEditBaris(before=>({...before,[mk.id]:true}))}>Edit</button>}</div>
+                      <button type="button" className={styles.ikonAksi} title="Edit" disabled={sibuk} aria-label={`Edit penilaian ${mk.kode}`}
+                        onClick={()=>setEditBaris(before=>({...before,[mk.id]:true}))}><Pencil size={16} aria-hidden="true"/></button>}</div>
                     {umpan?<small role={umpan.sukses?'status':'alert'} className={umpan.sukses?undefined:'v2-error'}>{umpan.pesan}</small>:
                       mk.tersimpan&&!bisaEdit&&<small>Tersimpan</small>}</td>
                 </tr>;
