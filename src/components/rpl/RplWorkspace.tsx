@@ -93,9 +93,9 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim'}: {peran: Peran; nimU
     {pesan && <p role="status" className="v2-info">{pesan}</p>}
     <section className="v2-panel"><h2>Pengajuan</h2>
       {!daftar.length ? <p>{peran==='calon'?'Pengajuan RPL tersedia setelah Admin memeriksa pembayaran dan syarat awal di PMB.':'Belum ada pengajuan RPL yang dapat diakses.'}</p> : <>
-        <label>Pilih pengajuan <select value={dipilih} onChange={e => {setDipilih(e.target.value); setPesan(''); setGalat('');}}>
+        {peran!=='calon'&&<label>Pilih pengajuan <select value={dipilih} onChange={e => {setDipilih(e.target.value); setPesan(''); setGalat('');}}>
           {daftar.map(item => <option key={item.id} value={item.id}>{item.nomor ?? 'Draf'} · {item.nama ?? item.kode_prodi} · {label[item.status] ?? item.status}</option>)}
-        </select></label>
+        </select></label>}
         {pengajuan && <p><strong>{pengajuan.nomor ?? 'Draf RPL'}</strong> · {pengajuan.kode_prodi} · {label[pengajuan.status] ?? pengajuan.status}
           {pengajuan.versi_terakhir ? ` · Versi hasil ${pengajuan.versi_terakhir}` : ''}</p>}
         {peran === 'calon' && pengajuan && ['tagihan_registrasi','lunas','nim_terbit'].includes(pengajuan.status) &&
