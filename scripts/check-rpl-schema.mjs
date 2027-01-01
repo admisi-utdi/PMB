@@ -322,16 +322,20 @@ try {
   const mk1 = (await db.query("insert into pmb_private.rpl_mata_kuliah(kurikulum_id,kode,nama,sks) values ($1,'IF101','Basis Data',3) returning id", [kurikulum])).rows[0].id;
   const mk2 = (await db.query("insert into pmb_private.rpl_mata_kuliah(kurikulum_id,kode,nama,sks) values ($1,'IF102','Algoritma',2) returning id", [kurikulum])).rows[0].id;
   await db.exec(readFileSync('supabase/releases/rpl_status_simpan_baris_asesmen.sql','utf8'));
+  await db.exec(readFileSync('supabase/releases/rpl_ringkasan_draf_asesmen.sql','utf8'));
   const bacaBaris=async()=>(await db.query('select public.rpl_draf_asesmen($1) as data',
     [pengajuanUlang])).rows[0].data.mataKuliah;
   assert.deepEqual((await bacaBaris()).map(m=>m.tersimpan), [false,false]);
+  assert.deepEqual((await db.query('select public.rpl_draf_asesmen($1) as data',[pengajuanUlang])).rows[0].data.skalaNilai,['A']);
   await db.exec(`set test.uid='${lain}'`);
   assert.equal((await db.query('select public.rpl_draf_asesmen($1) as data', [pengajuanUlang])).rows[0].data, null);
   await db.exec(`set test.uid='${kaprodi}'`);
   await assert.rejects(db.query("select public.rpl_simpan_penilaian_mk($1,$2,'transfer','',3,'A','')", [drafBaru.id,mk1]), /Bukti dan nilai wajib/);
   await db.query("select public.rpl_simpan_penilaian_mk($1,$2,'transfer','Transkrip D3',3,'A','Sesuai')", [drafBaru.id,mk1]);
   assert.equal((await bacaBaris()).find(m=>m.id===mk1).tersimpan,true);
-  await db.query("select public.rpl_simpan_penilaian_mk($1,$2,'transfer','Transkrip D3 diperiksa',3,'A','Koreksi')", [drafBaru.id,mk1]);
+  const simpanBobot=await db.query("select public.rpl_simpan_penilaian_dan_bobot($1,$2,'transfer','Transkrip D3 diperiksa',3,'A','Koreksi') as hasil", [drafBaru.id,mk1]);
+  assert.equal(simpanBobot.rows[0].hasil.bobot,4);
+  assert.equal((await bacaBaris()).find(m=>m.id===mk1).bobot,4);
   assert.equal((await bacaBaris()).find(m=>m.id===mk1).bukti,'Transkrip D3 diperiksa');
   await assert.rejects(db.query("select public.rpl_terbitkan_hasil($1,'Hasil asesmen')", [drafBaru.id]), /belum lengkap/);
   await db.query('select public.rpl_simpan_penilaian_mk($1,$2,null,null,null,null,$3)', [drafBaru.id,mk2,'Tidak diakui']);

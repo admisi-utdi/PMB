@@ -53,6 +53,11 @@
 .antrean.antrean thead th:nth-child(2) { width:7.5rem; }
 .antrean.antrean thead th:last-child { width:6.5rem; }
 .antrean tr[data-dipilih=true]>td:last-child { font-weight:700; }
+.antrean .namaPengajuan { width:auto; padding:3px 6px; min-height:28px; border:0; background:transparent; text-align:left; text-decoration:underline; }
+.ringkasan { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:8px; margin:0; }
+.ringkasan>div { padding:8px 12px; background:var(--color-surface-alt,#edf3f8); border:1px solid var(--color-border,#d4dfed); border-radius:8px; }
+.ringkasan dt { font-size:12px; }
+.ringkasan dd { margin:3px 0 0; font-size:16px; font-weight:700; }
 @media(max-width:900px) {
   .gulung .tabel colgroup { display:none; }
   .gulung .tabel thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }

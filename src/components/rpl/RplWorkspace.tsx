@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Pencil, Save} from 'lucide-react';
 import {useOrbitBusy} from '@/components/OrbitDot';
 import {createPmbClient} from '@/lib/supabase';
@@ -16,10 +16,11 @@ type Pengajuan = {id: string; pendaftaran_id: string | null; nomor: string | nul
   kode_prodi: string; status: string; versi_terakhir: number | null; asesmen_id_hasil: string | null};
 type Mk = {id: string; kode: string; nama: string; sks: number; semester: number | null;
   tersimpan:boolean; jenis: 'transfer' | 'perolehan' | null; bukti: string | null; sksLama: number | null;
-  nilai: string | null; catatan: string | null};
+  nilai: string | null; bobot:number|null; catatan: string | null};
 type Draf = {asesmenId: string; pengajuanId: string; versi: number; kodeProdi: string;
-  sksDasar: number; mataKuliah: Mk[]};
+  sksDasar: number; mataKuliah: Mk[]; skalaNilai:string[]};
 type Isian = {jenis: string; bukti: string; sksLama: string; nilai: string; catatan: string};
+const formatIpk=new Intl.NumberFormat('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
 
 function isianDariMk(mk:Mk): Isian {
   return {jenis:mk.jenis??'',bukti:mk.bukti??'',sksLama:mk.sksLama?.toString()??'',
@@ -42,6 +43,8 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
   const [daftar, setDaftar] = useState<Pengajuan[]>([]);
   const [dipilih, setDipilih] = useState('');
   const [draf, setDraf] = useState<Draf | null>(null);
+  const [statusDraf,setStatusDraf]=useState<'memuat'|'siap'|'gagal'>('memuat');
+  const urutanDraf=useRef(0);
   const [isian, setIsian] = useState<Record<string, Isian>>({});
   const [editBaris,setEditBaris]=useState<Record<string,boolean>>({});
   const [umpanBaris, setUmpanBaris] = useState<Record<string,{sukses:boolean;pesan:string}>>({});
@@ -63,6 +66,16 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
   const awalAntrean=(halamanAntrean-1)*10;
   const drafAktif=draf?.pengajuanId===pengajuan?.id ? draf : null;
   const daftarMk=drafAktif?.mataKuliah??[];
+  const ringkasan=daftarMk.reduce((total,mk)=>{
+    if(!mk.tersimpan||!mk.jenis)return total;
+    total.sksDiakui+=mk.sks;
+    if(mk.bobot!=null){
+      total.sksBernilai+=mk.sks;
+      total.bobotTertimbang+=Math.round(Number(mk.bobot)*100)*mk.sks;
+    }
+    return total;
+  },{sksDiakui:0,sksBernilai:0,bobotTertimbang:0});
+  const nilaiResmi=drafAktif?.skalaNilai??[];
   const semesterTersedia=[...new Set(daftarMk.flatMap(mk=>mk.semester===null?[]:[mk.semester]))].sort((a,b)=>a-b);
   const filterMk=daftarMk.filter(mk=>(!semesterMk||String(mk.semester)===semesterMk)&&
     (mk.kode+' '+mk.nama).toLowerCase().includes(cariMk.trim().toLowerCase()));
@@ -75,12 +88,17 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     if (error) {setGalat('Data RPL belum tersedia. Periksa aktivasi dan akses akun.'); return;}
     const rows = (Array.isArray(data) ? data : []) as Pengajuan[];
     setDaftar(rows);
-    setDipilih(current => pengajuanId ? rows.find(row=>row.id===pengajuanId)?.id??'' : rows.some(row => row.id === current) ? current : rows[0]?.id ?? '');
-  }, [db,pengajuanId]);
+    setDipilih(current => pengajuanId ? rows.find(row=>row.id===pengajuanId)?.id??'' :
+      rows.some(row=>row.id===current)?current:peran==='kaprodi'?'':rows[0]?.id??'');
+  }, [db,pengajuanId,peran]);
   useEffect(() => {void muat();}, [muat]);
 
   const muatDraf = useCallback(async (id: string) => {
+    const urutan=++urutanDraf.current;
+    setStatusDraf('memuat');
     const {data, error} = await db.rpc('rpl_draf_asesmen', {p_pengajuan: id});
+    if(urutan!==urutanDraf.current)return;
+    setStatusDraf(error?'gagal':'siap');
     if (error || !data || typeof data !== 'object') {setDraf(null); return;}
     const value = data as Draf;
     setDraf(value);
@@ -89,7 +107,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     setUmpanBaris({});
   }, [db]);
   useEffect(() => {if (peran === 'kaprodi' && pengajuan?.status === 'asesmen') void muatDraf(pengajuan.id);
-    else setDraf(null);}, [peran, pengajuan?.id, pengajuan?.status, muatDraf]);
+    else {++urutanDraf.current;setDraf(null);}}, [peran, pengajuan?.id, pengajuan?.status, muatDraf]);
 
   function pilihPengajuan(id:string){
     if(id===dipilih)return;
@@ -98,6 +116,9 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
       return;
     }
     setDipilih(id);
+    ++urutanDraf.current;
+    setDraf(null);
+    setStatusDraf('memuat');
     setPesan('');
     setGalat('');
     setKomentar('');
@@ -109,17 +130,22 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
 
   async function simpanBaris(mk:Mk,isi:Isian){
     if(!drafAktif)return;
+    if(isi.jenis&&!nilaiResmi.includes(isi.nilai)){
+      setUmpanBaris(before=>({...before,[mk.id]:{sukses:false,pesan:'Pilih nilai dari skala resmi yang aktif.'}}));
+      return;
+    }
     setSibuk(true);
     setUmpanBaris(before=>({...before,[mk.id]:{sukses:true,pesan:'Menyimpan…'}}));
     try {
       const nilaiBaru:Mk={...mk,tersimpan:true,jenis:isi.jenis==='transfer'||isi.jenis==='perolehan'?isi.jenis:null,
         bukti:isi.jenis?isi.bukti.trim():null,sksLama:isi.jenis&&isi.sksLama!==''?Number(isi.sksLama):null,
         nilai:isi.jenis?isi.nilai.trim():null,catatan:isi.catatan.trim()||null};
-      const {error}=await db.rpc('rpl_simpan_penilaian_mk',{
+      const {data,error}=await db.rpc('rpl_simpan_penilaian_dan_bobot',{
         p_asesmen:drafAktif.asesmenId,p_mata_kuliah:mk.id,p_jenis:nilaiBaru.jenis,
         p_bukti:nilaiBaru.bukti,p_sks_lama:nilaiBaru.sksLama,p_nilai:nilaiBaru.nilai,p_catatan:nilaiBaru.catatan,
       });
       if(!error){
+        nilaiBaru.bobot=(data as {bobot:number|null}).bobot;
         setDraf(before=>before?.asesmenId===drafAktif.asesmenId
           ? {...before,mataKuliah:before.mataKuliah.map(item=>item.id===mk.id?nilaiBaru:item)}:before);
         setIsian(before=>({...before,[mk.id]:isianDariMk(nilaiBaru)}));
@@ -172,7 +198,8 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
             <tbody>{hasilCariPengajuan.length===0&&<tr><td colSpan={5}>Pengajuan tidak ditemukan.</td></tr>}
               {hasilCariPengajuan.slice(awalAntrean,awalAntrean+10).map((item,i)=><tr key={item.id} data-dipilih={item.id===dipilih}>
                 <td data-label="No.">{awalAntrean+i+1}</td><td data-label="No. PMB">{item.nomor??'—'}</td>
-                <th scope="row" data-label="Nama calon">{item.nama??'—'}</th>
+                <th scope="row" data-label="Nama calon">{item.id===dipilih?item.nama??'—':
+                  <button type="button" className={styles.namaPengajuan} disabled={sibuk} onClick={()=>pilihPengajuan(item.id)}>{item.nama??item.nomor??'Pengajuan'}</button>}</th>
                 <td data-label="Status">{label[item.status]??item.status}</td>
                 <td data-label="Tindakan">{item.id===dipilih?<span>Terbuka</span>:
                   <button type="button" disabled={sibuk} onClick={()=>pilihPengajuan(item.id)}>Buka</button>}</td>
@@ -189,6 +216,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
         {peran==='pengelola'&&!pengajuanId&&<label>Pilih pengajuan <select disabled={sibuk} value={dipilih} onChange={e=>pilihPengajuan(e.target.value)}>
           {daftar.map(item => <option key={item.id} value={item.id}>{item.nomor ?? 'Draf'} · {item.nama ?? item.kode_prodi} · {label[item.status] ?? item.status}</option>)}
         </select></label>}
+        {peran==='kaprodi'&&!pengajuan&&<p>Pilih nama calon atau klik Buka untuk melihat asesmen.</p>}
         {pengajuan && <p><strong>{pengajuan.nomor ?? 'Draf RPL'}</strong> · {pengajuan.kode_prodi} · {label[pengajuan.status] ?? pengajuan.status}
           {pengajuan.versi_terakhir ? ` · Versi hasil ${pengajuan.versi_terakhir}` : ''}</p>}
         {peran === 'calon' && pengajuan && ['tagihan_registrasi','lunas','nim_terbit'].includes(pengajuan.status) &&
@@ -227,9 +255,18 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
       </div>}
     </section>}
     {peran === 'kaprodi' && pengajuan?.status === 'asesmen' && <section className={`v2-panel ${styles.panel}`}><h2>Penyetaraan mata kuliah</h2>
-      {!drafAktif ? <button type="button" className="v2-primary" disabled={sibuk} onClick={() => void tindakan('rpl_buat_draf_asesmen',
+      {statusDraf==='memuat'?<p role="status">Memuat draf asesmen…</p>:statusDraf==='gagal'?<div className={kontrol.aksi}>
+        <span role="alert">Draf asesmen gagal dimuat.</span><button type="button" onClick={()=>void muatDraf(pengajuan.id)}>Muat ulang</button>
+      </div>:!drafAktif ? <button type="button" className="v2-primary" disabled={sibuk} onClick={() => void tindakan('rpl_buat_draf_asesmen',
         {p_pengajuan: pengajuan.id}, 'Draf asesmen dibuat.')}>Buat draf asesmen</button> : <>
         <p>Versi {drafAktif.versi} · {drafAktif.sksDasar} SKS dasar · {daftarMk.length} mata kuliah</p>
+        <dl className={styles.ringkasan} aria-label="Ringkasan dari penilaian tersimpan">
+          <div><dt>SKS diakui</dt><dd>{ringkasan.sksDiakui} SKS</dd></div>
+          <div><dt>SKS masih harus diambil</dt><dd>{Math.max(0,drafAktif.sksDasar-ringkasan.sksDiakui)} SKS</dd></div>
+          <div><dt>IPK sementara</dt><dd>{ringkasan.sksBernilai?formatIpk.format(Math.round(ringkasan.bobotTertimbang/ringkasan.sksBernilai)/100):'—'}</dd></div>
+        </dl>
+        {ringkasan.sksDiakui>drafAktif.sksDasar&&<p className="v2-error">SKS diakui melebihi SKS dasar. Tinjau kembali penilaian.</p>}
+        {!nilaiResmi.length&&<p className="v2-info">Skala nilai resmi belum tersedia. Muat ulang draf setelah Admin menyiapkannya.</p>}
         <div className={styles.filter}>
           <label>Cari mata kuliah <input type="search" placeholder="Kode atau nama MK" value={cariMk}
             onChange={e=>{setCariMk(e.target.value);setHalamanMk(1)}}/></label>
@@ -271,8 +308,12 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
                     onChange={e=>ubah({bukti:e.target.value})}/></td>
                   <td data-label="SKS asal"><input aria-label={`SKS asal ${mk.kode}`} type="number" min="0" value={isi.sksLama} disabled={terkunci}
                     onChange={e=>ubah({sksLama:e.target.value})}/></td>
-                  <td data-label="Nilai"><input aria-label={`Nilai ${mk.kode}`} value={isi.nilai} disabled={terkunci}
-                    onChange={e=>ubah({nilai:e.target.value.toUpperCase()})}/></td>
+                  <td data-label="Nilai"><select aria-label={`Nilai ${mk.kode}`} value={isi.nilai} disabled={terkunci||!nilaiResmi.length}
+                    onChange={e=>ubah({nilai:e.target.value})}>
+                    <option value="">—</option>
+                    {isi.nilai&&!nilaiResmi.includes(isi.nilai)&&<option value={isi.nilai} disabled>{isi.nilai}</option>}
+                    {nilaiResmi.map(nilai=><option key={nilai} value={nilai}>{nilai}</option>)}
+                  </select></td>
                   <td data-label="Keputusan"><select aria-label={`Keputusan ${mk.kode}`} value={isi.jenis} disabled={sibuk||!bisaEdit} onChange={e=>ubah({jenis:e.target.value})}>
                     <option value="">Tidak diakui</option><option value="transfer">Transfer SKS</option><option value="perolehan">Perolehan SKS</option>
                   </select></td>
