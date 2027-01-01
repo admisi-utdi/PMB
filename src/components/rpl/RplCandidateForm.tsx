@@ -6,6 +6,8 @@ import {LabelIsian} from '@/components/LabelIsian';
 import {PilihanWilayah,type NilaiWilayah} from '@/components/PilihanWilayah';
 import styles from './RplCandidateForm.module.css';
 import {FileCheck2,UploadCloud} from 'lucide-react';
+import {useOrbitBusy} from '@/components/OrbitDot';
+import {kabarkanPerkembanganCalon} from '@/lib/perkembangan-calon';
 
 type Berkas = {id: string; jenis: string; kategori: string; versi: number; nama: string; status: string; catatan: string | null};
 type Detail = {id: string; status: string; kasusA1: string | null; statusPerkawinan: string | null;
@@ -36,7 +38,7 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
   const [files, setFiles] = useState<Record<string,File|null>>({});
   const [hasilUnggah,setHasilUnggah]=useState<Record<string,{status:'saving'|'success'|'error';pesan:string}>>({});
   const [aturan, setAturan] = useState<{kode: string; nama: string; wajib: boolean; aktif: boolean; format_berkas: string[]}[]>([]);
-  const [sibuk, setSibuk] = useState(false);
+  const [sibuk, setSibuk] = useOrbitBusy('Menyimpan data RPL…');
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
   const [teleponDiperiksa,setTeleponDiperiksa]=useState<Record<string,boolean>>({});
@@ -85,6 +87,7 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
     try {
       const {error} = await db.rpc(nama, args);
       if (error) throw error;
+      kabarkanPerkembanganCalon();
       if(biodata){setEditBiodata(false);setHasilBiodata({status:'success',pesan:'Biodata berhasil disimpan. Pilih Edit biodata jika ingin mengubahnya. Pengajuan belum dikirim ke Admisi.'});}
       setPesan(sukses); await muat(); await onChange();
     } catch (error) {
@@ -223,9 +226,16 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
       {status !== 'peninjauan' && <button className={styles.kirim} type="button" disabled={sibuk} onClick={() => void jalankan('rpl_lanjut_tahap',
         {p_pengajuan: pengajuan, p_tindakan: 'kirim_berkas', p_catatan: null}, 'Berkas dikirim untuk pemeriksaan.')}>Kirim berkas ke Admisi</button>}
     </div>}
-    {!!terbaru.length && <div><h3>Berkas terbaru</h3><ul>{terbaru.map(b => <li key={b.id}>
-      <button type="button" onClick={() => void unduh(b.id)}>{b.jenis.toUpperCase()} · {b.nama}</button>
-      {' · '}{b.status}{b.catatan ? ` · ${b.catatan}` : ''}</li>)}</ul></div>}
+    {!!terbaru.length && <section className={styles.rekap}><h3>Status berkas tersimpan</h3>
+      <div className="v2-scroll"><table className={styles.tabelStatus} aria-label="Status berkas tersimpan RPL">
+        <colgroup>{[5,24,32,20,19].map((w,i)=><col key={i} style={{width:`${w}%`}}/>)}</colgroup>
+        <thead><tr>{['No.','Dokumen','Nama file','Status pemeriksaan','Catatan Admin'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
+        <tbody>{[...terbaru].sort((a,b)=>Number(a.jenis.match(/^a(\d+)/)?.[1]??99)-Number(b.jenis.match(/^a(\d+)/)?.[1]??99)).map((b,i)=><tr key={b.id}>
+          <td>{i+1}</td><th scope="row">{aturan.find(a=>a.kode===b.jenis)?.nama??b.jenis.toUpperCase()}</th>
+          <td><button type="button" onClick={()=>void unduh(b.id)}>{b.nama}</button><small>Versi {b.versi}</small></td>
+          <td><span className={styles.badgeStatus} data-status={b.status}>{b.status==='sesuai'?'Sesuai':b.status==='perbaiki'?'Perlu perbaikan':'Menunggu pemeriksaan'}</span></td>
+          <td>{b.catatan??'—'}</td></tr>)}</tbody>
+      </table></div></section>}
   </section>;
 }
 
