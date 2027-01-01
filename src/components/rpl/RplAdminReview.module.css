@@ -25,7 +25,10 @@ button.ikonBerkas{cursor:pointer}
 .tabel.tabel :is(th,td):nth-child(2){width:220px;min-width:0;text-align:left;line-height:1.5}
 .tabel.tabel :is(th,td):nth-child(3){width:150px;min-width:0;text-align:left}
 .tabel.tabel :is(th,td):nth-child(n+4){width:34px;min-width:0;padding:4px 2px;text-align:center}
-.tabel.tabel button.ikonBerkas{display:inline-grid;place-items:center;width:26px;height:26px;min-width:26px;min-height:26px;padding:0;border:0;border-radius:6px}
+.tabel.tabel button.ikonBerkas{display:inline-grid;place-items:center;width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;padding:0!important;border:0!important;border-radius:6px;background:#e8ebef!important;color:#526173!important}
+.tabel.tabel button.ikonBerkas[data-status=menunggu]{background:#fff1d1!important;color:#93600a!important}
+.tabel.tabel button.ikonBerkas[data-status=sesuai]{background:#daf5e5!important;color:#087443!important}
+.tabel.tabel button.ikonBerkas[data-status=perbaiki]{background:#ffe1de!important;color:#a32e28!important}
 .tabel.tabel .ikonBerkas{width:26px;height:26px;min-width:26px;flex:none}
 .tabel.tabel .ikonBerkas svg{width:16px;height:16px;flex:none;display:block}
 .legendStatus{display:flex;flex-wrap:wrap;gap:10px;font-size:12px}
