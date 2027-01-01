@@ -38,6 +38,7 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
   const [pesan, setPesan] = useState('');
   const [galat, setGalat] = useState('');
   const [teleponDiperiksa,setTeleponDiperiksa]=useState<Record<string,boolean>>({});
+  const [hasilBiodata,setHasilBiodata]=useState<{status:'idle'|'saving'|'success'|'error';pesan:string}>({status:'idle',pesan:''});
   const muat = useCallback(async () => {
     const {data, error} = await db.rpc('rpl_detail_pengajuan', {p_pengajuan: pengajuan});
     if (error || !data) {setGalat('Detail pengajuan belum dapat dibuka.'); return;}
@@ -63,20 +64,29 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
         .then(({data})=>{if(aktif)setKampus(data??[])});
     },250);return()=>{aktif=false;clearTimeout(timer)};
   },[db,form.institusi_asal,kampusDipilih]);
-  const ubah = (key: keyof Biodata, value: string) => setForm(before => ({...before, [key]: value}));
+  const ubah = (key: keyof Biodata, value: string) => {
+    setForm(before => ({...before, [key]: value}));setHasilBiodata({status:'idle',pesan:''});
+  };
   async function jalankan(nama: string, args: Record<string, unknown>, sukses: string) {
+    const biodata=nama==='rpl_simpan_biodata';
     if(nama==='rpl_simpan_biodata'){
       setTeleponDiperiksa({telepon_rumah:true,telepon_kantor:true});
       if([form.telepon_rumah,form.telepon_kantor].some(n=>n.trim()&&!formatTelepon.test(n.trim()))){
-        setGalat('Periksa nomor telepon rumah dan kantor. '+petunjukTelepon);return;
+        const pesan='Periksa nomor telepon rumah dan kantor. '+petunjukTelepon;
+        setGalat(pesan);setHasilBiodata({status:'error',pesan});return;
       }
     }
+    if(biodata)setHasilBiodata({status:'saving',pesan:'Menyimpan biodata…'});
     setSibuk(true); setGalat(''); setPesan('');
     try {
       const {error} = await db.rpc(nama, args);
       if (error) throw error;
+      if(biodata)setHasilBiodata({status:'success',pesan:'Biodata berhasil disimpan. Anda dapat melanjutkan unggah berkas nanti. Pengajuan belum dikirim ke Admisi.'});
       setPesan(sukses); await muat(); await onChange();
-    } catch (error) {setGalat(error instanceof Error ? error.message : 'Tindakan gagal.');}
+    } catch (error) {
+      const pesan=error&&typeof error==='object'&&'message' in error?String(error.message):'Tindakan gagal.';
+      setGalat(pesan);if(biodata)setHasilBiodata({status:'error',pesan});
+    }
     finally {setSibuk(false);}
   }
   async function unggah(jenis:string) {
@@ -120,7 +130,7 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
         <option value="cerai_hidup">Cerai hidup</option><option value="cerai_mati">Cerai mati</option></select></LabelIsian>
       <LabelIsian petunjuk="Pilih kewarganegaraan calon.">Kebangsaan<select value={form.kebangsaan} onChange={e=>ubah('kebangsaan',e.target.value)}><option value="WNI">WNI</option><option value="WNA">WNA</option></select></LabelIsian>
       <LabelIsian petunjuk="Jalan dan nomor rumah sesuai KTP.">Alamat KTP<input value={form.alamat_ktp} onChange={e=>ubah('alamat_ktp',e.target.value)}/></LabelIsian>
-      <div className="pendaftaran-awal-lebar"><PilihanWilayah id="rpl-ktp" nilai={wilayah} ubah={(key,value)=>setWilayah(before=>({...before,[key]:value}))}/></div>
+      <div className="pendaftaran-awal-lebar"><PilihanWilayah id="rpl-ktp" nilai={wilayah} ubah={(key,value)=>{setWilayah(before=>({...before,[key]:value}));setHasilBiodata({status:'idle',pesan:''})}}/></div>
       <div className="pendaftaran-sekolah pendaftaran-awal-lebar"><LabelIsian petunjuk="Ketik minimal 3 huruf; pilih kampus dari referensi atau isi manual bila tidak ditemukan.">Perguruan tinggi asal<input value={form.institusi_asal} autoComplete="off" onChange={e=>{ubah('institusi_asal',e.target.value);setKampusDipilih(false)}}/></LabelIsian>
         {!!kampus.length&&<ul className="pendaftaran-sekolah-hasil">{kampus.map(k=><li key={k.kode}><button type="button" onClick={()=>{ubah('institusi_asal',k.nama);setKampusDipilih(true);setKampus([])}}><b>{k.nama}</b><span>{k.kode} - {k.kabupaten} - {k.provinsi}</span></button></li>)}</ul>}
       </div>
@@ -145,10 +155,17 @@ export function RplCandidateForm({pengajuan, status, onChange}: {pengajuan: stri
       })}
       <LabelIsian petunjuk="Tuliskan satu pengalaman kerja pada setiap baris.">Riwayat pekerjaan
         <textarea value={form.riwayat_pekerjaan.map(String).join('\n')}
-          onChange={e => setForm(before => ({...before, riwayat_pekerjaan: e.target.value.split('\n').map(x => x.trim()).filter(Boolean)}))}/>
+          onChange={e => {setForm(before => ({...before, riwayat_pekerjaan: e.target.value.split('\n').map(x => x.trim()).filter(Boolean)}));setHasilBiodata({status:'idle',pesan:''})}}/>
       </LabelIsian>
-      <button type="button" disabled={sibuk} onClick={() => void jalankan('rpl_simpan_biodata',
-        {p_pengajuan: pengajuan, p_data: {...form, alamat_ktp:[form.alamat_ktp,wilayah.provinsi,wilayah.kabupaten,wilayah.kecamatan,wilayah.desa_kelurahan].join('\n'), tahun_lulus: form.tahun_lulus || null}}, 'Biodata tersimpan.')}>Simpan biodata</button>
+      <div className={`pendaftaran-awal-lebar ${styles.simpanBiodata}`}>
+        <p>Menyimpan biodata saja. Berkas dapat diunggah dan dikirim ke Admisi setelahnya.</p>
+        <button type="button" disabled={sibuk} aria-describedby="rpl-hasil-simpan-biodata" onClick={() => void jalankan('rpl_simpan_biodata',
+          {p_pengajuan: pengajuan, p_data: {...form, alamat_ktp:[form.alamat_ktp,wilayah.provinsi,wilayah.kabupaten,wilayah.kecamatan,wilayah.desa_kelurahan].join('\n'), tahun_lulus: form.tahun_lulus || null}}, 'Biodata tersimpan.')}>
+          {hasilBiodata.status==='saving'?'Menyimpan…':'Simpan biodata dulu'}</button>
+        <div id="rpl-hasil-simpan-biodata" aria-live="polite" aria-atomic="true">
+          {hasilBiodata.pesan&&<p className={hasilBiodata.status==='error'?'v2-error':hasilBiodata.status==='success'?'v2-success':undefined}>{hasilBiodata.pesan}</p>}
+        </div>
+      </div>
     </div>}
     {['menunggu_berkas','revisi_berkas','peninjauan'].includes(status) && <div className="pendaftaran-syarat">
       <h3>Berkas sesuai pilihan RPL</h3><p>Dokumen utama mengikuti riwayat pendidikan. Lampirkan transkrip untuk penyetaraan mata kuliah. Bukti lain mengikuti ketentuan; ukuran maksimum 6 MB.</p>
