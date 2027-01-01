@@ -16,7 +16,7 @@ type Draf = {asesmenId: string; pengajuanId: string; versi: number; kodeProdi: s
   sksDasar: number; mataKuliah: Mk[]};
 type Isian = {jenis: string; bukti: string; sksLama: string; nilai: string; catatan: string};
 
-const label: Record<string, string> = {
+export const label: Record<string, string> = {
   draf: 'Draf pengajuan', validasi_biaya_pendaftaran: 'Validasi biaya pendaftaran',
   menunggu_berkas: 'Menunggu berkas RPL', verifikasi_berkas: 'Pemeriksaan berkas',
   revisi_berkas: 'Perbaikan berkas', asesmen: 'Asesmen Kaprodi',
@@ -26,7 +26,7 @@ const label: Record<string, string> = {
   tagihan_registrasi: 'Tagihan registrasi', lunas: 'Registrasi lunas', nim_terbit: 'NIM terbit',
 };
 
-export function RplWorkspace({peran, nimUrl = '/admin/nim'}: {peran: Peran; nimUrl?: string}) {
+export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran: Peran; nimUrl?: string; pengajuanId?: string}) {
   const db = useMemo(createPmbClient, []);
   const [daftar, setDaftar] = useState<Pengajuan[]>([]);
   const [dipilih, setDipilih] = useState('');
@@ -44,8 +44,8 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim'}: {peran: Peran; nimU
     if (error) {setGalat('Data RPL belum tersedia. Periksa aktivasi dan akses akun.'); return;}
     const rows = (Array.isArray(data) ? data : []) as Pengajuan[];
     setDaftar(rows);
-    setDipilih(current => rows.some(row => row.id === current) ? current : rows[0]?.id ?? '');
-  }, [db]);
+    setDipilih(current => pengajuanId ? rows.find(row=>row.id===pengajuanId)?.id??'' : rows.some(row => row.id === current) ? current : rows[0]?.id ?? '');
+  }, [db,pengajuanId]);
   useEffect(() => {void muat();}, [muat]);
 
   const muatDraf = useCallback(async (id: string) => {
@@ -93,7 +93,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim'}: {peran: Peran; nimU
     {pesan && <p role="status" className="v2-info">{pesan}</p>}
     <section className="v2-panel"><h2>Pengajuan</h2>
       {!daftar.length ? <p>{peran==='calon'?'Pengajuan RPL tersedia setelah Admin memeriksa pembayaran dan syarat awal di PMB.':'Belum ada pengajuan RPL yang dapat diakses.'}</p> : <>
-        {peran!=='calon'&&<label>Pilih pengajuan <select value={dipilih} onChange={e => {setDipilih(e.target.value); setPesan(''); setGalat('');}}>
+        {peran!=='calon'&&!pengajuanId&&<label>Pilih pengajuan <select value={dipilih} onChange={e => {setDipilih(e.target.value); setPesan(''); setGalat('');}}>
           {daftar.map(item => <option key={item.id} value={item.id}>{item.nomor ?? 'Draf'} · {item.nama ?? item.kode_prodi} · {label[item.status] ?? item.status}</option>)}
         </select></label>}
         {pengajuan && <p><strong>{pengajuan.nomor ?? 'Draf RPL'}</strong> · {pengajuan.kode_prodi} · {label[pengajuan.status] ?? pengajuan.status}
