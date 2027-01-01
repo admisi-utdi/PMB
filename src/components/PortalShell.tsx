@@ -38,20 +38,24 @@ export function PortalShell({area,children}:{area:PeranPortal;children:ReactNode
  const db=useMemo(()=>createPmbClient(),[]),path=usePathname(),isPetugas=area!=='calon';
  const [akun,setAkun]=useState<Akun|null>(null),[muat,setMuat]=useState(true),[galat,setGalat]=useState('');
  const [punyaKip,setPunyaKip]=useState(false);
+ const [punyaRpl,setPunyaRpl]=useState(false);
  const [ciut,setCiut]=useState(false),[drawer,setDrawer]=useState(false),[rail,setRail]=useState(false),[open,setOpen]=useState<string[]>([]);
  const sidebar=useRef<HTMLElement>(null),drawerButton=useRef<HTMLButtonElement>(null);
  const boleh=!!akun?.aktif&&(area==='admin'?akun.peran==='admin':area==='operator'?akun.peran==='admin'||akun.peran==='operator':area==='kaprodi'?akun.peran==='kaprodi':area==='pengelola_rpl'?akun.peran==='pengelola_rpl':akun.peran==='calon');
  const badge=useBadgePetugas(db,boleh&&(area==='admin'||area==='operator'),path);
  function tampilBadge(n:number,label:string){return n>0?<span className="app-menu-badge" aria-label={`${n} ${label} baru belum dibuka`}>{n>99?'99+':n}</span>:null}
- const menu=area==='admin'?petugas:area==='operator'?operator:area==='kaprodi'?kaprodi:area==='pengelola_rpl'?pengelolaRpl:calon.filter(item=>item.url!=='/calon/dokumen-kip'||punyaKip);
+ const menu=area==='admin'?petugas:area==='operator'?operator:area==='kaprodi'?kaprodi:area==='pengelola_rpl'?pengelolaRpl:calon.filter(item=>
+  (item.url!=='/calon/dokumen-kip'||punyaKip)&&(item.url!=='/calon/rpl'||punyaRpl));
  const home=tujuanPortal(area);
  const menuPath=area==='calon'?({'/calon/biaya':'/calon/tagihan','/calon/status':'/calon/pendaftaran','/calon/nim':'/calon/registrasi'} as Record<string,string>)[path]??path:path;
  const pill=useSlidingPill<HTMLElement>(menuPath,boleh);
  useEffect(()=>{let hidup=true,urutan=0;async function cek(){const giliran=++urutan;try{const {data,error}=await db.auth.getUser();if(error||!data.user){if(hidup&&giliran===urutan){setAkun(null);setGalat('Silakan masuk untuk membuka halaman ini.')}return}const p=await db.from('pengguna').select('id,nama,peran,aktif').eq('id',data.user.id).single();if(p.error)throw p.error;if(hidup&&giliran===urutan){setAkun({...p.data,email:data.user.email??''} as Akun);setGalat('')}}catch(e){if(hidup&&giliran===urutan){setAkun(null);setGalat(e instanceof Error?e.message:'Tidak dapat memeriksa akses akun.')}}finally{if(hidup&&giliran===urutan)setMuat(false)}}void cek();const fokus=()=>void cek();window.addEventListener('focus',fokus);return()=>{hidup=false;window.removeEventListener('focus',fokus)}},[db,path]);
- useEffect(()=>{if(area!=='calon'||!akun?.id){setPunyaKip(false);return}let hidup=true;
-  void db.from('pendaftaran').select('rincian_biaya').eq('pengguna_id',akun.id).then(({data,error})=>{
-   if(hidup)setPunyaKip(!error&&(data??[]).some(item=>item.rincian_biaya?.kelompok==='kip'));
-  });return()=>{hidup=false};},[area,akun?.id,db]);
+ useEffect(()=>{if(area!=='calon'||!akun?.id){setPunyaKip(false);setPunyaRpl(false);return}let hidup=true;
+  const baca=()=>{void db.from('pendaftaran').select('status,rincian_biaya').eq('pengguna_id',akun.id).then(({data,error})=>{
+   if(hidup){setPunyaKip(!error&&(data??[]).some(item=>item.rincian_biaya?.kelompok==='kip'));
+    setPunyaRpl(!error&&(data??[]).some(item=>item.rincian_biaya?.jalur==='rpl'&&['diperiksa','diterima'].includes(item.status)));}
+  });};baca();window.addEventListener('focus',baca);
+  return()=>{hidup=false;window.removeEventListener('focus',baca)};},[area,akun?.id,db,path]);
  useEffect(()=>{setCiut(localStorage.getItem('pmb-sidebar-ciut')==='1')},[]);
  useEffect(()=>{if(!isPetugas)return;const current=menu.find(item=>item.url===path||item.children?.some(child=>child.url===path)||(path===`/${area}/pendaftaran`&&item.url===`/${area}/proses`)||(path==='/operator/pendaftaran'&&item.url==='/operator'));if(current)setOpen(before=>before.includes(current.url)?before:[...before,current.url])},[path,isPetugas,menu]);
  useEffect(()=>{setDrawer(false);setRail(false)},[path]);
