@@ -37,7 +37,15 @@ export function GerbangMfa({children,role}:{children:ReactNode;role:string}){
  const [reminder,setReminder]=useState(false);
  const db=useMemo(createPmbClient,[]),[state,setState]=useState<'loading'|'ready'|'challenge'|'error'>('loading');
  useEffect(()=>{let active=true;if(role==='calon'){setState('ready');return}
- void db.auth.mfa.getAuthenticatorAssuranceLevel().then(({data,error})=>{if(active){setReminder(!error&&data.nextLevel!=='aal2');setState(error?'error':data.currentLevel!=='aal2'&&(data.nextLevel==='aal2'||role==='kaprodi')?'challenge':'ready')}}).catch(()=>{if(active)setState('error')});return()=>{active=false};
+ void (async()=>{
+  if(role==='kaprodi'){
+   const {data,error}=await db.rpc('rpl_mfa_kaprodi_wajib');
+   if(error){if(active)setState('error');return}
+   if(data===false){if(active){setReminder(false);setState('ready')}return}
+  }
+  const {data,error}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(active){setReminder(!error&&data.nextLevel!=='aal2');setState(error?'error':data.currentLevel!=='aal2'&&(data.nextLevel==='aal2'||role==='kaprodi')?'challenge':'ready')}
+ })().catch(()=>{if(active)setState('error')});return()=>{active=false};
  },[db,role]);
  if(state==='loading')return <p>Memeriksa keamanan sesi…</p>;
  if(state==='error')return <section className="v2-panel"><p role="alert">Keamanan sesi belum dapat diperiksa.</p><button onClick={()=>window.location.reload()}>Coba lagi</button></section>;
@@ -52,3 +60,4 @@ export function GerbangMfa({children,role}:{children:ReactNode;role:string}){
  </>;
  return <>{reminder&&<p className="v2-info">Amankan akun petugas dengan verifikasi dua langkah. <a href={role==='admin'?'/admin/akun':role==='kaprodi'?'/kaprodi/akun':'/operator/akun'}>Siapkan autentikator di Akun saya</a>.</p>}{children}</>;
 }
+
