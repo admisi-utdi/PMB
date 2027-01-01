@@ -4,6 +4,7 @@ import {LabelIsian} from './LabelIsian';
 import Link from 'next/link';
 import {Download,Pencil,Trash2} from 'lucide-react';
 import {MenuAksi} from './MenuAksi';
+import {labelBerkasPendaftaran,namaBerkasPendaftaran,ekstensiPendaftaran} from '@/lib/nama-berkas-pendaftaran';
 import rplBerkasStyles from './rpl/RplBerkasAwalDownload.module.css';
 import {useToast} from './Toast';
 import {useOrbitBusy} from '@/components/OrbitDot';
@@ -66,10 +67,10 @@ type Pendaftaran={id:string;nomor:string;nama:string;telepon:string;asal_sekolah
 function persetujuanSubsidiKip(p:Pendaftaran){return (p.rincian_biaya as Harga&{persetujuan_subsidi_kip?:string}).persetujuan_subsidi_kip}
 function perluPersetujuanSubsidiKip(p:Pendaftaran){return p.rincian_biaya.verifikasi_tarif_kip==='subsidi'&&persetujuanSubsidiKip(p)!=='setuju'}
 type Tagihan={id:string;pendaftaran_id:string;jenis:string;nominal:number;jatuh_tempo:string;status:string;urutan:number;pembayar:string;nomor_keuangan:string|null;dikirim_keuangan_pada?:string|null};
-type DataAwal={nisn_pengganti?:boolean;nisn?:string|null;pendaftaran_id:string;email:string;jalur_masuk:string;npsn:string|null;kota_kabupaten_asal:string;provinsi_asal:string;status_kelulusan:string|null;tahun_lulus:number|null;pembiayaan_diminati:string|null;sumber_informasi:string|null;catatan_calon:string;jenis_identitas?:string|null;nomor_identitas?:string|null;tempat_lahir?:string|null;tanggal_lahir?:string|null;agama?:string|null;alamat_tinggal?:string|null;desa_kelurahan_tinggal?:string|null;kecamatan_tinggal?:string|null;kabupaten_tinggal?:string|null;provinsi_tinggal?:string|null;jenis_sekolah?:string|null;jurusan_sekolah?:string|null};
+type DataAwal={persyaratan_saat_daftar?:{jenis:string;nama:string}[];nisn_pengganti?:boolean;nisn?:string|null;pendaftaran_id:string;email:string;jalur_masuk:string;npsn:string|null;kota_kabupaten_asal:string;provinsi_asal:string;status_kelulusan:string|null;tahun_lulus:number|null;pembiayaan_diminati:string|null;sumber_informasi:string|null;catatan_calon:string;jenis_identitas?:string|null;nomor_identitas?:string|null;tempat_lahir?:string|null;tanggal_lahir?:string|null;agama?:string|null;alamat_tinggal?:string|null;desa_kelurahan_tinggal?:string|null;kecamatan_tinggal?:string|null;kabupaten_tinggal?:string|null;provinsi_tinggal?:string|null;jenis_sekolah?:string|null;jurusan_sekolah?:string|null};
 type DataKip={pendaftaran_id:string;kode_prodi_1?:string|null;kode_prodi_2:string;nisn:string;jenis_kelamin:string;telepon_calon:string;telepon_orang_tua:string;whatsapp_orang_tua:string;nomor_kk:string;nama_ibu_kandung:string;nama_ayah?:string;telepon_seluler_ayah?:string;whatsapp_ayah?:string;telepon_seluler_ibu?:string;whatsapp_ibu?:string;rt:string;rw:string;dusun:string;nilai_rapor_4:number;nilai_rapor_5:number;nilai_rapor_6:number|null;prestasi_khusus:string};
 type RegistrasiLanjutan={nama_wali?:string|null;telepon_wali?:string|null;ayah_meninggal?:boolean;ibu_meninggal?:boolean;pendaftaran_id:string;nama_ayah:string;telepon_ayah:string;pekerjaan_ayah:string;penghasilan_ayah:number|null;alamat_ayah:string;desa_kelurahan_ayah:string;kecamatan_ayah:string;kabupaten_ayah:string;provinsi_ayah:string;nama_ibu:string;telepon_ibu:string;pekerjaan_ibu:string;penghasilan_ibu:number|null;alamat_ibu:string;desa_kelurahan_ibu:string;kecamatan_ibu:string;kabupaten_ibu:string;provinsi_ibu:string;jumlah_saudara_kandung:number|null;jenis_pendidikan:string;nama_institusi:string;jurusan_atau_prodi:string;nomor_ijazah:string;tahun_lulus:number|null};
-type BerkasAwal={id:string;pendaftaran_id:string;jenis:string;lokasi_berkas:string;nama_asli:string};
+type BerkasAwal={namaStandar?:string;id:string;pendaftaran_id:string;jenis:string;lokasi_berkas:string;nama_asli:string};
 type SuratPenerimaan={pendaftaran_id:string;id_drive:string|null;email_terkirim_pada:string|null;galat_pengiriman:string|null;versi_pdf:number;otomatis_kip?:boolean;otomatis_pmb?:boolean;dicoba_pada?:string|null};
 
 function StatusSuratPenerimaan({surat,sibuk,kirim,periksa}:{
@@ -105,21 +106,21 @@ function UnduhanPendaftaran({berkas,calon,rpl,sibuk,unduh}:{
  berkas:BerkasAwal[];calon:boolean;rpl:boolean;sibuk:boolean;unduh:(item:BerkasAwal)=>void;
 }){
  if(!calon&&!rpl)return <><b>Berkas pendaftaran</b>{berkas.length?<MenuAksi label="Unduh berkas pendaftaran" items={berkas.map(item=>({
-  label:labelUnduhan(item.jenis),icon:Download,disabled:sibuk,onSelect:()=>unduh(item),
+  label:item.namaStandar??labelUnduhan(item.jenis),icon:Download,disabled:sibuk,onSelect:()=>unduh(item),
  }))}/>:<span>Belum ada berkas</span>}</>;
  if(rpl)return <div className={rplBerkasStyles.calon}>{berkas.map(item=><button type="button" key={item.id}
   disabled={sibuk} onClick={()=>unduh(item)}><Download size={16} aria-hidden="true"/>
-  Unduh {labelUnduhan(item.jenis)}</button>)}</div>;
+  Unduh {item.namaStandar??labelUnduhan(item.jenis)}</button>)}</div>;
  if(!berkas.length)return null;
  if(berkas.length===1)return <button type="button" disabled={sibuk} onClick={()=>unduh(berkas[0])}>
-  <Download size={16} aria-hidden="true"/> Unduh {labelUnduhan(berkas[0].jenis)}
+  <Download size={16} aria-hidden="true"/> Unduh {berkas[0].namaStandar??labelUnduhan(berkas[0].jenis)}
  </button>;
  const awal=berkas.filter(b=>!b.jenis.startsWith('kip_pasca_'));
  const pencalonan=berkas.filter(b=>b.jenis.startsWith('kip_pasca_'));
  return <div className="unduhan-calon">
   <strong>Unduh berkas ({berkas.length})</strong>
   <MenuAksi label="Unduh berkas pendaftaran" items={[...awal,...pencalonan].map(item=>({
-    label:labelUnduhan(item.jenis),icon:Download,disabled:sibuk,onSelect:()=>unduh(item),
+    label:item.namaStandar??labelUnduhan(item.jenis),icon:Download,disabled:sibuk,onSelect:()=>unduh(item),
   }))}/>
  </div>;
 }
@@ -244,7 +245,13 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
   setDataKip(Object.fromEntries(((k.data??[]) as DataKip[]).map(x=>[x.pendaftaran_id,x])));
   setDataRegistrasi(Object.fromEntries(((r.data??[]) as RegistrasiLanjutan[]).map(x=>[x.pendaftaran_id,x])));
   const perCalon:Record<string,BerkasAwal[]>={};
-  for(const item of (b.data??[]) as BerkasAwal[]){(perCalon[item.pendaftaran_id]??=[]).push(item)}
+  const nomorPmb=new Map((p.data??[]).map(row=>[row.id,row.nomor]));
+  const dataSyarat=new Map(((d.data??[]) as DataAwal[]).map(row=>[row.pendaftaran_id,row]));
+  for(const item of (b.data??[]) as BerkasAwal[]){
+   const awal=dataSyarat.get(item.pendaftaran_id),nomor=nomorPmb.get(item.pendaftaran_id);
+   if(nomor && awal?.jalur_masuk==='rpl')item.namaStandar=namaBerkasPendaftaran(nomor,labelBerkasPendaftaran(item.jenis,awal.persyaratan_saat_daftar??[]),ekstensiPendaftaran(item.nama_asli));
+   (perCalon[item.pendaftaran_id]??=[]).push(item);
+  }
   setBerkasAwal(perCalon);
  }
  useEffect(()=>{
@@ -263,7 +270,7 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
   await bacaDaftar();
   if(!res.ok)throw Error(result.pesan??'Surat atau email belum berhasil diproses.');
  }
- async function unduhBerkas(berkas:BerkasAwal){let blob:Blob,namaFile=berkas.nama_asli;if(berkas.lokasi_berkas.includes('/drive/')){const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Sesi berakhir. Silakan masuk kembali.');const res=await fetch(`/api/berkas?id=${encodeURIComponent(berkas.id)}`,{headers:{Authorization:`Bearer ${session.access_token}`}});if(!res.ok)throw Error('Berkas Drive belum dapat diunduh.');blob=await res.blob();namaFile=namaUnduhan(res,namaFile)}else{const hasil=await db.storage.from('berkas-pmb').download(berkas.lokasi_berkas);if(hasil.error)throw Error(hasil.error.message);blob=hasil.data}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=namaFile;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ async function unduhBerkas(berkas:BerkasAwal){let blob:Blob,namaFile=berkas.namaStandar??berkas.nama_asli;if(berkas.lokasi_berkas.includes('/drive/')){const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Sesi berakhir. Silakan masuk kembali.');const res=await fetch(`/api/berkas?id=${encodeURIComponent(berkas.id)}`,{headers:{Authorization:`Bearer ${session.access_token}`}});if(!res.ok)throw Error('Berkas Drive belum dapat diunduh.');blob=await res.blob();namaFile=namaUnduhan(res,namaFile)}else{const hasil=await db.storage.from('berkas-pmb').download(berkas.lokasi_berkas);if(hasil.error)throw Error(hasil.error.message);blob=hasil.data}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=namaFile;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  async function baca(){setGalat('');const {data:a}=await db.auth.getUser();setAkun(a.user?.id??'');let role='';if(a.user){const {data:p}=await db.from('pengguna').select('peran').eq('id',a.user.id).single();role=p?.peran??'';setPeran(role)}const p=await db.from('program_studi').select('*').order('nama');if(p.error)throw Error(p.error.message);setProdi(p.data??[]);if(halaman==='admin'&&role!=='admin')return;if(halaman==='operator'){if(['admin','operator'].includes(role))await bacaDaftar();return}let q=db.from('konfigurasi_pmb').select('*').order('dibuat_pada',{ascending:false});if(halaman==='publik'||halaman==='calon')q=q.eq('status','terbit');const v=await q;if(v.error)throw Error(v.error.message);setVersi(v.data??[]);setPilihanVersi(x=>v.data?.some(item=>item.id===x)?x:(halaman==='calon'?v.data?.find(item=>item.status==='terbit'&&item.semester_masuk==='ganjil')?.id:v.data?.find(item=>item.status==='rancangan'||item.status==='terbit')?.id)??v.data?.[0]?.id??'');if(a.user&&halaman==='calon'&&!pendaftaranAdmin)await bacaDaftar()}
  useEffect(()=>{void baca().catch(e=>setGalat(e.message)).finally(()=>setMuat(false))},[db,halaman,bagian,pendaftaranAdmin]);
  useEffect(()=>{
@@ -499,4 +506,4 @@ export function PmbV2({halaman='publik',bagian='pendaftaran',chrome=true,pendaft
  <ConfirmDialog open={!!statusDitinjau} title={statusDitinjau?.status==='diterima'?'Tetapkan status DITERIMA?':`Ubah status menjadi ${statusDitinjau?.status??''}?`} description={`Keputusan untuk ${daftar.find(p=>p.id===statusDitinjau?.id)?.nama??'calon'} akan tersimpan dan dapat memengaruhi tagihan serta pemberitahuan.`} confirmLabel={statusDitinjau?.status==='diterima'?'Ya, tetapkan DITERIMA':'Ya, ubah status'} busy={sibuk} danger={statusDitinjau?.status==='ditolak'} onCancel={()=>setStatusDitinjau(null)} onConfirm={()=>void putuskanStatus()}/>
  {halaman==='publik'&&<LandingContact startsOn={konfig?.mulai} endsOn={konfig?.selesai} loading={muat}/>} </div>{halaman==='publik'&&chrome&&<footer className="v2-footer"><span>PMB UTDI · Universitas Teknologi Digital Indonesia</span><span>Versi {process.env.NEXT_PUBLIC_PMB_VERSION} · build {process.env.NEXT_PUBLIC_PMB_BUILD || 'drive-ta-38'}</span></footer>}</main>
 }
-
+

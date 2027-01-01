@@ -35,6 +35,20 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
  const totalHalaman=Math.max(1,Math.ceil(hasil.length/perHalaman)),aktif=Math.min(halaman,totalHalaman-1);
  const rows=hasil.slice(aktif*perHalaman,(aktif+1)*perHalaman);
  const [pindah,setPindah]=useState(false),[pesanDrive,setPesanDrive]=useState('');
+ const [adaBerkasLama,setAdaBerkasLama]=useState(false);
+ useEffect(()=>{
+  const ctrl=new AbortController();
+  async function cek(){
+   const {data:{session}}=await db.auth.getSession();
+   if(!session)return;
+   const r=await fetch('/api/admin/rpl-drive',{signal:ctrl.signal,cache:'no-store',headers:{Authorization:'Bearer '+session.access_token}});
+   if(!r.ok)throw Error();
+   const hasil=await r.json();
+   if(!ctrl.signal.aborted)setAdaBerkasLama(hasil.ada===true);
+  }
+  void cek().catch(()=>{if(!ctrl.signal.aborted)setPesanDrive('Status penyimpanan berkas lama belum dapat diperiksa.')});
+  return ()=>ctrl.abort();
+ },[db]);
  async function pindahDrive(){
   setPindah(true);setPesanDrive('Memeriksa berkas lama…');
   try{
@@ -44,7 +58,7 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
     if(!r.ok)throw Error();
     if((await r.json()).selesai)break;
    }
-   setPesanDrive('Semua berkas RPL tersimpan di Drive.');
+   setAdaBerkasLama(false);setPesanDrive('Semua berkas RPL tersimpan di Drive.');
   }catch{setPesanDrive('Pemindahan belum selesai. Silakan coba lagi.')}finally{setPindah(false)}
  }
  return <main className="v2-main"><h1>Kelola RPL</h1>
@@ -90,6 +104,6 @@ export function RplAdminOverview({buka}:{buka:(id:string)=>void}){
    <p className={styles.legenda}>Biodata: riwayat pendidikan, status perkawinan, kebangsaan, pendidikan terakhir, dan kampus asal.
     Jumlah berkas memakai versi terbaru. Syarat wajib mengikuti riwayat pendidikan dan aturan RPL; kelengkapan dapat berubah setelah calon mengisi biodata.</p>
   </section>
- <details><summary>Penyimpanan berkas RPL</summary><button type="button" disabled={pindah} onClick={()=>void pindahDrive()}>Pindahkan berkas lama ke Drive</button><p role="status">{pesanDrive}</p></details>
+ {adaBerkasLama&&<details><summary>Penyimpanan berkas RPL</summary><button type="button" disabled={pindah} onClick={()=>void pindahDrive()}>Pindahkan berkas lama ke Drive</button></details>}{pesanDrive&&<p role="status">{pesanDrive}</p>}
  </main>;
 }

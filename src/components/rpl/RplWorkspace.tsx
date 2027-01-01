@@ -297,9 +297,9 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
       <button type="button" disabled={sibuk} onClick={() => void bukaTranskrip(pengajuan.asesmen_id_hasil!,peran==='calon')}>
         {peran==='calon'?'Unduh transkrip PDF':'Buka transkrip PDF'}</button>
       {peran === 'calon' && pengajuan.status === 'menunggu_tanggapan' &&
-        <button type="button" className="v2-primary" disabled={sibuk} onClick={() => void tindakan('rpl_tanggapi_hasil',
+        <button type="button" className="v2-primary" disabled={sibuk} onClick={() => {if(!window.confirm(`Setujui hasil asesmen versi ${pengajuan.versi_terakhir} untuk pendaftaran ${pengajuan.nomor}? Persetujuan Anda akan dicatat dan Admin dapat menerbitkan tagihan registrasi.`))return; void tindakan('rpl_tanggapi_hasil',
           {p_pengajuan: pengajuan.id, p_asesmen: pengajuan.asesmen_id_hasil, p_keputusan: 'setuju', p_alasan: null},
-          'Persetujuan hasil tersimpan.')}>Setuju hasil versi {pengajuan.versi_terakhir}</button>}
+          'Persetujuan hasil tersimpan.')}}>Setuju hasil versi {pengajuan.versi_terakhir}</button>}
       {(peran==='pengelola'||peran==='admisi')&&pengajuan.status==='hasil_kaprodi'&&
         <button type="button" className="v2-primary" disabled={sibuk}
           onClick={()=>void tindakan('rpl_serahkan_hasil_admisi',{p_asesmen:pengajuan.asesmen_id_hasil},'Hasil diserahkan ke Admisi.')}>Serahkan hasil ke Admisi</button>}
@@ -322,7 +322,7 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
       <RplAdminReview id={pengajuan.id}
       pendaftaranId={pengajuan.pendaftaran_id} nomor={pengajuan.nomor} namaCalon={pengajuan.nama}
       status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/></BagianLipat>}
-    {peran==='kaprodi'&&pengajuan&&<BagianLipat judul="Dokumen sumber calon" buka>
+    {pengajuan&&<BagianLipat judul={peran==='kaprodi'?'Dokumen sumber calon':'Berkas pendaftaran awal'} buka={peran==='kaprodi'}>
       <RplDokumenKaprodi key={pengajuan.id} id={pengajuan.id}/>
     </BagianLipat>}
     {peran === 'kaprodi' && pengajuan?.status === 'asesmen' && <div className={styles.meja}>

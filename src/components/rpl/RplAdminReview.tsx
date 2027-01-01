@@ -101,7 +101,7 @@ export function RplAdminReview({id, pendaftaranId, nomor, namaCalon, status, pro
       <div className={kontrol.aksi}><button type="button" disabled={sibuk} onClick={() => void lakukan('rpl_lanjut_tahap',
         {p_pengajuan: id, p_tindakan: 'teruskan_peninjauan', p_catatan: null}, 'Peninjauan diteruskan ke Kaprodi.')}>Teruskan peninjauan</button></div></div>}
     {status === 'disetujui' && <button type="button" disabled={sibuk} onClick={() => void lakukan('rpl_terbitkan_tagihan',
-      {p_pengajuan: id}, 'Calon ditetapkan diterima; tagihan registrasi dihitung dari hasil RPL.')}>Tetapkan diterima dan hitung registrasi</button>}
+      {p_pengajuan: id}, 'Calon ditetapkan diterima; tagihan registrasi dihitung dari hasil RPL.')}>Tetapkan diterima dan terbitkan tagihan registrasi</button>}
     {['tagihan_registrasi','lunas','nim_terbit'].includes(status)&&pendaftaranId&&
       <button type="button" disabled={sibuk} onClick={()=>void terbitkanSurat()}>Terbitkan surat penerimaan</button>}
     {['tagihan_registrasi','lunas'].includes(status) && <button type="button" disabled={sibuk} onClick={() => void lakukan(

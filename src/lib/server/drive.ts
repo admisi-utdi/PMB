@@ -27,9 +27,7 @@ export async function mulaiUnggahDrive(nama:string,mime:string,ukuran:number,par
  return location;
 }
 
-export function namaDriveAman(nama:string){
- return nama.normalize('NFKC').replace(/[\\/<>:"|?*\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().slice(0,120);
-}
+export {namaDriveAman} from '../nama-berkas-pendaftaran';
 
 export async function cariFolderDrive(nama:string,parent:string){
  const access=await token();const q=`name = '${nama.replaceAll('\\','\\\\').replaceAll("'","\\'")}' and '${parent}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;

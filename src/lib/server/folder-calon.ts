@@ -1,4 +1,5 @@
 import 'server-only';
+import {labelBerkasPendaftaran,namaBerkasPendaftaran} from '../nama-berkas-pendaftaran';
 import {adminDb} from './pmb-auth';
 import {buatFolderDrive,cariFolderDrive,namaDriveAman,pindahDanNamaiDrive} from './drive';
 
@@ -16,17 +17,6 @@ export async function pastikanFolderCalon(pendaftaranId:string){
  const {error:simpan}=await db.from('folder_drive_pmb').upsert({pendaftaran_id:p.id,id_drive:id,nama_folder:nama},{onConflict:'pendaftaran_id'});
  if(simpan)throw Error('Folder sudah dibuat, tetapi catatan folder belum tersimpan.');
  return {id,nomor:p.nomor as string};
-}
-
-const labelTahapTiga:Record<string,string>={
- pas_foto:'Pas foto',kartu_keluarga:'Kartu Keluarga',surat_bebas_narkoba:'Surat Keterangan Bebas Narkoba'
-};
-export function labelBerkasPendaftaran(jenis:string, syarat:{jenis:string;nama:string}[]) {
- return syarat.find(item=>item.jenis===jenis)?.nama || labelTahapTiga[jenis] || jenis.replaceAll('_',' ');
-}
-
-export function namaBerkasPendaftaran(nomor:string, label:string, ekstensi:string) {
- return nomor+' - '+namaDriveAman(label)+(ekstensi ? '.'+ekstensi : '');
 }
 
 export async function tujuanUnggahRegistrasi(pendaftaranId:unknown,pemilik:string,jenis:string,ext:string){
