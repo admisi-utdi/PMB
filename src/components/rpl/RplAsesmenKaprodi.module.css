@@ -58,6 +58,9 @@
 .ringkasan>div { padding:8px 12px; background:var(--color-surface-alt,#edf3f8); border:1px solid var(--color-border,#d4dfed); border-radius:8px; }
 .ringkasan dt { font-size:12px; }
 .ringkasan dd { margin:3px 0 0; font-size:16px; font-weight:700; }
+.hasilBaca { font-size:12px; }
+.hasilBaca :is(th,td) { text-align:left; overflow-wrap:anywhere; }
+.hasilBaca .sksBaca,.hasilBaca .nilaiBaca { width:3.5rem; }
 @media(max-width:900px) {
   .gulung .tabel colgroup { display:none; }
   .gulung .tabel thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }

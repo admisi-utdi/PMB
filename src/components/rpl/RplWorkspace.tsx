@@ -8,6 +8,7 @@ import {RplCandidateForm} from './RplCandidateForm';
 import {RplAdminReview} from './RplAdminReview';
 import {RplBiodataSummary} from './RplBiodataSummary';
 import {RplJadwalWawancara, RplPengelolaPanel} from './RplPengelolaPanel';
+import {RplHasilBaca} from './RplHasilBaca';
 import styles from './RplAsesmenKaprodi.module.css';
 import kontrol from './RplKontrol.module.css';
 
@@ -255,9 +256,6 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     {peran === 'calon' && pengajuan && <RplCandidateForm key={pengajuan.id} pengajuan={pengajuan.id}
       status={pengajuan.status} onChange={muat}/>}
     {peran !== 'calon' && peran!=='kaprodi' && pengajuan && <RplBiodataSummary key={`biodata-${pengajuan.id}`} id={pengajuan.id}/>}
-    {peran === 'admisi' && pengajuan && pengajuan.status!=='menunggu_pengelola' && <RplAdminReview key={`pemeriksaan-${pengajuan.id}`} id={pengajuan.id}
-      pendaftaranId={pengajuan.pendaftaran_id} nomor={pengajuan.nomor} namaCalon={pengajuan.nama}
-      status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/>} 
     {(peran==='admisi'||peran==='pengelola')&&pengajuan?.status==='menunggu_pengelola'&&
       <RplPengelolaPanel key={`pengelola-${pengajuan.id}`} id={pengajuan.id} onChange={muat}/>}
     {pengajuan&&(peran==='calon'||peran==='kaprodi'||peran==='admisi'&&pengajuan.status!=='menunggu_pengelola')&&
@@ -265,14 +263,17 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
     {pengajuan?.asesmen_id_hasil && !(peran==='calon'&&['hasil_kaprodi','hasil_admisi'].includes(pengajuan.status)) &&
       <section className="v2-panel"><h2>Hasil asesmen</h2>
       {pengajuan.status==='hasil_kaprodi'&&<p role="status">Hasil tersimpan dan kembali ke Pengelola RPL.</p>}
+      {peran==='admisi'&&pengajuan.status==='hasil_admisi'&&<p role="status"><strong>Hasil siap disampaikan kepada calon.</strong> Periksa hasil sebelum mengirim.</p>}
+      {peran==='admisi'&&pengajuan.status==='menunggu_tanggapan'&&<p role="status"><strong>Sudah disampaikan kepada calon.</strong> Menunggu persetujuan atau permintaan peninjauan.</p>}
       <div className={kontrol.aksi}>
       <button type="button" disabled={sibuk} onClick={() => void bukaTranskrip(pengajuan.asesmen_id_hasil!)}>Buka transkrip PDF</button>
       {(peran==='pengelola'||peran==='admisi')&&pengajuan.status==='hasil_kaprodi'&&
         <button type="button" className="v2-primary" disabled={sibuk}
           onClick={()=>void tindakan('rpl_serahkan_hasil_admisi',{p_asesmen:pengajuan.asesmen_id_hasil},'Hasil diserahkan ke Admisi.')}>Serahkan hasil ke Admisi</button>}
       {peran === 'admisi' && pengajuan.status === 'hasil_admisi' && <button type="button" className="v2-primary" disabled={sibuk}
-        onClick={() => void tindakan('rpl_sampaikan_hasil', {p_asesmen: pengajuan.asesmen_id_hasil}, 'Hasil disampaikan kepada calon.')}>Sampaikan hasil</button>}
+        onClick={() => void tindakan('rpl_sampaikan_hasil', {p_asesmen: pengajuan.asesmen_id_hasil}, 'Hasil disampaikan kepada calon.')}>Sampaikan hasil ke calon</button>}
       </div>
+      {['admisi','pengelola','kaprodi'].includes(peran)&&<RplHasilBaca key={pengajuan.asesmen_id_hasil} id={pengajuan.asesmen_id_hasil}/>}
       {peran === 'calon' && pengajuan.status === 'menunggu_tanggapan' && <div>
         <button type="button" disabled={sibuk} onClick={() => void tindakan('rpl_tanggapi_hasil',
           {p_pengajuan: pengajuan.id, p_asesmen: pengajuan.asesmen_id_hasil, p_keputusan: 'setuju', p_alasan: null},
@@ -283,6 +284,9 @@ export function RplWorkspace({peran, nimUrl = '/admin/nim', pengajuanId}: {peran
           'Permintaan peninjauan tersimpan.')}>Ajukan peninjauan</button>
       </div>}
     </section>}
+    {peran === 'admisi' && pengajuan && pengajuan.status!=='menunggu_pengelola' && <RplAdminReview key={`pemeriksaan-${pengajuan.id}`} id={pengajuan.id}
+      pendaftaranId={pengajuan.pendaftaran_id} nomor={pengajuan.nomor} namaCalon={pengajuan.nama}
+      status={pengajuan.status} prodi={pengajuan.kode_prodi} nimUrl={nimUrl} onChange={muat}/>}
     {peran === 'kaprodi' && pengajuan?.status === 'asesmen' && <section className={`v2-panel ${styles.panel}`}><h2>Penyetaraan mata kuliah</h2>
       {statusDraf==='memuat'?<p role="status">Memuat draf asesmen…</p>:statusDraf==='gagal'?<div className={kontrol.aksi}>
         <span role="alert">Draf asesmen gagal dimuat.</span><button type="button" onClick={()=>void muatDraf(pengajuan.id)}>Muat ulang</button>

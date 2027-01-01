@@ -203,6 +203,7 @@ try {
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,1);
       console.log('Gerbang PMB → RPL lulus uji skema lokal.');
       await db.exec(readFileSync('supabase/releases/rpl_serah_hasil_pengelola.sql','utf8'));
+      await db.exec(readFileSync('supabase/releases/rpl_status_transkrip.sql','utf8'));
       const kurHasil=(await db.query("insert into pmb_private.rpl_kurikulum(kode_prodi,nama_versi,sks_dasar,status,terbit_pada) values('IF','Uji serah hasil',3,'terbit',now()) returning id")).rows[0].id;
       const mkHasil=(await db.query("insert into pmb_private.rpl_mata_kuliah(kurikulum_id,kode,nama,sks) values($1,'IF901','Basis Data',3) returning id",[kurHasil])).rows[0].id;
       await db.query("insert into pmb_private.rpl_mata_kuliah(kurikulum_id,kode,nama,sks) values($1,'IF902','Algoritma',1)",[kurHasil]);
@@ -232,13 +233,15 @@ try {
       await db.exec(`select set_config('test.uid','${pengelola}',false);`);
       const daftarHasil=(await db.query('select status,asesmen_id_hasil from public.rpl_daftar_pengajuan()')).rows;
       assert.deepEqual(daftarHasil,[{status:'hasil_kaprodi',asesmen_id_hasil:hasilId}]);
-      assert.ok((await db.query('select public.rpl_data_transkrip($1) as data',[hasilId])).rows[0].data);
+      assert.equal((await db.query('select public.rpl_data_transkrip($1) as data',[hasilId])).rows[0].data.statusHasil,'selesai');
       await db.query('select public.rpl_serahkan_hasil_admisi($1)',[hasilId]);
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,0);
       await db.exec(`select set_config('test.uid','${admin}',false);`);
       await assert.rejects(db.query('select public.rpl_serahkan_hasil_admisi($1)',[hasilId]),/antrean hasil/);
       await db.query('select public.rpl_sampaikan_hasil($1)',[hasilId]);
       assert.equal((await db.query('select status from pmb_private.rpl_pengajuan where id=$1',[id])).rows[0].status,'menunggu_tanggapan');
+      await db.exec(`select set_config('test.uid','${calon}',false);`);
+      assert.equal((await db.query('select public.rpl_data_transkrip($1) as data',[hasilId])).rows[0].data.statusHasil,'disampaikan');
       console.log('Hasil Kaprodi → Pengelola RPL → Admisi → calon lulus uji lokal.');
     }
     const rows = await db.query("select count(*)::int as n from pg_tables where schemaname='pmb_private' and tablename like 'rpl_%'");

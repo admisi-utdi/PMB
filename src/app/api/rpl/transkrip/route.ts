@@ -1,4 +1,5 @@
 import {session} from '@/lib/server/pmb-auth';
+import {logoUtdi1bPngBase64} from '@/lib/logo-utdi-1b';
 import {buatTranskripRplPdf, type RplTranscriptData} from '@/lib/rpl/transcript';
 
 export const runtime = 'nodejs';
@@ -34,7 +35,9 @@ export async function GET(request: Request) {
   const isi = validasi(data);
   if (!isi) return Response.json({pesan: 'Data transkrip belum lengkap.'}, {status: 409});
   try {
-    const pdf = await buatTranskripRplPdf(isi);
+    const urlHasil=new URL('/rpl/hasil',process.env.NEXT_PUBLIC_SITE_URL??'https://pmb-xi.vercel.app');
+    urlHasil.searchParams.set('asesmen',id);
+    const pdf = await buatTranskripRplPdf(isi,urlHasil.toString(),Buffer.from(logoUtdi1bPngBase64,'base64'));
     return new Response(Buffer.from(pdf), {headers: {
       'Content-Type': 'application/pdf',
       'Content-Disposition': `inline; filename="rpl-${encodeURIComponent(isi.nomorPendaftaran)}-v${isi.versi}.pdf"`,
