@@ -17,7 +17,7 @@ export function RplBiodataSummary({id}: {id: string}) {
     setDetail(data as Detail | null));}, [db, id]);
   if (!detail) return null;
   const baris: [string, string | number | undefined][] = [
-    ['Kasus A1', detail.kasusA1], ['Status perkawinan', labelStatus[detail.statusPerkawinan ?? ''] ?? detail.statusPerkawinan],
+    ['Riwayat pendidikan', detail.kasusA1], ['Status perkawinan', labelStatus[detail.statusPerkawinan ?? ''] ?? detail.statusPerkawinan],
     ['Kebangsaan', detail.kebangsaan], ['Alamat KTP', detail.alamatKtp], ['Kode pos', detail.kodePos],
     ['Pendidikan terakhir', detail.pendidikanTerakhir], ['Perguruan tinggi asal', detail.institusiAsal],
     ['Program studi asal', detail.prodiAsal], ['Tahun lulus', detail.tahunLulus],
