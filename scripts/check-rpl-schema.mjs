@@ -89,6 +89,8 @@ try {
         select set_config('test.uid','${admin}',false);`);
       await db.exec(readFileSync('supabase/releases/rpl_gerbang_pemeriksaan_pmb_20270101.sql','utf8'));
       await db.exec(readFileSync('supabase/releases/rpl_kunci_baca_sebelum_pemeriksaan_20270101.sql','utf8'));
+      await db.exec(readFileSync('supabase/releases/rpl_rekap_admin_20270101.sql','utf8'));
+      assert.equal((await db.query('select public.rpl_rekap_admin() as rekap')).rows[0].rekap.length,0);
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,0);
       assert.equal((await db.query(`select public.rpl_detail_pengajuan('${id}') as detail`)).rows[0].detail,null);
       assert.equal((await db.query(`select count(*)::int as n from public.rpl_ringkasan_pengajuan('${id}')`)).rows[0].n,0);
@@ -108,10 +110,25 @@ try {
       assert.equal((await db.query(`select status from pmb_private.rpl_pengajuan where id='${id}'`)).rows[0].status,'menunggu_berkas');
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,1);
       assert.notEqual((await db.query(`select public.rpl_detail_pengajuan('${id}') as detail`)).rows[0].detail,null);
+      const rekapAdmin=(await db.query('select public.rpl_rekap_admin() as rekap')).rows[0].rekap;
+      assert.equal(rekapAdmin.length,1);
+      assert.equal(rekapAdmin[0].nama_prodi,'Informatika');
+      assert.equal(rekapAdmin[0].unggah,0);
+      await db.query(`update pmb_private.rpl_pengajuan set kasus_a1='lulusan' where id='${id}'`);
+      await db.exec(`insert into pmb_private.rpl_berkas(pengajuan_id,kategori,jenis,versi,nama_asli,lokasi,status,pengunggah_id)
+        values('${id}','awal','a1_ijazah',1,'lama.pdf','uji/lama','menunggu','${calon}'),
+        ('${id}','awal','a1_ijazah',2,'baru.pdf','uji/baru','sesuai','${calon}');`);
+      const rekapVersi=(await db.query('select public.rpl_rekap_admin() as rekap')).rows[0].rekap[0];
+      assert.equal(rekapVersi.unggah,1);
+      assert.equal(rekapVersi.sesuai,1);
+      assert.equal(rekapVersi.menunggu,0);
+      assert.equal(rekapVersi.wajib_unggah,1);
+      assert.equal(rekapVersi.wajib_sesuai,1);
       await db.query(`update public.pendaftaran set paket_biaya_id='${paketNon}' where id='${pendaftaran}'`);
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,0);
       await db.query(`update public.pendaftaran set paket_biaya_id='${paket}' where id='${pendaftaran}'`);
       await db.exec(`select set_config('test.uid','${calon}',false);`);
+      await assert.rejects(db.query('select public.rpl_rekap_admin()'),/Hanya Admin/);
       assert.equal((await db.query('select count(*)::int as n from public.rpl_daftar_pengajuan()')).rows[0].n,1);
       console.log('Gerbang PMB → RPL lulus uji skema lokal.');
     }
