@@ -13,6 +13,7 @@ try{
  await db.exec(readFileSync('supabase/rebuild/003_penyempurnaan_biaya.sql','utf8'));
  await db.exec("alter table auth.users add column email text;alter table auth.users add column email_confirmed_at timestamptz;update auth.users set email=id::text||'@example.test',email_confirmed_at=now();");
  await db.exec(readFileSync('supabase/rebuild/004_pengguna_hak_akses.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20270103080000_daftar_pengguna_nomor_pmb.sql','utf8'));
  await uid(admin);
  const id=(await q("select buat_rancangan_pmb('PMB uji') id")).rows[0].id;
  let config=(await q('select * from konfigurasi_pmb where id=$1',[id])).rows[0];
@@ -76,6 +77,12 @@ try{
 
  await uid(admin);
  const users=(await q("select daftar_pengguna_pmb('',0) hasil")).rows[0].hasil;assert.equal(users.total,3);
+ const nomor=(await q('select nomor from pendaftaran where id=$1',[app])).rows[0].nomor;
+ const ditemukan=(await q('select daftar_pengguna_pmb($1,0) hasil',[nomor])).rows[0].hasil;
+ assert.equal(ditemukan.total,1);
+ assert.equal(ditemukan.pengguna[0].id,calon);
+ assert.deepEqual(ditemukan.pengguna[0].nomor_daftar,[nomor]);
+ assert.equal(users.pengguna[0].peran,'admin');
  const change=(user,role,on,oldrole,oldon)=>q('select atur_akses_pengguna($1,$2,$3,$4,$5,$6)',[user,role,on,'Pengujian akses',oldrole,oldon]);
  await assert.rejects(change(admin,'calon',false,'admin',true),/akun sendiri/);
  await db.exec(`reset role;update auth.users set email_confirmed_at=null where id='${other}';set role authenticated;`);

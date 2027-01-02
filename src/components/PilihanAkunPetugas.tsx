@@ -3,7 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {createPmbClient} from '@/lib/supabase';
 import type {PeranPortal} from './PortalShell';
 
-export type AkunPetugas = {id:string;nama:string;email:string;peran:PeranPortal;aktif:boolean;terkonfirmasi:boolean};
+export type AkunPetugas = {id:string;nama:string;email:string;peran:PeranPortal;aktif:boolean;terkonfirmasi:boolean;nomor_daftar?:string[]};
 function labelAkun(item:AkunPetugas) {
   return [item.nama, item.email, item.peran.replaceAll('_',' ')].filter(Boolean).join(' · ') + (item.aktif ? '' : ' (nonaktif)');
 }
