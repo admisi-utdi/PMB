@@ -1,18 +1,25 @@
 'use client';
 
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {RplWorkspace} from '@/components/rpl/RplWorkspace';
 import {RplAdminOverview} from '@/components/rpl/RplAdminOverview';
-import {KaprodiAccessAdmin} from '@/components/rpl/KaprodiAccessAdmin';
 import styles from './page.module.css';
 import {RplCatalogAdmin} from '@/components/rpl/RplCatalogAdmin';
 import {RplDocRulesAdmin} from '@/components/rpl/RplDocRulesAdmin';
-type Tab='pengajuan'|'pemeriksaan'|'akun'|'katalog'|'aturan';
-const tabs: [Tab,string][]=[['pengajuan','Seluruh pengajuan'],['pemeriksaan','Pemeriksaan Admisi dan registrasi'],['akun','Akun dan penugasan'],
+type Tab='pengajuan'|'pemeriksaan'|'katalog'|'aturan';
+const tabs: [Tab,string][]=[['pengajuan','Seluruh pengajuan'],['pemeriksaan','Pemeriksaan Admisi dan registrasi'],
   ['katalog','Katalog kurikulum'],['aturan','Aturan berkas']];
 
 export default function Page() {
   const [tab,setTab]=useState<Tab>('pengajuan');
+  useEffect(()=>{
+    function bukaPenugasan(){
+      if(window.location.hash==='#tab-rpl-akun')window.location.replace('/admin/pengguna#penugasan');
+    }
+    bukaPenugasan();
+    window.addEventListener('hashchange',bukaPenugasan);
+    return ()=>window.removeEventListener('hashchange',bukaPenugasan);
+  },[]);
   const [pengajuanId,setPengajuanId]=useState('');
   const [versi,setVersi]=useState(0);
   return <>
@@ -37,9 +44,8 @@ export default function Page() {
           <button type="button" onClick={()=>setVersi(v=>v+1)}>Muat ulang pemeriksaan</button></div></div>
           <RplWorkspace key={`${pengajuanId}-${versi}`} peran="admisi" pengajuanId={pengajuanId}/></>:
         <div className={`v2-main ${styles.setup}`}>
-          {key==='akun'?<KaprodiAccessAdmin/>:key==='katalog'?<RplCatalogAdmin/>:<RplDocRulesAdmin/>}
+          {key==='katalog'?<RplCatalogAdmin/>:<RplDocRulesAdmin/>}
         </div>)}
     </div>)}
   </>;
 }
-
